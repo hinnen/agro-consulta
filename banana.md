@@ -1304,6 +1304,7 @@ Rotas: `backup-completo.xlsx` Â· `backup-abertos.zip` Â· `congelamento-statu
 | **Não entrou** | CRM, porta 8011, schema de teste, aviso de teste. O chip Quem voltou ao topo: o formulário tinha virado a âncora dele. |
 | **Commits** | `whatsapp` a partir de `355e1bcb` · versão **27.26.67** · migrate `0157` aplicada no `agro_wa` deste PC. |
 | **Conferir** | Ctrl+F5. Quem no topo. Responder cita. Salvar figurinha e enviar pela gaveta. |
+| **Ponte 28/11 13:03** | Sessão apagada (Bad MAC). A tela ficava verde mesmo no QR. Corrigido: agora mostra o QR. Renan precisa ler o QR no celular da loja. Uma ponte só. |
 
 ### Git Zap — uma branch só · 14/11/2026
 
