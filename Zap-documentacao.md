@@ -86,6 +86,8 @@ Aplicado **15/11/2026** no **PC2-Centro** (não é código do Zap; fica no Windo
 ## Cuidado
 
 - Dois processos da ponte ao mesmo tempo derrubam o envio (conflito 440).
+- 29/11: a tela caiu com o número ainda conectado. Várias tarefas travavam a mesma conversa e o Postgres (teto 100) encheu; a ponte recebia 500. Memória sobrava. Bad MAC no log é mensagem que não abre, não derruba o Zap. O banco agora solta trava parada em 20s e espera de trava em 4s. Django sobe sem o recarregador duplicado.
 - Túnel no ar com o Django desligado = 503. Religar o túnel **depois** do healthz.
 - Mudança no programa deste PC a loja vê na hora, porque o endereço aponta para cá. Commit no Git, sozinho, não muda o que está ligado.
 - Enquanto as lojas testam: não aplicar mudança no Zap ligado sem o Renan escrever, na mesma mensagem, que pode mudar o Zap e a senha. Ver a primeira parte do `Zap.md`.
+- 29/11, ~16h: envio e healthz ok. Receber parou por volta de 12h19: «Over 2000 messages into the future». O que não abriu não volta; o celular da loja ainda tem. A correção está na branch `zap-teste` (não religa o LID no receive; tela deixa de ficar verde). O Zap ligado ainda é o código antigo. QR só com autorização. Cópia da auth: `preparar-qr.ps1` na pasta do teste.
