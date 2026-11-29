@@ -1909,26 +1909,34 @@ def processar_entrada(
         if de_mim:
             loja_mais_nova = not WhatsAppMensagemAgro.objects.filter(
                 conversa=conv,
-                direcao=WhatsAppMensagemAgro.DIRECAO_OUT,
+                direcao__in=(
+                    WhatsAppMensagemAgro.DIRECAO_OUT,
+                    WhatsAppMensagemAgro.DIRECAO_BOT,
+                ),
                 apagada=False,
                 criado_em__gt=quando,
             ).exists()
             if loja_mais_nova:
                 desde = _ts_aware(buraco_desde) if buraco_desde else quando
-                conv.nao_lidas = WhatsAppMensagemAgro.objects.filter(
+                novo = WhatsAppMensagemAgro.objects.filter(
                     conversa=conv,
                     direcao=WhatsAppMensagemAgro.DIRECAO_IN,
                     apagada=False,
                     criado_em__gt=quando,
                     criado_em__gte=desde,
                 ).count()
-                conv.aguardando_loja = conv.nao_lidas > 0
-                if not conv.aguardando_loja:
-                    _marcar_ultima_saida(conv, direcao=direcao, ack=2, zerar_nao_lidas=True)
+                if novo < int(conv.nao_lidas or 0):
+                    conv.nao_lidas = novo
+                    conv.aguardando_loja = novo > 0
+                    if not conv.aguardando_loja:
+                        _marcar_ultima_saida(conv, direcao=direcao, ack=2, zerar_nao_lidas=True)
         else:
             loja_depois = WhatsAppMensagemAgro.objects.filter(
                 conversa=conv,
-                direcao=WhatsAppMensagemAgro.DIRECAO_OUT,
+                direcao__in=(
+                    WhatsAppMensagemAgro.DIRECAO_OUT,
+                    WhatsAppMensagemAgro.DIRECAO_BOT,
+                ),
                 apagada=False,
                 criado_em__gt=quando,
             ).exists()
