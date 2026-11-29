@@ -89,3 +89,4 @@ Aplicado **15/11/2026** no **PC2-Centro** (não é código do Zap; fica no Windo
 - Túnel no ar com o Django desligado = 503. Religar o túnel **depois** do healthz.
 - Mudança no programa deste PC a loja vê na hora, porque o endereço aponta para cá. Commit no Git, sozinho, não muda o que está ligado.
 - Enquanto as lojas testam: não aplicar mudança no Zap ligado sem o Renan escrever, na mesma mensagem, que pode mudar o Zap e a senha. Ver a primeira parte do `Zap.md`.
+- 29/11 (teste, ainda não na loja): a ponte não chama mais getPNForLID/getLIDForPN no recebimento (isso trava o cadeado da sessão). Se a sessão não abre mensagem («future» / Bad MAC) várias vezes em 3 min, a tela deixa de ficar verde. Não pede QR sozinha. Antes de escanear: `whatsapp_atendimento\preparar-qr.ps1` (só copia a auth).

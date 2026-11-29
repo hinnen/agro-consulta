@@ -150,3 +150,5 @@ Depois de copiar: F5 no computador. Fechar e abrir o aplicativo e o Zap de dentr
 - Mexer em login, PIN, túnel, cópia ou arquivar entre aparelhos
 - Retomar depois de semanas, ou o Renan pedir o contexto completo
 - O roteiro não cobriu a tarefa
+
+29/11, no teste (não está no Zap ligado): receber não consulta o mapa LID do Baileys. Sessão que não abre mensagem deixa de aparecer conectada. QR só com autorização. Cópia da auth: `preparar-qr.ps1`.

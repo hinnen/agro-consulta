@@ -286,6 +286,29 @@ let connId = 0;
 let primeiraLigacao = true;
 const agenda = new Map();
 const lidParaJid = new Map();
+/** getPNForLID/getLIDForPN pegam o mesmo cadeado da sessão. Chamar no receive trava o Zap. Só o mapa local. */
+const AVISO_SESSAO =
+  "Sessão não abre as mensagens. O número segue ligado. O QR só quando você autorizar.";
+let numeroZap = "";
+let sessaoRuim = false;
+const falhasCripto = [];
+function notaCripto(motivo) {
+  const t = String(motivo || "");
+  if (!/future|bad mac|over 2000|no session record/i.test(t)) return;
+  const agora = Date.now();
+  falhasCripto.push(agora);
+  while (falhasCripto.length && agora - falhasCripto[0] > 3 * 60 * 1000) falhasCripto.shift();
+  if (sessaoRuim || falhasCripto.length < 8) return;
+  sessaoRuim = true;
+  console.error("Sessao nao abre mensagem:", t.slice(0, 160));
+  estado({ status: "desconectado", numero: numeroZap, aviso: AVISO_SESSAO }).catch(() => {});
+}
+function notaEntradaCliente() {
+  if (!sessaoRuim) return;
+  sessaoRuim = false;
+  falhasCripto.length = 0;
+  estado({ status: "conectado", numero: numeroZap, aviso: "" }).catch(() => {});
+}
 const msgCache = new Map();
 /** Evita mandar a mesma saída 2x se o poll cruzar (foto/áudio demora). */
 const saidaEmVoo = new Set();
@@ -738,22 +761,7 @@ function jidPhoneDeValor(v) {
 function pnDeLid(lid) {
   const L = String(lid || "");
   if (!L.endsWith("@lid")) return "";
-  if (lidParaJid.has(L)) return lidParaJid.get(L);
-  try {
-    const map = sock && sock.signalRepository && sock.signalRepository.lidMapping;
-    if (map && typeof map.getPNForLID === "function") {
-      const pn = map.getPNForLID(L);
-      const j = jidPhoneDeValor(pn);
-      if (j) {
-        lidParaJid.set(L, j);
-        salvarLidDebounced();
-        return j;
-      }
-    }
-  } catch {
-    /* ignore */
-  }
-  return "";
+  return lidParaJid.get(L) || "";
 }
 
 function telefoneDeJid(jid) {
@@ -1235,6 +1243,7 @@ async function enviarEntrada(m, extra) {
     throw e;
   }
   if (!historico && !(m.key && m.key.fromMe)) {
+    notaEntradaCliente();
     agendarFotoPerfil(jid, { telefone: tel, jid_lid: lid });
   }
 }
@@ -1496,7 +1505,12 @@ async function ligar() {
       const nomeConta = String((sock.user && (sock.user.verifiedName || sock.user.name)) || "").trim();
       if (nomeConta) nomeLojaZap = nomeConta;
       connOpenAt = Date.now();
-      await estado({ status: "conectado", numero, aviso: "" });
+      numeroZap = numero;
+      if (sessaoRuim) {
+        await estado({ status: "desconectado", numero, aviso: AVISO_SESSAO });
+      } else {
+        await estado({ status: "conectado", numero, aviso: "" });
+      }
       console.log("WhatsApp conectado", numero);
       enviarLidMap();
       // Sem history sync o Baileys pula o app-state inicial — aí arquivar no Web/celular
@@ -1634,6 +1648,8 @@ async function ligar() {
         if (ehStatusOuGrupo(raw)) continue;
         const jid = jidDaMensagem(m);
         const fromMe = !!(m.key && m.key.fromMe);
+        const stub = (m.messageStubParameters || []).join(" ");
+        if (stub) notaCripto(stub);
         // Ao vivo: cliente E eco do celular (fromMe). Sem isso a tela só “recebe”.
         if (type === "notify") {
           const quando = tsMs(m);
@@ -1969,19 +1985,6 @@ function lidDePhone(phoneJid) {
   if (!j || j.endsWith("@lid")) return "";
   for (const [lid, pn] of lidParaJid.entries()) {
     if (pn === j || jidPhoneDeValor(pn) === j) return lid;
-  }
-  try {
-    const map = sock && sock.signalRepository && sock.signalRepository.lidMapping;
-    if (map && typeof map.getLIDForPN === "function") {
-      const lid = map.getLIDForPN(j);
-      if (lid && String(lid).endsWith("@lid")) {
-        lidParaJid.set(String(lid), j);
-        salvarLidDebounced();
-        return String(lid);
-      }
-    }
-  } catch {
-    /* ignore */
   }
   return "";
 }
