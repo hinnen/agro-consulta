@@ -375,6 +375,12 @@ function abrirBuraco() {
   buracoDesde = Math.max(0, t - BURACO_FOLGA_MS);
   buracoAceitaAte = agora + BURACO_JANELA_MS;
   buracoGravadas = 0;
+  desconectouEm = 0;
+  try {
+    fs.rmSync(CAIU_FILE, { force: true });
+  } catch {
+    /* ignore */
+  }
   console.log("Buraco desde", new Date(buracoDesde).toISOString(), "ate", new Date(buracoAceitaAte).toISOString());
 }
 

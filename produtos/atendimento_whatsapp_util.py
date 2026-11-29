@@ -1902,11 +1902,16 @@ def processar_entrada(
         return None, "duplicada"
     conv.ultima_preview = _preview(t)
     if buraco:
-        if not conv.ultima_em or quando >= conv.ultima_em:
+        era_ultima = not conv.ultima_em or quando >= conv.ultima_em
+        if era_ultima:
             conv.ultima_em = quando
-        if not de_mim:
-            conv.nao_lidas = int(conv.nao_lidas or 0) + 1
-            conv.aguardando_loja = True
+            if de_mim:
+                conv.aguardando_loja = False
+                conv.nao_lidas = 0
+                _marcar_ultima_saida(conv, direcao=direcao, ack=2, zerar_nao_lidas=True)
+            else:
+                conv.nao_lidas = int(conv.nao_lidas or 0) + 1
+                conv.aguardando_loja = True
     if not historico:
         conv.ultima_em = timezone.now()
         if not de_mim:
