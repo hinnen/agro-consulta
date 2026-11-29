@@ -1301,7 +1301,7 @@ Rotas: `backup-completo.xlsx` Â· `backup-abertos.zip` Â· `congelamento-statu
 | | |
 | --- | --- |
 | **Onde** | Branch `zap-teste` apenas. Não foi para a loja nem para o Zap do PC2. |
-| **Celular** | Botão **Avisos**: ligar/desligar, toque curto, longo ou sem som, só a primeira mensagem de cada conversa, silenciar a conversa aberta. Preferência fica no aparelho. |
+| **Celular** | Botão **Avisos**: ligar/desligar, toque curto, longo ou sem som, só a primeira mensagem de cada conversa (se ficar uns **50 min** sem mensagem, a próxima avisa de novo), silenciar a conversa aberta. Preferência fica no aparelho. |
 | **Computador** | Gaveta de figurinhas fecha ao trocar de chat, ao focar o texto ou ao clicar fora. |
 | **Não comprovado** | Aviso de verdade no celular com o app em segundo plano. Com o aplicativo fechado de vez, não avisa. |
 

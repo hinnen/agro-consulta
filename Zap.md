@@ -116,7 +116,7 @@ Depois de copiar: F5 no computador. Fechar e abrir o aplicativo e o Zap de dentr
 - Login: `renan` e `agromais`, em `/entrar/`. Sem PIN fresco não atende. PIN vale 45 segundos.
 - Arquivar entre aparelhos: encerrado. Não tentar de novo com a loja no ar.
 - Painel CRM dos atendimentos: `/atendimento-whatsapp/painel/` (no teste deste PC: `http://127.0.0.1:8011/atendimento-whatsapp/painel/`).
-- 29/11, só no teste: no celular, botão **Avisos** (ligar, toque curto/longo/sem som, só a primeira de cada conversa, silenciar a conversa aberta). O aviso sai com o Zap aberto ou em segundo plano. Aplicativo fechado de vez não avisa.
+- 29/11, só no teste: no celular, botão **Avisos** (ligar, toque curto/longo/sem som, só a primeira de cada conversa, silenciar a conversa aberta). Com «só a primeira», se a conversa ficar uns **50 min** sem mensagem, a próxima avisa de novo. O aviso sai com o Zap aberto ou em segundo plano. Aplicativo fechado de vez não avisa.
 - 29/11, só no teste: no computador, a gaveta de figurinhas fecha ao trocar de conversa, ao clicar para escrever ou ao clicar fora.
 - 28/11, só no teste do disco E: responder cita a mensagem. Seta ao lado ou botão direito → Responder.
 - 28/11, só no teste: figurinhas no botão ao lado do emoji. Não entram sozinhas. A setinha só aparece na figurinha, em cima, com o mouse em cima, e abre o menu (Responder, Salvar). O botão direito continua. Um toque na gaveta envia de novo.

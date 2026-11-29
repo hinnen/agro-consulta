@@ -106,7 +106,7 @@
           <option value="mudo">Sem som</option>
         </select>
       </label>
-      <label style="display:flex;gap:.45rem;align-items:flex-start;font-weight:700;font-size:.9rem;margin:.35rem 0"><input id="wa-aviso-primeira" type="checkbox" checked> Só a primeira de cada conversa</label>
+      <label style="display:flex;gap:.45rem;align-items:flex-start;font-weight:700;font-size:.9rem;margin:.35rem 0"><input id="wa-aviso-primeira" type="checkbox" checked> Só a primeira de cada conversa. Se passar uns 50 min sem mensagem, avisa de novo.</label>
       <button type="button" id="wa-aviso-perm" style="width:100%;min-height:2.5rem;margin-top:.35rem;border:0;border-radius:.7rem;background:#059669;color:#fff;font-weight:800">Permitir aviso do celular</button>
       <button type="button" id="wa-aviso-teste" style="width:100%;min-height:2.4rem;margin-top:.35rem;border:1px solid #cbd5e1;border-radius:.7rem;background:#f8fafc;font-weight:800">Ouvir toque</button>
       <p style="margin:.45rem 0 0;font-size:.72rem;font-weight:650;color:#475569">Vale neste celular. Com o aplicativo fechado de vez, o aviso não chega.</p>
@@ -191,7 +191,7 @@ sessionStorage.setItem("agro_wa_sistapp", "1");
 {% include "produtos/_screensaver_pin.html" %}
 {% endif %}
 <script src="{% static 'produtos/js/agro_pdv_overlay.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'1' }}"></script>
-<script src="{% static 'produtos/js/atendimento_whatsapp.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'1' }}-aviso1"></script>
+<script src="{% static 'produtos/js/atendimento_whatsapp.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'1' }}-aviso2"></script>
 <script>
 (function () {
   if ("serviceWorker" in navigator) {
