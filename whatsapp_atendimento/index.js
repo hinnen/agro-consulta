@@ -1256,6 +1256,7 @@ async function enviarEntrada(m, extra) {
       reply_wa_id: quote.reply_wa_id || "",
       reply_texto: quote.reply_texto || "",
       buraco: !!(extra && extra.buraco),
+      buraco_desde: extra && extra.buraco ? buracoDesde : 0,
     });
   } catch (e) {
     if (waId) entradaJaPostada.delete(waId);

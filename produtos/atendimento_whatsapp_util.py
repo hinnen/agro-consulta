@@ -1747,6 +1747,7 @@ def processar_entrada(
     reply_wa_id: str = "",
     reply_texto: str = "",
     buraco: bool = False,
+    buraco_desde=0,
 ) -> tuple[WhatsAppMensagemAgro | None, str]:
     jid_n = (jid or "").strip()
     bruto = f"{jid_n} {jid_lid or ''}".lower()
@@ -1906,10 +1907,24 @@ def processar_entrada(
         if era_ultima:
             conv.ultima_em = quando
         if de_mim:
-            if era_ultima:
-                conv.nao_lidas = 0
-                conv.aguardando_loja = False
-                _marcar_ultima_saida(conv, direcao=direcao, ack=2, zerar_nao_lidas=True)
+            loja_mais_nova = not WhatsAppMensagemAgro.objects.filter(
+                conversa=conv,
+                direcao=WhatsAppMensagemAgro.DIRECAO_OUT,
+                apagada=False,
+                criado_em__gt=quando,
+            ).exists()
+            if loja_mais_nova:
+                desde = _ts_aware(buraco_desde) if buraco_desde else quando
+                conv.nao_lidas = WhatsAppMensagemAgro.objects.filter(
+                    conversa=conv,
+                    direcao=WhatsAppMensagemAgro.DIRECAO_IN,
+                    apagada=False,
+                    criado_em__gt=quando,
+                    criado_em__gte=desde,
+                ).count()
+                conv.aguardando_loja = conv.nao_lidas > 0
+                if not conv.aguardando_loja:
+                    _marcar_ultima_saida(conv, direcao=direcao, ack=2, zerar_nao_lidas=True)
         else:
             loja_depois = WhatsAppMensagemAgro.objects.filter(
                 conversa=conv,
