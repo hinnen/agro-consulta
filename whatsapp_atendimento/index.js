@@ -300,7 +300,6 @@ let desconectouEm = 0;
 let buracoDesde = 0;
 let buracoAceitaAte = 0;
 let buracoGravadas = 0;
-let buracoLote = 0;
 let waAberto = false;
 let ligando = false;
 let religarTimer = 0;
@@ -376,7 +375,6 @@ function abrirBuraco() {
   buracoDesde = Math.max(0, t - BURACO_FOLGA_MS);
   buracoAceitaAte = agora + BURACO_JANELA_MS;
   buracoGravadas = 0;
-  buracoLote = agora;
   desconectouEm = 0;
   try {
     fs.rmSync(CAIU_FILE, { force: true });
@@ -1258,7 +1256,6 @@ async function enviarEntrada(m, extra) {
       reply_wa_id: quote.reply_wa_id || "",
       reply_texto: quote.reply_texto || "",
       buraco: !!(extra && extra.buraco),
-      buraco_lote: extra && extra.buraco ? buracoLote : 0,
     });
   } catch (e) {
     if (waId) entradaJaPostada.delete(waId);

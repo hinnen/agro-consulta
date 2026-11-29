@@ -974,7 +974,6 @@ def api_atendimento_whatsapp_bridge_entrada(request):
         "reply_wa_id": str(data.get("reply_wa_id") or "")[:80],
         "reply_texto": str(data.get("reply_texto") or "")[:200],
         "buraco": bool(data.get("buraco")),
-        "buraco_lote": str(data.get("buraco_lote") or "")[:40],
     }
     lids = data.get("lids") if isinstance(data.get("lids"), dict) else None
     threading.Thread(
