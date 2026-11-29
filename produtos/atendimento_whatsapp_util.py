@@ -1925,11 +1925,14 @@ def processar_entrada(
                     criado_em__gt=quando,
                     criado_em__gte=desde,
                 ).count()
-                if novo < int(conv.nao_lidas or 0):
+                atual = int(conv.nao_lidas or 0)
+                if novo < atual:
                     conv.nao_lidas = novo
-                    conv.aguardando_loja = novo > 0
-                    if not conv.aguardando_loja:
-                        _marcar_ultima_saida(conv, direcao=direcao, ack=2, zerar_nao_lidas=True)
+                if novo == 0:
+                    conv.aguardando_loja = False
+                    _marcar_ultima_saida(conv, direcao=direcao, ack=2, zerar_nao_lidas=True)
+                elif novo < atual:
+                    conv.aguardando_loja = True
         else:
             loja_depois = WhatsAppMensagemAgro.objects.filter(
                 conversa=conv,
