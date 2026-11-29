@@ -21,6 +21,8 @@
   var notifyOk = false;
   var fecharGavetaFig = function () {};
   var vistoNaoLidasCel = null;
+  var ultimaTrocaCel = {};
+  var AVISO_FOLGA_MS = 50 * 60 * 1000;
   var AVISO_KEY = 'agro_wa_cel_aviso_v1';
   var ehCel = !!(document.body && document.body.classList.contains('wa-cel'));
   /** hora | espera | nova — sempre começa em horário ao abrir a tela. */
@@ -228,22 +230,30 @@
     });
     if (!vistoNaoLidasCel) {
       vistoNaoLidasCel = mapa;
+      var semente = Date.now();
+      Object.keys(mapa).forEach(function (id) {
+        if (mapa[id] > 0) ultimaTrocaCel[id] = semente;
+      });
       return;
     }
     var prefs = lerAvisoCel();
     var avisos = [];
+    var agoraMs = Date.now();
     if (prefs.ligado) {
       Object.keys(mapa).forEach(function (id) {
         var antes = vistoNaoLidasCel[id] || 0;
         var agora = mapa[id];
         if (agora <= antes) return;
+        var ultimo = ultimaTrocaCel[id] || 0;
+        ultimaTrocaCel[id] = agoraMs;
         if (prefs.mudos[id]) return;
         if (Number(id) === Number(convId)) {
           try {
             if (!document.hidden && document.visibilityState === 'visible') return;
           } catch (eVis) {}
         }
-        if (prefs.soPrimeira && antes > 0) return;
+        var folga = !ultimo || agoraMs - ultimo >= AVISO_FOLGA_MS;
+        if (prefs.soPrimeira && antes > 0 && !folga) return;
         var nome = 'Conversa';
         (rows || []).forEach(function (c) {
           if (String(c.id) === id) nome = nomeExibicao(c);
