@@ -1747,6 +1747,7 @@ def processar_entrada(
     reply_wa_id: str = "",
     reply_texto: str = "",
     buraco: bool = False,
+    buraco_lote: str = "",
 ) -> tuple[WhatsAppMensagemAgro | None, str]:
     jid_n = (jid or "").strip()
     bruto = f"{jid_n} {jid_lid or ''}".lower()
@@ -1902,16 +1903,37 @@ def processar_entrada(
         return None, "duplicada"
     conv.ultima_preview = _preview(t)
     if buraco:
-        era_ultima = not conv.ultima_em or quando >= conv.ultima_em
-        if era_ultima:
+        extras_b = dict(conv.extras) if isinstance(conv.extras, dict) else {}
+        lote = str(buraco_lote or "").strip()
+        if lote and str(extras_b.get("buraco_lote") or "") != lote:
+            extras_b["buraco_lote"] = lote
+            extras_b.pop("buraco_corte", None)
+        corte_raw = extras_b.get("buraco_corte")
+        corte = _ts_aware(corte_raw) if corte_raw not in (None, "") else None
+        if corte is None or quando < corte:
+            corte = quando
+            extras_b["buraco_corte"] = int(quando.timestamp())
+        conv.extras = extras_b
+        if not conv.ultima_em or quando >= conv.ultima_em:
             conv.ultima_em = quando
-            if de_mim:
-                conv.aguardando_loja = False
-                conv.nao_lidas = 0
-                _marcar_ultima_saida(conv, direcao=direcao, ack=2, zerar_nao_lidas=True)
-            else:
-                conv.nao_lidas = int(conv.nao_lidas or 0) + 1
-                conv.aguardando_loja = True
+        no_lote = WhatsAppMensagemAgro.objects.filter(
+            conversa=conv,
+            apagada=False,
+            criado_em__gte=corte,
+        )
+        ultima_loja = (
+            no_lote.filter(direcao=WhatsAppMensagemAgro.DIRECAO_OUT)
+            .order_by("-criado_em")
+            .values_list("criado_em", flat=True)
+            .first()
+        )
+        faltam = no_lote.filter(direcao=WhatsAppMensagemAgro.DIRECAO_IN)
+        if ultima_loja is not None:
+            faltam = faltam.filter(criado_em__gt=ultima_loja)
+        conv.nao_lidas = faltam.count()
+        conv.aguardando_loja = conv.nao_lidas > 0
+        if de_mim and not conv.aguardando_loja:
+            _marcar_ultima_saida(conv, direcao=direcao, ack=2, zerar_nao_lidas=True)
     if not historico:
         conv.ultima_em = timezone.now()
         if not de_mim:
