@@ -1946,6 +1946,7 @@ def processar_entrada(
             if not loja_depois:
                 conv.nao_lidas = int(conv.nao_lidas or 0) + 1
                 conv.aguardando_loja = True
+                _marcar_ultima_saida(conv, direcao=direcao, ack=0, zerar_nao_lidas=False)
     if not historico:
         conv.ultima_em = timezone.now()
         if not de_mim:
