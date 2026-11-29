@@ -175,6 +175,20 @@ def _wa_pwa_sw_js() -> str:
         "self.addEventListener('install',function(e){self.skipWaiting();});\n"
         "self.addEventListener('activate',function(e){e.waitUntil(self.clients.claim());});\n"
         "self.addEventListener('fetch',function(){});\n"
+        "self.addEventListener('message',function(e){\n"
+        "  var d=e.data||{};\n"
+        "  if(d.tipo!=='aviso')return;\n"
+        "  var titulo=String(d.title||'Zap loja').slice(0,80);\n"
+        "  var corpo=String(d.body||'Mensagem nova').slice(0,180);\n"
+        "  self.registration.showNotification(titulo,{body:corpo,silent:true,tag:'zap-loja',renotify:true,data:{conv:d.conv||''}});\n"
+        "});\n"
+        "self.addEventListener('notificationclick',function(e){\n"
+        "  e.notification.close();\n"
+        "  e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(function(cs){\n"
+        "    for(var i=0;i<cs.length;i++){if(cs[i].focus)return cs[i].focus();}\n"
+        "    if(self.clients.openWindow)return self.clients.openWindow('/atendimento-whatsapp/celular/');\n"
+        "  }));\n"
+        "});\n"
     )
 
 
