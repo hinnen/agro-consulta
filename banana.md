@@ -1304,6 +1304,7 @@ Rotas: `backup-completo.xlsx` Â· `backup-abertos.zip` Â· `congelamento-statu
 | **Celular** | Botão **Avisos**: ligar/desligar, toque curto, longo ou sem som, só a primeira mensagem de cada conversa (se ficar uns **50 min** sem mensagem, a próxima avisa de novo), silenciar a conversa aberta. Preferência fica no aparelho. |
 | **Computador** | Gaveta de figurinhas fecha ao trocar de chat, ao focar o texto ou ao clicar fora. |
 | **Não entrou** | CRM, chip Quem, layout de teste. |
+| **Commits** | Antes `061e3545`. Depois `e67585a7` (`5e4558af` + ajuste dos 50 min). |
 | **Não comprovado** | Aviso de verdade no celular com o app em segundo plano. Com o aplicativo fechado de vez, não avisa. |
 
 ### Zap loja — citação + figurinha · 28/11/2026
