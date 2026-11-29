@@ -19,6 +19,9 @@
   var lastSeenIn = 0;
   var lastUnread = -1;
   var notifyOk = false;
+  var fecharGavetaFig = function () {};
+  var vistoNaoLidasCel = null;
+  var AVISO_KEY = 'agro_wa_cel_aviso_v1';
   var ehCel = !!(document.body && document.body.classList.contains('wa-cel'));
   /** hora | espera | nova — sempre começa em horário ao abrir a tela. */
   var filtroLista = 'hora';
@@ -101,22 +104,56 @@
     });
   }
 
-  function beep() {
+  function lerAvisoCel() {
+    var pad = { ligado: true, som: 'curto', soPrimeira: true, mudos: {} };
+    try {
+      var j = JSON.parse(localStorage.getItem(AVISO_KEY) || '');
+      if (!j || typeof j !== 'object') return pad;
+      pad.ligado = j.ligado !== false;
+      pad.som = j.som === 'longo' || j.som === 'mudo' ? j.som : 'curto';
+      pad.soPrimeira = j.soPrimeira !== false;
+      pad.mudos = j.mudos && typeof j.mudos === 'object' ? j.mudos : {};
+    } catch (e) {}
+    return pad;
+  }
+
+  function gravarAvisoCel(p) {
+    try {
+      localStorage.setItem(AVISO_KEY, JSON.stringify(p));
+    } catch (e) {}
+  }
+
+  function tocarTom(freq, ms, quando) {
     try {
       var ctx = new (window.AudioContext || window.webkitAudioContext)();
       var o = ctx.createOscillator();
       var g = ctx.createGain();
       o.type = 'sine';
-      o.frequency.value = 880;
-      g.gain.value = 0.05;
+      o.frequency.value = freq;
+      g.gain.value = 0.06;
       o.connect(g);
       g.connect(ctx.destination);
-      o.start();
+      var t0 = ctx.currentTime + (quando || 0);
+      o.start(t0);
+      o.stop(t0 + ms / 1000);
       setTimeout(function () {
-        o.stop();
-        ctx.close();
-      }, 140);
+        try { ctx.close(); } catch (e2) {}
+      }, (quando || 0) * 1000 + ms + 40);
     } catch (e) {}
+  }
+
+  function beep() {
+    tocarTom(880, 140, 0);
+  }
+
+  function tocarSomAviso(tipo) {
+    if (tipo === 'mudo') return;
+    if (tipo === 'longo') {
+      tocarTom(660, 160, 0);
+      tocarTom(880, 180, 0.2);
+      return;
+    }
+    beep();
   }
 
   function pedirAviso() {
@@ -128,16 +165,107 @@
     } catch (e) {}
   }
 
+  function mostrarAvisoSistema(titulo, corpo, conv) {
+    var payload = {
+      tipo: 'aviso',
+      title: titulo || 'Zap loja',
+      body: corpo || 'Mensagem nova',
+      conv: conv || '',
+    };
+    try {
+      if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+        navigator.serviceWorker.controller.postMessage(payload);
+        return;
+      }
+    } catch (e) {}
+    if (window.Notification && Notification.permission === 'granted') {
+      try {
+        new Notification(payload.title, { body: payload.body, silent: true });
+      } catch (e2) {}
+    }
+  }
+
   function avisarNova(qtd, titulo) {
     beep();
     if (document.hidden && window.Notification && Notification.permission === 'granted') {
-      try {
-        new Notification(titulo || 'WhatsApp loja', {
-          body: qtd > 1 ? qtd + ' mensagens novas' : 'Mensagem nova',
-          silent: true,
-        });
-      } catch (e) {}
+      mostrarAvisoSistema(titulo || 'WhatsApp loja', qtd > 1 ? qtd + ' mensagens novas' : 'Mensagem nova', '');
     }
+  }
+
+  function conversaMuda(id) {
+    return !!lerAvisoCel().mudos[String(id)];
+  }
+
+  function alternarMudoConversa(id) {
+    if (!id) return;
+    var p = lerAvisoCel();
+    var k = String(id);
+    if (p.mudos[k]) delete p.mudos[k];
+    else p.mudos[k] = 1;
+    gravarAvisoCel(p);
+    pintarBotaoMudo();
+  }
+
+  function pintarBotaoMudo() {
+    var b = $('wa-cel-mudo');
+    if (!b) return;
+    if (!convId) {
+      b.classList.add('hidden');
+      return;
+    }
+    b.classList.remove('hidden');
+    var mudo = conversaMuda(convId);
+    b.textContent = mudo ? 'Som' : 'Silenciar';
+    b.title = mudo ? 'Voltar a avisar esta conversa' : 'Não avisar esta conversa';
+  }
+
+  function avisarPelasConversas(rows) {
+    if (!ehCel) return;
+    var mapa = {};
+    (rows || []).forEach(function (c) {
+      if (!c || !c.id) return;
+      mapa[String(c.id)] = parseInt(c.nao_lidas || 0, 10) || 0;
+    });
+    if (!vistoNaoLidasCel) {
+      vistoNaoLidasCel = mapa;
+      return;
+    }
+    var prefs = lerAvisoCel();
+    var avisos = [];
+    if (prefs.ligado) {
+      Object.keys(mapa).forEach(function (id) {
+        var antes = vistoNaoLidasCel[id] || 0;
+        var agora = mapa[id];
+        if (agora <= antes) return;
+        if (prefs.mudos[id]) return;
+        if (Number(id) === Number(convId)) {
+          try {
+            if (!document.hidden && document.visibilityState === 'visible') return;
+          } catch (eVis) {}
+        }
+        if (prefs.soPrimeira && antes > 0) return;
+        var nome = 'Conversa';
+        (rows || []).forEach(function (c) {
+          if (String(c.id) === id) nome = nomeExibicao(c);
+        });
+        avisos.push({ id: id, nome: nome, qtd: agora - antes });
+      });
+    }
+    vistoNaoLidasCel = mapa;
+    if (!avisos.length) return;
+    tocarSomAviso(prefs.som);
+    var titulo = avisos.length === 1 ? avisos[0].nome : 'Zap loja';
+    var corpo =
+      avisos.length === 1
+        ? avisos[0].qtd > 1
+          ? avisos[0].qtd + ' mensagens novas'
+          : 'Mensagem nova'
+        : avisos.length + ' conversas com mensagem nova';
+    var escondido = false;
+    try {
+      escondido = !!document.hidden || (document.visibilityState && document.visibilityState !== 'visible');
+    } catch (eH) {}
+    if (escondido) mostrarAvisoSistema(titulo, corpo, avisos.length === 1 ? avisos[0].id : '');
   }
 
   function nomeExibicao(c) {
@@ -1095,7 +1223,7 @@
       tot += parseInt(n.pendente || 0, 10) || 0;
       tot += parseInt(n.centro || 0, 10) || 0;
       tot += parseInt(n.vila || 0, 10) || 0;
-      if (lastUnread >= 0 && tot > lastUnread) {
+      if (!ehCel && lastUnread >= 0 && tot > lastUnread) {
         avisarNova(tot - lastUnread, 'WhatsApp loja');
       }
       lastUnread = tot;
@@ -1341,6 +1469,7 @@
           pintarLista(rowsLista);
           alinharChatComLista(rowsLista);
           adiantarMsgsVisiveis(rowsLista);
+          avisarPelasConversas(rowsLista);
         }
         if (ehTelaCelular()) window.setTimeout(pedirListaOutra, 2000);
         else pedirListaOutra();
@@ -1678,6 +1807,7 @@
   }
 
   function abrirConversa(id) {
+    fecharGavetaFig();
     var seq = ++convAbreSeq;
     convId = Number(id) || 0;
     afterId = 0;
@@ -1711,6 +1841,7 @@
       $('wa-move').classList.add('hidden');
     }
     telaCel(true);
+    pintarBotaoMudo();
     pintarQuick();
     var msgsEl = $('wa-msgs');
     var guardado = cacheMsgs[String(convId)];
@@ -1797,6 +1928,8 @@
     }
     if ($('wa-move')) $('wa-move').classList.add('hidden');
     pintarLojaTag();
+    pintarBotaoMudo();
+    fecharGavetaFig();
     var ep = $('wa-emoji-panel');
     if (ep) ep.classList.add('hidden');
   }
@@ -3381,6 +3514,80 @@
   pintarEstadoFiltro();
   pedirAviso();
   document.addEventListener('click', pedirAviso, { once: true });
+  (function initAvisoCel() {
+    if (!ehCel) return;
+    var btn = $('wa-aviso-btn');
+    var pop = $('wa-aviso-pop');
+    var chk = $('wa-aviso-on');
+    var som = $('wa-aviso-som');
+    var pri = $('wa-aviso-primeira');
+    var perm = $('wa-aviso-perm');
+    var teste = $('wa-aviso-teste');
+    function pintarForm() {
+      var p = lerAvisoCel();
+      if (chk) chk.checked = !!p.ligado;
+      if (som) som.value = p.som;
+      if (pri) pri.checked = !!p.soPrimeira;
+      if (perm && window.Notification) {
+        perm.textContent =
+          Notification.permission === 'granted'
+            ? 'Aviso do celular ligado'
+            : Notification.permission === 'denied'
+              ? 'Aviso bloqueado no celular'
+              : 'Permitir aviso do celular';
+      }
+    }
+    function salvarForm() {
+      var p = lerAvisoCel();
+      p.ligado = !!(chk && chk.checked);
+      p.som = som && som.value ? som.value : 'curto';
+      p.soPrimeira = !!(pri && pri.checked);
+      gravarAvisoCel(p);
+    }
+    if (btn && pop) {
+      btn.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        fecharGavetaFig();
+        pop.hidden = !pop.hidden;
+        if (!pop.hidden) pintarForm();
+      });
+      pop.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+      });
+      document.addEventListener('click', function () {
+        pop.hidden = true;
+      });
+    }
+    if (chk) chk.addEventListener('change', salvarForm);
+    if (som) som.addEventListener('change', salvarForm);
+    if (pri) pri.addEventListener('change', salvarForm);
+    if (perm) {
+      perm.addEventListener('click', function () {
+        pedirAviso();
+        try {
+          if (window.Notification && Notification.permission === 'default') {
+            Notification.requestPermission().then(function () {
+              pintarForm();
+            });
+          }
+        } catch (e) {}
+        pintarForm();
+      });
+    }
+    if (teste) {
+      teste.addEventListener('click', function () {
+        tocarSomAviso((som && som.value) || lerAvisoCel().som);
+      });
+    }
+    var mudo = $('wa-cel-mudo');
+    if (mudo) {
+      mudo.addEventListener('click', function () {
+        alternarMudoConversa(convId);
+      });
+    }
+    pintarForm();
+    pintarBotaoMudo();
+  })();
   carregarEstado();
   semearCacheCelular();
   carregarLista();
@@ -3565,6 +3772,7 @@
       if (figPanel) figPanel.classList.add('hidden');
       if (figBtn) figBtn.setAttribute('aria-expanded', 'false');
     }
+    fecharGavetaFig = fecharFig;
 
     pintarFigsSalvas = function (rows) {
       if (!figPanel) return;
@@ -3635,6 +3843,17 @@
     document.addEventListener('keydown', function (ev) {
       if (ev.key === 'Escape') fecharFig();
     });
+    document.addEventListener('click', function (ev) {
+      if (!figPanel || figPanel.classList.contains('hidden')) return;
+      var alvo = ev.target;
+      if (figPanel.contains(alvo)) return;
+      if (figBtn && figBtn.contains(alvo)) return;
+      fecharFig();
+    });
+    var inpFechaFig = $('wa-input');
+    if (inpFechaFig) {
+      inpFechaFig.addEventListener('focus', fecharFig);
+    }
 
     if (emojiBtn && panel) {
       emojiBtn.addEventListener('click', function () {

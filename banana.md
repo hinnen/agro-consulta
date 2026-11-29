@@ -1296,6 +1296,15 @@ Rotas: `backup-completo.xlsx` Â· `backup-abertos.zip` Â· `congelamento-statu
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### Zap teste — avisos no celular + gaveta de figurinhas · 29/11/2026
+
+| | |
+| --- | --- |
+| **Onde** | Branch `zap-teste` apenas. Não foi para a loja nem para o Zap do PC2. |
+| **Celular** | Botão **Avisos**: ligar/desligar, toque curto, longo ou sem som, só a primeira mensagem de cada conversa, silenciar a conversa aberta. Preferência fica no aparelho. |
+| **Computador** | Gaveta de figurinhas fecha ao trocar de chat, ao focar o texto ou ao clicar fora. |
+| **Não comprovado** | Aviso de verdade no celular com o app em segundo plano. Com o aplicativo fechado de vez, não avisa. |
+
 ### Zap teste neste PC · 20/11/2026
 
 | | |

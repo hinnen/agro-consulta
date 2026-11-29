@@ -95,6 +95,22 @@
   <header class="wa-top">
     <span id="wa-dot" class="wa-dot off" aria-hidden="true"></span>
     <h1 class="wa-title min-w-0 flex-1 truncate">Zap loja</h1>
+    <button type="button" id="wa-aviso-btn" title="Avisos" style="min-height:2.2rem;padding:0 .65rem;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:#f97316;color:#fff;font-weight:800;font-size:.78rem">Avisos</button>
+    <div id="wa-aviso-pop" hidden style="position:absolute;right:.5rem;top:3.3rem;z-index:40;width:min(18rem,92vw);padding:.7rem;border-radius:.8rem;background:#fff;color:#0f172a;box-shadow:0 10px 28px rgba(15,23,42,.28)">
+      <p style="margin:0 0 .45rem;font-weight:900;font-size:.95rem">Avisos</p>
+      <label style="display:flex;gap:.45rem;align-items:center;font-weight:700;font-size:.9rem;margin:.25rem 0"><input id="wa-aviso-on" type="checkbox" checked> Avisar mensagem nova</label>
+      <label style="display:block;font-weight:700;font-size:.9rem;margin:.4rem 0">Toque
+        <select id="wa-aviso-som" style="display:block;width:100%;min-height:2.4rem;margin-top:.2rem;border-radius:.6rem;border:1px solid #cbd5e1;font-weight:700">
+          <option value="curto">Curto</option>
+          <option value="longo">Longo</option>
+          <option value="mudo">Sem som</option>
+        </select>
+      </label>
+      <label style="display:flex;gap:.45rem;align-items:flex-start;font-weight:700;font-size:.9rem;margin:.35rem 0"><input id="wa-aviso-primeira" type="checkbox" checked> Só a primeira de cada conversa</label>
+      <button type="button" id="wa-aviso-perm" style="width:100%;min-height:2.5rem;margin-top:.35rem;border:0;border-radius:.7rem;background:#059669;color:#fff;font-weight:800">Permitir aviso do celular</button>
+      <button type="button" id="wa-aviso-teste" style="width:100%;min-height:2.4rem;margin-top:.35rem;border:1px solid #cbd5e1;border-radius:.7rem;background:#f8fafc;font-weight:800">Ouvir toque</button>
+      <p style="margin:.45rem 0 0;font-size:.72rem;font-weight:650;color:#475569">Vale neste celular. Com o aplicativo fechado de vez, o aviso não chega.</p>
+    </div>
     <button type="button" id="wa-ver-btn" title="Versão" style="width:2.2rem;height:2.2rem;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.16);color:#fff;font-weight:900;font-size:.9rem">i</button>
     <p id="wa-ver-pop" hidden style="position:absolute;right:.6rem;top:3.2rem;z-index:30;margin:0;padding:.45rem .65rem;border-radius:.6rem;background:#064e3b;color:#ecfdf5;font-size:.78rem;font-weight:800">Versão {{ agro_build.version_label }}{% if agro_build.commit %} · {{ agro_build.commit|slice:":7" }}{% endif %}</p>
     <button type="button" id="wa-pwa-instalar">Instalar</button>
@@ -129,6 +145,7 @@
       <div class="pane-chat">
         <div id="wa-chat-bar" class="wa-chat-bar-cel">
           <button type="button" id="wa-cel-back" class="wa-act" title="Voltar">‹</button>
+          <button type="button" id="wa-cel-mudo" class="hidden" title="Não avisar esta conversa" style="min-height:2.2rem;padding:0 .55rem;border-radius:999px;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.16);color:#fff;font-weight:800;font-size:.72rem">Silenciar</button>
           {% include "produtos/_wa_chat_head.html" %}
         </div>
         <div id="wa-msgs" class="min-h-0 flex-1 overflow-y-auto px-3 py-2"></div>
@@ -174,7 +191,7 @@ sessionStorage.setItem("agro_wa_sistapp", "1");
 {% include "produtos/_screensaver_pin.html" %}
 {% endif %}
 <script src="{% static 'produtos/js/agro_pdv_overlay.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'1' }}"></script>
-<script src="{% static 'produtos/js/atendimento_whatsapp.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'1' }}-fig8"></script>
+<script src="{% static 'produtos/js/atendimento_whatsapp.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'1' }}-aviso1"></script>
 <script>
 (function () {
   if ("serviceWorker" in navigator) {
