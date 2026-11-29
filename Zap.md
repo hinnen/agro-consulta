@@ -120,6 +120,7 @@ Depois de copiar: F5 no computador. Fechar e abrir o aplicativo e o Zap de dentr
 - 29/11, na loja: no celular, botão **Avisos** (ligar, toque curto/longo/sem som, só a primeira de cada conversa, silenciar a conversa aberta). Com «só a primeira», se a conversa ficar uns **50 min** sem mensagem, a próxima avisa de novo. O aviso sai com o Zap aberto ou em segundo plano. Aplicativo fechado de vez não avisa.
 - 29/11, na loja: no computador, a gaveta de figurinhas fecha ao trocar de conversa, ao clicar para escrever ou ao clicar fora.
 - 29/11, na loja: a ponte não consulta o mapa LID do Baileys ao receber (isso travava a sessão). Se a sessão não abre mensagem, a tela deixa de ficar verde e não pede QR sozinha.
+- 29/11: ao reconectar, a ponte grava o buraco do tempo caída (sem QR, sem o robô responder). Teto do WhatsApp: só o que ele reenvia, no máximo 7 dias e 800 mensagens.
 - Loja (`producao` / `teste`) é outro sistema.
 
 ## 1. Todo chat de Zap

@@ -37,6 +37,7 @@ const AUTH = path.join(__dirname, "auth");
 const AGENDA_FILE = path.join(__dirname, "contatos_agenda.json");
 const LID_FILE = path.join(__dirname, "lid_map.json");
 const SYNC_FILE = path.join(__dirname, "last_agenda_foto_sync.txt");
+const CAIU_FILE = path.join(AUTH, "caiu-em.txt");
 const LOCK_FILE = path.join(__dirname, ".ponte.lock");
 const logger = pino({ level: "silent" });
 // Só esta função. Não chama o trace original (ele imprime chave de sessão).
@@ -288,7 +289,17 @@ const LIVE_MS = 3 * 60 * 1000;
 const APPEND_LIVE_MS = 90 * 1000;
 /** Quarentena pós-conexão: notify nos primeiros segundos = msg velha reenviada. */
 const CONN_QUARANTINE_MS = 15000;
+/** Depois de abrir, só este tempo aceita o replay do buraco. */
+const BURACO_JANELA_MS = 3 * 60 * 1000;
+/** PC reiniciou sem anotar a queda: puxa no máximo estas horas. */
+const BURACO_FRIO_MS = 6 * 60 * 60 * 1000;
+const BURACO_FOLGA_MS = 2 * 60 * 1000;
+const BURACO_TETO = 800;
 let connOpenAt = 0;
+let desconectouEm = 0;
+let buracoDesde = 0;
+let buracoAceitaAte = 0;
+let buracoGravadas = 0;
 let waAberto = false;
 let ligando = false;
 let religarTimer = 0;
@@ -338,6 +349,42 @@ function historicoPermitido(jid) {
 
 function histJanelaAberta() {
   return histJids.size > 0 && Date.now() < histAte;
+}
+
+function anotarQueda() {
+  desconectouEm = Date.now();
+  try {
+    fs.mkdirSync(AUTH, { recursive: true });
+    fs.writeFileSync(CAIU_FILE, String(desconectouEm));
+  } catch {
+    /* ignore */
+  }
+}
+
+function abrirBuraco() {
+  let t = desconectouEm;
+  try {
+    const n = Number(fs.readFileSync(CAIU_FILE, "utf8"));
+    if (n > 0) t = t ? Math.min(t, n) : n;
+  } catch {
+    /* sem arquivo: queda não anotada */
+  }
+  const agora = Date.now();
+  if (!t || t > agora) t = agora - BURACO_FRIO_MS;
+  if (agora - t > HIST_MS) t = agora - HIST_MS;
+  buracoDesde = Math.max(0, t - BURACO_FOLGA_MS);
+  buracoAceitaAte = agora + BURACO_JANELA_MS;
+  buracoGravadas = 0;
+  console.log("Buraco desde", new Date(buracoDesde).toISOString(), "ate", new Date(buracoAceitaAte).toISOString());
+}
+
+function noBuraco(m) {
+  if (!buracoAceitaAte || Date.now() > buracoAceitaAte) return false;
+  if (buracoGravadas >= BURACO_TETO) return false;
+  const quando = tsMs(m);
+  if (!quando) return false;
+  if (Date.now() - quando > HIST_MS) return false;
+  return quando >= buracoDesde;
 }
 
 function tsMs(m) {
@@ -1202,6 +1249,7 @@ async function enviarEntrada(m, extra) {
       nome_arquivo: String((conteudoDe(m) && conteudoDe(m).documentMessage && conteudoDe(m).documentMessage.fileName) || ""),
       reply_wa_id: quote.reply_wa_id || "",
       reply_texto: quote.reply_texto || "",
+      buraco: !!(extra && extra.buraco),
     });
   } catch (e) {
     if (waId) entradaJaPostada.delete(waId);
@@ -1456,6 +1504,7 @@ async function ligar() {
         await estado({ status: "conectado", numero, aviso: "" });
       }
       console.log("WhatsApp conectado", numero);
+      abrirBuraco();
       enviarLidMap();
       // Sem history sync o Baileys pula o app-state inicial — aí arquivar no Web/celular
       // não vira chats.update. Sync 1× após conexão estável (não a cada reconnect).
@@ -1485,6 +1534,7 @@ async function ligar() {
       const err = lastDisconnect && lastDisconnect.error;
       const code = err instanceof Boom ? err.output.statusCode : 0;
       const loggedOut = code === DisconnectReason.loggedOut;
+      anotarQueda();
       console.error("WhatsApp caiu", code || "", err && (err.message || err), new Date().toISOString());
       estado({
         status: "desconectado",
@@ -1566,11 +1616,16 @@ async function ligar() {
         const raw = String((m && m.key && m.key.remoteJid) || "");
         if (ehStatusOuGrupo(raw)) continue;
         const jid = jidDaMensagem(m);
-        if (!histJanelaAberta()) continue;
-        if (!historicoPermitido(jid) && !historicoPermitido(raw)) continue;
         const quando = tsMs(m);
         if (Date.now() - quando > HIST_MS) continue;
-        await enviarEntrada(m, { historico: true });
+        const gap = noBuraco(m);
+        if (!gap) {
+          if (!histJanelaAberta()) continue;
+          if (!historicoPermitido(jid) && !historicoPermitido(raw)) continue;
+        } else {
+          buracoGravadas += 1;
+        }
+        await enviarEntrada(m, { historico: true, buraco: gap });
       } catch (e) {
         console.error("hist set:", e.message || e);
       }
@@ -1599,9 +1654,18 @@ async function ligar() {
           const quando = tsMs(m);
           const idade = quando ? Date.now() - quando : 0;
           if (emQuarentena && idade > 60000) {
+            if (noBuraco(m)) {
+              buracoGravadas += 1;
+              await enviarEntrada(m, { historico: true, buraco: true });
+            }
             continue;
           }
           await enviarEntrada(m, { historico: false });
+          continue;
+        }
+        if (noBuraco(m)) {
+          buracoGravadas += 1;
+          await enviarEntrada(m, { historico: true, buraco: true });
           continue;
         }
         // append = sync histórico (só janela pedida)

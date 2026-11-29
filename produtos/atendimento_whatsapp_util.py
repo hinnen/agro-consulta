@@ -1746,6 +1746,7 @@ def processar_entrada(
     nome_loja: str = "",
     reply_wa_id: str = "",
     reply_texto: str = "",
+    buraco: bool = False,
 ) -> tuple[WhatsAppMensagemAgro | None, str]:
     jid_n = (jid or "").strip()
     bruto = f"{jid_n} {jid_lid or ''}".lower()
@@ -1780,6 +1781,8 @@ def processar_entrada(
 
     quando = _ts_aware(ts)
     idade_seg = (timezone.now() - quando).total_seconds() if ts not in (None, "", 0, "0") else 0
+    if buraco:
+        historico = True
     # Rede/reconnect do Zap manda msgs antigas como “ao vivo” → bot disparava sozinho.
     if not historico and idade_seg > BOT_AO_VIVO_SEG:
         historico = True
@@ -1801,13 +1804,14 @@ def processar_entrada(
         conv = _achar_conversa(jid_n=jid_n, telefone=tel_limpo, nome=nome, jid_lid=lid)
         if conv is None:
             return None, "ignorado"
-    elif historico and idade_seg > BOT_AO_VIVO_SEG:
+    elif historico and idade_seg > BOT_AO_VIVO_SEG and not buraco:
         conv = _achar_conversa(jid_n=jid_n, telefone=tel_limpo, nome=nome, jid_lid=lid)
         if conv is None:
             return None, "ignorado"
     else:
         conv = _achar_ou_criar_conversa(jid_n=jid_n, telefone=tel_limpo, nome=nome, jid_lid=lid)
-        historico = False
+        if not buraco:
+            historico = False
     if not conv.telefone and tel_limpo:
         conv.telefone = tel_limpo[:32]
     if not _telefone_real(conv.telefone):
@@ -1897,6 +1901,12 @@ def processar_entrada(
     except IntegrityError:
         return None, "duplicada"
     conv.ultima_preview = _preview(t)
+    if buraco:
+        if not conv.ultima_em or quando >= conv.ultima_em:
+            conv.ultima_em = quando
+        if not de_mim:
+            conv.nao_lidas = int(conv.nao_lidas or 0) + 1
+            conv.aguardando_loja = True
     if not historico:
         conv.ultima_em = timezone.now()
         if not de_mim:
@@ -1926,7 +1936,7 @@ def processar_entrada(
         "extras",
     ]
     # Qualquer msg ao vivo (cliente OU loja no celular/Web) tira de Resolvidas.
-    if not historico:
+    if not historico or buraco:
         campos_base.extend(_desarquivar_por_atividade(conv))
     if not fora_do_horario(cfg) and conv.aviso_fora_em:
         conv.aviso_fora_em = None
