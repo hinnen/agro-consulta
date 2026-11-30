@@ -14,7 +14,7 @@
     {% if p.marca %}<p class="text-[0.65rem] font-black uppercase tracking-wide text-slate-500 truncate">{{ p.marca }}</p>{% endif %}
     <h3 class="abre-racao font-bold text-slate-900 leading-snug text-[0.92rem]">{{ p.nome }}</h3>
     <div class="flex flex-wrap gap-1 mt-1">
-      {% if p.peso_texto %}<span class="badge-peso">{{ p.peso_texto }}</span>{% endif %}
+      {% if p.peso_texto and not p.preco_desde %}<span class="badge-peso">{{ p.peso_texto }}</span>{% endif %}
       {% if p.destaque %}<span class="badge-peso" style="background:#fff7ed;color:#c2410c;border-color:#fdba74">Destaque</span>{% endif %}
     </div>
     {% if p.descricao %}<p class="text-xs text-slate-500 mt-1 line-clamp-2">{{ p.descricao }}</p>{% endif %}

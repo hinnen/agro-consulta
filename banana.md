@@ -1299,6 +1299,19 @@ Rotas: `backup-completo.xlsx` Â· `backup-abertos.zip` Â· `congelamento-statu
 
 ---
 
+### 🟢 CHECKLIST ÚNICO — **30/11** · **CATALOGO-CARD-TAMANHOS** · pronto para envio à produção
+
+| # | Pacote | Status | Migrate | Prova |
+| - | ------ | ------ | ------- | ----- |
+| 1 | **CATALOGO-CARD-TAMANHOS** | 🟢 Pronto | **NÃO** | PC: 146 itens, dois da mesma marca viram 1 card, busca pela marca, página abriu. Loja não foi aberta. |
+
+A vitrine no celular abre a ração numa tela, sem o passo do peso. Item de teste não aparece. Vários tamanhos mostram o menor preço. Na aba Delivery do cadastro dá para juntar os outros tamanhos nesse card. Loja hoje **v27.26.108** @ `8ec8f28f`. **Não** sobe sem frase + senha.
+
+| Campo | Valor |
+| ----- | ----- |
+| **Git teste** | ver commit deste checklist |
+| **Volta, se subir** | `git push origin 8ec8f28f:producao` |
+
 ### ✅ CHECKLIST ÚNICO — **13/11h** · hora da entrega + câmera local · enviado **v27.26.66** @ `edb926e2`
 
 Até o build, no ar segue **v27.26.65** @ `3b9fc063`. Volta: `git push origin 3b9fc063612d72754a0ac3a657b68a78fdb56bba:producao`.

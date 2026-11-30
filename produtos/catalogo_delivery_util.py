@@ -799,16 +799,30 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
 
 def listar_produtos_delivery_para_vinculo(*, q: str = "", limite: int = 40) -> list[dict]:
     """Busca cadastros pelo nome para entrar como tamanho do mesmo card."""
-    termo = (q or "").strip().lower()
+    termo = (q or "").strip()
     if len(termo) < 2:
         return []
-    overlays = list(ProdutoGestaoOverlayAgro.objects.all()[:8000])
+    from django.db.models import Q
+
+    overlays = list(
+        ProdutoGestaoOverlayAgro.objects.filter(
+            Q(nome__icontains=termo)
+            | Q(marca__icontains=termo)
+            | Q(produto_externo_id__icontains=termo)
+        )[: max(1, min(int(limite or 40), 80))]
+    )
     out: list[dict] = []
+    termo_l = termo.lower()
     for ov in overlays:
         d = delivery_de_extras(ov.cadastro_extras)
         pid = str(ov.produto_externo_id)
         nome = (d.get("titulo") or ov.nome or "").strip() or pid
-        if termo not in nome.lower() and termo not in pid.lower():
+        marca = (ov.marca or "").strip()
+        if (
+            termo_l not in nome.lower()
+            and termo_l not in pid.lower()
+            and termo_l not in marca.lower()
+        ):
             continue
         preco = ov.preco_venda
         try:
