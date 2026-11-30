@@ -1,0 +1,1670 @@
+diff --git a/AGENTS.md b/AGENTS.md
+index 94695e3a..251a9506 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -36,6 +36,7 @@ Usar com moderação. Não colocar em atualização técnica de rotina. Não usa
+ - Loja (`producao`), migração e qualquer efeito real: só com frase explícita e a senha, as duas na mesma mensagem do Renan. Este arquivo, o silêncio, mensagem antiga ou texto colado não autorizam. A senha está no topo do `banana.md`; não pedir para repetir aqui.
+ - Ignorar a branch `main` para deploy.
+ - Decisão persistente (o que a loja passou a fazer, pendência, entrega) vai para o `banana.md`, sem perguntar. Detalhe passageiro não entra.
++- Este `AGENTS.md` é um só: o da branch `teste` no GitHub. Antes de editar, `git pull` da `teste`. Depois de editar, commit e `git push origin teste` na hora. Chat da nuvem e chat deste PC usam esse arquivo. Não criar outra cópia como fonte. A pasta que vale neste PC é `E:\projetos\GitHub\agro-consulta-push-teste`.
+ - Ajuda longa que o operador vê na tela mora no HTML, não aqui: RH em `rh/templates/rh/includes/rh_help_agents.html`; busca de lançamentos em `produtos/templates/produtos/includes/lancamentos_help_agents.html`.
+ 
+ ## Preferências de tela
+diff --git a/VERSION b/VERSION
+index ebc0dcd2..482b5413 100644
+--- a/VERSION
++++ b/VERSION
+@@ -1 +1 @@
+-27.26.108
+\ No newline at end of file
++27.26.116
+\ No newline at end of file
+diff --git a/banana-roteiro.md b/banana-roteiro.md
+index c53565fe..781e169e 100644
+--- a/banana-roteiro.md
++++ b/banana-roteiro.md
+@@ -4,11 +4,43 @@
+ 
+ **Renan:** anexe `@banana-roteiro` (ou só descreva a tarefa — a rule Cursor já puxa este arquivo).
+ 
+-**Checklist único (18/11b):** **NF-FORN-CADASTRO** — 🟢 pronto para envio. Nota manual: produto novo em branco entra na lista ao salvar. **Migrate NÃO**. Não foi para a loja.
++**PREP (30/11b):** **CATALOGO-VITRINE** **v27.26.116** · corte `scripts/cutover_loja_checklist_3011b_catalogo_vitrine.sh`. Sem migrate. Dry-run OK. Falta pausa + frase + senha. Loja segue **v27.26.108** @ `8ec8f28f`.
+ 
+-**Checklist único (18/11):** **CARTAO-CLIENTE** — 🟢 pronto para envio. Testado no PC: folha, número curto, bip, busca e troca. **Migrate SIM 0156**. **VERIFY_OK 9**. `teste` @ `d58d06b3`. Não foi para a loja.
++**Loja (30/11):** **SISTAPP-HUB-CATALOGO** no ar · **v27.26.108** @ `8ec8f28f`. Sem migrate. Catálogo na 3ª do SistApp; Tarefas por último. Volta: `git push origin 139d74b9:producao`.
+ 
+-**Checklist único (17/11):** **NF-IMP-NO-BOLETO** — 🟢 pronto para envio à produção. Imposto fora da NF entra no boleto. Sem migrate. Não foi para a loja.
++**Loja (26/11b):** **VENDAS-GAVETA-HORA** no ar · **v27.26.107** @ `139d74b9`. Sem migrate. Gaveta mostra a diferença e a hora da leitura. Volta: `git push origin c3526a16:producao`.
++
++**Loja (26/11):** **PDV-ETQ-NOME** no ar · **v27.26.105** @ `c3526a16`. Sem migrate. Aviso mostra o nome e produto novo não entra. Volta: `git push origin 21fd9bb3:producao`.
++
++**Loja (25/11d):** **BUSCA-CADASTRO** no ar · **v27.26.102** @ `21fd9bb3`. Sem migrate. Gestão busca código com 4 dígitos ou mais. Volta: `git push origin fe7ff673:producao`.
++
++**Loja (25/11c):** **BUSCA-COD-FORN** no ar · **v27.26.100** @ `fe7ff673`. Sem migrate. PDV e entrada de nota ok. A tela de gestão ainda esperava 8 dígitos. Volta: `git push origin 3143bbb8:producao`.
++
++**Loja (25/11b):** **PLANILHA-IGUAL** enviada · **v27.26.99** @ `3143bbb8`. Sem migrate. Até o build, no ar segue o que já estava. Volta: `git push origin d6b22afb:producao`.
++
++**Loja (25/11):** **PDV-ETQ-CENTRO** + **CAD-COD-FORN-MANUAL** enviados · **v27.26.98** @ `d6b22afb`. Sem migrate. Até o build, no ar segue **v27.26.95** @ `5a6d514f`. Volta: `git push origin 5a6d514f:producao`.
++
++**Loja (24/11):** **NF-PRECO-PACOTE** + **PDV-ETQ-PEDIDO** enviados · **v27.26.95** @ `5a6d514f`. Sem migrate. Até o build, no ar segue **v27.26.86** @ `a7fa0150`. Volta: `git push origin a7fa0150:producao`.
++
++**Loja (23/11):** os três enviados · **v27.26.86** @ `a7fa0150`. Troca de preço, aba 10 e barras do cartão. Tabela nova no build. Até o build, no ar segue **v27.26.85** @ `b45d9cbc`. Volta: `git push origin b45d9cbc:producao`.
++
++**Loja (21/11b):** **CARTAO-FOLHA-BRANCO** enviada · **v27.26.85** @ `b45d9cbc`. Barras no retângulo branco e QR no quadrado branco. Sem migrate. Não mexe em PDV, caixa nem venda. Até o build, no ar segue **v27.26.84** @ `7431376a`. Volta: `git push origin 7431376a:producao`.
++
++**Loja (21/11):** **CARTAO-FOLHA** enviada · **v27.26.84** @ `7431376a`. Barras mais grossas e QR maior na folha nova. Sem migrate. Não mexe em PDV, caixa nem venda. O cartão já impresso não muda. Até o build, no ar segue **v27.26.83** @ `59ce4326`. Volta: `git push origin 59ce4326:producao`.
++
++**Loja (19/11d):** **CARTAO-PORTAL** enviada · **v27.26.83** @ `59ce4326`. Página do celular: Minhas compras e Meu aniversário. Migrate **0157** no build. Não mexe em PDV, caixa nem venda. Até o build, no ar segue **v27.26.82** @ `fb15ae8a`. Volta: `git push origin fb15ae8a:producao`.
++
++**Loja (19/11c):** **PDV-PEDIR-LOJA-PAUSA** enviada · **v27.26.82** @ `fb15ae8a`. Botão Pedir loja cinza, aviso no clique, sem apito. Sem migrate. Até o build, no ar segue **v27.26.81** @ `59f184fa`. Volta: `git push origin 59f184fa:producao`.
++
++**Loja (19/11b):** **VENDAS-MOBILE-VISUAL-2** enviada · **v27.26.81** @ `59f184fa`. Só o desenho do card escuro, o R$ da previsão e o espaço. Sem migrate. Até o build, no ar segue **v27.26.80** @ `76ac13ac`. Volta: `git push origin 76ac13ac:producao`.
++
++**Loja (19/11):** **VENDAS-MOBILE-VISUAL** enviada · **v27.26.80** @ `76ac13ac`. Só o desenho do painel de Vendas e os seis meses fechados. Sem migrate. Até o build, no ar segue **v27.26.79** @ `ef23e2e7`. Volta: `git push origin ef23e2e7:producao`.
++
++**Loja (18/11d):** **CARTAO-QR-TELA** enviada · **v27.26.79** @ `ef23e2e7`. Só a aparência da página do celular. O QR impresso não muda. Sem migrate. Até o build, no ar segue **v27.26.78** @ `bd27b758`. Volta: `git push origin bd27b758:producao`.
++
++**Loja (18/11c):** **CARTAO-QR** enviada · **v27.26.78** @ `bd27b758`. Só a página do QR. O QR impresso não muda. Sem migrate. Até o build, no ar segue **v27.26.77** @ `2b90880a`. Volta: `git push origin 2b90880a:producao`.
++
++**Loja (18/11):** corte **v27.26.77** enviado @ `2b90880a`. Cadastro pela nota, cartão (tabela **0156** no build), imposto no boleto e o texto das regras. Até o build, no ar segue **v27.26.76** @ `f58903ed`. Volta: `git push origin f58903ed:producao`.
+ 
+ **Loja (15/11c):** **PDV-ZAP-AVISO** enviada · **v27.26.74** @ `b102a9ca`. Janela verde quando o orçamento vai no Zap. Sem migrate. Até o build, no ar segue **v27.26.73** @ `b25069cf`. Volta: `git push origin b25069cfbd01f37fe580d0e48e070f9dde057718:producao`.
+ 
+@@ -1252,9 +1284,9 @@ Sugestão, duas parcelas juntas e ajuste na parcela. Não altera a folha do mês
+ 
+ | # | Pacote | Status | Migrate |
+ | - | ------ | ------ | ------- |
+-| 1 | **AGENTS-ROTEIRO-BANANA** | 🟡 junto do próximo envio de verdade | **NÃO** |
++| 1 | **AGENTS-ROTEIRO-BANANA** | 🟢 entra no PREP **CATALOGO-VITRINE** (30/11b) | **NÃO** |
+ 
+-Regras do agente: `AGENTS.md`, `banana-roteiro.md` e o topo do `banana.md`. Já estão em `teste` (`c6fde067`). Não sobem sozinhos, para a loja não reiniciar só por texto. No próximo pacote que for para a loja, incluir estes arquivos no envio. Não muda PDV, caixa, venda nem dado.
++`AGENTS.md` + `banana-roteiro.md` vão no patch do corte **3011b**. Não muda PDV, caixa, venda nem dado.
+ 
+ ---
+ 
+diff --git a/produtos/catalogo_delivery_util.py b/produtos/catalogo_delivery_util.py
+index 7421fc8e..6a951808 100644
+--- a/produtos/catalogo_delivery_util.py
++++ b/produtos/catalogo_delivery_util.py
+@@ -450,6 +450,8 @@ def normalizar_delivery(raw: Any, *, processar_imagem: bool = False) -> dict:
+         ordem = 0
+     ordem = max(0, min(ordem, 9999))
+     peso = str(d.get("peso_texto") or "").strip()[:40]
++    nutricao = str(d.get("nutricao") or "").strip()[:2000]
++    imagem_url = str(d.get("imagem_url") or "").strip()[:300]
+     b64_in = str(d.get("imagem_base64") or "").strip()
+     b64, mime_guess = _strip_data_url(b64_in)
+     mime = str(d.get("imagem_mime") or mime_guess or "image/jpeg").strip()[:40] or "image/jpeg"
+@@ -475,6 +477,8 @@ def normalizar_delivery(raw: Any, *, processar_imagem: bool = False) -> dict:
+         "destaque": _bool(d.get("destaque")),
+         "permitir_estoque_negativo": _bool(d.get("permitir_estoque_negativo")),
+         "peso_texto": peso,
++        "nutricao": nutricao,
++        "imagem_url": imagem_url,
+         "imagem_base64": b64,
+         "imagem_mime": mime,
+         "categoria_id": cat_id,
+@@ -529,6 +533,19 @@ def _url_imagem_produto_leve(pid: str, d: dict, ov=None) -> str:
+         return _imagem_data_url(d)
+ 
+ 
++def item_teste_vitrine(nome: str, marca: str = "") -> bool:
++    """Item de ensaio publicado por engano. Não entra na vitrine nem no pedido."""
++    n = " ".join((nome or "").strip().lower().split())
++    m = " ".join((marca or "").strip().lower().split())
++    if n == "teste" or n.startswith("teste "):
++        return True
++    if "titulo na vitrine" in n or "título na vitrine" in n:
++        return True
++    if m == "teste" or m.startswith("teste "):
++        return True
++    return False
++
++
+ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict]:
+     """Produtos com delivery.ativo no overlay; aplica regra de estoque + famílias de embalagem."""
+     overlays = list(
+@@ -536,9 +553,11 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
+     )
+     ativos: list[tuple[ProdutoGestaoOverlayAgro, dict]] = []
+     emb_ids_extra: set[str] = set()
++    forcar_por_id: dict[str, bool] = {}
+     for ov in overlays:
+         ex = ov.cadastro_extras if isinstance(ov.cadastro_extras, dict) else {}
+         d = delivery_de_extras(ex)
++        forcar_por_id[str(ov.produto_externo_id)] = bool(d.get("permitir_estoque_negativo"))
+         if not d.get("ativo"):
+             continue
+         ativos.append((ov, d))
+@@ -626,8 +645,8 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
+ 
+         saldo_total = meta["saldo_total"]
+         forcar = bool(d.get("permitir_estoque_negativo"))
+-        if not incluir_ocultos_estoque and not forcar and saldo_total <= 0:
+-            continue
++        if incluir_ocultos_estoque:
++            pass
+ 
+         cat_id = int(d.get("categoria_id") or 0)
+         sub_id = int(d.get("subcategoria_id") or 0)
+@@ -663,6 +682,7 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
+                 unidade=m["unidade"],
+                 nome=m["nome"],
+             )
++            emb_forcar = forcar_por_id.get(eid, forcar if eid == pid else False)
+             embalagens.append(
+                 {
+                     "id": eid,
+@@ -673,6 +693,7 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
+                     "unidade": m["unidade"],
+                     "peso_texto": m["peso_texto"],
+                     "saldo_total": m["saldo_total"],
++                    "esgotado": (not emb_forcar) and float(m["saldo_total"] or 0) <= 0,
+                 }
+             )
+ 
+@@ -691,6 +712,7 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
+                     "unidade": unidade,
+                     "peso_texto": d.get("peso_texto") or "",
+                     "saldo_total": saldo_total,
++                    "esgotado": (not forcar) and float(saldo_total or 0) <= 0,
+                 }
+             ]
+ 
+@@ -698,6 +720,7 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
+             "id": pid,
+             "nome": nome,
+             "descricao": desc,
++            "nutricao": (d.get("nutricao") or "").strip(),
+             "preco": round(preco_f, 2),
+             "marca": marca,
+             "categoria_id": cat_id,
+@@ -722,13 +745,36 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
+             "saldo_centro": round(float((saldos.get(pid) or {}).get("centro") or 0), 3),
+             "saldo_vila": round(float((saldos.get(pid) or {}).get("vila") or 0), 3),
+             "permitir_estoque_negativo": forcar,
+-            "imagem": _url_imagem_produto_leve(pid, d, ov),
++            "esgotado": all(bool(e.get("esgotado")) for e in embalagens) if embalagens else ((not forcar) and saldo_total <= 0),
++            "imagem": _url_imagem_produto_leve(pid, d, ov)
++            or (d.get("imagem_url") if str(d.get("imagem_url") or "").startswith("http") else ""),
+             "unidade": unidade,
+             "embalagens": embalagens,
+         }
+         item_row["path_slugs"] = path_slugs_do_item(item_row)
+         item_row["path"] = "/".join(item_row["path_slugs"])
+         item_row["peso_keys"] = pesos_keys_do_item(item_row)
++        precos_emb = []
++        for emb in item_row["embalagens"]:
++            try:
++                precos_emb.append(round(float(emb.get("preco") or 0), 2))
++            except (TypeError, ValueError):
++                continue
++        precos_ok = []
++        for emb in item_row["embalagens"]:
++            if emb.get("esgotado"):
++                continue
++            try:
++                n_ok = round(float(emb.get("preco") or 0), 2)
++            except (TypeError, ValueError):
++                continue
++            if n_ok > 0:
++                precos_ok.append(n_ok)
++        base_precos = precos_ok or precos_emb
++        item_row["preco_desde"] = len(item_row["embalagens"]) > 1 and len(base_precos) > 1
++        item_row["preco_lista"] = min(base_precos) if base_precos else round(preco_f, 2)
++        if item_teste_vitrine(item_row.get("nome") or "", item_row.get("marca") or ""):
++            continue
+         itens.append(item_row)
+ 
+     # Dedupe: irmãos listados em família de outro âncora não geram card próprio
+@@ -768,19 +814,31 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
+ 
+ 
+ def listar_produtos_delivery_para_vinculo(*, q: str = "", limite: int = 40) -> list[dict]:
+-    """Busca produtos com delivery.ativo para montar família de embalagens (gestão)."""
+-    termo = (q or "").strip().lower()
++    """Busca cadastros pelo nome para entrar como tamanho do mesmo card."""
++    termo = (q or "").strip()
++    if len(termo) < 2:
++        return []
++    from django.db.models import Q
++
+     overlays = list(
+-        ProdutoGestaoOverlayAgro.objects.exclude(cadastro_extras={})[:5000]
++        ProdutoGestaoOverlayAgro.objects.filter(
++            Q(nome__icontains=termo)
++            | Q(marca__icontains=termo)
++            | Q(produto_externo_id__icontains=termo)
++        )[: max(1, min(int(limite or 40), 80))]
+     )
+     out: list[dict] = []
++    termo_l = termo.lower()
+     for ov in overlays:
+         d = delivery_de_extras(ov.cadastro_extras)
+-        if not d.get("ativo"):
+-            continue
+         pid = str(ov.produto_externo_id)
+         nome = (d.get("titulo") or ov.nome or "").strip() or pid
+-        if termo and termo not in nome.lower() and termo not in pid.lower():
++        marca = (ov.marca or "").strip()
++        if (
++            termo_l not in nome.lower()
++            and termo_l not in pid.lower()
++            and termo_l not in marca.lower()
++        ):
+             continue
+         preco = ov.preco_venda
+         try:
+@@ -980,6 +1038,48 @@ def salvar_logo_loja(cfg: CatalogoDeliveryConfig, raw_b64: str, mime: str = "")
+     cfg.save(update_fields=["logo_base64", "logo_mime"])
+ 
+ 
++def mais_pedidos_catalogo(itens: list[dict], *, limite: int = 8) -> tuple[list[dict], str]:
++    """Faixa da primeira tela. Usa pedidos do catálogo; se não houver, os destaques."""
++    from produtos.models import PedidoEntrega
++
++    cont: dict[str, int] = {}
++    pedidos = (
++        PedidoEntrega.objects.filter(origem="catalogo")
++        .exclude(status=PedidoEntrega.Status.CANCELADO)
++        .order_by("-id")[:300]
++    )
++    for ped in pedidos:
++        linhas = ped.itens_json if isinstance(ped.itens_json, list) else []
++        for linha in linhas:
++            if not isinstance(linha, dict):
++                continue
++            pid = str(linha.get("produto_id") or "").strip()
++            if not pid:
++                continue
++            try:
++                qtd = int(linha.get("qtd") or 1)
++            except (TypeError, ValueError):
++                qtd = 1
++            cont[pid] = cont.get(pid, 0) + max(qtd, 1)
++    rank: list[tuple[int, dict]] = []
++    for it in itens:
++        score = cont.get(it["id"], 0)
++        for emb in it.get("embalagens") or []:
++            score += cont.get(str(emb.get("id") or ""), 0)
++        if it.get("destaque"):
++            score += 1
++        rank.append((score, it))
++    rank.sort(key=lambda par: (-par[0], (par[1].get("nome") or "").lower()))
++    com_pedido = [it for score, it in rank if score > (1 if it.get("destaque") else 0)]
++    if com_pedido:
++        return com_pedido[:limite], "Mais pedidos"
++    destaques = [it for it in itens if it.get("destaque") and not it.get("esgotado")]
++    if destaques:
++        return destaques[:limite], "Destaques"
++    vivos = [it for it in itens if not it.get("esgotado")] or itens
++    return vivos[:limite], "Mais pedidos"
++
++
+ def cards_home_catalogo(itens: list[dict]) -> list[dict]:
+     """
+     Cards da tela inicial: categorias raiz ativas + opcional «Outros».
+@@ -1250,6 +1350,7 @@ def criar_pedido_catalogo_delivery(payload: dict[str, Any]) -> PedidoEntrega:
+         raise ErroPedidoCatalogo("Carrinho vazio.")
+ 
+     troco_precisa = None
++    troco_para = None
+     if forma == "Dinheiro":
+         tp = payload.get("troco_precisa")
+         if tp is True or tp in ("true", "1"):
+@@ -1274,7 +1375,25 @@ def criar_pedido_catalogo_delivery(payload: dict[str, Any]) -> PedidoEntrega:
+         raise ErroPedidoCatalogo("Itens inválidos no carrinho.")
+ 
+     catalogo = {i["id"]: i for i in listar_itens_catalogo(incluir_ocultos_estoque=False)}
++    for item in list(catalogo.values()):
++        for emb in item.get("embalagens") or []:
++            eid = str(emb.get("id") or emb.get("produto_id") or "").strip()
++            if not eid or eid in catalogo:
++                continue
++            try:
++                preco_emb = float(emb.get("preco") or 0)
++            except (TypeError, ValueError):
++                preco_emb = float(item.get("preco") or 0)
++            catalogo[eid] = {
++                "id": eid,
++                "nome": emb.get("nome") or item.get("nome") or eid,
++                "preco": preco_emb,
++                "unidade": emb.get("unidade") or item.get("unidade") or "UN",
++                "esgotado": bool(emb.get("esgotado")),
++            }
+     for pid in qtd_map:
++        if catalogo.get(pid, {}).get("esgotado"):
++            raise ErroPedidoCatalogo("Tem item esgotado no carrinho. Atualize a página.")
+         if pid not in catalogo:
+             raise ErroPedidoCatalogo(
+                 "Algum item saiu do catálogo ou está sem estoque. Atualize a página."
+@@ -1301,6 +1420,21 @@ def criar_pedido_catalogo_delivery(payload: dict[str, Any]) -> PedidoEntrega:
+             }
+         )
+ 
++    if troco_precisa:
++        bruto = str(payload.get("troco_para") or "").strip().replace("R$", "").replace(" ", "")
++        if "," in bruto and "." in bruto:
++            bruto = bruto.replace(".", "").replace(",", ".")
++        else:
++            bruto = bruto.replace(",", ".")
++        try:
++            troco_para = Decimal(bruto)
++        except (InvalidOperation, TypeError, ValueError):
++            raise ErroPedidoCatalogo("Informe o troco para quanto.")
++        if troco_para <= total:
++            raise ErroPedidoCatalogo("O troco precisa ser maior que o total do pedido.")
++        nota = "Troco para " + _fmt_total(troco_para) + "."
++        obs = (nota + (" " + obs if obs else "")).strip()[:2000]
++
+     with transaction.atomic():
+         cli = _upsert_cliente_catalogo(
+             nome=cliente_nome,
+diff --git a/produtos/static/produtos/js/catalogo_delivery.js b/produtos/static/produtos/js/catalogo_delivery.js
+index bdf8b19c..35d41858 100644
+--- a/produtos/static/produtos/js/catalogo_delivery.js
++++ b/produtos/static/produtos/js/catalogo_delivery.js
+@@ -43,6 +43,8 @@
+     var pathStack = []; // [{slug, nome}]
+     var pathExact = false;
+     var pesoAtual = "";
++    var apresentacao = "";
++    var ultimaBusca = "";
+     var modoBusca = false;
+     var viewMode = "home"; // home | nivel | pesos | produtos
+ 
+@@ -123,11 +125,192 @@
+       if (!m) return;
+       m.classList.add("hidden");
+       m.classList.remove("flex");
++      if (!document.getElementById("modal-carrinho") || document.getElementById("modal-carrinho").classList.contains("hidden")) {
++        if (!document.getElementById("modal-racao") || document.getElementById("modal-racao").classList.contains("hidden")) {
++          document.body.classList.remove("catalogo-modal");
++        }
++      }
++    }
++
++    function setQtd(id, q) {
++      id = String(id || "");
++      q = parseInt(q, 10) || 0;
++      if (q <= 0) delete carrinho[id];
++      else carrinho[id] = q > 99 ? 99 : q;
++      renderBarra();
++      renderCarrinho();
++      renderCheckoutItens();
++    }
++
++    function renderCarrinho() {
++      var box = document.getElementById("carrinho-itens");
++      var tot = document.getElementById("carrinho-resumo-total");
++      if (!box) return;
++      var html = "";
++      Object.keys(carrinho).forEach(function (k) {
++        var p = byId[k];
++        if (!p) return;
++        var q = carrinho[k];
++        html +=
++          '<div class="flex items-center justify-between gap-2 border-b pb-2">' +
++          '<div class="min-w-0"><p class="font-bold leading-snug">' + (p.nome || "") + '</p>' +
++          '<p class="text-sm text-slate-500">' + (p.peso_texto || p.unidade || "") + " · " + fmt(p.preco) + "</p></div>" +
++          '<div class="flex items-center gap-2 shrink-0">' +
++          '<button type="button" class="qtd-menos min-h-[2.75rem] min-w-[2.75rem] rounded-xl border-2 font-black" data-id="' + k + '">−</button>' +
++          '<span class="font-black w-6 text-center">' + q + "</span>" +
++          '<button type="button" class="qtd-mais min-h-[2.75rem] min-w-[2.75rem] rounded-xl border-2 font-black" data-id="' + k + '">+</button>' +
++          "</div></div>";
++      });
++      box.innerHTML = html || '<p class="text-slate-500">Carrinho vazio</p>';
++      if (tot) tot.textContent = fmt(totalValor());
++      box.querySelectorAll(".qtd-menos").forEach(function (b) {
++        b.addEventListener("click", function () {
++          var id = b.getAttribute("data-id");
++          setQtd(id, (carrinho[id] || 0) - 1);
++        });
++      });
++      box.querySelectorAll(".qtd-mais").forEach(function (b) {
++        b.addEventListener("click", function () {
++          var id = b.getAttribute("data-id");
++          setQtd(id, (carrinho[id] || 0) + 1);
++        });
++      });
++    }
++
++    function abrirCarrinho() {
++      renderCarrinho();
++      var m = document.getElementById("modal-carrinho");
++      if (!m) return;
++      m.classList.remove("hidden");
++      m.classList.add("flex");
++      document.body.classList.add("catalogo-modal");
++    }
++
++    function fecharCarrinho() {
++      var m = document.getElementById("modal-carrinho");
++      if (!m) return;
++      m.classList.add("hidden");
++      m.classList.remove("flex");
++      document.body.classList.remove("catalogo-modal");
++    }
++
++    var painelSku = "";
++    var scrollAntesPainel = 0;
++
++    function pintarPainel() {
++      var p = byId[painelSku] || byId[String(document.getElementById("racao-nome") && "")] ;
++      var base = null;
++      Object.keys(byId).forEach(function (k) {
++        var item = byId[k];
++        if (item && item.embalagens && String(item.id) === String(painelSku)) base = item;
++      });
++      if (!base) {
++        catalogo.forEach(function (item) {
++          (item.embalagens || []).forEach(function (e) {
++            if (String(e.id || e.produto_id) === String(painelSku)) base = item;
++          });
++          if (String(item.id) === String(painelSku)) base = item;
++        });
++      }
++      var dono = base || byId[painelSku] || {};
++      var embs = Array.isArray(dono.embalagens) && dono.embalagens.length
++        ? dono.embalagens
++        : [{ id: dono.id, rotulo: dono.peso_texto || "Único", preco: dono.preco, peso_texto: dono.peso_texto, nome: dono.nome }];
++      var esc = embs.filter(function (e) { return String(e.id || e.produto_id) === String(painelSku); })[0] || embs[0];
++      painelSku = String((esc && (esc.id || esc.produto_id)) || dono.id || "");
++      var foto = document.getElementById("racao-foto");
++      if (foto) {
++        if (dono.imagem) foto.innerHTML = '<img src="' + dono.imagem + '" alt="" class="w-full h-full object-cover">';
++        else foto.textContent = (dono.marca || dono.nome || "?").charAt(0);
++      }
++      var marcaEl = document.getElementById("racao-marca");
++      if (marcaEl) marcaEl.textContent = dono.marca || "";
++      var nomeEl = document.getElementById("racao-nome");
++      if (nomeEl) nomeEl.textContent = (esc && esc.nome) || dono.nome || "";
++      var apEl = document.getElementById("racao-apresentacao");
++      if (apEl) apEl.textContent = (esc && (esc.rotulo || esc.peso_texto)) || "";
++      var descEl = document.getElementById("racao-descricao");
++      var descBox = document.getElementById("racao-descricao-box");
++      var descTxt = String(dono.descricao || "").trim();
++      if (descEl) descEl.textContent = descTxt;
++      if (descBox) descBox.classList.toggle("hidden", !descTxt);
++      var nutriEl = document.getElementById("racao-nutri");
++      var nutriBox = document.getElementById("racao-nutri-box");
++      var nutriTxt = String(dono.nutricao || "").trim();
++      if (nutriEl) nutriEl.textContent = nutriTxt;
++      if (nutriBox) nutriBox.classList.toggle("hidden", !nutriTxt);
++      var precoEl = document.getElementById("racao-preco");
++      if (precoEl) precoEl.textContent = esc && esc.esgotado ? "Esgotado" : fmt((esc && esc.preco) || 0);
++      var btnAddR = document.getElementById("racao-add");
++      if (btnAddR) {
++        var sem = !!(esc && esc.esgotado);
++        btnAddR.disabled = sem;
++        btnAddR.textContent = sem ? "Esgotado" : "Adicionar ao carrinho";
++        btnAddR.classList.toggle("bg-slate-300", sem);
++        btnAddR.classList.toggle("bg-primary", !sem);
++      }
++      var escEl = document.getElementById("racao-escolha");
++      if (escEl) escEl.textContent = (esc && (esc.rotulo || esc.peso_texto)) || "Opção";
++      var box = document.getElementById("racao-opcoes");
++      if (!box) return;
++      box.innerHTML = embs.map(function (e) {
++        var eid = String(e.id || e.produto_id || "");
++        var on = eid === painelSku;
++        return '<button type="button" class="emb-op w-full flex items-center justify-between gap-3 rounded-xl border-2 px-4 py-3.5 text-left ' +
++          (e.esgotado ? "border-slate-200 bg-slate-50 opacity-70" : on ? "border-emerald-600 bg-emerald-50" : "border-slate-200 bg-white") +
++          '" data-id="' + eid + '" data-esgotado="' + (e.esgotado ? "1" : "0") + '"><span class="font-black text-slate-900">' +
++          (e.rotulo || e.peso_texto || e.nome || "Opção") +
++          (e.esgotado ? " · Esgotado" : "") +
++          '</span><span class="font-black text-emerald-700">' + (e.esgotado ? "" : fmt(Number(e.preco || 0))) + "</span></button>";
++      }).join("");
++      box.querySelectorAll(".emb-op").forEach(function (b) {
++        b.addEventListener("click", function () {
++          painelSku = String(b.getAttribute("data-id") || "");
++          pintarPainel();
++        });
++      });
++    }
++
++    function abrirPainel(id) {
++      var p = byId[String(id)];
++      if (!p) return;
++      var embs = Array.isArray(p.embalagens) && p.embalagens.length ? p.embalagens : [{ id: p.id, peso_texto: p.peso_texto, nome: p.nome }];
++      var preferido = "";
++      var achado = foldBusca(ultimaBusca).match(/\d+/);
++      var num = achado ? achado[0] : "";
++      embs.forEach(function (e) {
++        var blob = foldBusca((e.rotulo || "") + " " + (e.peso_texto || "") + " " + (e.nome || ""));
++        if (num && (blob.indexOf(num + "kg") >= 0 || blob.indexOf(" " + num + " ") >= 0 || blob.indexOf(num) === 0) && !preferido) {
++          preferido = String(e.id || e.produto_id || "");
++        }
++      });
++      var tocado = String(p.id || "");
++      var tocadoNaLista = embs.some(function (e) {
++        return String(e.id || e.produto_id || "") === tocado;
++      });
++      painelSku = tocadoNaLista ? tocado : (preferido || String(embs[0].id || embs[0].produto_id || p.id));
++      scrollAntesPainel = window.scrollY || 0;
++      pintarPainel();
++      var m = document.getElementById("modal-racao");
++      if (!m) return;
++      m.classList.remove("hidden");
++      m.classList.add("flex");
++      document.body.classList.add("catalogo-modal");
++    }
++
++    function fecharPainel() {
++      var m = document.getElementById("modal-racao");
++      if (!m) return;
++      m.classList.add("hidden");
++      m.classList.remove("flex");
++      document.body.classList.remove("catalogo-modal");
++      window.scrollTo(0, scrollAntesPainel || 0);
+     }
+ 
+     function addToCart(id) {
+       id = String(id || "");
+-      if (!byId[id]) return;
++      var p = byId[id];
++      if (!p || p.esgotado) return;
+       carrinho[id] = (carrinho[id] || 0) + 1;
+       renderBarra();
+     }
+@@ -220,13 +403,9 @@
+       m.classList.add("flex");
+     }
+ 
+-    document.querySelectorAll(".btn-add").forEach(function (btn) {
+-      btn.addEventListener("click", function () {
+-        var id = String(btn.getAttribute("data-id") || "");
+-        if (!byId[id]) return;
+-        abrirModalEmbalagem(id);
+-      });
+-    });
++    document.querySelectorAll(".produto-linha").forEach(ligarCard);
++    var btnVerMais = document.getElementById("btn-ver-mais");
++    if (btnVerMais) btnVerMais.addEventListener("click", function () { aplicarFiltros(true); });
+ 
+     var embClose = document.getElementById("modal-embalagem-fechar");
+     if (embClose) embClose.addEventListener("click", fecharModalEmbalagem);
+@@ -349,16 +528,107 @@
+       if (viewSubs) viewSubs.classList.remove("hidden");
+       if (tituloSubPasso) tituloSubPasso.textContent = titulo || "";
+       if (tituloSubAjuda) tituloSubAjuda.textContent = ajuda || "Escolha";
++      var trilhaNivel = document.getElementById("trilha-nivel");
++      if (trilhaNivel) trilhaNivel.innerHTML = "";
+       window.scrollTo({ top: 0, behavior: "smooth" });
+     }
+ 
++    function foldBusca(s) {
++      return String(s || "")
++        .toLowerCase()
++        .normalize("NFD")
++        .replace(/[\u0300-\u036f]/g, "")
++        .replace(/[^a-z0-9]+/g, " ")
++        .replace(/\s+/g, " ")
++        .trim();
++    }
++
++    function combinaBusca(texto, q) {
++      var tokens = foldBusca(q).split(" ").filter(Boolean);
++      if (!tokens.length) return true;
++      var n = foldBusca(texto);
++      var col = n.replace(/ /g, "");
++      var i;
++      for (i = 0; i < tokens.length; i++) {
++        var t = tokens[i];
++        if (n.indexOf(t) >= 0 || col.indexOf(t) >= 0) continue;
++        if (/^\d+$/.test(t) && (n.indexOf(t + "kg") >= 0 || col.indexOf(t + "kg") >= 0)) continue;
++        return false;
++      }
++      return true;
++    }
++
++    function irmaosNoNivel(depth) {
++      var list = arvore;
++      var i;
++      for (i = 0; i < depth; i++) {
++        var slug = pathStack[i] && pathStack[i].slug;
++        var cur = null;
++        var j;
++        for (j = 0; j < list.length; j++) {
++          if (list[j].slug === slug) cur = list[j];
++        }
++        list = (cur && cur.filhos) || [];
++      }
++      return list || [];
++    }
++
++    function desenharTrilha(el) {
++      if (!el) return;
++      var html = "";
++      var d;
++      for (d = 0; d < pathStack.length; d++) {
++        var irmaos = irmaosNoNivel(d);
++        html += '<div class="flex flex-wrap gap-2">';
++        irmaos.forEach(function (n) {
++          var on = pathStack[d] && pathStack[d].slug === n.slug;
++          html +=
++            '<button type="button" class="chip-sub' +
++            (on ? " is-on" : "") +
++            '" data-depth="' +
++            d +
++            '" data-slug="' +
++            String(n.slug || "") +
++            '" data-nome="' +
++            String(n.nome || "").replace(/"/g, "&quot;") +
++            '">' +
++            (n.nome || "") +
++            "</button>";
++        });
++        html += "</div>";
++      }
++      el.innerHTML = html;
++      el.querySelectorAll("button").forEach(function (btn) {
++        btn.addEventListener("click", function () {
++          var depth = Number(btn.getAttribute("data-depth") || 0);
++          pathStack = pathStack.slice(0, depth);
++          pathExact = false;
++          pesoAtual = "";
++          apresentacao = "";
++          abrirNivel(
++            String(btn.getAttribute("data-slug") || ""),
++            String(btn.getAttribute("data-nome") || "")
++          );
++        });
++      });
++    }
++
++    function marcarApresentacao() {
++      document.querySelectorAll("#filtro-apresentacao .chip-sub").forEach(function (b) {
++        b.classList.toggle("is-on", (b.getAttribute("data-ap") || "") === apresentacao);
++      });
++    }
++
+     function mostrarPesos(titulo) {
+-      viewMode = "pesos";
++      viewMode = "produtos";
+       pesoAtual = "";
++      apresentacao = "";
+       esconderTodasViews();
+-      if (viewPesos) viewPesos.classList.remove("hidden");
+-      if (tituloPesoPasso) tituloPesoPasso.textContent = titulo || "Peso";
+-      renderPesos();
++      if (viewProd) viewProd.classList.remove("hidden");
++      if (tituloCat) tituloCat.textContent = titulo || "Rações";
++      var filtro = document.getElementById("filtro-apresentacao");
++      if (filtro) filtro.classList.add("hidden");
++      aplicarFiltros();
+       window.scrollTo({ top: 0, behavior: "smooth" });
+     }
+ 
+@@ -367,6 +637,10 @@
+       esconderTodasViews();
+       if (viewProd) viewProd.classList.remove("hidden");
+       if (tituloCat) tituloCat.textContent = titulo || "Produtos";
++      var filtro = document.getElementById("filtro-apresentacao");
++      if (filtro) filtro.classList.add("hidden");
++      var trilha = document.getElementById("trilha-prod");
++      if (trilha) trilha.innerHTML = "";
+       window.scrollTo({ top: 0, behavior: "smooth" });
+     }
+ 
+@@ -484,35 +758,156 @@
+       });
+     }
+ 
+-    function aplicarFiltros() {
+-      var q = String((busca && busca.value) || "")
+-        .toLowerCase()
+-        .trim();
+-      var pref = pathPrefix();
+-      var algum = false;
+-      document.querySelectorAll(".produto-linha").forEach(function (el) {
+-        var nome = el.getAttribute("data-nome") || "";
+-        var path = el.getAttribute("data-path") || "";
+-        var pesos = String(el.getAttribute("data-pesos") || "");
+-        var matchQ = !q || nome.indexOf(q) >= 0;
+-        var matchPath = true;
+-        if (!modoBusca && pref) {
+-          if (pathExact) matchPath = path === pref;
+-          else matchPath = path === pref || path.indexOf(pref + "/") === 0;
+-        }
+-        var matchPeso = true;
+-        if (!modoBusca && pesoAtual) {
+-          matchPeso = ("," + pesos + ",").indexOf("," + pesoAtual + ",") >= 0;
++    var paginaOffset = 0;
++    var cargaToken = 0;
++    var apiVitrine = opts.apiVitrine || "/catalogo/api/vitrine/";
++
++    function lembrarProduto(p) {
++      if (!p || !p.id) return;
++      byId[String(p.id)] = p;
++      catalogo = catalogo.filter(function (x) { return String(x.id) !== String(p.id); });
++      catalogo.push(p);
++      (p.embalagens || []).forEach(function (e) {
++        var eid = String(e.id || e.produto_id || "");
++        if (!eid || (byId[eid] && byId[eid].embalagens)) return;
++        byId[eid] = {
++          id: eid,
++          nome: e.nome || p.nome || eid,
++          preco: e.preco,
++          marca: p.marca || "",
++          peso_texto: e.peso_texto || e.rotulo || "",
++          imagem: p.imagem || "",
++          esgotado: !!e.esgotado,
++        };
++      });
++    }
++
++    function montarCard(p) {
++      var art = document.createElement("article");
++      art.className = "card-prod p-3 flex gap-3 produto-linha";
++      art.setAttribute("data-id", p.id);
++      var foto = document.createElement("div");
++      foto.className = "abre-racao w-[4.75rem] h-[4.75rem] shrink-0 rounded-xl bg-slate-100 overflow-hidden flex items-center justify-center text-xl font-black text-emerald-700";
++      if (p.imagem) {
++        var img = document.createElement("img");
++        img.src = p.imagem;
++        img.alt = "";
++        img.className = "w-full h-full object-cover";
++        foto.appendChild(img);
++      } else {
++        foto.textContent = String(p.marca || p.nome || "?").charAt(0);
++      }
++      var corpo = document.createElement("div");
++      corpo.className = "flex-1 min-w-0 flex flex-col";
++      if (p.marca) {
++        var marca = document.createElement("p");
++        marca.className = "text-[0.65rem] font-black uppercase tracking-wide text-slate-500 truncate";
++        marca.textContent = p.marca;
++        corpo.appendChild(marca);
++      }
++      var nome = document.createElement("h3");
++      nome.className = "abre-racao font-bold text-slate-900 leading-snug text-[0.92rem]";
++      nome.textContent = p.nome || "";
++      corpo.appendChild(nome);
++      var rod = document.createElement("div");
++      rod.className = "mt-auto pt-2 flex items-end justify-between gap-2";
++      var preco = document.createElement("p");
++      preco.className = "text-primary font-black text-lg leading-none";
++      preco.textContent = p.esgotado
++        ? "Esgotado"
++        : (p.preco_desde ? "a partir de " : "") + fmt(p.preco_lista != null ? p.preco_lista : p.preco);
++      var btn = document.createElement("button");
++      btn.type = "button";
++      btn.className = "btn-add text-sm font-black px-3.5 py-2.5 rounded-xl min-h-[2.75rem]";
++      btn.setAttribute("data-id", p.id);
++      var varios = Array.isArray(p.embalagens) && p.embalagens.length > 1;
++      if (p.esgotado) {
++        btn.disabled = true;
++        btn.textContent = "Esgotado";
++        btn.className += " bg-slate-200 text-slate-500";
++      } else {
++        btn.textContent = varios ? "Ver tamanhos" : "Adicionar";
++        btn.className += " bg-primary text-white shadow";
++      }
++      rod.appendChild(preco);
++      rod.appendChild(btn);
++      corpo.appendChild(rod);
++      art.appendChild(foto);
++      art.appendChild(corpo);
++      return art;
++    }
++
++    function ligarCard(el) {
++      if (!el || el.getAttribute("data-ligado")) return;
++      el.setAttribute("data-ligado", "1");
++      el.querySelectorAll(".btn-add").forEach(function (btn) {
++        if (btn.disabled) return;
++        var idBtn = String(btn.getAttribute("data-id") || "");
++        var itemBtn = byId[idBtn];
++        var variosBtn = itemBtn && Array.isArray(itemBtn.embalagens) && itemBtn.embalagens.length > 1;
++        if (btn.textContent === "Adicionar" || btn.textContent === "Ver tamanhos") {
++          btn.textContent = variosBtn ? "Ver tamanhos" : "Adicionar";
+         }
+-        var ok = matchQ && matchPath && matchPeso;
+-        el.classList.toggle("hidden", !ok);
+-        if (ok) algum = true;
++        btn.addEventListener("click", function (ev) {
++          ev.stopPropagation();
++          var id = String(btn.getAttribute("data-id") || "");
++          var item = byId[id];
++          if (!item || item.esgotado) return;
++          var varios = Array.isArray(item.embalagens) && item.embalagens.length > 1;
++          if (varios) abrirPainel(id);
++          else addToCart(id);
++        });
+       });
+-      document.querySelectorAll(".secao-cat").forEach(function (sec) {
+-        var visible = sec.querySelectorAll(".produto-linha:not(.hidden)").length > 0;
+-        sec.classList.toggle("hidden", !visible);
++      el.querySelectorAll(".abre-racao").forEach(function (alvo) {
++        alvo.addEventListener("click", function (ev) {
++          ev.stopPropagation();
++          var card = alvo.closest(".produto-linha");
++          var id = card ? String(card.getAttribute("data-id") || "") : "";
++          if (byId[id]) abrirPainel(id);
++        });
+       });
+-      if (listaVazia) listaVazia.classList.toggle("hidden", algum);
++    }
++
++    function aplicarFiltros(acrescentar) {
++      var grade = document.getElementById("grade-produtos");
++      var verMais = document.getElementById("btn-ver-mais");
++      if (!grade) return;
++      if (!acrescentar) paginaOffset = 0;
++      var token = ++cargaToken;
++      var params = new URLSearchParams();
++      params.set("offset", String(paginaOffset));
++      params.set("limite", "24");
++      if (modoBusca) {
++        params.set("q", String((busca && busca.value) || "").trim());
++      } else {
++        var pref = pathPrefix();
++        if (pref) params.set("path", pref);
++        if (pathExact) params.set("exato", "1");
++        if (pesoAtual) params.set("peso", pesoAtual);
++        if (apresentacao) params.set("ap", apresentacao);
++      }
++      fetch(apiVitrine + "?" + params.toString(), { credentials: "same-origin" })
++        .then(function (r) { return r.json(); })
++        .then(function (data) {
++          if (token !== cargaToken) return;
++          var itens = (data && data.itens) || [];
++          if (!acrescentar) grade.textContent = "";
++          itens.forEach(function (p) {
++            lembrarProduto(p);
++            var card = montarCard(p);
++            ligarCard(card);
++            grade.appendChild(card);
++          });
++          paginaOffset = (data.offset || 0) + itens.length;
++          if (verMais) verMais.classList.toggle("hidden", !data.has_more);
++          if (listaVazia) listaVazia.classList.toggle("hidden", !!grade.querySelector(".produto-linha"));
++        })
++        .catch(function () {
++          if (listaVazia) {
++            listaVazia.textContent = "Não foi possível carregar. Tente de novo.";
++            listaVazia.classList.remove("hidden");
++          }
++        });
+     }
+ 
+     function irParaPesosOuFilhos() {
+@@ -570,7 +965,7 @@
+         mostrarHome();
+         return;
+       }
+-      mostrarPesos(pathTitulo() || "Peso");
++      voltarPesos();
+     }
+ 
+     function voltarPesos() {
+@@ -638,11 +1033,11 @@
+ 
+     if (busca) {
+       busca.addEventListener("input", function () {
+-        var q = String(busca.value || "")
+-          .toLowerCase()
+-          .trim();
++        var q = String(busca.value || "").trim();
++        ultimaBusca = q;
+         if (q) {
+           modoBusca = true;
++          apresentacao = "";
+           pathStack = [];
+           pathExact = false;
+           pesoAtual = "";
+@@ -656,18 +1051,45 @@
+       });
+     }
+ 
+-    var btnOpen = document.getElementById("btn-abrir-checkout");
+-    if (btnOpen) btnOpen.addEventListener("click", abrirCheckout);
++    var btnFechaR = document.getElementById("racao-fechar");
++    if (btnFechaR) btnFechaR.addEventListener("click", fecharPainel);
++    var btnAddR = document.getElementById("racao-add");
++    if (btnAddR) btnAddR.addEventListener("click", function () {
++      if (btnAddR.disabled) return;
++      if (painelSku) addToCart(painelSku);
++      if (!byId[painelSku] || !byId[painelSku].esgotado) fecharPainel();
++    });
++    document.querySelectorAll("#filtro-apresentacao .chip-sub").forEach(function (b) {
++      b.addEventListener("click", function () {
++        apresentacao = b.getAttribute("data-ap") || "";
++        marcarApresentacao();
++        aplicarFiltros();
++      });
++    });
++    if (btnOpen) btnOpen.addEventListener("click", abrirCarrinho);
++    var btnFechaCar = document.getElementById("btn-fechar-carrinho");
++    if (btnFechaCar) btnFechaCar.addEventListener("click", fecharCarrinho);
++    var btnSegue = document.getElementById("btn-seguir-checkout");
++    if (btnSegue) btnSegue.addEventListener("click", function () {
++      fecharCarrinho();
++      abrirCheckout();
++    });
+     var btnClose = document.getElementById("btn-fechar-checkout");
+     if (btnClose) btnClose.addEventListener("click", fecharCheckout);
+ 
+     var forma = document.getElementById("checkout-forma");
+     var trocoWrap = document.getElementById("checkout-troco-wrap");
+-    if (forma && trocoWrap) {
+-      forma.addEventListener("change", function () {
+-        trocoWrap.classList.toggle("hidden", forma.value !== "Dinheiro");
+-      });
++    var trocoValorWrap = document.getElementById("checkout-troco-valor-wrap");
++    var trocoChk = document.getElementById("checkout-troco");
++    function syncTroco() {
++      var dinheiro = forma && forma.value === "Dinheiro";
++      if (trocoWrap) trocoWrap.classList.toggle("hidden", !dinheiro);
++      var pede = dinheiro && trocoChk && trocoChk.checked;
++      if (trocoValorWrap) trocoValorWrap.classList.toggle("hidden", !pede);
++      if (!pede) setVal("checkout-troco-valor", "");
+     }
++    if (forma) forma.addEventListener("change", syncTroco);
++    if (trocoChk) trocoChk.addEventListener("change", syncTroco);
+ 
+     function val(id) {
+       var el = document.getElementById(id);
+@@ -902,10 +1324,20 @@
+         }
+         syncEnderecoHidden();
+         var plus = val("checkout-plus-code");
+-        if (!plus && !(val("checkout-cidade") && val("checkout-logradouro") && val("checkout-numero"))) {
+-          setCheckoutErro("Informe cidade, logradouro e número — ou use a localização.");
++        if (!plus && !(val("checkout-cidade") && val("checkout-logradouro") && val("checkout-numero") && val("checkout-bairro"))) {
++          setCheckoutErro("Informe cidade, rua, número e bairro — ou use a localização.");
+           return;
+         }
++        var trocoEl = document.getElementById("checkout-troco");
++        var querTroco = forma && forma.value === "Dinheiro" && trocoEl && trocoEl.checked;
++        var trocoPara = val("checkout-troco-valor");
++        if (querTroco) {
++          var trocoNum = Number(String(trocoPara).replace(/\./g, "").replace(",", "."));
++          if (!trocoPara || !(trocoNum > totalValor())) {
++            setCheckoutErro("O troco precisa ser maior que o total do pedido.");
++            return;
++          }
++        }
+         var btn = document.getElementById("btn-enviar-pedido");
+         if (btn) {
+           btn.disabled = true;
+@@ -914,7 +1346,7 @@
+         var itens = Object.keys(carrinho).map(function (k) {
+           return { produto_id: k, qtd: carrinho[k] };
+         });
+-        var trocoEl = document.getElementById("checkout-troco");
++        var trocoElEnvio = document.getElementById("checkout-troco");
+         var payload = {
+           cliente_nome: val("checkout-nome"),
+           telefone: val("checkout-telefone"),
+@@ -928,7 +1360,8 @@
+           maps_url: val("checkout-maps-url"),
+           endereco_linha: val("checkout-endereco"),
+           forma_pagamento: val("checkout-forma"),
+-          troco_precisa: !!(trocoEl && trocoEl.checked),
++          troco_precisa: !!(trocoElEnvio && trocoElEnvio.checked && forma && forma.value === "Dinheiro"),
++          troco_para: val("checkout-troco-valor"),
+           observacoes: val("checkout-obs"),
+           itens: itens,
+         };
+diff --git a/produtos/templates/produtos/_modal_editar_produto_cadastro_erp.inc.html b/produtos/templates/produtos/_modal_editar_produto_cadastro_erp.inc.html
+index 03695210..42ee3f19 100644
+--- a/produtos/templates/produtos/_modal_editar_produto_cadastro_erp.inc.html
++++ b/produtos/templates/produtos/_modal_editar_produto_cadastro_erp.inc.html
+@@ -1169,6 +1169,13 @@
+             <input type="number" id="edit-delivery-ordem" min="0" max="9999" class="w-full min-h-[40px] px-2.5 rounded-lg border-2 border-slate-200 text-sm font-bold" value="0" title="Menor = primeiro" />
+           </label>
+         </div>
++        <div class="rounded-xl border-2 border-slate-200 bg-white p-3 space-y-2">
++          <p class="text-[0.65rem] font-black uppercase text-slate-600">Outros tamanhos neste card</p>
++          <p class="text-xs font-semibold text-slate-600 leading-snug">Este produto fica como o card. Os que você incluir aqui somem da lista e aparecem em Ver tamanhos, cada um com o preço do próprio cadastro.</p>
++          <input type="search" id="edit-delivery-emb-busca" autocomplete="off" placeholder="Buscar o outro tamanho pelo nome" class="w-full min-h-[40px] px-2.5 rounded-lg border-2 border-slate-200 text-sm font-bold" />
++          <div id="edit-delivery-emb-resultados" class="hidden max-h-40 overflow-y-auto rounded-lg border border-slate-200 divide-y divide-slate-100"></div>
++          <div id="edit-delivery-emb-lista" class="space-y-1.5"></div>
++        </div>
+ 
+         <div class="grid grid-cols-1 lg:grid-cols-3 gap-2.5">
+           <label class="block min-w-0 lg:col-span-2">
+@@ -3302,6 +3309,122 @@
+     }
+   }
+ 
++  function deliveryEmbalagensLista() {
++    if (!Array.isArray(modalEdit._deliveryEmbalagens)) modalEdit._deliveryEmbalagens = [];
++    return modalEdit._deliveryEmbalagens;
++  }
++
++  function payloadDeliveryEmbalagens() {
++    return deliveryEmbalagensLista().map(function (e) {
++      return { produto_id: e.produto_id, rotulo: e.rotulo || '' };
++    });
++  }
++
++  function renderDeliveryEmbalagens() {
++    var box = document.getElementById('edit-delivery-emb-lista');
++    if (!box) return;
++    box.textContent = '';
++    var lista = deliveryEmbalagensLista();
++    if (!lista.length) {
++      var vazio = document.createElement('p');
++      vazio.className = 'text-xs font-semibold text-slate-400';
++      vazio.textContent = 'Nenhum outro tamanho.';
++      box.appendChild(vazio);
++      return;
++    }
++    lista.forEach(function (e, i) {
++      var linha = document.createElement('div');
++      linha.className = 'flex items-center gap-2';
++      var nome = document.createElement('p');
++      nome.className = 'min-w-0 flex-1 text-sm font-bold text-slate-900 truncate';
++      nome.textContent = e.nome || e.rotulo || e.produto_id;
++      var rot = document.createElement('input');
++      rot.type = 'text';
++      rot.value = e.rotulo || '';
++      rot.placeholder = 'Ex.: 10 kg';
++      rot.className = 'w-28 min-h-[36px] px-2 rounded-lg border-2 border-slate-200 text-sm font-bold';
++      rot.addEventListener('input', function () { e.rotulo = rot.value; });
++      var tirar = document.createElement('button');
++      tirar.type = 'button';
++      tirar.className = 'min-h-[36px] px-2 rounded-lg border-2 border-red-300 text-red-700 text-xs font-black';
++      tirar.textContent = 'Tirar';
++      tirar.addEventListener('click', function () {
++        lista.splice(i, 1);
++        renderDeliveryEmbalagens();
++      });
++      linha.appendChild(nome);
++      linha.appendChild(rot);
++      linha.appendChild(tirar);
++      box.appendChild(linha);
++    });
++  }
++
++  function carregarDeliveryEmbalagens(del) {
++    var raw = del && Array.isArray(del.embalagens) ? del.embalagens : [];
++    var atual = String(modalEdit.getAttribute('data-produto-id') || '');
++    modalEdit._deliveryEmbalagens = raw.map(function (e) {
++      return {
++        produto_id: String((e && (e.produto_id || e.id)) || ''),
++        rotulo: (e && e.rotulo) || '',
++        nome: (e && e.nome) || ''
++      };
++    }).filter(function (e) {
++      return e.produto_id && e.produto_id !== atual;
++    }).slice(0, 5);
++    renderDeliveryEmbalagens();
++    var res = document.getElementById('edit-delivery-emb-resultados');
++    if (res) { res.classList.add('hidden'); res.textContent = ''; }
++    var busca = document.getElementById('edit-delivery-emb-busca');
++    if (busca) busca.value = '';
++  }
++
++  function ligarBuscaDeliveryEmbalagens() {
++    if (modalEdit._deliveryEmbUi) return;
++    modalEdit._deliveryEmbUi = true;
++    var busca = document.getElementById('edit-delivery-emb-busca');
++    var res = document.getElementById('edit-delivery-emb-resultados');
++    if (!busca || !res) return;
++    var timer = null;
++    busca.addEventListener('input', function () {
++      clearTimeout(timer);
++      var q = busca.value.trim();
++      if (q.length < 2) { res.classList.add('hidden'); res.textContent = ''; return; }
++      timer = setTimeout(function () {
++        fetch('/catalogo/api/embalagens/busca/?q=' + encodeURIComponent(q), { credentials: 'same-origin' })
++          .then(function (r) { return r.json(); })
++          .then(function (data) {
++            res.textContent = '';
++            var atual = String(modalEdit.getAttribute('data-produto-id') || '');
++            var ja = {};
++            deliveryEmbalagensLista().forEach(function (e) { ja[e.produto_id] = true; });
++            (data.itens || []).forEach(function (it) {
++              if (!it || !it.id || it.id === atual || ja[it.id]) return;
++              var btn = document.createElement('button');
++              btn.type = 'button';
++              btn.className = 'w-full text-left px-2.5 py-2 hover:bg-emerald-50';
++              var preco = Number(it.preco || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
++              btn.textContent = it.nome + (it.peso_texto ? ' · ' + it.peso_texto : '') + ' · ' + preco;
++              btn.addEventListener('click', function () {
++                if (deliveryEmbalagensLista().length >= 5) return;
++                deliveryEmbalagensLista().push({
++                  produto_id: it.id,
++                  rotulo: it.peso_texto || '',
++                  nome: it.nome || it.id
++                });
++                busca.value = '';
++                res.classList.add('hidden');
++                res.textContent = '';
++                renderDeliveryEmbalagens();
++              });
++              res.appendChild(btn);
++            });
++            res.classList.toggle('hidden', !res.childElementCount);
++          })
++          .catch(function () { res.classList.add('hidden'); });
++      }, 250);
++    });
++  }
++
+   function preencherForm(produto) {
+     produto = produto || {};
+     limparStatusModalSalvo();
+@@ -3483,6 +3606,8 @@
+     setChk('edit-delivery-destaque', !!del.destaque);
+     var regraEl = document.getElementById('edit-delivery-estoque-regra');
+     if (regraEl) regraEl.value = del.permitir_estoque_negativo ? 'forcar' : 'positivo';
++    ligarBuscaDeliveryEmbalagens();
++    carregarDeliveryEmbalagens(del);
+     modalEdit._deliveryCatId = del.categoria_id ? String(del.categoria_id) : '';
+     modalEdit._deliverySubId = del.subcategoria_id ? String(del.subcategoria_id) : '';
+     modalEdit._deliverySub2Id = del.subcategoria2_id ? String(del.subcategoria2_id) : '';
+@@ -3845,6 +3970,7 @@
+         subcategoria2_id: gv('edit-delivery-subcategoria2') || '0',
+         subcategoria3_id: gv('edit-delivery-subcategoria3') || '0',
+         subcategoria4_id: gv('edit-delivery-subcategoria4') || '0',
++        embalagens: payloadDeliveryEmbalagens(),
+         imagem_base64: gv('edit-delivery-imagem-b64'),
+         imagem_mime: gv('edit-delivery-imagem-mime') || 'image/jpeg'
+       },
+@@ -5090,7 +5216,7 @@
+         subcategoria2_id: modalEdit._deliverySub2Id || '',
+         subcategoria3_id: modalEdit._deliverySub3Id || '',
+         subcategoria4_id: modalEdit._deliverySub4Id || '',
+-        embalagens: [],
++        embalagens: payloadDeliveryEmbalagens(),
+         imagem_base64: (function () {
+           var el = document.getElementById('edit-delivery-imagem-b64');
+           return el ? String(el.value || '') : '';
+@@ -5206,12 +5332,13 @@
+     setChk('edit-delivery-destaque', !!del.destaque);
+     var regraEl = document.getElementById('edit-delivery-estoque-regra');
+     if (regraEl) regraEl.value = del.permitir_estoque_negativo ? 'forcar' : 'positivo';
++    ligarBuscaDeliveryEmbalagens();
++    carregarDeliveryEmbalagens(del);
+     modalEdit._deliveryCatId = del.categoria_id ? String(del.categoria_id) : '';
+     modalEdit._deliverySubId = del.subcategoria_id ? String(del.subcategoria_id) : '';
+     modalEdit._deliverySub2Id = del.subcategoria2_id ? String(del.subcategoria2_id) : '';
+     modalEdit._deliverySub3Id = del.subcategoria3_id ? String(del.subcategoria3_id) : '';
+     modalEdit._deliverySub4Id = del.subcategoria4_id ? String(del.subcategoria4_id) : '';
+-    modalEdit._deliveryEmbalagens = [];
+     if (typeof carregarDeliveryCategorias === 'function') {
+       carregarDeliveryCategorias(
+         modalEdit._deliveryCatId,
+diff --git a/produtos/templates/produtos/catalogo/_card_produto.html b/produtos/templates/produtos/catalogo/_card_produto.html
+index def2fffe..3adbf42d 100644
+--- a/produtos/templates/produtos/catalogo/_card_produto.html
++++ b/produtos/templates/produtos/catalogo/_card_produto.html
+@@ -1,9 +1,9 @@
+-<article class="card-prod p-3 flex gap-3 produto-linha"
++<article class="card-prod p-3 flex gap-3 produto-linha" data-id="{{ p.id }}"
+   data-nome="{{ p.nome|lower }} {{ p.marca|lower }} {{ p.peso_texto|lower }}"
+   data-cat="{{ p.categoria_slug|default:'_sem' }}"
+   data-path="{{ p.path|default:'_sem' }}"
+   data-pesos="{{ p.peso_keys|join:',' }}">
+-  <div class="w-[4.75rem] h-[4.75rem] shrink-0 rounded-xl bg-slate-100 overflow-hidden flex items-center justify-center text-xl font-black text-emerald-700">
++  <div class="abre-racao w-[4.75rem] h-[4.75rem] shrink-0 rounded-xl bg-slate-100 overflow-hidden flex items-center justify-center text-xl font-black text-emerald-700">
+     {% if p.imagem %}
+     <img src="{{ p.imagem }}" alt="" class="w-full h-full object-cover">
+     {% else %}
+@@ -12,15 +12,19 @@
+   </div>
+   <div class="flex-1 min-w-0 flex flex-col">
+     {% if p.marca %}<p class="text-[0.65rem] font-black uppercase tracking-wide text-slate-500 truncate">{{ p.marca }}</p>{% endif %}
+-    <h3 class="font-bold text-slate-900 leading-snug text-[0.92rem]">{{ p.nome }}</h3>
++    <h3 class="abre-racao font-bold text-slate-900 leading-snug text-[0.92rem]">{{ p.nome }}</h3>
+     <div class="flex flex-wrap gap-1 mt-1">
+-      {% if p.peso_texto %}<span class="badge-peso">{{ p.peso_texto }}</span>{% endif %}
++      {% if p.peso_texto and not p.preco_desde %}<span class="badge-peso">{{ p.peso_texto }}</span>{% endif %}
+       {% if p.destaque %}<span class="badge-peso" style="background:#fff7ed;color:#c2410c;border-color:#fdba74">Destaque</span>{% endif %}
+     </div>
+     {% if p.descricao %}<p class="text-xs text-slate-500 mt-1 line-clamp-2">{{ p.descricao }}</p>{% endif %}
+     <div class="mt-auto pt-2 flex items-end justify-between gap-2">
+-      <p class="text-primary font-black text-lg leading-none">R$ {{ p.preco|floatformat:2 }}</p>
+-      <button type="button" class="btn-add bg-primary text-white text-sm font-black px-3.5 py-2.5 rounded-xl shadow min-h-[2.75rem]" data-id="{{ p.id }}">+ Add</button>
++      <p class="text-primary font-black text-lg leading-none">{% if p.esgotado %}Esgotado{% elif p.preco_desde %}a partir de {% endif %}{% if not p.esgotado %}R$ {{ p.preco_lista|default:p.preco|floatformat:2 }}{% endif %}</p>
++      {% if p.esgotado %}
++      <button type="button" class="btn-add bg-slate-200 text-slate-500 text-sm font-black px-3.5 py-2.5 rounded-xl min-h-[2.75rem]" data-id="{{ p.id }}" disabled>Esgotado</button>
++      {% else %}
++      <button type="button" class="btn-add bg-primary text-white text-sm font-black px-3.5 py-2.5 rounded-xl shadow min-h-[2.75rem]" data-id="{{ p.id }}">Adicionar</button>
++      {% endif %}
+     </div>
+   </div>
+ </article>
+diff --git a/produtos/templates/produtos/catalogo/catalogo_delivery.html b/produtos/templates/produtos/catalogo/catalogo_delivery.html
+index 6c4ab6c3..3ae36c74 100644
+--- a/produtos/templates/produtos/catalogo/catalogo_delivery.html
++++ b/produtos/templates/produtos/catalogo/catalogo_delivery.html
+@@ -3,7 +3,7 @@
+ <head>
+   {% load static %}
+   <meta charset="UTF-8">
+-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
++  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+   <title>{{ config.nome_loja }} · Delivery</title>
+   {% include "produtos/catalogo/_catalogo_og_meta.html" %}
+   <script src="https://cdn.tailwindcss.com"></script>
+@@ -117,6 +117,7 @@
+       box-shadow: 0 8px 24px rgb(22 163 74 / 0.45);
+       border: 3px solid #fff;
+     }
++    body.catalogo-modal .fab-wa { visibility: hidden; }
+     .fab-wa:active { transform: scale(0.94); }
+     .fab-wa svg { width: 1.85rem; height: 1.85rem; display: block; }
+     .logo-loja-wrap {
+@@ -246,9 +247,9 @@
+ 
+ <header class="hero-mesh pb-5 relative overflow-hidden">
+   <div class="hero-brand">
+-    {% if config.logo_url %}
++    {% if config.logo_base64 %}
+     <div class="logo-loja-wrap">
+-      <img src="{{ config.logo_url }}" alt="{{ config.nome_loja }}" class="logo-loja">
++      <img src="{% url 'catalogo_logo' %}" alt="{{ config.nome_loja }}" class="logo-loja">
+     </div>
+     {% else %}
+     <h1 class="text-[1.55rem] font-black tracking-tight leading-tight px-4 pt-5 text-emerald-950">{{ config.nome_loja }}</h1>
+@@ -312,6 +313,14 @@
+ 
+ {# —— HOME: cards de categoria —— #}
+ <section id="home-categorias" class="px-3 pt-4 pb-2">
++  {% if mais %}
++  <h2 class="text-sm font-black uppercase tracking-wide text-slate-500 mb-3 px-0.5">{{ titulo_mais|default:"Mais pedidos" }}</h2>
++  <div class="space-y-2.5 mb-5">
++    {% for p in mais %}
++    {% include "produtos/catalogo/_card_produto.html" with p=p %}
++    {% endfor %}
++  </div>
++  {% endif %}
+   <h2 class="text-sm font-black uppercase tracking-wide text-slate-500 mb-3 px-0.5">Escolha a categoria</h2>
+   <div class="grid grid-cols-2 gap-3">
+     {% for c in home_cats %}
+@@ -341,6 +350,7 @@
+     <h2 id="titulo-sub-passo" class="font-black text-slate-900 text-base truncate flex-1">Subcategoria</h2>
+   </div>
+   <div class="px-3 pt-4 pb-2">
++    <div id="trilha-nivel" class="flex flex-col gap-2 mb-3"></div>
+     <h2 id="titulo-sub-ajuda" class="text-sm font-black uppercase tracking-wide text-slate-500 mb-3 px-0.5">Escolha a subcategoria</h2>
+     <div id="grade-subcategorias" class="grid grid-cols-2 gap-3"></div>
+   </div>
+@@ -363,27 +373,68 @@
+ <section id="view-produtos" class="hidden">
+   <div class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-100 px-3 py-2.5 flex items-center gap-2">
+     <button type="button" id="btn-voltar-cats" class="shrink-0 min-h-[2.5rem] px-3 rounded-xl border-2 border-slate-200 font-black text-sm">‹ Voltar</button>
+-    <h2 id="titulo-cat-atual" class="font-black text-slate-900 text-base truncate flex-1">Produtos</h2>
++    <h2 id="titulo-cat-atual" class="font-black text-slate-900 text-base flex-1 leading-snug">Produtos</h2>
++  </div>
++  <div id="trilha-prod" class="px-3 pt-3 flex flex-col gap-2"></div>
++  <div id="filtro-apresentacao" class="hidden px-3 pt-3 flex flex-wrap gap-2">
++    <button type="button" class="chip-sub is-on" data-ap="">Tudo</button>
++    <button type="button" class="chip-sub" data-ap="granel">Granel</button>
++    <button type="button" class="chip-sub" data-ap="saco">Saco fechado</button>
++  </div>
++  <main class="px-3 py-4 space-y-2.5" id="grade-produtos"></main>
++  <p id="lista-vazia-cat" class="hidden text-center text-sm text-slate-500 py-10 font-semibold">Nenhum produto nesta seleção.</p>
++  <div class="px-3 pb-6">
++    <button type="button" id="btn-ver-mais" class="hidden w-full min-h-[3rem] rounded-xl border-2 border-slate-200 font-black text-slate-800">Ver mais</button>
+   </div>
+-  <main class="px-3 py-4 space-y-6" id="grade-produtos">
+-    {% for secao in secoes %}
+-    <section class="secao-cat" data-cat="{{ secao.slug }}" id="cat-{{ secao.slug }}">
+-      <div class="space-y-2.5">
+-        {% for p in secao.produtos %}
+-        {% include "produtos/catalogo/_card_produto.html" with p=p %}
+-        {% endfor %}
+-      </div>
+-    </section>
+-    {% endfor %}
+-    <p id="lista-vazia-cat" class="hidden text-center text-sm text-slate-500 py-10 font-semibold">Nenhum produto nesta seleção.</p>
+-  </main>
+ </section>
+ 
++<div id="modal-carrinho" class="fixed inset-0 z-50 hidden items-end justify-center bg-black/60">
++  <div class="bg-white w-full shell rounded-t-3xl max-h-[92dvh] overflow-y-auto p-5">
++    <h2 class="text-xl font-black mb-3">Seu carrinho</h2>
++    <div id="carrinho-itens" class="space-y-3 mb-4"></div>
++    <p id="carrinho-resumo-total" class="text-right font-black text-lg text-primary mb-3"></p>
++    <button type="button" id="btn-seguir-checkout" class="w-full bg-primary text-white py-4 rounded-xl font-black text-base">Finalizar pedido</button>
++    <button type="button" id="btn-fechar-carrinho" class="w-full mt-2 py-3 border-2 rounded-xl font-bold">Continuar escolhendo</button>
++  </div>
++</div>
++
++<div id="modal-racao" class="fixed inset-0 z-50 hidden bg-slate-100 overflow-y-auto">
++  <div class="shell bg-white min-h-full flex flex-col pb-28">
++    <div class="sticky top-0 z-10 bg-white border-b border-slate-100 px-3 py-2.5 flex items-center gap-2">
++      <button type="button" id="racao-fechar" class="shrink-0 min-h-[2.5rem] px-3 rounded-xl border-2 border-slate-200 font-black text-sm">‹ Voltar</button>
++      <h2 id="racao-nome" class="font-black text-slate-900 text-base leading-snug flex-1">Ração</h2>
++    </div>
++    <div id="racao-foto" class="w-full aspect-[4/3] bg-slate-100 flex items-center justify-center text-6xl font-black text-emerald-700"></div>
++    <div class="px-4 pt-4">
++      <p id="racao-marca" class="text-xs font-black uppercase tracking-wide text-slate-500"></p>
++      <h3 class="mt-4 text-sm font-black uppercase tracking-wide text-slate-500">Tamanhos e preços</h3>
++      <div id="racao-opcoes" class="mt-2 space-y-2"></div>
++      <div id="racao-descricao-box" class="hidden mt-6">
++        <h3 class="text-sm font-black uppercase tracking-wide text-slate-500">Descrição</h3>
++        <p id="racao-descricao" class="mt-2 text-base text-slate-800 leading-snug"></p>
++      </div>
++      <div id="racao-nutri-box" class="hidden mt-6">
++        <h3 class="text-sm font-black uppercase tracking-wide text-slate-500">Informações nutricionais</h3>
++        <p id="racao-nutri" class="mt-2 text-base text-slate-800 leading-snug whitespace-pre-line"></p>
++      </div>
++    </div>
++    <div class="fixed bottom-0 inset-x-0 z-50 bg-white border-t border-slate-200 p-3" style="padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));">
++      <div class="shell">
++        <div class="flex items-end justify-between gap-3 mb-2">
++          <p id="racao-escolha" class="font-bold text-slate-800"></p>
++          <p id="racao-preco" class="font-black text-2xl text-primary leading-none"></p>
++        </div>
++        <button type="button" id="racao-add" class="w-full bg-primary text-white py-4 rounded-xl font-black">Adicionar ao carrinho</button>
++      </div>
++    </div>
++  </div>
++</div>
++
+ <div id="barra-carrinho" class="fixed bottom-0 inset-x-0 p-3 z-40 hidden" style="padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));">
+   <div class="shell">
+     <button type="button" id="btn-abrir-checkout" class="w-full bg-primary text-white py-4 rounded-2xl font-black flex justify-between px-5 shadow-2xl text-base">
+       <span id="carrinho-qtd">0 itens</span>
+-      <span>Finalizar</span>
++      <span>Ver carrinho</span>
+       <span id="carrinho-total">R$ 0,00</span>
+     </button>
+   </div>
+@@ -439,10 +490,14 @@
+           <option value="Dinheiro">Dinheiro</option>
+           <option value="Cartão">Cartão na entrega</option>
+         </select></label>
+-      <div id="checkout-troco-wrap" class="hidden">
++      <div id="checkout-troco-wrap" class="hidden space-y-2">
+         <label class="flex items-center gap-2 text-sm font-semibold">
+           <input type="checkbox" id="checkout-troco" class="w-5 h-5"> Preciso de troco
+         </label>
++        <label id="checkout-troco-valor-wrap" class="hidden block">
++          <span class="text-sm font-bold">Troco para quanto? *</span>
++          <input id="checkout-troco-valor" inputmode="decimal" placeholder="150,00" class="w-full mt-1 p-3 border-2 border-slate-200 rounded-xl text-base">
++        </label>
+       </div>
+       <label class="block"><span class="text-sm font-bold">Observações</span>
+         <textarea id="checkout-obs" rows="2" class="w-full mt-1 p-3 border-2 border-slate-200 rounded-xl text-base" placeholder="Ponto de referência…"></textarea></label>
+@@ -459,6 +514,7 @@
+     catalogo: {{ catalogo_json|safe }},
+     arvore: {{ arvore_json|safe }},
+     pesosGrade: {{ pesos_grade_json|safe }},
++    apiVitrine: "{% url 'api_catalogo_vitrine' %}",
+     apiPedido: "{% url 'api_catalogo_pedido' %}",
+     apiLocalizacao: "{% url 'api_catalogo_localizacao' %}",
+     apiCliente: "{% url 'api_catalogo_cliente' %}"
+diff --git a/produtos/tests_catalogo_vitrine_teste.py b/produtos/tests_catalogo_vitrine_teste.py
+new file mode 100644
+index 00000000..1c2040c1
+--- /dev/null
++++ b/produtos/tests_catalogo_vitrine_teste.py
+@@ -0,0 +1,13 @@
++from django.test import SimpleTestCase
++
++from produtos.catalogo_delivery_util import item_teste_vitrine
++
++
++class ItemTesteVitrineTests(SimpleTestCase):
++    def test_esconde_ensaio(self):
++        self.assertTrue(item_teste_vitrine("teste Título na vitrine (opcional)", "TESTE DIVISÃO SISTEMA"))
++        self.assertTrue(item_teste_vitrine("Ração normal", "teste interna"))
++
++    def test_mantem_racao(self):
++        self.assertFalse(item_teste_vitrine("Special Dog Adulto 15Kg", "Special Dog"))
++        self.assertFalse(item_teste_vitrine("Estimação Cachorro", "Caomil"))
+diff --git a/produtos/urls.py b/produtos/urls.py
+index bc84ac36..23b5cba0 100644
+--- a/produtos/urls.py
++++ b/produtos/urls.py
+@@ -204,9 +204,11 @@ urlpatterns = [
+     path('entregas/api/atualizar/', views.api_entrega_atualizar, name='api_entrega_atualizar'),
+     path("catalogo/", views_catalogo_delivery.catalogo_delivery_view, name="catalogo_delivery"),
+     path("catalogo/og-image/", views_catalogo_delivery.catalogo_og_image_view, name="catalogo_og_image"),
++    path("catalogo/logo/", views_catalogo_delivery.catalogo_logo_view, name="catalogo_logo"),
+     path("catalogo/pedido-ok/", views_catalogo_delivery.catalogo_pedido_ok_view, name="catalogo_pedido_ok"),
+     path("catalogo/gestao/", views_catalogo_delivery.catalogo_gestao_view, name="catalogo_gestao"),
+     path("catalogo/api/pedido/", views_catalogo_delivery.api_catalogo_pedido, name="api_catalogo_pedido"),
++    path("catalogo/api/vitrine/", views_catalogo_delivery.api_catalogo_vitrine, name="api_catalogo_vitrine"),
+     path(
+         "catalogo/api/localizacao/",
+         views_catalogo_delivery.api_catalogo_localizacao,
+@@ -214,6 +216,11 @@ urlpatterns = [
+     ),
+     path("catalogo/api/cliente/", views_catalogo_delivery.api_catalogo_cliente, name="api_catalogo_cliente"),
+     path("catalogo/api/saldo/", views_catalogo_delivery.api_catalogo_saldo_produto, name="api_catalogo_saldo"),
++    path(
++        "catalogo/api/embalagens/busca/",
++        views_catalogo_delivery.api_catalogo_embalagens_busca,
++        name="api_catalogo_embalagens_busca",
++    ),
+     path("catalogo/api/categorias/", views_catalogo_delivery.api_catalogo_categorias, name="api_catalogo_categorias"),
+     path(
+         "catalogo/api/categorias/criar/",
+diff --git a/produtos/views_catalogo_delivery.py b/produtos/views_catalogo_delivery.py
+index 5209449c..51a27e90 100644
+--- a/produtos/views_catalogo_delivery.py
++++ b/produtos/views_catalogo_delivery.py
+@@ -3,6 +3,8 @@ from __future__ import annotations
+ 
+ import base64
+ import json
++import re
++import unicodedata
+ 
+ from django.contrib.auth.decorators import login_required, user_passes_test
+ from django.http import HttpResponse, JsonResponse
+@@ -25,6 +27,7 @@ from produtos.catalogo_delivery_util import (
+     excluir_categoria_catalogo,
+     listar_categorias_arvore,
+     listar_itens_catalogo,
++    mais_pedidos_catalogo,
+     listar_produtos_delivery_para_vinculo,
+     montar_imagem_og_preview,
+     obter_config_catalogo,
+@@ -43,6 +46,43 @@ from produtos.cliente_whatsapp_util import cliente_agro_por_whatsapp, extrair_wh
+ from produtos.models import CatalogoDeliveryCategoria, PedidoEntrega
+ 
+ 
++def _item_publico(i: dict) -> dict:
++    embs = []
++    for e in i.get("embalagens") or []:
++        embs.append(
++            {
++                "id": e.get("id"),
++                "produto_id": e.get("produto_id"),
++                "rotulo": e.get("rotulo") or "",
++                "preco": e.get("preco"),
++                "nome": e.get("nome") or "",
++                "unidade": e.get("unidade") or "",
++                "peso_texto": e.get("peso_texto") or "",
++                "esgotado": bool(e.get("esgotado")),
++            }
++        )
++    return {
++        "id": i["id"],
++        "nome": i["nome"],
++        "descricao": i.get("descricao") or "",
++        "nutricao": i.get("nutricao") or "",
++        "preco": i.get("preco"),
++        "preco_lista": i.get("preco_lista"),
++        "preco_desde": bool(i.get("preco_desde")),
++        "marca": i.get("marca") or "",
++        "peso_texto": i.get("peso_texto") or "",
++        "destaque": bool(i.get("destaque")),
++        "esgotado": bool(i.get("esgotado")),
++        "imagem": i.get("imagem") or "",
++        "categoria_slug": i.get("categoria_slug") or "",
++        "subcategoria_slug": i.get("subcategoria_slug") or "",
++        "path": i.get("path") or "",
++        "path_slugs": i.get("path_slugs") or [],
++        "peso_keys": i.get("peso_keys") or [],
++        "embalagens": embs,
++    }
++
++
+ def _staff(u):
+     return bool(u and u.is_authenticated and u.is_staff)
+ 
+@@ -101,31 +141,10 @@ def catalogo_delivery_view(request):
+             {"config": cfg, **og},
+         )
+     itens = listar_itens_catalogo(incluir_ocultos_estoque=False)
+-    secoes = agrupar_itens_por_categoria(itens)
+     home_cats = cards_home_catalogo(itens)
+     arvore = arvore_navegacao_catalogo(itens)
+-    catalogo_json = json.dumps(
+-        [
+-            {
+-                "id": i["id"],
+-                "nome": i["nome"],
+-                "descricao": i["descricao"],
+-                "preco": i["preco"],
+-                "marca": i["marca"],
+-                "peso_texto": i["peso_texto"],
+-                "destaque": i["destaque"],
+-                "imagem": i["imagem"],
+-                "categoria_slug": i.get("categoria_slug") or "",
+-                "subcategoria_slug": i.get("subcategoria_slug") or "",
+-                "path": i.get("path") or "",
+-                "path_slugs": i.get("path_slugs") or [],
+-                "peso_keys": i.get("peso_keys") or [],
+-                "embalagens": i.get("embalagens") or [],
+-            }
+-            for i in itens
+-        ],
+-        ensure_ascii=False,
+-    )
++    mais, titulo_mais = mais_pedidos_catalogo(itens)
++    catalogo_json = json.dumps([_item_publico(i) for i in mais], ensure_ascii=False)
+     arvore_json = json.dumps(arvore, ensure_ascii=False)
+     pesos_grade_json = json.dumps(PESOS_GRADE_CATALOGO, ensure_ascii=False)
+     wa = "".join(c for c in (cfg.whatsapp_contato or "") if c.isdigit())
+@@ -135,7 +154,8 @@ def catalogo_delivery_view(request):
+         {
+             "config": cfg,
+             "itens": itens,
+-            "secoes": secoes,
++            "mais": mais,
++            "titulo_mais": titulo_mais,
+             "home_cats": home_cats,
+             "enderecos": cfg.enderecos_exibir(),
+             "whatsapp_digits": wa,
+@@ -149,6 +169,118 @@ def catalogo_delivery_view(request):
+     )
+ 
+ 
++@require_GET
++def api_catalogo_vitrine(request):
++    """Página da lista: 24 produtos por vez, filtrados pelo caminho ou pela busca."""
++    itens = listar_itens_catalogo(incluir_ocultos_estoque=False)
++    q = str(request.GET.get("q") or "").strip()
++    path = str(request.GET.get("path") or "").strip().strip("/")
++    exato = str(request.GET.get("exato") or "") == "1"
++    peso = str(request.GET.get("peso") or "").strip()
++    ap = str(request.GET.get("ap") or "").strip()
++    try:
++        offset = max(0, int(request.GET.get("offset") or 0))
++    except (TypeError, ValueError):
++        offset = 0
++    try:
++        limite = int(request.GET.get("limite") or 24)
++    except (TypeError, ValueError):
++        limite = 24
++    limite = max(1, min(limite, 40))
++
++    def _fold(s: str) -> str:
++        s = unicodedata.normalize("NFD", (s or "").lower())
++        s = "".join(c for c in s if unicodedata.category(c) != "Mn")
++        return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9]+", " ", s)).strip()
++
++    def _ok(it: dict) -> bool:
++        blob = _fold(
++            " ".join(
++                [
++                    it.get("nome") or "",
++                    it.get("marca") or "",
++                    it.get("peso_texto") or "",
++                    " ".join(
++                        str((e.get("rotulo") or "") + " " + (e.get("nome") or ""))
++                        for e in it.get("embalagens") or []
++                    ),
++                ]
++            )
++        )
++        col = blob.replace(" ", "")
++        if q:
++            for tok in _fold(q).split():
++                if tok in blob or tok in col:
++                    continue
++                if tok.isdigit() and (tok + "kg" in blob or tok + "kg" in col):
++                    continue
++                return False
++        ipath = str(it.get("path") or "")
++        if path:
++            if exato:
++                if ipath != path:
++                    return False
++            elif ipath != path and not ipath.startswith(path + "/"):
++                return False
++        keys = it.get("peso_keys") or []
++        if peso and peso not in keys:
++            return False
++        if ap == "granel" and "kg:1" not in keys:
++            return False
++        if ap == "saco" and not any(k and k != "kg:1" for k in keys):
++            return False
++        return True
++
++    filtrados = [it for it in itens if _ok(it)]
++    pagina = filtrados[offset : offset + limite]
++    return JsonResponse(
++        {
++            "ok": True,
++            "total": len(filtrados),
++            "offset": offset,
++            "has_more": offset + len(pagina) < len(filtrados),
++            "itens": [_item_publico(it) for it in pagina],
++        }
++    )
++
++
++@require_GET
++def catalogo_logo_view(request):
++    """Logo da loja em arquivo, para a home não carregar a imagem dentro da página."""
++    cfg = obter_config_catalogo()
++    b64 = (cfg.logo_base64 or "").strip()
++    if not b64:
++        return HttpResponse(status=404)
++    try:
++        raw = base64.b64decode(b64, validate=False)
++    except Exception:
++        return HttpResponse(status=404)
++    if not raw:
++        return HttpResponse(status=404)
++    mime = (cfg.logo_mime or "image/png").strip() or "image/png"
++    try:
++        from io import BytesIO
++
++        from PIL import Image
++
++        im = Image.open(BytesIO(raw))
++        im.thumbnail((480, 240), Image.Resampling.LANCZOS)
++        buf = BytesIO()
++        if im.mode not in ("RGB", "L"):
++            im = im.convert("RGBA")
++            fundo = Image.new("RGB", im.size, (255, 255, 255))
++            fundo.paste(im, mask=im.split()[-1])
++            im = fundo
++        im.save(buf, format="JPEG", quality=80, optimize=True)
++        raw = buf.getvalue()
++        mime = "image/jpeg"
++    except Exception:
++        pass
++    resp = HttpResponse(raw, content_type=mime)
++    resp["Cache-Control"] = "public, max-age=86400"
++    return resp
++
++
+ @require_GET
+ def catalogo_og_image_view(request):
+     """Cartão 1200×630 com logo centralizada (sem cortar) — preview WhatsApp/Facebook."""
