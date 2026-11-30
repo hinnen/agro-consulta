@@ -1309,7 +1309,7 @@ Tela da ração, sem o passo do peso, item de teste fora, menor preço quando h�
 
 | Campo | Valor |
 | ----- | ----- |
-| **Git teste** | commit deste checklist |
+| **Git teste** | `5c44382c` · **v27.26.116** |
 | **Volta, se subir** | `git push origin 8ec8f28f:producao` |
 
 ### ✅ CHECKLIST ÚNICO — **13/11h** · hora da entrega + câmera local · enviado **v27.26.66** @ `edb926e2`

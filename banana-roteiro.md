@@ -4,7 +4,7 @@
 
 **Renan:** anexe `@banana-roteiro` (ou só descreva a tarefa — a rule Cursor já puxa este arquivo).
 
-**Pronto (30/11):** **CATALOGO-VITRINE** na `teste`. Sem migrate. Falta frase + senha. Loja segue **v27.26.108** @ `8ec8f28f`.
+**Pronto (30/11):** **CATALOGO-VITRINE** **v27.26.116** @ `5c44382c`. Sem migrate. Falta frase + senha. Loja segue **v27.26.108** @ `8ec8f28f`.
 
 **Loja (30/11):** **SISTAPP-HUB-CATALOGO** no ar · **v27.26.108** @ `8ec8f28f`. Sem migrate. Catálogo na 3ª do SistApp; Tarefas por último. Volta: `git push origin 139d74b9:producao`.
 
