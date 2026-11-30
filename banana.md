@@ -1303,7 +1303,7 @@ Rotas: `backup-completo.xlsx` Â· `backup-abertos.zip` Â· `congelamento-statu
 
 | # | Pacote | Status | Migrate | Prova |
 | - | ------ | ------ | ------- | ----- |
-| 1 | **CATALOGO-VITRINE** | 🟢 Pronto | **NÃO** | PC: home 44 KB, lista de 24 em 24 (146 no total), esgotado no cadastro sem estoque, busca Quartz achou 4. Loja não foi aberta. |
+| 1 | **CATALOGO-VITRINE** | 🟢 Pronto | **NÃO** | 2ª prova no PC: 146 itens, home 44 KB, lista 24 com mais, pedido de esgotado bloqueado, vínculo dos tamanhos na aba Delivery. PIN 9999 não está nesta cópia. Loja não foi aberta. |
 
 Tela da ração, sem o passo do peso, item de teste fora, menor preço quando há vários tamanhos. Na aba Delivery do cadastro, **Outros tamanhos neste card** junta os cadastros no mesmo card. Primeira tela com mais pedidos (ou destaques). Sem estoque aparece Esgotado e não entra no pedido. A lista chega de 24 em 24. Loja hoje **v27.26.108** @ `8ec8f28f`. **Não** sobe sem frase + senha.
 
