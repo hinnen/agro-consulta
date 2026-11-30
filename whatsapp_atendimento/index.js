@@ -260,13 +260,15 @@ let sessaoRuim = false;
 const falhasCripto = [];
 function notaCripto(motivo) {
   const t = String(motivo || "");
-  if (!/future|bad mac|over 2000|no session record/i.test(t)) return;
+  if (!/future|into the future|over\s+\d+|bad mac|no session record/i.test(t)) return;
   const agora = Date.now();
   falhasCripto.push(agora);
   while (falhasCripto.length && agora - falhasCripto[0] > 3 * 60 * 1000) falhasCripto.shift();
   if (sessaoRuim || falhasCripto.length < 8) return;
   sessaoRuim = true;
-  console.error("Sessao nao abre mensagem:", t.slice(0, 160));
+  const linha = "Sessao nao abre mensagem: " + t.slice(0, 160);
+  if (typeof _consoleError === "function") _consoleError(linha);
+  else console.error(linha);
   estado({ status: "desconectado", numero: numeroZap, aviso: AVISO_SESSAO }).catch(() => {});
 }
 function notaEntradaCliente() {
@@ -2370,6 +2372,7 @@ const _consoleError = console.error;
 console.error = (...args) => {
   try {
     const texto = args.map((a) => (a && a.stack) || (a && a.message) || String(a)).join(" ");
+    notaCripto(texto);
     if (texto.includes("Bad MAC")) {
       const agora = Date.now();
       badMacRecente.push(agora);
