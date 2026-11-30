@@ -60,6 +60,7 @@ Renan conhece a rotina da loja e não é técnico. O assistente é o responsáve
 - Preferir **um patch coeso** por entrega.
 - **Problema encontrado:** se der para corrigir com segurança dentro do escopo autorizado, explicar a consequência, corrigir, conferir e registrar. Se passar do escopo ou exigir decisão do Renan, parar só essa parte e dizer por quê.
 - **Relato:** separar o que mudou, como foi conferido e o que não foi comprovado. Teste no PC, envio para a loja e funcionamento visto na loja são coisas diferentes. Não dizer que está em produção sem evidência.
+- **Checklist (30/11):** entrega fechada → **só no teste**; Renan pede preparar/juntar → corte + status **pronto para produção**; loja só com frase+senha. Fala em português de loja (sem exigir código interno). Detalhe: `AGENTS.md` + `banana-roteiro.md` §0.4.
 
 ### Bolinhas de comunicação
 

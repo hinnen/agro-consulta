@@ -43,6 +43,8 @@
 
 **Registro no banana (regra â€” 2026-06-22):** **Toda alteraÃ§Ã£o** que mude o sistema (fix, feature, deploy teste ou produÃ§Ã£o) â†’ **registrar no `banana.md`** ao fechar a tarefa (CHECKPOINT: o quÃª mudou, commits, versÃ£o `VERSION`, teste OK ou pendente). Serve para **contexto do prÃ³ximo chat**, **diagnosticar problema** e **saber o que reverter**. Assistente **nÃ£o pergunta** se deve registrar â€” faz sempre que entregar cÃ³digo ou deploy. Detalhe passageiro ou chat sÃ³ explicativo: nÃ£o inflar o doc.
 
+**Checklist → loja (30/11/2026, Renan):** cada **entrega fechada** entra no checklist como **só no teste** (não sobe sozinha). Quando Renan pedir *«pega tudo do checklist / prepara o corte / deixa pronto pra produção»*, o assistente junta o lote, arma o corte e muda o status para **pronto para produção**. Push na loja continua **só** com frase + senha. Renan fala em português de loja (não precisa de nome tipo `HOME-ORDEM`). Ver `AGENTS.md` e `banana-roteiro.md` §0.4.
+
 ---
 
 ## 0. TL;DR (leia em 1 minuto)
@@ -54,6 +56,7 @@
 | **UsuÃ¡rios**                 | Operadores de loja (PDV, caixa), gestÃ£o, financeiro, RH, compras                                                                                                     |
 | **Stack**                    | Django + Postgres (Agro) + Mongo (espelho ERP) + Render + Electron opcional                                                                                          |
 | **Branch dia a dia**         | `**teste`** = commit + **push GitHub ao fechar entrega** (backup) · validação = **local PC** · `**producao**` = loja **só** frase+senha |
+| **Checklist**                | Entrega fechada → **só no teste** · Renan pede preparar → **pronto pra produção** · frase+senha → **no ar**. Fala em português de loja (sem código interno). |
 | **Tela inicial**             | `/` = BI gerencial · PDV da loja = `/pdv/` (24/11/2026, Renan). `/consulta/` nao usa mais. Pedir etiquetas no PC: colunas nome, marca, GM e preco; nome em ate duas linhas; R$ fixo; setas e Enter no pedido; sem enviar direto. |
 | **Regra de ouro**            | Operador usa **saldo do Agro**; ERP alimenta Mongo; Agro nÃ£o devolve estoque ao ERP                                                                                  |
 | **UX loja**                  | Compacto, alto contraste, teclado/scanner primeiro, paleta emerald/orange/slate                                                                                      |

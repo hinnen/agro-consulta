@@ -131,6 +131,20 @@ O menu **Cloud** do chat escolhe a máquina, **não** o branch. Não existe inte
 
 Detalhe no topo do `banana.md` (bloco **Teste / backup GitHub**).
 
+### 0.4 Checklist → preparação → loja (30/11/2026, Renan)
+
+| Momento | O que fazer |
+| ------- | ----------- |
+| **Entrega fechada** (fix/feature pedida e commitada em `teste`) | Registrar no CHECKPOINT / checklist do `banana.md` com status **só no teste**. **Não** marcar «pronto para produção» sozinho. |
+| **Renan pede preparar / juntar / deixar pronto** | Pegar o que está **só no teste** no lote/assunto; armar corte (patch + script); provas do path; **mudar status para pronto para produção**. Ainda **não** push `producao`. |
+| **Frase + senha** | Só então `--exec` / push loja. Depois: status **no ar** / Live e limpar «aguarda senha». |
+
+**Fala do Renan:** linguagem de loja. Ex.: *«pega tudo do checklist e prepara»*, *«ordem da tela do catálogo»*. Não exigir código interno (`HOME-ORDEM` etc.). Apelido técnico fica só no banana para o assistente.
+
+**Não entra no checklist:** pergunta, explicação, ideia solta, WIP quebrado.
+
+Também em `AGENTS.md` (seção Checklist → loja) e no topo do `banana.md`.
+
 ---
 
 ## 1. Todo chat — ordem fixa
