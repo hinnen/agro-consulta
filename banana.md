@@ -1695,17 +1695,15 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### CHECKLIST ÚNICO — **30/11** · **SISTAPP-HUB-CATALOGO** · 🟢 pronto para envio à produção · **v27.26.108**
+### CHECKLIST ÚNICO — **30/11** · ✅ no ar · **v27.26.108** @ `8ec8f28f` · **SISTAPP-HUB-CATALOGO**
 
-| # | Pacote | Status | Migrate | Prova |
-| - | ------ | ------ | ------- | ----- |
-| 1 | **SISTAPP-HUB-CATALOGO** | 🟢 **PACOTE PRONTO** | **NÃO** | **VERIFY_OK 43/43** · corte dry-run OK · embed same-origin OK |
+| # | Pacote | Status | Migrate |
+| - | ------ | ------ | ------- |
+| 1 | **SISTAPP-HUB-CATALOGO** | ✅ no ar | **NÃO** |
 
-**O quê:** SistApp — **Catálogo** na 3ª; **Tarefas** por último; aviso «Aplicativo teste ainda» + **Continuar** abre `/catalogo/` dentro do app.  
-**Base loja:** **v27.26.107** @ `139d74b9`. **Cutover:** `./scripts/cutover_loja_checklist_3011_sistapp_catalogo.sh --exec`. **Volta:** `git push origin 139d74b9:producao`.  
-**Docs:** `docs/DEPLOY-PREP-CHECKLIST-3011.md` · `docs/ROLLBACK-CHECKLIST-3011.md`. **Pós:** `./scripts/post_deploy_checklist_3011_sistapp_catalogo.sh`.  
-**Não mexe:** PDV, caixa, venda, estoque. **PIN:** não exigido neste path (menu/shell).  
-**Próximo chat:** pausar vendas nas lojas + frase + senha na mesma mensagem.
+No ar, em cima da **v27.26.107**. Sem tabela nova. Render `dep-dc6n7cutlv9c73alqd8g` **Live**. **Volta:** `git push origin 139d74b9:producao`.
+
+Catálogo na 3ª do SistApp; Tarefas por último; aviso + Continuar abre `/catalogo/` no app. Não mexe em PDV, caixa nem venda. Ctrl+F5 no SistApp.
 
 ### CHECKLIST ÚNICO — **26/11b** · ✅ no ar · **v27.26.107** @ `139d74b9`
 

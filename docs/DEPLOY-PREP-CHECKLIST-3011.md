@@ -1,7 +1,7 @@
 # Corte 30/11 — Catálogo no SistApp
 
-**Status:** 🟢 PREP pronto · aguarda pausa + frase + senha.  
-**Alvo:** **v27.26.108** em cima da loja **v27.26.107** @ `139d74b9`.
+**Status:** ✅ enviado / Live **v27.26.108** @ `8ec8f28f` · Render `dep-dc6n7cutlv9c73alqd8g`.  
+**Base antes:** **v27.26.107** @ `139d74b9`.
 
 | # | Pacote | O que muda | Tabela nova |
 | - | ------ | ---------- | ----------- |
