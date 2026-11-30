@@ -1695,6 +1695,17 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### 📦 PACOTE — **30/11** · **SISTAPP-HUB-CATALOGO** · no `teste` · **v27.26.108**
+
+| Campo | Valor |
+| ----- | ----- |
+| **O quê** | Menu SistApp: **Catálogo** na 3ª posição; **Tarefas** por último. Aviso «Aplicativo teste ainda» + **Continuar** → abre `/catalogo/` dentro do app (sem browser) |
+| **Rota** | `/vendas/lojas/catalogo/` |
+| **Prova** | `verify_sistapp_hub_catalogo_path.py` **0 falhas** · PWA install **0 falhas** |
+| **Migrate** | **NÃO** |
+| **Não mexe** | PDV, caixa, venda, estoque |
+| **Loja** | **Não** enviado — só frase + senha |
+
 ### CHECKLIST ÚNICO — **26/11b** · ✅ no ar · **v27.26.107** @ `139d74b9`
 
 | # | Pacote | Status | Migrate |

@@ -11749,7 +11749,7 @@ from produtos.vendas_lojas_hub_sessao_util import (
 @require_GET
 @exigir_hub_operador_html
 def vendas_lojas_hub(request):
-    """Entrada do PWA instalado: Vendas, Tarefas, Fotos, Etiquetas ou Ajuste."""
+    """Entrada do PWA instalado: Vendas, Catálogo, Tarefas, Fotos, Etiquetas ou Ajuste."""
     from produtos.contagem_ciclica_admin_util import request_pode_ver_painel_ciclica_admin
 
     return render(
@@ -11758,6 +11758,20 @@ def vendas_lojas_hub(request):
         {
             "operador": hub_operador_da_sessao(request),
             "mostrar_painel_ciclica_admin": request_pode_ver_painel_ciclica_admin(request),
+        },
+    )
+
+
+def vendas_lojas_catalogo(request):
+    """Catálogo delivery dentro do SistApp (aviso teste + tela cheia, sem abrir o browser)."""
+    # Mesma origem → iframe passa no X-Frame-Options SAMEORIGIN.
+    # Na loja (sistvale.com.br) é o mesmo /catalogo/ de https://www.sistvale.com.br/catalogo/
+    return render(
+        request,
+        "produtos/vendas_lojas_catalogo.html",
+        {
+            "catalogo_embed_url": "/catalogo/",
+            "operador": hub_operador_da_sessao(request),
         },
     )
 

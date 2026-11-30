@@ -68,6 +68,24 @@ def main() -> int:
         and "vendas_lojas_dashboard" in hub
         and "/entrar/" not in hub,
     )
+    check(
+        "hub_catalogo_3a",
+        "vl-hub-catalogo" in hub
+        and "vendas_lojas_catalogo" in hub
+        and hub.find("vl-hub-catalogo") < hub.find("vl-hub-fotos")
+        and hub.find("vl-hub-whatsapp") < hub.find("vl-hub-catalogo")
+        and hub.rfind("vl-hub-tarefas") > hub.rfind("vl-hub-dashboard"),
+    )
+    check("url_catalogo_hub", "vendas_lojas_catalogo" in urls and "vendas/lojas/catalogo/" in urls)
+    cat = read("produtos/templates/produtos/vendas_lojas_catalogo.html")
+    check(
+        "catalogo_aviso_continuar",
+        "Aplicativo teste ainda" in cat
+        and "vl-cat-continuar" in cat
+        and "Continuar" in cat
+        and 'data-src="{{ catalogo_embed_url }}"' in cat
+        and "vendas_lojas_hub" in cat,
+    )
     check("url_ajuste_hub", "vendas_lojas_ajuste_mobile" in urls)
     check("ajuste_sessao_util", (ROOT / "produtos/vendas_lojas_ajuste_sessao_util.py").is_file())
     ext = read("produtos/templates/produtos/_agro_open_external.html")
