@@ -11,7 +11,8 @@
 | 2 | **CATALOGO-AUDITORIA** | Carrinho que reabre; saldo Centro/Vila; busca do tamanho; telefone não vaza; CSS sem CDN | Não |
 | 3 | **CATALOGO-FOTO-A11Y** | Miniatura no card; Escape fecha painéis; foto leve | Não |
 
-**Não entra neste corte:** vitrine do catálogo no PC (ainda só no teste); resto do `teste`; Zap/Evolution (só doc).
+**Não entra neste corte:** resto do `teste`; Zap/Evolution (só doc).  
+**Limpeza 30/11:** `CATALOGO-VITRINE-PC` **não** é pendência — foi **absorvido** pela **CATALOGO-VITRINE** já no ar (**v27.26.116**).
 
 **Não mexe:** PDV, caixa, venda, fiado, nota.
 

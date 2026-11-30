@@ -1730,7 +1730,7 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 | **Corte** | `scripts/cutover_loja_checklist_3011c_catalogo.sh` (patch cirúrgico; **não** merge `teste`) |
 | **Prova** | home VERIFY_OK · auditoria VERIFY_OK (+15 testes) · lote `verify_catalogo_checklist_3011c_path.py` VERIFY_OK · dry-run corte OK |
 | **Doc** | `docs/DEPLOY-PREP-CHECKLIST-3011c.md` · volta `docs/ROLLBACK-CHECKLIST-3011c.md` |
-| **Fora deste corte** | **CATALOGO-VITRINE-PC** (ainda só no teste) · resto do `teste` · Zap/Evolution (só doc) |
+| **Fora deste corte** | resto do `teste` · Zap/Evolution (só doc) |
 | **Não mexe** | PDV · caixa · venda |
 
 **Passo 3 (próximo chat):** lojas pausam vendas → frase + senha → `--exec`. Depois: Shell `post_deploy_checklist_3011c_catalogo.sh` (migrate **0160**) · Ctrl+F5 `/catalogo/`.
@@ -1795,13 +1795,13 @@ No ar, em cima da **v27.26.108**. Sem tabela nova. Render `dep-dc6pm00jo6nc73chh
 
 Vitrine do celular: esgotado, lista 24 em 24, tamanhos no card Delivery. Não mexe em PDV, caixa nem venda. Ctrl+F5 no `/catalogo/`.
 
-### CHECKLIST ÚNICO — **30/11b** · só no `teste` · **v27.26.109** · catálogo no PC
+### ~~CHECKLIST ÚNICO — **30/11b** · v27.26.109 · catálogo no PC (`CATALOGO-VITRINE-PC`)~~ · **absorvido**
 
 | # | Pacote | Status | Migrate |
 | - | ------ | ------ | ------- |
-| 1 | **CATALOGO-VITRINE-PC** | 🟡 só `teste`, a loja não mudou | **NÃO** |
+| 1 | **CATALOGO-VITRINE-PC** | ✅ **absorvido** pela **CATALOGO-VITRINE** no ar · **v27.26.116** | **NÃO** |
 
-Vitrine do celular: escolhas na mesma tela, um painel por ração, carrinho com quantidade, busca que aceita `specialdog 15`, troco para quanto, item de teste fora. Preços repetidos do mesmo nome continuam separados até conferir o cadastro. Abrir no PC: atualizar a pasta `teste` e `http://127.0.0.1:8000/catalogo/`.
+Painel por ração, carrinho, busca e troco daquele ensaio no PC **já estão** na vitrine do celular em produção. **Não** é pacote pendente. Não sobe sozinho (não precisa).
 
 ### CHECKLIST ÚNICO — **30/11** · ✅ no ar · **v27.26.108** @ `8ec8f28f` · **SISTAPP-HUB-CATALOGO**
 
