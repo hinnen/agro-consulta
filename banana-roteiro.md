@@ -133,15 +133,19 @@ O menu **Cloud** do chat escolhe a máquina, **não** o branch. Não existe inte
 
 Detalhe no topo do `banana.md` (bloco **Teste / backup GitHub**).
 
-### 0.4 Checklist → preparação → loja (30/11/2026, Renan)
+### 0.4 Checklist → preparação → loja (30/11/2026, Renan; reforço 30/11e)
 
-| Momento | O que fazer |
-| ------- | ----------- |
-| **Entrega fechada** (fix/feature pedida e commitada em `teste`) | Registrar no CHECKPOINT / checklist do `banana.md` com status **só no teste**. **Não** marcar «pronto para produção» sozinho. |
-| **Renan pede preparar / juntar / deixar pronto** | Pegar o que está **só no teste** no lote/assunto; armar corte (patch + script); provas do path; **mudar status para pronto para produção**. Ainda **não** push `producao`. |
-| **Frase + senha** | Só então `--exec` / push loja. Depois: status **no ar** / Live e limpar «aguarda senha». |
+Três passos distintos. **Preparar ≠ loja.** Checklist no passo 1 é **automático** (Renan **não** pede «manda pro checklist»).
 
-**Fala do Renan:** linguagem de loja. Ex.: *«pega tudo do checklist e prepara»*, *«ordem da tela do catálogo»*. Não exigir código interno (`HOME-ORDEM` etc.). Apelido técnico fica só no banana para o assistente.
+| Passo | Momento | O que fazer |
+| ----- | ------- | ----------- |
+| **1** | **Entrega fechada** (commit + push `teste`) | Assistente registra **sozinho** no CHECKPOINT / checklist do `banana.md` como **🟡 só no teste**; atualiza a tabela «Só no teste agora» e o topo deste roteiro. **Não** marcar «pronto para produção» sozinho. Dizer em português o que ficou só no teste. |
+| **2** | **Renan pede preparar / juntar / deixar pronto** | Pegar o que está **só no teste** no lote/assunto; armar corte (patch + script); provas do path; **mudar status para pronto para produção**. Ainda **não** push `producao`. |
+| **3** | **Frase + senha** (mesma mensagem) | Só então `--exec` / push loja. Depois: status **no ar** / Live e limpar «aguarda senha». |
+
+**Fala do Renan (só passos 2 e 3):** linguagem de loja. Ex.: *«pega tudo do checklist e prepara»*, *«deixa pronto pra produção»*, *«ordem da tela do catálogo»*. Não exigir código interno (`HOME-ORDEM` etc.). Apelido técnico fica só no banana para o assistente.
+
+**Não confundir:** «prepara o corte» = passo 2 (ainda não sobe). Loja = passo 3 (frase + senha).
 
 **Não entra no checklist:** pergunta, explicação, ideia solta, WIP quebrado.
 

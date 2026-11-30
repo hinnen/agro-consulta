@@ -43,7 +43,7 @@
 
 **Registro no banana (regra â€” 2026-06-22):** **Toda alteraÃ§Ã£o** que mude o sistema (fix, feature, deploy teste ou produÃ§Ã£o) â†’ **registrar no `banana.md`** ao fechar a tarefa (CHECKPOINT: o quÃª mudou, commits, versÃ£o `VERSION`, teste OK ou pendente). Serve para **contexto do prÃ³ximo chat**, **diagnosticar problema** e **saber o que reverter**. Assistente **nÃ£o pergunta** se deve registrar â€” faz sempre que entregar cÃ³digo ou deploy. Detalhe passageiro ou chat sÃ³ explicativo: nÃ£o inflar o doc.
 
-**Checklist → loja (30/11/2026, Renan):** cada **entrega fechada** entra no checklist como **só no teste** (não sobe sozinha). Quando Renan pedir *«pega tudo do checklist / prepara o corte / deixa pronto pra produção»*, o assistente junta o lote, arma o corte e muda o status para **pronto para produção**. Push na loja continua **só** com frase + senha. Renan fala em português de loja (não precisa de nome tipo `HOME-ORDEM`). Ver `AGENTS.md` e `banana-roteiro.md` §0.4.
+**Checklist → loja (30/11/2026, Renan; reforço 30/11e):** três passos — **não misturar**. (1) Entrega fechada → assistente registra **sozinho** como **🟡 só no teste** (Renan **não** pede «manda pro checklist»). (2) Renan pede *«pega o checklist / prepara / deixa pronto pra produção»* → status **pronto pra produção** (loja ainda não muda). (3) Frase + senha na mesma mensagem → **no ar**. **Preparar ≠ loja.** Ver `AGENTS.md` e `banana-roteiro.md` §0.4.
 
 ---
 
@@ -56,7 +56,7 @@
 | **UsuÃ¡rios**                 | Operadores de loja (PDV, caixa), gestÃ£o, financeiro, RH, compras                                                                                                     |
 | **Stack**                    | Django + Postgres (Agro) + Mongo (espelho ERP) + Render + Electron opcional                                                                                          |
 | **Branch dia a dia**         | `**teste`** = commit + **push GitHub ao fechar entrega** (backup) · validação = **local PC** · `**producao**` = loja **só** frase+senha |
-| **Checklist**                | Entrega fechada → **só no teste** · Renan pede preparar → **pronto pra produção** · frase+senha → **no ar**. Fala em português de loja (sem código interno). |
+| **Checklist**                | **1** entrega fechada → **só no teste** (automático) · **2** Renan pede preparar → **pronto pra produção** (ainda não é loja) · **3** frase+senha → **no ar**. Renan **não** pede «manda pro checklist». |
 | **Tela inicial**             | `/` = BI gerencial · PDV da loja = `/pdv/` (24/11/2026, Renan). `/consulta/` nao usa mais. Pedir etiquetas no PC: colunas nome, marca, GM e preco; nome em ate duas linhas; R$ fixo; setas e Enter no pedido; sem enviar direto. |
 | **Regra de ouro**            | Operador usa **saldo do Agro**; ERP alimenta Mongo; Agro nÃ£o devolve estoque ao ERP                                                                                  |
 | **UX loja**                  | Compacto, alto contraste, teclado/scanner primeiro, paleta emerald/orange/slate                                                                                      |
@@ -1722,7 +1722,7 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 | **CATALOGO-AUDITORIA** | **v27.26.118** | `6619ca8e` | **NÃO** | 🟡 só `teste` |
 | **CATALOGO-HOME-ORDEM** | **v27.26.117** | `6733389b` | **SIM** `0160` | 🟡 só `teste` |
 
-Loja no ar: **CATALOGO-VITRINE** **v27.26.116** @ `00d27d31`. Para preparar corte: Renan pede em português (*«pega o checklist do catálogo / prepara»*). Push loja só com frase + senha.
+Loja no ar: **CATALOGO-VITRINE** **v27.26.116** @ `00d27d31`. **Passo 2:** Renan pede em português (*«pega o checklist do catálogo / prepara»*) → pronto pra produção (ainda não sobe). **Passo 3:** frase + senha → loja. Checklist do passo 1 já é automático.
 
 ### Zap loja — Evolution no PC2 · **30/11/2026** · só documentação · não foi para a loja
 

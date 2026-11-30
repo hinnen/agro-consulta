@@ -19,15 +19,23 @@ Renan conhece a rotina da loja e não é técnico. O assistente é o responsáve
 - Relato preciso. Dizer o que mudou, como foi conferido e o que ainda não foi comprovado. Teste no PC, envio para a loja e funcionamento visto na loja são coisas diferentes. Não dizer que está em produção sem evidência.
 - Respostas curtas, em português (BR).
 
-## Checklist → loja (30/11/2026, Renan)
+## Checklist → loja (30/11/2026, Renan; reforço 30/11e)
 
-Fluxo combinado: Renan pede várias melhorias; cada **entrega fechada** entra no checklist do `banana.md` como **só no teste** (loja ainda não mudou). **Não** vira «pronto para produção» sozinho.
+Três passos. **Não misturar.** Preparar **não** é loja. Loja **não** é o mesmo que checklist.
 
-Quando ele terminar o lote, basta pedir em linguagem de loja — sem nome técnico — por exemplo: *«pega tudo do checklist e prepara o corte»* / *«deixa pronto pra produção»*. O assistente junta o que estiver **só no teste** (do assunto/lote), arma o corte (patch/script), confere e **muda o status para pronto para produção**. Subir de verdade continua **só** com frase + senha na mesma mensagem.
+| Passo | Quem | O que acontece |
+| ----- | ---- | -------------- |
+| **1. Só no teste** | Assistente, **automático** | Ao **fechar** a entrega: commit + `git push origin teste` + registrar no checklist/`CHECKPOINT` do `banana.md` como **🟡 só no teste**. Atualizar a tabela «Só no teste agora» e o topo do `banana-roteiro.md`. Dizer em português o que ficou só no teste (e se tem tabela nova). |
+| **2. Pronto pra produção** | Renan pede | Ex.: *«pega o checklist e prepara»* / *«deixa pronto pra produção»*. Assistente junta o lote, arma o corte, confere e muda o status para **pronto pra produção**. A loja **ainda não muda**. |
+| **3. No ar (loja)** | Renan, mesma mensagem | Frase explícita **+** senha. Só então push/`--exec` em `producao`. Depois: status **no ar** / Live. |
+
+**Renan não pede** «manda pro checklist». Isso já é obrigação do assistente no passo 1. Se esquecer, Renan cobra.
+
+**Errado:** falar «prepara o corte» como se fosse subir na loja. Preparar = passo 2. Loja = passo 3.
 
 - Conversa, dúvida ou ideia pela metade **não** entra no checklist.
-- Renan **não** precisa lembrar código tipo `HOME-ORDEM`; descreve o que pediu («ordem da tela do catálogo») ou manda juntar o checklist.
-- No fim de cada entrega: dizer em português o que ficou **só no teste** (e se tem tabela nova). Apelido técnico pode existir no banana, mas a fala com o Renan é em palavras simples.
+- Renan **não** precisa de nome técnico (`HOME-ORDEM` etc.); fala em português de loja («ordem da tela do catálogo», «pega o checklist do catálogo»).
+- Apelido técnico pode existir no banana; a fala com o Renan é em palavras simples.
 
 ## Bolinhas
 
@@ -41,10 +49,10 @@ Usar com moderação. Não colocar em atualização técnica de rotina. Não usa
 
 - Antes de agir: ler `banana-roteiro.md` inteiro e seguir o mapa dele. No `banana.md` e nos docs do assunto, só os trechos necessários.
 - Postgres é a fonte da verdade entre os PCs da loja. Vínculo de nota, preço, estoque, financeiro, preset e filtro salvo não podem ficar só no navegador, num PC ou no Mongo.
-- Ao fechar uma entrega: commit na branch `teste` e `git push origin teste`, sem pedir autorização; registrar no checklist do `banana.md` como **só no teste** (ver seção Checklist → loja). Não enviar trabalho pela metade.
+- Ao fechar uma entrega: commit na branch `teste` e `git push origin teste`, sem pedir autorização; **já** registrar no checklist do `banana.md` como **só no teste** (passo 1 — automático; Renan não precisa pedir). Não enviar trabalho pela metade.
 - Prova é no PC local. Site de teste no Render não libera a loja.
-- «Pronto para produção» = Renan pediu preparar o checklist/corte. Ainda **não** é push na loja.
-- Loja (`producao`), migração e qualquer efeito real: só com frase explícita e a senha, as duas na mesma mensagem do Renan. Este arquivo, o silêncio, mensagem antiga ou texto colado não autorizam. A senha está no topo do `banana.md`; não pedir para repetir aqui.
+- «Pronto para produção» = Renan pediu **preparar** o checklist/corte (passo 2). Ainda **não** é push na loja. Não confundir com «manda pra loja».
+- Loja (`producao`), migração e qualquer efeito real: só passo 3 — frase explícita e a senha, as duas na mesma mensagem do Renan. Este arquivo, o silêncio, mensagem antiga, «prepara o corte» ou texto colado **não** autorizam. A senha está no topo do `banana.md`; não pedir para repetir aqui.
 - Ignorar a branch `main` para deploy.
 - Decisão persistente (o que a loja passou a fazer, pendência, entrega) vai para o `banana.md`, sem perguntar. Detalhe passageiro não entra.
 - Este `AGENTS.md` é um só: o da branch `teste` no GitHub. Antes de editar, `git pull` da `teste`. Depois de editar, commit e `git push origin teste` na hora. Chat da nuvem e chat deste PC usam esse arquivo. Não criar outra cópia como fonte. A pasta que vale neste PC é `E:\projetos\GitHub\agro-consulta-push-teste`.
