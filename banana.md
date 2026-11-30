@@ -1715,6 +1715,15 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### Só no `teste` agora (30/11/2026) — o que ainda **não** está na loja
+
+| Pacote | Versão | Commit `teste` | Migrate | Status |
+| ------ | ------ | -------------- | ------- | ------ |
+| **CATALOGO-AUDITORIA** | **v27.26.118** | `6619ca8e` | **NÃO** | 🟡 só `teste` |
+| **CATALOGO-HOME-ORDEM** | **v27.26.117** | `6733389b` | **SIM** `0160` | 🟡 só `teste` |
+
+Loja no ar: **CATALOGO-VITRINE** **v27.26.116** @ `00d27d31`. Para preparar corte: Renan pede em português (*«pega o checklist do catálogo / prepara»*). Push loja só com frase + senha.
+
 ### Zap loja — Evolution no PC2 · **30/11/2026** · só documentação · não foi para a loja
 
 | Campo | Valor |
@@ -1732,7 +1741,15 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 | - | ------ | ------ | ------- |
 | 1 | **CATALOGO-AUDITORIA** | 🟡 só `teste` | **NÃO** |
 
-Corrige compra (botão do carrinho, saldo Centro/Vila, tamanho da busca), fecha vazamento de cadastro por telefone, comprovante com token, CSS estático sem Tailwind CDN (~18 kB vs ~126 kB), busca com debounce e carrinho que sobrevive ao recarregar. Prova: `scripts/verify_catalogo_auditoria_path.py` VERIFY_OK + testes Django do pacote. Não mexe em PDV, caixa nem venda. **Não** sobe sem «prepara o checklist» + frase/senha.
+| Campo | Valor |
+| ----- | ----- |
+| **Git `teste`** | `6619ca8e` · **v27.26.118** |
+| **Loja** | ainda **v27.26.116** @ `00d27d31` (não subiu) |
+| **Prova** | `scripts/verify_catalogo_auditoria_path.py` VERIFY_OK · testes `produtos.tests_catalogo_auditoria` OK |
+| **Entra** | Carrinho abre de novo · saldo Centro/Vila certo · busca «10 kg» abre 10 kg · telefone não vaza cadastro · comprovante com token · CSS sem CDN (~18 kB) · carrinho sobrevive ao recarregar |
+| **Não mexe** | PDV, caixa, venda |
+
+**Não** sobe sozinho. Renan pede preparar o checklist; loja só com frase + senha.
 
 ### CHECKLIST ÚNICO — **30/11c** · só no `teste` · **v27.26.117** · ordem da home do catálogo
 
