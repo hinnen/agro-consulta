@@ -451,6 +451,7 @@ def normalizar_delivery(raw: Any, *, processar_imagem: bool = False) -> dict:
     ordem = max(0, min(ordem, 9999))
     peso = str(d.get("peso_texto") or "").strip()[:40]
     nutricao = str(d.get("nutricao") or "").strip()[:2000]
+    imagem_url = str(d.get("imagem_url") or "").strip()[:300]
     b64_in = str(d.get("imagem_base64") or "").strip()
     b64, mime_guess = _strip_data_url(b64_in)
     mime = str(d.get("imagem_mime") or mime_guess or "image/jpeg").strip()[:40] or "image/jpeg"
@@ -477,6 +478,7 @@ def normalizar_delivery(raw: Any, *, processar_imagem: bool = False) -> dict:
         "permitir_estoque_negativo": _bool(d.get("permitir_estoque_negativo")),
         "peso_texto": peso,
         "nutricao": nutricao,
+        "imagem_url": imagem_url,
         "imagem_base64": b64,
         "imagem_mime": mime,
         "categoria_id": cat_id,
@@ -738,7 +740,8 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
             "saldo_centro": round(float((saldos.get(pid) or {}).get("centro") or 0), 3),
             "saldo_vila": round(float((saldos.get(pid) or {}).get("vila") or 0), 3),
             "permitir_estoque_negativo": forcar,
-            "imagem": _url_imagem_produto_leve(pid, d, ov),
+            "imagem": _url_imagem_produto_leve(pid, d, ov)
+            or (d.get("imagem_url") if str(d.get("imagem_url") or "").startswith("http") else ""),
             "unidade": unidade,
             "embalagens": embalagens,
         }
