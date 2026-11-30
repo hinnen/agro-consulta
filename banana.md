@@ -1299,17 +1299,17 @@ Rotas: `backup-completo.xlsx` Â· `backup-abertos.zip` Â· `congelamento-statu
 
 ---
 
-### 🟢 CHECKLIST ÚNICO — **30/11** · **CATALOGO-CARD-TAMANHOS** · pronto para envio à produção
+### 🟢 CHECKLIST ÚNICO — **30/11** · **CATALOGO-VITRINE** · pronto para envio à produção
 
 | # | Pacote | Status | Migrate | Prova |
 | - | ------ | ------ | ------- | ----- |
-| 1 | **CATALOGO-CARD-TAMANHOS** | 🟢 Pronto | **NÃO** | PC: 146 itens, dois da mesma marca viram 1 card, busca pela marca, página abriu. Loja não foi aberta. |
+| 1 | **CATALOGO-VITRINE** | 🟢 Pronto | **NÃO** | PC: home 44 KB, lista de 24 em 24 (146 no total), esgotado no cadastro sem estoque, busca Quartz achou 4. Loja não foi aberta. |
 
-A vitrine no celular abre a ração numa tela, sem o passo do peso. Item de teste não aparece. Vários tamanhos mostram o menor preço. Na aba Delivery do cadastro dá para juntar os outros tamanhos nesse card. Loja hoje **v27.26.108** @ `8ec8f28f`. **Não** sobe sem frase + senha.
+Tela da ração, sem o passo do peso, item de teste fora, menor preço quando há vários tamanhos, aba Delivery para juntar tamanhos. Primeira tela com mais pedidos (ou destaques). Sem estoque aparece Esgotado e não entra no pedido. A lista chega de 24 em 24. Loja hoje **v27.26.108** @ `8ec8f28f`. **Não** sobe sem frase + senha.
 
 | Campo | Valor |
 | ----- | ----- |
-| **Git teste** | `61847917` · **v27.26.115** |
+| **Git teste** | commit deste checklist |
 | **Volta, se subir** | `git push origin 8ec8f28f:producao` |
 
 ### ✅ CHECKLIST ÚNICO — **13/11h** · hora da entrega + câmera local · enviado **v27.26.66** @ `edb926e2`

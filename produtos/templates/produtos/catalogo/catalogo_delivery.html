@@ -247,9 +247,9 @@
 
 <header class="hero-mesh pb-5 relative overflow-hidden">
   <div class="hero-brand">
-    {% if config.logo_url %}
+    {% if config.logo_base64 %}
     <div class="logo-loja-wrap">
-      <img src="{{ config.logo_url }}" alt="{{ config.nome_loja }}" class="logo-loja">
+      <img src="{% url 'catalogo_logo' %}" alt="{{ config.nome_loja }}" class="logo-loja">
     </div>
     {% else %}
     <h1 class="text-[1.55rem] font-black tracking-tight leading-tight px-4 pt-5 text-emerald-950">{{ config.nome_loja }}</h1>
@@ -313,6 +313,14 @@
 
 {# —— HOME: cards de categoria —— #}
 <section id="home-categorias" class="px-3 pt-4 pb-2">
+  {% if mais %}
+  <h2 class="text-sm font-black uppercase tracking-wide text-slate-500 mb-3 px-0.5">{{ titulo_mais|default:"Mais pedidos" }}</h2>
+  <div class="space-y-2.5 mb-5">
+    {% for p in mais %}
+    {% include "produtos/catalogo/_card_produto.html" with p=p %}
+    {% endfor %}
+  </div>
+  {% endif %}
   <h2 class="text-sm font-black uppercase tracking-wide text-slate-500 mb-3 px-0.5">Escolha a categoria</h2>
   <div class="grid grid-cols-2 gap-3">
     {% for c in home_cats %}
@@ -373,18 +381,11 @@
     <button type="button" class="chip-sub" data-ap="granel">Granel</button>
     <button type="button" class="chip-sub" data-ap="saco">Saco fechado</button>
   </div>
-  <main class="px-3 py-4 space-y-6" id="grade-produtos">
-    {% for secao in secoes %}
-    <section class="secao-cat" data-cat="{{ secao.slug }}" id="cat-{{ secao.slug }}">
-      <div class="space-y-2.5">
-        {% for p in secao.produtos %}
-        {% include "produtos/catalogo/_card_produto.html" with p=p %}
-        {% endfor %}
-      </div>
-    </section>
-    {% endfor %}
-    <p id="lista-vazia-cat" class="hidden text-center text-sm text-slate-500 py-10 font-semibold">Nenhum produto nesta seleção.</p>
-  </main>
+  <main class="px-3 py-4 space-y-2.5" id="grade-produtos"></main>
+  <p id="lista-vazia-cat" class="hidden text-center text-sm text-slate-500 py-10 font-semibold">Nenhum produto nesta seleção.</p>
+  <div class="px-3 pb-6">
+    <button type="button" id="btn-ver-mais" class="hidden w-full min-h-[3rem] rounded-xl border-2 border-slate-200 font-black text-slate-800">Ver mais</button>
+  </div>
 </section>
 
 <div id="modal-carrinho" class="fixed inset-0 z-50 hidden items-end justify-center bg-black/60">
@@ -513,6 +514,7 @@
     catalogo: {{ catalogo_json|safe }},
     arvore: {{ arvore_json|safe }},
     pesosGrade: {{ pesos_grade_json|safe }},
+    apiVitrine: "{% url 'api_catalogo_vitrine' %}",
     apiPedido: "{% url 'api_catalogo_pedido' %}",
     apiLocalizacao: "{% url 'api_catalogo_localizacao' %}",
     apiCliente: "{% url 'api_catalogo_cliente' %}"

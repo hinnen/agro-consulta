@@ -19,8 +19,12 @@
     </div>
     {% if p.descricao %}<p class="text-xs text-slate-500 mt-1 line-clamp-2">{{ p.descricao }}</p>{% endif %}
     <div class="mt-auto pt-2 flex items-end justify-between gap-2">
-      <p class="text-primary font-black text-lg leading-none">{% if p.preco_desde %}a partir de {% endif %}R$ {{ p.preco_lista|default:p.preco|floatformat:2 }}</p>
+      <p class="text-primary font-black text-lg leading-none">{% if p.esgotado %}Esgotado{% elif p.preco_desde %}a partir de {% endif %}{% if not p.esgotado %}R$ {{ p.preco_lista|default:p.preco|floatformat:2 }}{% endif %}</p>
+      {% if p.esgotado %}
+      <button type="button" class="btn-add bg-slate-200 text-slate-500 text-sm font-black px-3.5 py-2.5 rounded-xl min-h-[2.75rem]" data-id="{{ p.id }}" disabled>Esgotado</button>
+      {% else %}
       <button type="button" class="btn-add bg-primary text-white text-sm font-black px-3.5 py-2.5 rounded-xl shadow min-h-[2.75rem]" data-id="{{ p.id }}">Adicionar</button>
+      {% endif %}
     </div>
   </div>
 </article>

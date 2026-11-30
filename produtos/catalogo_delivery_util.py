@@ -553,9 +553,11 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
     )
     ativos: list[tuple[ProdutoGestaoOverlayAgro, dict]] = []
     emb_ids_extra: set[str] = set()
+    forcar_por_id: dict[str, bool] = {}
     for ov in overlays:
         ex = ov.cadastro_extras if isinstance(ov.cadastro_extras, dict) else {}
         d = delivery_de_extras(ex)
+        forcar_por_id[str(ov.produto_externo_id)] = bool(d.get("permitir_estoque_negativo"))
         if not d.get("ativo"):
             continue
         ativos.append((ov, d))
@@ -643,8 +645,8 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
 
         saldo_total = meta["saldo_total"]
         forcar = bool(d.get("permitir_estoque_negativo"))
-        if not incluir_ocultos_estoque and not forcar and saldo_total <= 0:
-            continue
+        if incluir_ocultos_estoque:
+            pass
 
         cat_id = int(d.get("categoria_id") or 0)
         sub_id = int(d.get("subcategoria_id") or 0)
@@ -680,6 +682,7 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
                 unidade=m["unidade"],
                 nome=m["nome"],
             )
+            emb_forcar = forcar_por_id.get(eid, forcar if eid == pid else False)
             embalagens.append(
                 {
                     "id": eid,
@@ -690,6 +693,7 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
                     "unidade": m["unidade"],
                     "peso_texto": m["peso_texto"],
                     "saldo_total": m["saldo_total"],
+                    "esgotado": (not emb_forcar) and float(m["saldo_total"] or 0) <= 0,
                 }
             )
 
@@ -708,6 +712,7 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
                     "unidade": unidade,
                     "peso_texto": d.get("peso_texto") or "",
                     "saldo_total": saldo_total,
+                    "esgotado": (not forcar) and float(saldo_total or 0) <= 0,
                 }
             ]
 
@@ -740,6 +745,7 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
             "saldo_centro": round(float((saldos.get(pid) or {}).get("centro") or 0), 3),
             "saldo_vila": round(float((saldos.get(pid) or {}).get("vila") or 0), 3),
             "permitir_estoque_negativo": forcar,
+            "esgotado": all(bool(e.get("esgotado")) for e in embalagens) if embalagens else ((not forcar) and saldo_total <= 0),
             "imagem": _url_imagem_produto_leve(pid, d, ov)
             or (d.get("imagem_url") if str(d.get("imagem_url") or "").startswith("http") else ""),
             "unidade": unidade,
@@ -754,9 +760,19 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
                 precos_emb.append(round(float(emb.get("preco") or 0), 2))
             except (TypeError, ValueError):
                 continue
-        precos_emb = [n for n in precos_emb if n > 0]
-        item_row["preco_desde"] = len(item_row["embalagens"]) > 1 and len(precos_emb) > 1
-        item_row["preco_lista"] = min(precos_emb) if precos_emb else round(preco_f, 2)
+        precos_ok = []
+        for emb in item_row["embalagens"]:
+            if emb.get("esgotado"):
+                continue
+            try:
+                n_ok = round(float(emb.get("preco") or 0), 2)
+            except (TypeError, ValueError):
+                continue
+            if n_ok > 0:
+                precos_ok.append(n_ok)
+        base_precos = precos_ok or precos_emb
+        item_row["preco_desde"] = len(item_row["embalagens"]) > 1 and len(base_precos) > 1
+        item_row["preco_lista"] = min(base_precos) if base_precos else round(preco_f, 2)
         if item_teste_vitrine(item_row.get("nome") or "", item_row.get("marca") or ""):
             continue
         itens.append(item_row)
@@ -1020,6 +1036,48 @@ def salvar_logo_loja(cfg: CatalogoDeliveryConfig, raw_b64: str, mime: str = "") 
     cfg.logo_base64 = b64
     cfg.logo_mime = mime_final if b64 else "image/png"
     cfg.save(update_fields=["logo_base64", "logo_mime"])
+
+
+def mais_pedidos_catalogo(itens: list[dict], *, limite: int = 8) -> tuple[list[dict], str]:
+    """Faixa da primeira tela. Usa pedidos do catálogo; se não houver, os destaques."""
+    from produtos.models import PedidoEntrega
+
+    cont: dict[str, int] = {}
+    pedidos = (
+        PedidoEntrega.objects.filter(origem="catalogo")
+        .exclude(status=PedidoEntrega.Status.CANCELADO)
+        .order_by("-id")[:300]
+    )
+    for ped in pedidos:
+        linhas = ped.itens_json if isinstance(ped.itens_json, list) else []
+        for linha in linhas:
+            if not isinstance(linha, dict):
+                continue
+            pid = str(linha.get("produto_id") or "").strip()
+            if not pid:
+                continue
+            try:
+                qtd = int(linha.get("qtd") or 1)
+            except (TypeError, ValueError):
+                qtd = 1
+            cont[pid] = cont.get(pid, 0) + max(qtd, 1)
+    rank: list[tuple[int, dict]] = []
+    for it in itens:
+        score = cont.get(it["id"], 0)
+        for emb in it.get("embalagens") or []:
+            score += cont.get(str(emb.get("id") or ""), 0)
+        if it.get("destaque"):
+            score += 1
+        rank.append((score, it))
+    rank.sort(key=lambda par: (-par[0], (par[1].get("nome") or "").lower()))
+    com_pedido = [it for score, it in rank if score > (1 if it.get("destaque") else 0)]
+    if com_pedido:
+        return com_pedido[:limite], "Mais pedidos"
+    destaques = [it for it in itens if it.get("destaque") and not it.get("esgotado")]
+    if destaques:
+        return destaques[:limite], "Destaques"
+    vivos = [it for it in itens if not it.get("esgotado")] or itens
+    return vivos[:limite], "Mais pedidos"
 
 
 def cards_home_catalogo(itens: list[dict]) -> list[dict]:
@@ -1331,8 +1389,11 @@ def criar_pedido_catalogo_delivery(payload: dict[str, Any]) -> PedidoEntrega:
                 "nome": emb.get("nome") or item.get("nome") or eid,
                 "preco": preco_emb,
                 "unidade": emb.get("unidade") or item.get("unidade") or "UN",
+                "esgotado": bool(emb.get("esgotado")),
             }
     for pid in qtd_map:
+        if catalogo.get(pid, {}).get("esgotado"):
+            raise ErroPedidoCatalogo("Tem item esgotado no carrinho. Atualize a página.")
         if pid not in catalogo:
             raise ErroPedidoCatalogo(
                 "Algum item saiu do catálogo ou está sem estoque. Atualize a página."
