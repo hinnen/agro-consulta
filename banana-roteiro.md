@@ -4,7 +4,7 @@
 
 **Renan:** anexe `@banana-roteiro` (ou só descreva a tarefa — a rule Cursor já puxa este arquivo).
 
-**PREP (30/11c):** catálogo **HOME-ORDEM + AUDITORIA + FOTO-A11Y** · alvo **v27.26.119** · corte `scripts/cutover_loja_checklist_3011c_catalogo.sh`. Migrate **0160**. Dry-run OK. Falta pausa + frase + senha. Loja segue **v27.26.116** @ `00d27d31`. Doc: `docs/DEPLOY-PREP-CHECKLIST-3011c.md`.
+**Loja (30/11c):** catálogo **HOME-ORDEM + AUDITORIA + FOTO-A11Y** no ar · **v27.26.119** @ `4fc4e8c6`. Migrate **0160** no build. Render `dep-dc6rnq942hec73dpe1v0` **Live**. Volta: `git push origin 00d27d31:producao`.
 
 **Loja (30/11b):** **CATALOGO-VITRINE** no ar · **v27.26.116** @ `00d27d31`. Sem migrate. Vitrine do celular: esgotado, lista 24, tamanhos no card. Volta: `git push origin 8ec8f28f:producao`.
 

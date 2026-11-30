@@ -1,9 +1,9 @@
 # Corte 30/11c — catálogo (HOME-ORDEM + AUDITORIA + FOTO-A11Y)
 
-**Status:** 🟢 **pronto para produção** · alvo **v27.26.119**  
-**Base loja:** **v27.26.116** @ `00d27d31` (CATALOGO-VITRINE)  
-**Migrate:** **SIM** `produtos.0160` (`home_primeiro`)  
-**Não** é merge do `teste`. Sem senha nesta preparação — loja **não** muda.
+**Status:** ✅ **no ar / Live** **v27.26.119** @ `4fc4e8c6` · Render `dep-dc6rnq942hec73dpe1v0`  
+**Base antes:** **v27.26.116** @ `00d27d31` (CATALOGO-VITRINE)  
+**Migrate:** **SIM** `produtos.0160` (`home_primeiro`) no build  
+**Não** foi merge do `teste`.
 
 | # | Pacote | O que muda | Tabela nova |
 | - | ------ | ---------- | ----------- |
@@ -28,12 +28,8 @@
 - Pós: `scripts/post_deploy_checklist_3011c_catalogo.sh`
 - Volta: `docs/ROLLBACK-CHECKLIST-3011c.md`
 
-**No próximo chat (vendas pausadas + frase + senha na mesma mensagem):**
+**Enviado:** `--exec` com frase + senha · `producao` @ `4fc4e8c6` · Render Live.
 
-```bash
-AGRO_LOJA_FRASE='…' AGRO_LOJA_SENHA='…' ./scripts/cutover_loja_checklist_3011c_catalogo.sh --exec
-```
-
-**Depois do build:** no Shell Render `./scripts/post_deploy_checklist_3011c_catalogo.sh` (migrate **0160**) · Ctrl+F5 `/catalogo/` · badge **v27.26.119**.
+**Smoke:** healthz 200 · `/catalogo/` sem CDN · api vitrine 24 · Ctrl+F5 no celular.
 
 **Volta:** `git push origin 00d27d31:producao` · ver rollback.

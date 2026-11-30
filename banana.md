@@ -1715,25 +1715,24 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 🟢 PREP pronto pra produção — **30/11c** · catálogo · alvo **v27.26.119** · aguarda pausa + frase + senha
+### ✅ CHECKLIST ÚNICO — **30/11c** · no ar · **v27.26.119** @ `4fc4e8c6` · catálogo HOME-ORDEM+AUDITORIA+FOTO-A11Y
 
 | Pacote | Versão | Commit `teste` | Migrate | Status |
 | ------ | ------ | -------------- | ------- | ------ |
-| **CATALOGO-HOME-ORDEM** | **v27.26.117** | `6733389b` | **SIM** `0160` | 🟢 PREP |
-| **CATALOGO-AUDITORIA** | **v27.26.118** | `6619ca8e` | **NÃO** | 🟢 PREP |
-| **CATALOGO-FOTO-A11Y** | **v27.26.119** | `03389dd0` | **NÃO** | 🟢 PREP |
+| **CATALOGO-HOME-ORDEM** | **v27.26.117** | `6733389b` | **SIM** `0160` | ✅ no ar |
+| **CATALOGO-AUDITORIA** | **v27.26.118** | `6619ca8e` | **NÃO** | ✅ no ar |
+| **CATALOGO-FOTO-A11Y** | **v27.26.119** | `03389dd0` | **NÃO** | ✅ no ar |
 
 | Campo | Valor |
 | ----- | ----- |
-| **Base loja** | **v27.26.116** @ `00d27d31` |
-| **Alvo** | **v27.26.119** |
-| **Corte** | `scripts/cutover_loja_checklist_3011c_catalogo.sh` (patch cirúrgico; **não** merge `teste`) |
-| **Prova** | home VERIFY_OK · auditoria VERIFY_OK (+15 testes) · lote `verify_catalogo_checklist_3011c_path.py` VERIFY_OK · dry-run corte OK |
-| **Doc** | `docs/DEPLOY-PREP-CHECKLIST-3011c.md` · volta `docs/ROLLBACK-CHECKLIST-3011c.md` |
-| **Fora deste corte** | resto do `teste` · Zap/Evolution (só doc) |
+| **Loja git** | `producao` @ **`4fc4e8c6`** · em cima de **v27.26.116** @ `00d27d31` |
+| **Render** | `dep-dc6rnq942hec73dpe1v0` **Live** (build já roda migrate) |
+| **Smoke** | healthz 200 · `/catalogo/` 200 sem CDN · `catalogo_tailwind` · `data-home-primeiro` · api vitrine 24 itens |
+| **Volta** | `git push origin 00d27d31:producao` · `docs/ROLLBACK-CHECKLIST-3011c.md` |
+| **Fora / limpeza** | **CATALOGO-VITRINE-PC** absorvido pela vitrine no ar · resto do `teste` · Zap/Evolution (só doc) |
 | **Não mexe** | PDV · caixa · venda |
 
-**Passo 3 (próximo chat):** lojas pausam vendas → frase + senha → `--exec`. Depois: Shell `post_deploy_checklist_3011c_catalogo.sh` (migrate **0160**) · Ctrl+F5 `/catalogo/`.
+Ctrl+F5 no `/catalogo/` e na Gestão (ordem da home).
 
 ### Zap loja — Evolution no PC2 · **30/11/2026** · só documentação · não foi para a loja
 
@@ -1746,11 +1745,11 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 | **Chave** | Só no `.env` do PC2, sem commit |
 | **Loja** | Não subiu. Sem migrate |
 
-### CHECKLIST ÚNICO — **30/11e** · 🟢 PREP · **v27.26.119** · foto leve + painéis do catálogo
+### CHECKLIST ÚNICO — **30/11e** · ✅ no ar · **v27.26.119** · foto leve + painéis do catálogo
 
 | # | Pacote | Status | Migrate |
 | - | ------ | ------ | ------- |
-| 1 | **CATALOGO-FOTO-A11Y** | 🟢 PREP (lote 30/11c) | **NÃO** |
+| 1 | **CATALOGO-FOTO-A11Y** | ✅ no ar (lote 30/11c) | **NÃO** |
 
 | Campo | Valor |
 | ----- | ----- |
@@ -1759,31 +1758,31 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 | **Prova** | testes do pacote (versão de foto + JS) · `node --check` |
 | **Não mexe** | PDV, caixa, venda · Redis não entra |
 
-Já dá para aproveitar as fotos que você está cadastrando (~20%+). Entra no PREP **30/11c**.
+Já dá para aproveitar as fotos que você está cadastrando (~20%+). ✅ no ar com o lote **30/11c**.
 
-### CHECKLIST ÚNICO — **30/11d** · 🟢 PREP · **v27.26.118** · auditoria do catálogo (celular)
+### CHECKLIST ÚNICO — **30/11d** · ✅ no ar · **v27.26.118** · auditoria do catálogo (celular)
 
 | # | Pacote | Status | Migrate |
 | - | ------ | ------ | ------- |
-| 1 | **CATALOGO-AUDITORIA** | 🟢 PREP (lote 30/11c) | **NÃO** |
+| 1 | **CATALOGO-AUDITORIA** | ✅ no ar (lote 30/11c) | **NÃO** |
 
 | Campo | Valor |
 | ----- | ----- |
 | **Git `teste`** | `6619ca8e` · **v27.26.118** |
-| **Loja** | ainda **v27.26.116** @ `00d27d31` (não subiu) |
+| **Loja** | **v27.26.119** @ `4fc4e8c6` |
 | **Prova** | `scripts/verify_catalogo_auditoria_path.py` VERIFY_OK · testes `produtos.tests_catalogo_auditoria` OK |
 | **Entra** | Carrinho abre de novo · saldo Centro/Vila certo · busca «10 kg» abre 10 kg · telefone não vaza cadastro · comprovante com token · CSS sem CDN (~18 kB) · carrinho sobrevive ao recarregar |
 | **Não mexe** | PDV, caixa, venda |
 
-Entra no PREP **30/11c**. Loja só com frase + senha.
+✅ no ar com o lote **30/11c**.
 
-### CHECKLIST ÚNICO — **30/11c** · 🟢 PREP · **v27.26.117** · ordem da home do catálogo
+### CHECKLIST ÚNICO — **30/11c** · ✅ no ar · **v27.26.117** · ordem da home do catálogo
 
 | # | Pacote | Status | Migrate |
 | - | ------ | ------ | ------- |
-| 1 | **CATALOGO-HOME-ORDEM** | 🟢 PREP (lote 30/11c) | **SIM** `0160` |
+| 1 | **CATALOGO-HOME-ORDEM** | ✅ no ar (lote 30/11c · **v27.26.119**) | **SIM** `0160` |
 
-Padrão: **categorias em cima**. Na Gestão do catálogo dá para escolher destaques/mais pedidos em cima. Prova path VERIFY_OK. Não mexe em PDV, caixa nem venda. Entra no corte `cutover_loja_checklist_3011c_catalogo.sh`.
+Padrão: **categorias em cima**. Na Gestão do catálogo dá para escolher destaques/mais pedidos em cima. Não mexe em PDV, caixa nem venda.
 
 ### CHECKLIST ÚNICO — **30/11b** · ✅ no ar · **v27.26.116** @ `00d27d31` · **CATALOGO-VITRINE**
 
