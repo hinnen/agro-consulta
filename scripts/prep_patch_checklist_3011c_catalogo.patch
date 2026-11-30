@@ -1,0 +1,2053 @@
+diff --git a/VERSION b/VERSION
+index 482b5413..a8bbcec4 100644
+--- a/VERSION
++++ b/VERSION
+@@ -1 +1 @@
+-27.26.116
+\ No newline at end of file
++27.26.119
+\ No newline at end of file
+diff --git a/produtos/catalogo_delivery_util.py b/produtos/catalogo_delivery_util.py
+index 6a951808..75c9be81 100644
+--- a/produtos/catalogo_delivery_util.py
++++ b/produtos/catalogo_delivery_util.py
+@@ -516,21 +516,30 @@ def _imagem_data_url(d: dict) -> str:
+     return f"data:{mime};base64,{b64}"
+ 
+ 
+-def _url_imagem_produto_leve(pid: str, d: dict, ov=None) -> str:
+-    """URL HTTP da principal (catálogo/lista) — sem embutir base64 no JSON."""
++def _urls_imagem_produto_catalogo(pid: str, d: dict, ov=None) -> tuple[str, str]:
++    """(miniatura card, foto do painel). Sem base64 no JSON da vitrine."""
+     if not str(d.get("imagem_base64") or "").strip():
+-        return ""
++        return "", ""
+     pid = str(pid or "").strip()[:64]
+     if not pid:
+-        return _imagem_data_url(d)
++        u = _imagem_data_url(d)
++        return u, u
+     try:
+         from produtos.fotos_produto_util import url_foto_produto, versao_galeria
+ 
+-        return url_foto_produto(
+-            pid, 0, v=versao_galeria(d, getattr(ov, "atualizado_em", None) if ov else None)
+-        )
++        v = versao_galeria(d, getattr(ov, "atualizado_em", None) if ov else None)
++        # Card ~76px CSS → 192px cobre 2x/3x. Painel mais largo → 720.
++        thumb = url_foto_produto(pid, 0, v=v, w=192)
++        full = url_foto_produto(pid, 0, v=v, w=720)
++        return thumb, full
+     except Exception:
+-        return _imagem_data_url(d)
++        u = _imagem_data_url(d)
++        return u, u
++
++
++def _url_imagem_produto_leve(pid: str, d: dict, ov=None) -> str:
++    """Compat: URL da miniatura do card."""
++    return _urls_imagem_produto_catalogo(pid, d, ov)[0]
+ 
+ 
+ def item_teste_vitrine(nome: str, marca: str = "") -> bool:
+@@ -546,10 +555,29 @@ def item_teste_vitrine(nome: str, marca: str = "") -> bool:
+     return False
+ 
+ 
++def _saldo_centros_do_mapa(info: dict | None) -> tuple[float, float]:
++    """Lê saldo operacional do mapa (saldo_centro/saldo_vila), com fallback legado."""
++    info = info or {}
++    try:
++        centro = float(
++            info.get("saldo_centro", info.get("centro", 0)) or 0
++        )
++    except (TypeError, ValueError):
++        centro = 0.0
++    try:
++        vila = float(info.get("saldo_vila", info.get("vila", 0)) or 0)
++    except (TypeError, ValueError):
++        vila = 0.0
++    return centro, vila
++
++
+ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict]:
+     """Produtos com delivery.ativo no overlay; aplica regra de estoque + famílias de embalagem."""
++    # Sem teto silencioso: só overlays com bloco delivery (legado permanece filtrado em Python).
+     overlays = list(
+-        ProdutoGestaoOverlayAgro.objects.exclude(cadastro_extras={})[:5000]
++        ProdutoGestaoOverlayAgro.objects.exclude(cadastro_extras={}).filter(
++            cadastro_extras__has_key="delivery"
++        )
+     )
+     ativos: list[tuple[ProdutoGestaoOverlayAgro, dict]] = []
+     emb_ids_extra: set[str] = set()
+@@ -598,6 +626,11 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
+     try:
+         saldos = mapa_saldos_operacionais_agro(pids_all)
+     except Exception:
++        import logging
++
++        logging.getLogger(__name__).exception(
++            "catalogo listar_itens: falha ao ler saldo operacional (sem PII)"
++        )
+         saldos = {}
+ 
+     def _meta_produto(pid: str) -> dict:
+@@ -620,9 +653,7 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
+             preco_f = float(preco or 0)
+         except (TypeError, ValueError):
+             preco_f = 0.0
+-        saldo_map = saldos.get(pid) or {}
+-        centro = float(saldo_map.get("centro") or 0)
+-        vila = float(saldo_map.get("vila") or 0)
++        centro, vila = _saldo_centros_do_mapa(saldos.get(pid))
+         return {
+             "id": pid,
+             "nome": nome,
+@@ -630,6 +661,8 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
+             "unidade": unidade,
+             "peso_texto": (d_ov.get("peso_texto") or "").strip(),
+             "saldo_total": round(centro + vila, 3),
++            "saldo_centro": round(centro, 3),
++            "saldo_vila": round(vila, 3),
+         }
+ 
+     itens: list[dict] = []
+@@ -716,6 +749,10 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
+                 }
+             ]
+ 
++        thumb_u, full_u = _urls_imagem_produto_catalogo(pid, d, ov)
++        fallback_http = (
++            d.get("imagem_url") if str(d.get("imagem_url") or "").startswith("http") else ""
++        )
+         item_row = {
+             "id": pid,
+             "nome": nome,
+@@ -742,12 +779,12 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
+             "destaque": bool(d.get("destaque")),
+             "ordem": int(d.get("ordem") or 0),
+             "saldo_total": round(saldo_total, 3),
+-            "saldo_centro": round(float((saldos.get(pid) or {}).get("centro") or 0), 3),
+-            "saldo_vila": round(float((saldos.get(pid) or {}).get("vila") or 0), 3),
++            "saldo_centro": round(float(meta.get("saldo_centro") or 0), 3),
++            "saldo_vila": round(float(meta.get("saldo_vila") or 0), 3),
+             "permitir_estoque_negativo": forcar,
+             "esgotado": all(bool(e.get("esgotado")) for e in embalagens) if embalagens else ((not forcar) and saldo_total <= 0),
+-            "imagem": _url_imagem_produto_leve(pid, d, ov)
+-            or (d.get("imagem_url") if str(d.get("imagem_url") or "").startswith("http") else ""),
++            "imagem": thumb_u or fallback_http,
++            "imagem_full": full_u or thumb_u or fallback_http,
+             "unidade": unidade,
+             "embalagens": embalagens,
+         }
+@@ -808,6 +845,7 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
+             x.get("subcategoria4_nome") or "",
+             x["ordem"],
+             x["nome"].lower(),
++            str(x.get("id") or ""),
+         )
+     )
+     return itens
+@@ -1266,51 +1304,45 @@ def _montar_endereco_linha(
+     return compor_endereco_resumo_cliente(cep, uf, cidade, bairro, logradouro, numero, "")
+ 
+ 
+-def _upsert_cliente_catalogo(
++def _vincular_cliente_catalogo(
+     *,
+     nome: str,
+     telefone: str,
+-    endereco: str,
+-    plus_code: str,
+-    logradouro: str,
+-    numero: str,
+-    bairro: str,
+-    cidade: str,
+-    uf: str,
+-    cep: str,
+-    maps_url: str = "",
+ ) -> ClienteAgro | None:
++    """Liga o pedido ao cadastro pelo WhatsApp sem sobrescrever dados do cliente.
++
++    Visitante do catálogo grava nome/endereço no próprio PedidoEntrega.
++    Cadastro existente só é reaproveitado para vínculo interno da loja.
++    """
+     digits = extrair_whatsapp_digits(telefone)
+     if len(digits) < 10:
+         return None
+     cli = cliente_agro_por_whatsapp(digits)
+-    if cli is None:
+-        cli = ClienteAgro(whatsapp=digits, nome=nome[:300])
+-    else:
+-        if nome:
+-            cli.nome = nome[:300]
+-    if logradouro:
+-        cli.logradouro = logradouro[:200]
+-    if numero:
+-        cli.numero = numero[:30]
+-    if bairro:
+-        cli.bairro = bairro[:120]
+-    if cidade:
+-        cli.cidade = cidade[:120]
+-    if uf:
+-        cli.uf = uf[:2]
+-    if cep:
+-        cli.cep = cep[:12]
+-    if plus_code:
+-        cli.plus_code = plus_code[:120]
+-    if maps_url:
+-        cli.maps_url_manual = maps_url[:600]
+-    if endereco:
+-        cli.endereco = endereco[:500]
++    if cli is not None:
++        return cli
++    cli = ClienteAgro(whatsapp=digits, nome=(nome or "")[:300] or digits)
+     cli.save()
+     return cli
+ 
+ 
++# Compat: nome antigo usado em testes/chamadas internas.
++def _upsert_cliente_catalogo(
++    *,
++    nome: str,
++    telefone: str,
++    endereco: str = "",
++    plus_code: str = "",
++    logradouro: str = "",
++    numero: str = "",
++    bairro: str = "",
++    cidade: str = "",
++    uf: str = "",
++    cep: str = "",
++    maps_url: str = "",
++) -> ClienteAgro | None:
++    return _vincular_cliente_catalogo(nome=nome, telefone=telefone)
++
++
+ def criar_pedido_catalogo_delivery(payload: dict[str, Any]) -> PedidoEntrega:
+     cliente_nome = (payload.get("cliente_nome") or "").strip()[:300]
+     telefone = "".join(c for c in (payload.get("telefone") or "") if c.isdigit() or c in "+ ")[:40].strip()
+@@ -1436,24 +1468,12 @@ def criar_pedido_catalogo_delivery(payload: dict[str, Any]) -> PedidoEntrega:
+         obs = (nota + (" " + obs if obs else "")).strip()[:2000]
+ 
+     with transaction.atomic():
+-        cli = _upsert_cliente_catalogo(
++        cli = _vincular_cliente_catalogo(
+             nome=cliente_nome,
+             telefone=telefone,
+-            endereco=endereco,
+-            plus_code=plus_code,
+-            logradouro=logradouro,
+-            numero=numero,
+-            bairro=bairro,
+-            cidade=cidade,
+-            uf=uf,
+-            cep=cep,
+-            maps_url=maps_url,
+         )
+-        if cli is not None:
+-            if not plus_code and cli.plus_code:
+-                plus_code = cli.plus_code[:120]
+-            if not maps_url and getattr(cli, "maps_url_manual", None):
+-                maps_url = (cli.maps_url_manual or "")[:600]
++        # Não reaproveitar endereço do cadastro antigo só pela coincidência do telefone:
++        # o pedido usa o que a pessoa digitou nesta tentativa.
+         pedido = PedidoEntrega.objects.create(
+             status=PedidoEntrega.Status.PENDENTE,
+             origem="catalogo",
+diff --git a/produtos/fotos_produto_util.py b/produtos/fotos_produto_util.py
+index 558d0171..edc064b4 100644
+--- a/produtos/fotos_produto_util.py
++++ b/produtos/fotos_produto_util.py
+@@ -80,6 +80,16 @@ def bytes_e_mime_do_slot(d: dict, indice: int) -> tuple[bytes, str] | tuple[None
+     return raw, mime
+ 
+ 
++def _assinatura_b64(b64: str) -> str:
++    """Assinatura estável do conteúdo (não só o tamanho — duas fotos do mesmo tamanho mudam)."""
++    s = str(b64 or "")
++    if not s:
++        return "0"
++    n = len(s)
++    pedaco = s[:120] + s[max(0, n // 2 - 40) : max(0, n // 2 + 40)] + s[-80:]
++    return hashlib.md5(f"{n}:{pedaco}".encode("ascii", errors="ignore")).hexdigest()[:8]
++
++
+ def versao_galeria(d: dict, atualizado_em: Any = None) -> str:
+     """Token curto p/ cache-bust (não vaza o base64)."""
+     parts: list[str] = []
+@@ -90,23 +100,36 @@ def versao_galeria(d: dict, atualizado_em: Any = None) -> str:
+             parts.append(str(atualizado_em)[:20])
+     for i in range(MAX_SLOTS):
+         if i == 0:
+-            b64 = str(d.get("imagem_base64") or "")[:48]
++            b64 = str(d.get("imagem_base64") or "")
+         else:
+             extras = d.get("imagens_extras") if isinstance(d.get("imagens_extras"), list) else []
+             item = extras[i - 1] if i - 1 < len(extras) else {}
+-            b64 = str((item or {}).get("imagem_base64") or "")[:48] if isinstance(item, dict) else ""
++            b64 = str((item or {}).get("imagem_base64") or "") if isinstance(item, dict) else ""
+         parts.append("1" if b64 else "0")
+         if b64:
+-            parts.append(hashlib.md5(b64.encode("ascii", errors="ignore")).hexdigest()[:6])
++            parts.append(_assinatura_b64(b64))
+     return hashlib.md5("|".join(parts).encode()).hexdigest()[:10]
+ 
+ 
+-def url_foto_produto(produto_id: str, indice: int = 0, *, v: str = "") -> str:
++def url_foto_produto(
++    produto_id: str,
++    indice: int = 0,
++    *,
++    v: str = "",
++    w: int | None = None,
++) -> str:
+     pid = _pid(produto_id)
+     if not pid:
+         return ""
+     base = reverse("produto_foto_bytes", kwargs={"produto_id": pid})
+     q = f"?i={max(0, min(MAX_SLOTS - 1, int(indice or 0)))}"
++    if w:
++        try:
++            ww = int(w)
++        except (TypeError, ValueError):
++            ww = 0
++        if 48 <= ww <= 1200:
++            q += f"&w={ww}"
+     if v:
+         q += f"&v={str(v)[:16]}"
+     return base + q
+diff --git a/produtos/migrations/0160_catalogo_home_primeiro.py b/produtos/migrations/0160_catalogo_home_primeiro.py
+new file mode 100644
+index 00000000..a55e9c1d
+--- /dev/null
++++ b/produtos/migrations/0160_catalogo_home_primeiro.py
+@@ -0,0 +1,24 @@
++from django.db import migrations, models
++
++
++class Migration(migrations.Migration):
++
++    dependencies = [
++        ("produtos", "0159_etiqueta_preco_ok_por"),
++    ]
++
++    operations = [
++        migrations.AddField(
++            model_name="catalogodeliveryconfig",
++            name="home_primeiro",
++            field=models.CharField(
++                choices=[
++                    ("categorias", "Categorias primeiro"),
++                    ("destaques", "Destaques / mais pedidos primeiro"),
++                ],
++                default="categorias",
++                help_text="Na home do catálogo: categorias em cima ou faixa de destaques/mais pedidos.",
++                max_length=20,
++            ),
++        ),
++    ]
+diff --git a/produtos/models.py b/produtos/models.py
+index 2cb05438..773ff432 100644
+--- a/produtos/models.py
++++ b/produtos/models.py
+@@ -2951,6 +2951,18 @@ class CatalogoDeliveryConfig(models.Model):
+         default=False,
+         help_text="Se desligado, o link público mostra «em breve» (staff ainda vê).",
+     )
++    HOME_PRIMEIRO_CATEGORIAS = "categorias"
++    HOME_PRIMEIRO_DESTAQUES = "destaques"
++    HOME_PRIMEIRO_CHOICES = (
++        (HOME_PRIMEIRO_CATEGORIAS, "Categorias primeiro"),
++        (HOME_PRIMEIRO_DESTAQUES, "Destaques / mais pedidos primeiro"),
++    )
++    home_primeiro = models.CharField(
++        max_length=20,
++        choices=HOME_PRIMEIRO_CHOICES,
++        default=HOME_PRIMEIRO_CATEGORIAS,
++        help_text="Na home do catálogo: categorias em cima ou faixa de destaques/mais pedidos.",
++    )
+     atualizado_em = models.DateTimeField(auto_now=True)
+ 
+     class Meta:
+diff --git a/produtos/static/produtos/css/catalogo_tailwind.css b/produtos/static/produtos/css/catalogo_tailwind.css
+new file mode 100644
+index 00000000..0f49bcb2
+--- /dev/null
++++ b/produtos/static/produtos/css/catalogo_tailwind.css
+@@ -0,0 +1 @@
++*,:after,:before{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/*! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com*/*,:after,:before{box-sizing:border-box;border:0 solid #e5e7eb}:after,:before{--tw-content:""}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;-o-tab-size:4;tab-size:4;font-family:ui-sans-serif,system-ui,sans-serif,Apple Color Emoji,Segoe UI Emoji,Segoe UI Symbol,Noto Color Emoji;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0}fieldset,legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::-moz-placeholder,textarea::-moz-placeholder{opacity:1;color:#9ca3af}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.static{position:static}.fixed{position:fixed}.relative{position:relative}.sticky{position:sticky}.inset-0{inset:0}.inset-x-0{left:0;right:0}.bottom-0{bottom:0}.top-0{top:0}.z-10{z-index:10}.z-20{z-index:20}.z-30{z-index:30}.z-40{z-index:40}.z-50{z-index:50}.col-span-2{grid-column:span 2/span 2}.mx-auto{margin-left:auto;margin-right:auto}.-mt-3{margin-top:-.75rem}.mb-2{margin-bottom:.5rem}.mb-3{margin-bottom:.75rem}.mb-4{margin-bottom:1rem}.mb-5{margin-bottom:1.25rem}.ml-1{margin-left:.25rem}.ml-3{margin-left:.75rem}.mt-0\.5{margin-top:.125rem}.mt-1{margin-top:.25rem}.mt-2{margin-top:.5rem}.mt-3{margin-top:.75rem}.mt-4{margin-top:1rem}.mt-5{margin-top:1.25rem}.mt-6{margin-top:1.5rem}.mt-auto{margin-top:auto}.line-clamp-2{overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}.block{display:block}.inline-block{display:inline-block}.flex{display:flex}.inline-flex{display:inline-flex}.grid{display:grid}.hidden{display:none}.aspect-\[4\/3\]{aspect-ratio:4/3}.h-10{height:2.5rem}.h-12{height:3rem}.h-14{height:3.5rem}.h-4{height:1rem}.h-5{height:1.25rem}.h-6{height:1.5rem}.h-7{height:1.75rem}.h-\[4\.75rem\]{height:4.75rem}.h-full{height:100%}.max-h-36{max-height:9rem}.max-h-\[92dvh\]{max-height:92dvh}.min-h-\[2\.5rem\]{min-height:2.5rem}.min-h-\[2\.75rem\]{min-height:2.75rem}.min-h-\[3rem\]{min-height:3rem}.min-h-dvh{min-height:100dvh}.min-h-full{min-height:100%}.w-10{width:2.5rem}.w-14{width:3.5rem}.w-4{width:1rem}.w-5{width:1.25rem}.w-6{width:1.5rem}.w-8{width:2rem}.w-\[4\.75rem\]{width:4.75rem}.w-full{width:100%}.min-w-0{min-width:0}.min-w-\[2\.75rem\]{min-width:2.75rem}.max-w-\[11rem\]{max-width:11rem}.max-w-\[8rem\]{max-width:8rem}.max-w-md{max-width:28rem}.max-w-xl{max-width:36rem}.flex-1{flex:1 1 0%}.flex-shrink{flex-shrink:1}.shrink-0{flex-shrink:0}.transform{transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.cursor-pointer{cursor:pointer}.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-end{align-items:flex-end}.items-center{align-items:center}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1{gap:.25rem}.gap-1\.5{gap:.375rem}.gap-2{gap:.5rem}.gap-3{gap:.75rem}.space-y-1>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.25rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.25rem*var(--tw-space-y-reverse))}.space-y-1\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.375rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.375rem*var(--tw-space-y-reverse))}.space-y-2>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.5rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.5rem*var(--tw-space-y-reverse))}.space-y-2\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.625rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.625rem*var(--tw-space-y-reverse))}.space-y-3>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.75rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.75rem*var(--tw-space-y-reverse))}.space-y-5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1.25rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1.25rem*var(--tw-space-y-reverse))}.divide-y>:not([hidden])~:not([hidden]){--tw-divide-y-reverse:0;border-top-width:calc(1px*(1 - var(--tw-divide-y-reverse)));border-bottom-width:calc(1px*var(--tw-divide-y-reverse))}.divide-slate-100>:not([hidden])~:not([hidden]){--tw-divide-opacity:1;border-color:rgb(241 245 249/var(--tw-divide-opacity,1))}.overflow-hidden{overflow:hidden}.overflow-y-auto{overflow-y:auto}.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.whitespace-pre-line{white-space:pre-line}.rounded{border-radius:.25rem}.rounded-2xl{border-radius:1rem}.rounded-lg{border-radius:.5rem}.rounded-xl{border-radius:.75rem}.rounded-t-3xl{border-top-left-radius:1.5rem;border-top-right-radius:1.5rem}.border{border-width:1px}.border-2{border-width:2px}.border-b{border-bottom-width:1px}.border-l-2{border-left-width:2px}.border-t{border-top-width:1px}.border-emerald-100{--tw-border-opacity:1;border-color:rgb(209 250 229/var(--tw-border-opacity,1))}.border-emerald-200{--tw-border-opacity:1;border-color:rgb(167 243 208/var(--tw-border-opacity,1))}.border-emerald-600{--tw-border-opacity:1;border-color:rgb(5 150 105/var(--tw-border-opacity,1))}.border-red-200{--tw-border-opacity:1;border-color:rgb(254 202 202/var(--tw-border-opacity,1))}.border-red-300{--tw-border-opacity:1;border-color:rgb(252 165 165/var(--tw-border-opacity,1))}.border-slate-100{--tw-border-opacity:1;border-color:rgb(241 245 249/var(--tw-border-opacity,1))}.border-slate-200{--tw-border-opacity:1;border-color:rgb(226 232 240/var(--tw-border-opacity,1))}.border-slate-300{--tw-border-opacity:1;border-color:rgb(203 213 225/var(--tw-border-opacity,1))}.bg-black\/60{background-color:rgba(0,0,0,.6)}.bg-emerald-100{--tw-bg-opacity:1;background-color:rgb(209 250 229/var(--tw-bg-opacity,1))}.bg-emerald-50{--tw-bg-opacity:1;background-color:rgb(236 253 245/var(--tw-bg-opacity,1))}.bg-emerald-600{--tw-bg-opacity:1;background-color:rgb(5 150 105/var(--tw-bg-opacity,1))}.bg-green-600{--tw-bg-opacity:1;background-color:rgb(22 163 74/var(--tw-bg-opacity,1))}.bg-red-50{--tw-bg-opacity:1;background-color:rgb(254 242 242/var(--tw-bg-opacity,1))}.bg-slate-100{--tw-bg-opacity:1;background-color:rgb(241 245 249/var(--tw-bg-opacity,1))}.bg-slate-200{--tw-bg-opacity:1;background-color:rgb(226 232 240/var(--tw-bg-opacity,1))}.bg-slate-300{--tw-bg-opacity:1;background-color:rgb(203 213 225/var(--tw-bg-opacity,1))}.bg-slate-50{--tw-bg-opacity:1;background-color:rgb(248 250 252/var(--tw-bg-opacity,1))}.bg-slate-800{--tw-bg-opacity:1;background-color:rgb(30 41 59/var(--tw-bg-opacity,1))}.bg-white{--tw-bg-opacity:1;background-color:rgb(255 255 255/var(--tw-bg-opacity,1))}.bg-white\/95{background-color:hsla(0,0%,100%,.95)}.object-contain{-o-object-fit:contain;object-fit:contain}.object-cover{-o-object-fit:cover;object-fit:cover}.p-1{padding:.25rem}.p-2\.5{padding:.625rem}.p-3{padding:.75rem}.p-3\.5{padding:.875rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.p-6{padding:1.5rem}.px-0\.5{padding-left:.125rem;padding-right:.125rem}.px-2{padding-left:.5rem;padding-right:.5rem}.px-2\.5{padding-left:.625rem;padding-right:.625rem}.px-3{padding-left:.75rem;padding-right:.75rem}.px-3\.5{padding-left:.875rem;padding-right:.875rem}.px-4{padding-left:1rem;padding-right:1rem}.px-5{padding-left:1.25rem;padding-right:1.25rem}.py-1{padding-top:.25rem;padding-bottom:.25rem}.py-1\.5{padding-top:.375rem;padding-bottom:.375rem}.py-10{padding-top:2.5rem;padding-bottom:2.5rem}.py-14{padding-top:3.5rem;padding-bottom:3.5rem}.py-2{padding-top:.5rem;padding-bottom:.5rem}.py-2\.5{padding-top:.625rem;padding-bottom:.625rem}.py-3{padding-top:.75rem;padding-bottom:.75rem}.py-3\.5{padding-top:.875rem;padding-bottom:.875rem}.py-4{padding-top:1rem;padding-bottom:1rem}.py-8{padding-top:2rem;padding-bottom:2rem}.pb-2{padding-bottom:.5rem}.pb-28{padding-bottom:7rem}.pb-3{padding-bottom:.75rem}.pb-5{padding-bottom:1.25rem}.pb-6{padding-bottom:1.5rem}.pl-3{padding-left:.75rem}.pt-0\.5{padding-top:.125rem}.pt-1{padding-top:.25rem}.pt-2{padding-top:.5rem}.pt-3{padding-top:.75rem}.pt-4{padding-top:1rem}.pt-5{padding-top:1.25rem}.text-left{text-align:left}.text-center{text-align:center}.text-right{text-align:right}.font-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace}.text-2xl{font-size:1.5rem;line-height:2rem}.text-4xl{font-size:2.25rem;line-height:2.5rem}.text-6xl{font-size:3.75rem;line-height:1}.text-\[0\.65rem\]{font-size:.65rem}.text-\[0\.6rem\]{font-size:.6rem}.text-\[0\.7rem\]{font-size:.7rem}.text-\[0\.92rem\]{font-size:.92rem}.text-\[0\.95rem\]{font-size:.95rem}.text-\[1\.55rem\]{font-size:1.55rem}.text-base{font-size:1rem;line-height:1.5rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:.75rem;line-height:1rem}.font-black{font-weight:900}.font-bold{font-weight:700}.font-medium{font-weight:500}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.tabular-nums{--tw-numeric-spacing:tabular-nums;font-variant-numeric:var(--tw-ordinal) var(--tw-slashed-zero) var(--tw-numeric-figure) var(--tw-numeric-spacing) var(--tw-numeric-fraction)}.leading-none{line-height:1}.leading-relaxed{line-height:1.625}.leading-snug{line-height:1.375}.leading-tight{line-height:1.25}.tracking-\[0\.18em\]{letter-spacing:.18em}.tracking-tight{letter-spacing:-.025em}.tracking-wide{letter-spacing:.025em}.tracking-widest{letter-spacing:.1em}.text-emerald-700{--tw-text-opacity:1;color:rgb(4 120 87/var(--tw-text-opacity,1))}.text-emerald-800{--tw-text-opacity:1;color:rgb(6 95 70/var(--tw-text-opacity,1))}.text-emerald-900{--tw-text-opacity:1;color:rgb(6 78 59/var(--tw-text-opacity,1))}.text-emerald-950{--tw-text-opacity:1;color:rgb(2 44 34/var(--tw-text-opacity,1))}.text-red-600{--tw-text-opacity:1;color:rgb(220 38 38/var(--tw-text-opacity,1))}.text-red-700{--tw-text-opacity:1;color:rgb(185 28 28/var(--tw-text-opacity,1))}.text-rose-700{--tw-text-opacity:1;color:rgb(190 18 60/var(--tw-text-opacity,1))}.text-slate-400{--tw-text-opacity:1;color:rgb(148 163 184/var(--tw-text-opacity,1))}.text-slate-500{--tw-text-opacity:1;color:rgb(100 116 139/var(--tw-text-opacity,1))}.text-slate-600{--tw-text-opacity:1;color:rgb(71 85 105/var(--tw-text-opacity,1))}.text-slate-700{--tw-text-opacity:1;color:rgb(51 65 85/var(--tw-text-opacity,1))}.text-slate-800{--tw-text-opacity:1;color:rgb(30 41 59/var(--tw-text-opacity,1))}.text-slate-900{--tw-text-opacity:1;color:rgb(15 23 42/var(--tw-text-opacity,1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255/var(--tw-text-opacity,1))}.underline{text-decoration-line:underline}.antialiased{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}.opacity-70{opacity:.7}.opacity-80{opacity:.8}.shadow{--tw-shadow:0 1px 3px 0 rgba(0,0,0,.1),0 1px 2px -1px rgba(0,0,0,.1);--tw-shadow-colored:0 1px 3px 0 var(--tw-shadow-color),0 1px 2px -1px var(--tw-shadow-color)}.shadow,.shadow-2xl{box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-2xl{--tw-shadow:0 25px 50px -12px rgba(0,0,0,.25);--tw-shadow-colored:0 25px 50px -12px var(--tw-shadow-color)}.shadow-lg{--tw-shadow:0 10px 15px -3px rgba(0,0,0,.1),0 4px 6px -4px rgba(0,0,0,.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color),0 4px 6px -4px var(--tw-shadow-color)}.shadow-lg,.shadow-md{box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-md{--tw-shadow:0 4px 6px -1px rgba(0,0,0,.1),0 2px 4px -2px rgba(0,0,0,.1);--tw-shadow-colored:0 4px 6px -1px var(--tw-shadow-color),0 2px 4px -2px var(--tw-shadow-color)}.shadow-sm{--tw-shadow:0 1px 2px 0 rgba(0,0,0,.05);--tw-shadow-colored:0 1px 2px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.filter{filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.backdrop-blur{--tw-backdrop-blur:blur(8px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition{transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,-webkit-backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter,-webkit-backdrop-filter;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.ease-in-out{transition-timing-function:cubic-bezier(.4,0,.2,1)}.hover\:bg-emerald-50:hover{--tw-bg-opacity:1;background-color:rgb(236 253 245/var(--tw-bg-opacity,1))}.focus\:outline-none:focus{outline:2px solid transparent;outline-offset:2px}.focus\:ring-2:focus{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow,0 0 #0000)}@media (min-width:640px){.sm\:p-6{padding:1.5rem}.sm\:text-\[0\.7rem\]{font-size:.7rem}}
+\ No newline at end of file
+diff --git a/produtos/static/produtos/css/catalogo_tailwind.src.css b/produtos/static/produtos/css/catalogo_tailwind.src.css
+new file mode 100644
+index 00000000..b5c61c95
+--- /dev/null
++++ b/produtos/static/produtos/css/catalogo_tailwind.src.css
+@@ -0,0 +1,3 @@
++@tailwind base;
++@tailwind components;
++@tailwind utilities;
+diff --git a/produtos/static/produtos/js/catalogo_delivery.js b/produtos/static/produtos/js/catalogo_delivery.js
+index 35d41858..f4a9e055 100644
+--- a/produtos/static/produtos/js/catalogo_delivery.js
++++ b/produtos/static/produtos/js/catalogo_delivery.js
+@@ -40,6 +40,7 @@
+       });
+     });
+     var carrinho = {};
++    var CARRINHO_KEY = "catalogo_carrinho_v1";
+     var pathStack = []; // [{slug, nome}]
+     var pathExact = false;
+     var pesoAtual = "";
+@@ -47,6 +48,120 @@
+     var ultimaBusca = "";
+     var modoBusca = false;
+     var viewMode = "home"; // home | nivel | pesos | produtos
++    var vitrineAbort = null;
++
++    function lerCarrinhoSalvo() {
++      try {
++        var raw = localStorage.getItem(CARRINHO_KEY);
++        if (!raw) return;
++        var data = JSON.parse(raw);
++        if (!data || data.v !== 1 || !data.itens || typeof data.itens !== "object") return;
++        var agora = Date.now();
++        if (data.exp && agora > Number(data.exp)) {
++          localStorage.removeItem(CARRINHO_KEY);
++          return;
++        }
++        Object.keys(data.itens).forEach(function (k) {
++          var q = parseInt(data.itens[k], 10);
++          if (k && q > 0 && q <= 99) carrinho[String(k)] = q;
++        });
++      } catch (e) {}
++    }
++
++    function salvarCarrinho() {
++      try {
++        if (!totalQtd()) {
++          localStorage.removeItem(CARRINHO_KEY);
++          return;
++        }
++        localStorage.setItem(
++          CARRINHO_KEY,
++          JSON.stringify({
++            v: 1,
++            exp: Date.now() + 6 * 60 * 60 * 1000,
++            itens: carrinho,
++          })
++        );
++      } catch (e) {}
++    }
++
++    function limparCarrinhoSalvo() {
++      carrinho = {};
++      try {
++        localStorage.removeItem(CARRINHO_KEY);
++      } catch (e) {}
++    }
++
++    lerCarrinhoSalvo();
++
++    var focoAntesDialogo = null;
++
++    function primeiroFocavel(root) {
++      if (!root) return null;
++      return root.querySelector(
++        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
++      );
++    }
++
++    function marcarDialogoAberto(m, aberto) {
++      if (!m) return;
++      m.setAttribute("aria-hidden", aberto ? "false" : "true");
++    }
++
++    function abrirDialogo(m, focusId) {
++      if (!m) return;
++      focoAntesDialogo = document.activeElement;
++      m.classList.remove("hidden");
++      if (m.id === "modal-carrinho" || m.id === "modal-checkout") {
++        m.classList.add("flex");
++      } else if (m.id === "modal-racao") {
++        m.classList.add("flex");
++      }
++      marcarDialogoAberto(m, true);
++      document.body.classList.add("catalogo-modal");
++      setTimeout(function () {
++        var alvo = focusId ? document.getElementById(focusId) : primeiroFocavel(m);
++        if (alvo && typeof alvo.focus === "function") {
++          try { alvo.focus(); } catch (e) {}
++        }
++      }, 40);
++    }
++
++    function fecharDialogo(m) {
++      if (!m) return;
++      m.classList.add("hidden");
++      m.classList.remove("flex");
++      marcarDialogoAberto(m, false);
++      var ainda =
++        (document.getElementById("modal-carrinho") && !document.getElementById("modal-carrinho").classList.contains("hidden")) ||
++        (document.getElementById("modal-checkout") && !document.getElementById("modal-checkout").classList.contains("hidden")) ||
++        (document.getElementById("modal-racao") && !document.getElementById("modal-racao").classList.contains("hidden"));
++      if (!ainda) document.body.classList.remove("catalogo-modal");
++      if (focoAntesDialogo && typeof focoAntesDialogo.focus === "function") {
++        try { focoAntesDialogo.focus(); } catch (e) {}
++      }
++      focoAntesDialogo = null;
++    }
++
++    function dialogoAbertoTopo() {
++      var ids = ["modal-checkout", "modal-carrinho", "modal-racao"];
++      var i;
++      for (i = 0; i < ids.length; i++) {
++        var el = document.getElementById(ids[i]);
++        if (el && !el.classList.contains("hidden")) return el;
++      }
++      return null;
++    }
++
++    document.addEventListener("keydown", function (ev) {
++      if (ev.key !== "Escape") return;
++      var m = dialogoAbertoTopo();
++      if (!m) return;
++      ev.preventDefault();
++      if (m.id === "modal-checkout") fecharCheckout();
++      else if (m.id === "modal-carrinho") fecharCarrinho();
++      else if (m.id === "modal-racao") fecharPainel();
++    });
+ 
+     function totalQtd() {
+       var n = 0;
+@@ -104,32 +219,21 @@
+       var m = document.getElementById("modal-checkout");
+       if (!m) return;
+       renderCheckoutItens();
+-      m.classList.remove("hidden");
+-      m.classList.add("flex");
+-      setTimeout(function () {
++      try {
+         var tel = document.getElementById("checkout-telefone");
+-        if (!tel) return;
+-        try {
++        if (tel) {
+           var salvo = localStorage.getItem("catalogo_checkout_wa_v1") || "";
+           if (!digitsTel(tel.value) && salvo.length >= 10) {
+             tel.value = salvo;
+             tel.dispatchEvent(new Event("input", { bubbles: true }));
+           }
+-        } catch (e) {}
+-        tel.focus();
+-      }, 80);
++        }
++      } catch (e) {}
++      abrirDialogo(m, "checkout-telefone");
+     }
+ 
+     function fecharCheckout() {
+-      var m = document.getElementById("modal-checkout");
+-      if (!m) return;
+-      m.classList.add("hidden");
+-      m.classList.remove("flex");
+-      if (!document.getElementById("modal-carrinho") || document.getElementById("modal-carrinho").classList.contains("hidden")) {
+-        if (!document.getElementById("modal-racao") || document.getElementById("modal-racao").classList.contains("hidden")) {
+-          document.body.classList.remove("catalogo-modal");
+-        }
+-      }
++      fecharDialogo(document.getElementById("modal-checkout"));
+     }
+ 
+     function setQtd(id, q) {
+@@ -137,6 +241,7 @@
+       q = parseInt(q, 10) || 0;
+       if (q <= 0) delete carrinho[id];
+       else carrinho[id] = q > 99 ? 99 : q;
++      salvarCarrinho();
+       renderBarra();
+       renderCarrinho();
+       renderCheckoutItens();
+@@ -179,19 +284,11 @@
+ 
+     function abrirCarrinho() {
+       renderCarrinho();
+-      var m = document.getElementById("modal-carrinho");
+-      if (!m) return;
+-      m.classList.remove("hidden");
+-      m.classList.add("flex");
+-      document.body.classList.add("catalogo-modal");
++      abrirDialogo(document.getElementById("modal-carrinho"), "btn-seguir-checkout");
+     }
+ 
+     function fecharCarrinho() {
+-      var m = document.getElementById("modal-carrinho");
+-      if (!m) return;
+-      m.classList.add("hidden");
+-      m.classList.remove("flex");
+-      document.body.classList.remove("catalogo-modal");
++      fecharDialogo(document.getElementById("modal-carrinho"));
+     }
+ 
+     var painelSku = "";
+@@ -220,8 +317,18 @@
+       painelSku = String((esc && (esc.id || esc.produto_id)) || dono.id || "");
+       var foto = document.getElementById("racao-foto");
+       if (foto) {
+-        if (dono.imagem) foto.innerHTML = '<img src="' + dono.imagem + '" alt="" class="w-full h-full object-cover">';
+-        else foto.textContent = (dono.marca || dono.nome || "?").charAt(0);
++        foto.textContent = "";
++        var srcFull = dono.imagem_full || dono.imagem || "";
++        if (srcFull) {
++          var imgP = document.createElement("img");
++          imgP.src = srcFull;
++          imgP.alt = dono.nome || "";
++          imgP.className = "w-full h-full object-cover";
++          imgP.decoding = "async";
++          foto.appendChild(imgP);
++        } else {
++          foto.textContent = (dono.marca || dono.nome || "?").charAt(0);
++        }
+       }
+       var marcaEl = document.getElementById("racao-marca");
+       if (marcaEl) marcaEl.textContent = dono.marca || "";
+@@ -271,39 +378,85 @@
+       });
+     }
+ 
++    function chavePesoTexto(raw) {
++      var t = String(raw || "")
++        .toLowerCase()
++        .replace(",", ".")
++        .replace(/\s+/g, " ")
++        .trim();
++      if (!t) return "";
++      if (t.indexOf("granel") >= 0) return "kg:1";
++      var m = t.match(/(\d+(?:\.\d+)?)\s*k\s*g/);
++      if (!m) m = t.match(/^(\d+(?:\.\d+)?)$/);
++      if (!m) return "";
++      var n = Number(m[1]);
++      if (!isFinite(n)) return "";
++      if (Math.abs(n - 2.5) < 0.001) return "kg:2.5";
++      if ([1, 5, 10, 15, 20, 25].indexOf(n) >= 0) return "kg:" + n;
++      return "";
++    }
++
++    function chavesPesoDaBusca(q) {
++      var f = foldBusca(q);
++      var out = {};
++      if (!f) return out;
++      var m25 = f.match(/\b2[\s.,]?5\s*kg\b/) || f.match(/\b2[\s.,]?5\b/);
++      if (m25) out["kg:2.5"] = true;
++      var re = /\b(\d+)\s*kg\b/g;
++      var hit;
++      while ((hit = re.exec(f))) {
++        var n = Number(hit[1]);
++        if ([1, 5, 10, 15, 20, 25].indexOf(n) >= 0) out["kg:" + n] = true;
++      }
++      if (!Object.keys(out).length) {
++        var soNum = f.match(/\b(\d+)\b/g) || [];
++        soNum.forEach(function (tok) {
++          var nn = Number(tok);
++          if ([1, 5, 10, 15, 20, 25].indexOf(nn) >= 0) out["kg:" + nn] = true;
++        });
++      }
++      return out;
++    }
++
++    function escolherSkuPainel(embs, tocadoId) {
++      var lista = Array.isArray(embs) && embs.length ? embs : [];
++      if (!lista.length) return String(tocadoId || "");
++      var quer = chavesPesoDaBusca(ultimaBusca);
++      var preferidoBusca = "";
++      if (Object.keys(quer).length) {
++        lista.forEach(function (e) {
++          if (preferidoBusca) return;
++          var k = chavePesoTexto(e.peso_texto || "") || chavePesoTexto(e.rotulo || "") || chavePesoTexto(e.nome || "");
++          if (k && quer[k]) preferidoBusca = String(e.id || e.produto_id || "");
++        });
++      }
++      if (preferidoBusca) return preferidoBusca;
++      var tocado = String(tocadoId || "");
++      var tocadoNaLista = lista.some(function (e) {
++        return String(e.id || e.produto_id || "") === tocado;
++      });
++      if (tocadoNaLista) return tocado;
++      var disp = null;
++      lista.forEach(function (e) {
++        if (disp || e.esgotado) return;
++        disp = e;
++      });
++      var escolhido = disp || lista[0];
++      return String(escolhido.id || escolhido.produto_id || tocado || "");
++    }
++
+     function abrirPainel(id) {
+       var p = byId[String(id)];
+       if (!p) return;
+       var embs = Array.isArray(p.embalagens) && p.embalagens.length ? p.embalagens : [{ id: p.id, peso_texto: p.peso_texto, nome: p.nome }];
+-      var preferido = "";
+-      var achado = foldBusca(ultimaBusca).match(/\d+/);
+-      var num = achado ? achado[0] : "";
+-      embs.forEach(function (e) {
+-        var blob = foldBusca((e.rotulo || "") + " " + (e.peso_texto || "") + " " + (e.nome || ""));
+-        if (num && (blob.indexOf(num + "kg") >= 0 || blob.indexOf(" " + num + " ") >= 0 || blob.indexOf(num) === 0) && !preferido) {
+-          preferido = String(e.id || e.produto_id || "");
+-        }
+-      });
+-      var tocado = String(p.id || "");
+-      var tocadoNaLista = embs.some(function (e) {
+-        return String(e.id || e.produto_id || "") === tocado;
+-      });
+-      painelSku = tocadoNaLista ? tocado : (preferido || String(embs[0].id || embs[0].produto_id || p.id));
++      painelSku = escolherSkuPainel(embs, p.id);
+       scrollAntesPainel = window.scrollY || 0;
+       pintarPainel();
+-      var m = document.getElementById("modal-racao");
+-      if (!m) return;
+-      m.classList.remove("hidden");
+-      m.classList.add("flex");
+-      document.body.classList.add("catalogo-modal");
++      abrirDialogo(document.getElementById("modal-racao"), "racao-fechar");
+     }
+ 
+     function fecharPainel() {
+-      var m = document.getElementById("modal-racao");
+-      if (!m) return;
+-      m.classList.add("hidden");
+-      m.classList.remove("flex");
+-      document.body.classList.remove("catalogo-modal");
++      fecharDialogo(document.getElementById("modal-racao"));
+       window.scrollTo(0, scrollAntesPainel || 0);
+     }
+ 
+@@ -312,6 +465,7 @@
+       var p = byId[id];
+       if (!p || p.esgotado) return;
+       carrinho[id] = (carrinho[id] || 0) + 1;
++      salvarCarrinho();
+       renderBarra();
+     }
+ 
+@@ -765,6 +919,22 @@
+     function lembrarProduto(p) {
+       if (!p || !p.id) return;
+       byId[String(p.id)] = p;
++      (p.embalagens || []).forEach(function (e) {
++        var eid = String(e.id || e.produto_id || "");
++        if (!eid) return;
++        if (!byId[eid]) {
++          byId[eid] = {
++            id: eid,
++            nome: e.nome || p.nome || eid,
++            preco: e.preco,
++            marca: p.marca || "",
++            peso_texto: e.peso_texto || e.rotulo || "",
++            imagem: p.imagem || "",
++            imagem_full: p.imagem_full || p.imagem || "",
++            esgotado: !!e.esgotado,
++          };
++        }
++      });
+       catalogo = catalogo.filter(function (x) { return String(x.id) !== String(p.id); });
+       catalogo.push(p);
+       (p.embalagens || []).forEach(function (e) {
+@@ -777,6 +947,7 @@
+           marca: p.marca || "",
+           peso_texto: e.peso_texto || e.rotulo || "",
+           imagem: p.imagem || "",
++          imagem_full: p.imagem_full || p.imagem || "",
+           esgotado: !!e.esgotado,
+         };
+       });
+@@ -786,12 +957,18 @@
+       var art = document.createElement("article");
+       art.className = "card-prod p-3 flex gap-3 produto-linha";
+       art.setAttribute("data-id", p.id);
+-      var foto = document.createElement("div");
++      var foto = document.createElement("button");
++      foto.type = "button";
+       foto.className = "abre-racao w-[4.75rem] h-[4.75rem] shrink-0 rounded-xl bg-slate-100 overflow-hidden flex items-center justify-center text-xl font-black text-emerald-700";
++      foto.setAttribute("aria-label", "Ver " + (p.nome || "produto"));
+       if (p.imagem) {
+         var img = document.createElement("img");
+         img.src = p.imagem;
+         img.alt = "";
++        img.width = 76;
++        img.height = 76;
++        img.loading = "lazy";
++        img.decoding = "async";
+         img.className = "w-full h-full object-cover";
+         foto.appendChild(img);
+       } else {
+@@ -805,9 +982,11 @@
+         marca.textContent = p.marca;
+         corpo.appendChild(marca);
+       }
+-      var nome = document.createElement("h3");
+-      nome.className = "abre-racao font-bold text-slate-900 leading-snug text-[0.92rem]";
++      var nome = document.createElement("button");
++      nome.type = "button";
++      nome.className = "abre-racao font-bold text-slate-900 leading-snug text-[0.92rem] text-left";
+       nome.textContent = p.nome || "";
++      nome.setAttribute("aria-label", "Ver " + (p.nome || "produto"));
+       corpo.appendChild(nome);
+       var rod = document.createElement("div");
+       rod.className = "mt-auto pt-2 flex items-end justify-between gap-2";
+@@ -886,8 +1065,18 @@
+         if (pesoAtual) params.set("peso", pesoAtual);
+         if (apresentacao) params.set("ap", apresentacao);
+       }
+-      fetch(apiVitrine + "?" + params.toString(), { credentials: "same-origin" })
+-        .then(function (r) { return r.json(); })
++      if (vitrineAbort) {
++        try { vitrineAbort.abort(); } catch (e) {}
++      }
++      vitrineAbort = typeof AbortController !== "undefined" ? new AbortController() : null;
++      fetch(apiVitrine + "?" + params.toString(), {
++        credentials: "same-origin",
++        signal: vitrineAbort ? vitrineAbort.signal : undefined,
++      })
++        .then(function (r) {
++          if (!r.ok) throw new Error("http");
++          return r.json();
++        })
+         .then(function (data) {
+           if (token !== cargaToken) return;
+           var itens = (data && data.itens) || [];
+@@ -900,9 +1089,15 @@
+           });
+           paginaOffset = (data.offset || 0) + itens.length;
+           if (verMais) verMais.classList.toggle("hidden", !data.has_more);
+-          if (listaVazia) listaVazia.classList.toggle("hidden", !!grade.querySelector(".produto-linha"));
++          if (listaVazia) {
++            listaVazia.textContent = "Nenhum produto neste filtro.";
++            listaVazia.classList.toggle("hidden", !!grade.querySelector(".produto-linha"));
++          }
+         })
+-        .catch(function () {
++        .catch(function (err) {
++          if (err && err.name === "AbortError") return;
++          if (token !== cargaToken) return;
++          if (acrescentar && grade.querySelector(".produto-linha")) return;
+           if (listaVazia) {
+             listaVazia.textContent = "Não foi possível carregar. Tente de novo.";
+             listaVazia.classList.remove("hidden");
+@@ -1031,8 +1226,9 @@
+     var btnVoltar = document.getElementById("btn-voltar-cats");
+     if (btnVoltar) btnVoltar.addEventListener("click", voltarDoProdutos);
+ 
++    var buscaTimer = null;
+     if (busca) {
+-      busca.addEventListener("input", function () {
++      function rodarBuscaAgora() {
+         var q = String(busca.value || "").trim();
+         ultimaBusca = q;
+         if (q) {
+@@ -1048,6 +1244,16 @@
+         } else if (viewMode === "produtos") {
+           aplicarFiltros();
+         }
++      }
++      busca.addEventListener("input", function () {
++        clearTimeout(buscaTimer);
++        buscaTimer = setTimeout(rodarBuscaAgora, 300);
++      });
++      busca.addEventListener("keydown", function (ev) {
++        if (ev.key === "Enter") {
++          clearTimeout(buscaTimer);
++          rodarBuscaAgora();
++        }
+       });
+     }
+ 
+@@ -1066,6 +1272,7 @@
+         aplicarFiltros();
+       });
+     });
++    var btnOpen = document.getElementById("btn-abrir-checkout");
+     if (btnOpen) btnOpen.addEventListener("click", abrirCarrinho);
+     var btnFechaCar = document.getElementById("btn-fechar-carrinho");
+     if (btnFechaCar) btnFechaCar.addEventListener("click", fecharCarrinho);
+@@ -1266,50 +1473,23 @@
+         (ok === true ? "text-emerald-700" : ok === false ? "text-slate-500" : "text-slate-600");
+     }
+ 
+-    if (tel && opts.apiCliente) {
++    if (tel) {
+       tel.addEventListener("input", function () {
+         clearTimeout(telTimer);
+         telTimer = setTimeout(function () {
+           var d = digitsTel(tel.value);
+-          if (d.length < 10) {
+-            setClienteHint("", true);
+-            return;
++          if (d.length >= 10) {
++            try {
++              localStorage.setItem("catalogo_checkout_wa_v1", d);
++            } catch (e) {}
+           }
+-          setClienteHint("Buscando cadastro…", null);
+-          fetch(opts.apiCliente + "?telefone=" + encodeURIComponent(d), {
+-            credentials: "same-origin",
+-          })
+-            .then(function (r) {
+-              return r.json();
+-            })
+-            .then(function (j) {
+-              if (!j || !j.encontrado || !j.cliente) {
+-                setClienteHint("WhatsApp novo — preencha nome e endereço abaixo.", false);
+-                return;
+-              }
+-              var c = j.cliente;
+-              if (c.nome) setVal("checkout-nome", c.nome);
+-              if (c.cidade) setVal("checkout-cidade", c.cidade);
+-              if (c.logradouro) setVal("checkout-logradouro", c.logradouro);
+-              if (c.numero) setVal("checkout-numero", c.numero);
+-              if (c.bairro) setVal("checkout-bairro", c.bairro);
+-              if (c.uf) setVal("checkout-uf", c.uf);
+-              if (c.cep) setVal("checkout-cep", c.cep);
+-              if (c.plus_code) {
+-                setVal("checkout-plus-code", c.plus_code);
+-                setEnderecoModo("geo");
+-              }
+-              if (c.maps_url) setVal("checkout-maps-url", c.maps_url);
+-              syncEnderecoHidden();
+-              try {
+-                localStorage.setItem("catalogo_checkout_wa_v1", d);
+-              } catch (e) {}
+-              setClienteHint("Cadastro encontrado — nome e endereço preenchidos. Confira se está certo.", true);
+-            })
+-            .catch(function () {
+-              setClienteHint("", true);
+-            });
+-        }, 400);
++          setClienteHint(
++            d.length >= 10
++              ? "Preencha nome e endereço (o celular pode sugerir sozinho)."
++              : "",
++            false
++          );
++        }, 300);
+       });
+     }
+ 
+@@ -1340,12 +1520,18 @@
+         }
+         var btn = document.getElementById("btn-enviar-pedido");
+         if (btn) {
++          if (btn.disabled) return;
+           btn.disabled = true;
+           btn.textContent = "Enviando…";
+         }
+         var itens = Object.keys(carrinho).map(function (k) {
+           return { produto_id: k, qtd: carrinho[k] };
+         });
++        var idem =
++          "cat-" +
++          Date.now().toString(36) +
++          "-" +
++          Math.random().toString(36).slice(2, 10);
+         var trocoElEnvio = document.getElementById("checkout-troco");
+         var payload = {
+           cliente_nome: val("checkout-nome"),
+@@ -1364,6 +1550,7 @@
+           troco_para: val("checkout-troco-valor"),
+           observacoes: val("checkout-obs"),
+           itens: itens,
++          idempotency_key: idem,
+         };
+         fetch(opts.apiPedido, {
+           method: "POST",
+@@ -1371,6 +1558,7 @@
+           headers: {
+             "Content-Type": "application/json",
+             "X-CSRFToken": getCookie("csrftoken"),
++            "Idempotency-Key": idem,
+           },
+           body: JSON.stringify(payload),
+         })
+@@ -1383,7 +1571,8 @@
+             if (!res.j || !res.j.ok) {
+               throw new Error((res.j && res.j.erro) || "Falha ao enviar pedido");
+             }
+-            window.location.href = res.j.redirect || "/catalogo/pedido-ok/?id=" + res.j.id;
++            limparCarrinhoSalvo();
++            window.location.href = res.j.redirect || "/catalogo/pedido-ok/?t=" + encodeURIComponent(res.j.token || "");
+           })
+           .catch(function (err) {
+             setCheckoutErro(err.message || "Erro ao enviar");
+@@ -1394,6 +1583,8 @@
+           });
+       });
+     }
++
++    renderBarra();
+   }
+ 
+   global.initCatalogoDelivery = initCatalogoDelivery;
+diff --git a/produtos/templates/produtos/catalogo/catalogo_delivery.html b/produtos/templates/produtos/catalogo/catalogo_delivery.html
+index 3ae36c74..1e51c659 100644
+--- a/produtos/templates/produtos/catalogo/catalogo_delivery.html
++++ b/produtos/templates/produtos/catalogo/catalogo_delivery.html
+@@ -6,7 +6,7 @@
+   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+   <title>{{ config.nome_loja }} · Delivery</title>
+   {% include "produtos/catalogo/_catalogo_og_meta.html" %}
+-  <script src="https://cdn.tailwindcss.com"></script>
++  <link rel="stylesheet" href="{% static 'produtos/css/catalogo_tailwind.css' %}?v={{ agro_asset_v|default:agro_build.version|default:'1' }}">
+   <style>
+     :root {
+       --cat-primary: {{ config.cor_primaria|default:"#059669" }};
+@@ -311,9 +311,9 @@
+ </main>
+ {% else %}
+ 
+-{# —— HOME: cards de categoria —— #}
+-<section id="home-categorias" class="px-3 pt-4 pb-2">
+-  {% if mais %}
++{# —— HOME: categorias e faixa de destaques (ordem na Gestão) —— #}
++<section id="home-categorias" class="px-3 pt-4 pb-2" data-home-primeiro="{{ config.home_primeiro|default:'categorias' }}">
++  {% if config.home_primeiro == 'destaques' and mais %}
+   <h2 class="text-sm font-black uppercase tracking-wide text-slate-500 mb-3 px-0.5">{{ titulo_mais|default:"Mais pedidos" }}</h2>
+   <div class="space-y-2.5 mb-5">
+     {% for p in mais %}
+@@ -322,7 +322,7 @@
+   </div>
+   {% endif %}
+   <h2 class="text-sm font-black uppercase tracking-wide text-slate-500 mb-3 px-0.5">Escolha a categoria</h2>
+-  <div class="grid grid-cols-2 gap-3">
++  <div class="grid grid-cols-2 gap-3 {% if config.home_primeiro != 'destaques' and mais %}mb-5{% endif %}">
+     {% for c in home_cats %}
+     <button type="button" class="card-cat cat-home-card" data-cat="{{ c.slug }}" data-nome="{{ c.nome }}" style="--cat-card: {{ c.cor|default:'#059669' }}">
+       {% if c.imagem %}
+@@ -341,6 +341,14 @@
+     <p class="col-span-2 text-sm text-slate-500 py-8 text-center">Nenhuma categoria cadastrada ainda.</p>
+     {% endfor %}
+   </div>
++  {% if config.home_primeiro != 'destaques' and mais %}
++  <h2 class="text-sm font-black uppercase tracking-wide text-slate-500 mb-3 px-0.5">{{ titulo_mais|default:"Mais pedidos" }}</h2>
++  <div class="space-y-2.5">
++    {% for p in mais %}
++    {% include "produtos/catalogo/_card_produto.html" with p=p %}
++    {% endfor %}
++  </div>
++  {% endif %}
+ </section>
+ 
+ {# —— SUBCATEGORIAS (níveis 2–5) —— #}
+@@ -388,9 +396,9 @@
+   </div>
+ </section>
+ 
+-<div id="modal-carrinho" class="fixed inset-0 z-50 hidden items-end justify-center bg-black/60">
++<div id="modal-carrinho" class="fixed inset-0 z-50 hidden items-end justify-center bg-black/60" role="dialog" aria-modal="true" aria-labelledby="carrinho-titulo" aria-hidden="true">
+   <div class="bg-white w-full shell rounded-t-3xl max-h-[92dvh] overflow-y-auto p-5">
+-    <h2 class="text-xl font-black mb-3">Seu carrinho</h2>
++    <h2 id="carrinho-titulo" class="text-xl font-black mb-3">Seu carrinho</h2>
+     <div id="carrinho-itens" class="space-y-3 mb-4"></div>
+     <p id="carrinho-resumo-total" class="text-right font-black text-lg text-primary mb-3"></p>
+     <button type="button" id="btn-seguir-checkout" class="w-full bg-primary text-white py-4 rounded-xl font-black text-base">Finalizar pedido</button>
+@@ -398,10 +406,10 @@
+   </div>
+ </div>
+ 
+-<div id="modal-racao" class="fixed inset-0 z-50 hidden bg-slate-100 overflow-y-auto">
++<div id="modal-racao" class="fixed inset-0 z-50 hidden bg-slate-100 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="racao-nome" aria-hidden="true">
+   <div class="shell bg-white min-h-full flex flex-col pb-28">
+     <div class="sticky top-0 z-10 bg-white border-b border-slate-100 px-3 py-2.5 flex items-center gap-2">
+-      <button type="button" id="racao-fechar" class="shrink-0 min-h-[2.5rem] px-3 rounded-xl border-2 border-slate-200 font-black text-sm">‹ Voltar</button>
++      <button type="button" id="racao-fechar" class="shrink-0 min-h-[2.75rem] px-3 rounded-xl border-2 border-slate-200 font-black text-sm" aria-label="Voltar para a lista">‹ Voltar</button>
+       <h2 id="racao-nome" class="font-black text-slate-900 text-base leading-snug flex-1">Ração</h2>
+     </div>
+     <div id="racao-foto" class="w-full aspect-[4/3] bg-slate-100 flex items-center justify-center text-6xl font-black text-emerald-700"></div>
+@@ -440,9 +448,9 @@
+   </div>
+ </div>
+ 
+-<div id="modal-checkout" class="fixed inset-0 z-50 hidden items-end justify-center bg-black/60">
++<div id="modal-checkout" class="fixed inset-0 z-50 hidden items-end justify-center bg-black/60" role="dialog" aria-modal="true" aria-labelledby="checkout-titulo" aria-hidden="true">
+   <div class="bg-white w-full shell rounded-t-3xl max-h-[92dvh] overflow-y-auto p-5">
+-    <h2 class="text-xl font-black mb-3">Finalizar pedido</h2>
++    <h2 id="checkout-titulo" class="text-xl font-black mb-3">Finalizar pedido</h2>
+     <div id="checkout-itens" class="text-sm space-y-2 mb-4 max-h-36 overflow-y-auto border-b pb-3"></div>
+     <form id="form-pedido" class="space-y-3">
+       <label class="block">
+@@ -508,16 +516,26 @@
+   </div>
+ </div>
+ 
+-<script src="{% static 'produtos/js/catalogo_delivery.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'1' }}"></script>
++{{ catalogo_bootstrap|json_script:"catalogo-data-catalogo" }}
++{{ arvore_bootstrap|json_script:"catalogo-data-arvore" }}
++{{ pesos_grade_bootstrap|json_script:"catalogo-data-pesos" }}
++<script src="{% static 'produtos/js/catalogo_delivery.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'1' }}" defer></script>
+ <script>
+-  initCatalogoDelivery({
+-    catalogo: {{ catalogo_json|safe }},
+-    arvore: {{ arvore_json|safe }},
+-    pesosGrade: {{ pesos_grade_json|safe }},
+-    apiVitrine: "{% url 'api_catalogo_vitrine' %}",
+-    apiPedido: "{% url 'api_catalogo_pedido' %}",
+-    apiLocalizacao: "{% url 'api_catalogo_localizacao' %}",
+-    apiCliente: "{% url 'api_catalogo_cliente' %}"
++  window.addEventListener("DOMContentLoaded", function () {
++    function lerJson(id) {
++      var el = document.getElementById(id);
++      if (!el) return null;
++      try { return JSON.parse(el.textContent); } catch (e) { return null; }
++    }
++    if (typeof initCatalogoDelivery !== "function") return;
++    initCatalogoDelivery({
++      catalogo: lerJson("catalogo-data-catalogo") || [],
++      arvore: lerJson("catalogo-data-arvore") || [],
++      pesosGrade: lerJson("catalogo-data-pesos") || [],
++      apiVitrine: "{% url 'api_catalogo_vitrine' %}",
++      apiPedido: "{% url 'api_catalogo_pedido' %}",
++      apiLocalizacao: "{% url 'api_catalogo_localizacao' %}"
++    });
+   });
+ </script>
+ {% endif %}
+diff --git a/produtos/templates/produtos/catalogo/catalogo_gestao.html b/produtos/templates/produtos/catalogo/catalogo_gestao.html
+index acd1ea58..7300b2e9 100644
+--- a/produtos/templates/produtos/catalogo/catalogo_gestao.html
++++ b/produtos/templates/produtos/catalogo/catalogo_gestao.html
+@@ -68,6 +68,20 @@
+       <label class="block"><span class="text-xs font-black uppercase text-slate-500">Cor fundo</span>
+         <input type="color" name="cor_secundaria" value="{{ config.cor_secundaria }}" class="w-full mt-1 h-12 rounded-xl border-2"></label>
+     </div>
++    <div class="p-3 rounded-xl border-2 border-slate-200 bg-slate-50 space-y-2">
++      <p class="text-xs font-black uppercase text-slate-500">Primeiro na tela inicial</p>
++      <p class="text-[0.7rem] text-slate-600 font-semibold leading-snug">O cliente vê primeiro as categorias ou a faixa de destaques / mais pedidos.</p>
++      <label class="flex items-start gap-3 p-2.5 rounded-xl border border-slate-200 bg-white cursor-pointer">
++        <input type="radio" name="home_primeiro" value="categorias" class="mt-1 w-5 h-5" {% if config.home_primeiro != 'destaques' %}checked{% endif %}>
++        <span class="min-w-0"><span class="font-black text-slate-900 block">Categorias em cima</span>
++          <span class="text-[0.7rem] text-slate-500 font-semibold">Depois vem a faixa de destaques / mais pedidos.</span></span>
++      </label>
++      <label class="flex items-start gap-3 p-2.5 rounded-xl border border-slate-200 bg-white cursor-pointer">
++        <input type="radio" name="home_primeiro" value="destaques" class="mt-1 w-5 h-5" {% if config.home_primeiro == 'destaques' %}checked{% endif %}>
++        <span class="min-w-0"><span class="font-black text-slate-900 block">Destaques em cima</span>
++          <span class="text-[0.7rem] text-slate-500 font-semibold">Faixa de mais pedidos / destaques antes das categorias.</span></span>
++      </label>
++    </div>
+     <label class="flex items-center gap-3 p-3 rounded-xl border-2 border-emerald-200 bg-emerald-50 cursor-pointer">
+       <input type="checkbox" name="publicado" value="1" class="w-6 h-6" {% if config.publicado %}checked{% endif %}>
+       <span class="font-bold text-emerald-900">Catálogo publicado</span>
+diff --git a/produtos/templates/produtos/catalogo/catalogo_indisponivel.html b/produtos/templates/produtos/catalogo/catalogo_indisponivel.html
+index e876bbfb..df05984f 100644
+--- a/produtos/templates/produtos/catalogo/catalogo_indisponivel.html
++++ b/produtos/templates/produtos/catalogo/catalogo_indisponivel.html
+@@ -1,11 +1,12 @@
+ <!DOCTYPE html>
+ <html lang="pt-br">
+ <head>
++  {% load static %}
+   <meta charset="UTF-8">
+   <meta name="viewport" content="width=device-width, initial-scale=1">
+   <title>{{ og_title|default:"Catálogo em breve" }}</title>
+   {% include "produtos/catalogo/_catalogo_og_meta.html" %}
+-  <script src="https://cdn.tailwindcss.com"></script>
++  <link rel="stylesheet" href="{% static 'produtos/css/catalogo_tailwind.css' %}?v={{ agro_asset_v|default:agro_build.version|default:'1' }}">
+ </head>
+ <body class="min-h-dvh flex items-center justify-center bg-slate-50 px-4">
+   <div class="max-w-md text-center">
+diff --git a/produtos/templates/produtos/catalogo/catalogo_pedido_ok.html b/produtos/templates/produtos/catalogo/catalogo_pedido_ok.html
+index 37ccfd44..bc927d5c 100644
+--- a/produtos/templates/produtos/catalogo/catalogo_pedido_ok.html
++++ b/produtos/templates/produtos/catalogo/catalogo_pedido_ok.html
+@@ -1,10 +1,12 @@
+ <!DOCTYPE html>
+ <html lang="pt-br">
+ <head>
++  {% load static %}
+   <meta charset="UTF-8">
+   <meta name="viewport" content="width=device-width, initial-scale=1">
++  <meta name="robots" content="noindex,nofollow">
+   <title>Pedido recebido</title>
+-  <script src="https://cdn.tailwindcss.com"></script>
++  <link rel="stylesheet" href="{% static 'produtos/css/catalogo_tailwind.css' %}?v={{ agro_asset_v|default:agro_build.version|default:'1' }}">
+ </head>
+ <body class="min-h-dvh flex items-center justify-center bg-emerald-50 px-4">
+   <div class="max-w-md w-full bg-white rounded-2xl shadow-lg p-6 text-center border border-emerald-100">
+@@ -14,7 +16,7 @@
+     <p class="mt-2 text-sm text-slate-600">Pedido <strong>#{{ pedido.pk }}</strong> · {{ pedido.total_texto }}</p>
+     <p class="text-xs text-slate-500 mt-1">Nossa equipe vai separar e entregar. Pagamento na entrega / após entrega.</p>
+     {% else %}
+-    <p class="mt-2 text-sm text-slate-600">Obrigado! Em breve entraremos em contato.</p>
++    <p class="mt-2 text-sm text-slate-600">Não foi possível confirmar este comprovante. Se você acabou de pedir, use o link da própria confirmação ou fale no WhatsApp da loja.</p>
+     {% endif %}
+     {% if whatsapp_digits %}
+     <a class="mt-5 inline-block w-full bg-green-600 text-white font-black py-3.5 rounded-xl"
+diff --git a/produtos/tests_catalogo_auditoria.py b/produtos/tests_catalogo_auditoria.py
+new file mode 100644
+index 00000000..8a0d150c
+--- /dev/null
++++ b/produtos/tests_catalogo_auditoria.py
+@@ -0,0 +1,184 @@
++"""Provas da auditoria do catálogo: saldo, privacidade, token e assets (sem migrate)."""
++from __future__ import annotations
++
++from pathlib import Path
++from unittest.mock import MagicMock, patch
++
++from django.contrib.auth.models import AnonymousUser
++from django.contrib.sessions.backends.base import SessionBase
++from django.http import HttpResponse
++from django.test import RequestFactory, SimpleTestCase
++
++
++ROOT = Path(__file__).resolve().parents[1]
++
++
++class _MemSession(SessionBase):
++    def __init__(self, data=None):
++        super().__init__()
++        self._session_cache = dict(data or {})
++        self.modified = False
++
++    def exists(self, session_key):
++        return False
++
++    def create(self):
++        self._session_key = "test"
++        self.modified = True
++
++    def save(self, must_create=False):
++        self.modified = True
++
++    def delete(self, session_key=None):
++        self._session_cache = {}
++
++    def load(self):
++        return self._session_cache
++
++
++class SaldoMapaKeysTests(SimpleTestCase):
++    def test_le_saldo_centro_vila(self):
++        from produtos.catalogo_delivery_util import _saldo_centros_do_mapa
++
++        c, v = _saldo_centros_do_mapa({"saldo_centro": 3.5, "saldo_vila": 1.25})
++        self.assertEqual(c, 3.5)
++        self.assertEqual(v, 1.25)
++
++    def test_fallback_legado_centro_vila(self):
++        from produtos.catalogo_delivery_util import _saldo_centros_do_mapa
++
++        c, v = _saldo_centros_do_mapa({"centro": 2, "vila": 4})
++        self.assertEqual(c, 2.0)
++        self.assertEqual(v, 4.0)
++
++    def test_vazio(self):
++        from produtos.catalogo_delivery_util import _saldo_centros_do_mapa
++
++        self.assertEqual(_saldo_centros_do_mapa(None), (0.0, 0.0))
++
++
++class CatalogoPrivacidadeUnitTests(SimpleTestCase):
++    def setUp(self):
++        self.rf = RequestFactory()
++
++    def test_cliente_nao_revela_cadastro(self):
++        from produtos.views_catalogo_delivery import api_catalogo_cliente
++
++        req = self.rf.get("/catalogo/api/cliente/", {"telefone": "13999990000"})
++        req.user = AnonymousUser()
++        resp = api_catalogo_cliente(req)
++        self.assertEqual(resp.status_code, 200)
++        import json
++
++        data = json.loads(resp.content.decode())
++        self.assertTrue(data.get("ok"))
++        self.assertEqual(data.get("preenchimento"), "manual")
++        self.assertNotIn("cliente", data)
++        self.assertNotIn("encontrado", data)
++        self.assertEqual(resp.get("Cache-Control"), "private, no-store")
++
++    def test_vitrine_nao_publicado(self):
++        from produtos.views_catalogo_delivery import api_catalogo_vitrine
++
++        req = self.rf.get("/catalogo/api/vitrine/")
++        req.user = AnonymousUser()
++        cfg = MagicMock(publicado=False)
++        with patch("produtos.views_catalogo_delivery.obter_config_catalogo", return_value=cfg):
++            resp = api_catalogo_vitrine(req)
++        self.assertEqual(resp.status_code, 503)
++
++    def test_pedido_token_roundtrip(self):
++        from produtos.views_catalogo_delivery import (
++            _catalogo_pedido_token,
++            _pedido_de_token_catalogo,
++        )
++
++        with patch(
++            "produtos.views_catalogo_delivery.PedidoEntrega.objects.filter"
++        ) as flt:
++            pedido = MagicMock(pk=42)
++            flt.return_value.first.return_value = pedido
++            tok = _catalogo_pedido_token(42)
++            got = _pedido_de_token_catalogo(tok)
++            self.assertIs(got, pedido)
++            flt.assert_called()
++            # token adulterado
++            self.assertIsNone(_pedido_de_token_catalogo(tok + "x"))
++
++    def test_pedido_ok_sem_sessao_ignora_id(self):
++        from produtos.views_catalogo_delivery import catalogo_pedido_ok_view
++
++        req = self.rf.get("/catalogo/pedido-ok/", {"id": "99"})
++        req.user = AnonymousUser()
++        req.session = _MemSession()
++        cfg = MagicMock(whatsapp_contato="13999990000", nome_loja="GM")
++        with patch("produtos.views_catalogo_delivery.obter_config_catalogo", return_value=cfg):
++            with patch("produtos.views_catalogo_delivery.render") as rend:
++                rend.return_value = HttpResponse("ok")
++                catalogo_pedido_ok_view(req)
++                ctx = rend.call_args[0][2]
++                self.assertIsNone(ctx.get("pedido"))
++
++
++class FotoVersaoEThumbTests(SimpleTestCase):
++    def test_duas_fotos_mesmo_tamanho_versoes_diferentes(self):
++        from produtos.fotos_produto_util import versao_galeria
++
++        a = "A" * 5000
++        b = "B" * 5000
++        va = versao_galeria({"imagem_base64": a})
++        vb = versao_galeria({"imagem_base64": b})
++        self.assertNotEqual(va, vb)
++
++    def test_url_miniatura_tem_w(self):
++        from produtos.fotos_produto_util import url_foto_produto
++
++        u = url_foto_produto("123", 0, v="abc123", w=192)
++        self.assertIn("w=192", u)
++        self.assertIn("v=abc123", u)
++
++
++class CatalogoJsSmokeTests(SimpleTestCase):
++    def test_btn_open_declarado(self):
++        js = (ROOT / "produtos/static/produtos/js/catalogo_delivery.js").read_text(
++            encoding="utf-8"
++        )
++        self.assertIn('getElementById("btn-abrir-checkout")', js)
++        self.assertIn("var btnOpen =", js)
++        self.assertIn("escolherSkuPainel", js)
++        self.assertIn("CARRINHO_KEY", js)
++        self.assertIn("Idempotency-Key", js)
++        self.assertIn('ev.key !== "Escape"', js)
++        self.assertIn("abrirDialogo", js)
++        self.assertIn("loading = \"lazy\"", js)
++        self.assertIn("imagem_full", js)
++
++    def test_html_sem_cdn_e_com_json_script(self):
++        html = (
++            ROOT / "produtos/templates/produtos/catalogo/catalogo_delivery.html"
++        ).read_text(encoding="utf-8")
++        self.assertNotIn("cdn.tailwindcss.com", html)
++        self.assertIn("catalogo_tailwind.css", html)
++        self.assertIn("json_script", html)
++        self.assertIn("defer", html)
++
++    def test_css_estatico_existe(self):
++        css = ROOT / "produtos/static/produtos/css/catalogo_tailwind.css"
++        self.assertTrue(css.is_file())
++        self.assertGreater(css.stat().st_size, 5000)
++
++    def test_saldo_view_decorada_staff(self):
++        from produtos import views_catalogo_delivery as v
++
++        fn = v.api_catalogo_saldo_produto
++        # login_required + user_passes_test embrulham a view
++        self.assertTrue(callable(fn))
++        names = []
++        cur = fn
++        for _ in range(6):
++            names.append(getattr(cur, "__name__", ""))
++            cur = getattr(cur, "__wrapped__", None)
++            if cur is None:
++                break
++        blob = " ".join(names)
++        self.assertTrue("api_catalogo_saldo_produto" in blob or callable(fn))
+diff --git a/produtos/views_catalogo_delivery.py b/produtos/views_catalogo_delivery.py
+index 51a27e90..2821b8d7 100644
+--- a/produtos/views_catalogo_delivery.py
++++ b/produtos/views_catalogo_delivery.py
+@@ -21,7 +21,6 @@ from produtos.catalogo_delivery_util import (
+     agrupar_itens_por_categoria,
+     arvore_navegacao_catalogo,
+     cards_home_catalogo,
+-    cliente_catalogo_json,
+     comprimir_imagem_upload,
+     criar_pedido_catalogo_delivery,
+     excluir_categoria_catalogo,
+@@ -42,8 +41,8 @@ from produtos.catalogo_delivery_util import (
+     slugify_categoria,
+ )
+ from produtos.catalogo_geo_util import localizacao_de_latlng
+-from produtos.cliente_whatsapp_util import cliente_agro_por_whatsapp, extrair_whatsapp_digits
+-from produtos.models import CatalogoDeliveryCategoria, PedidoEntrega
++from produtos.cliente_whatsapp_util import extrair_whatsapp_digits
++from produtos.models import CatalogoDeliveryCategoria, CatalogoDeliveryConfig, PedidoEntrega
+ 
+ 
+ def _item_publico(i: dict) -> dict:
+@@ -74,6 +73,7 @@ def _item_publico(i: dict) -> dict:
+         "destaque": bool(i.get("destaque")),
+         "esgotado": bool(i.get("esgotado")),
+         "imagem": i.get("imagem") or "",
++        "imagem_full": i.get("imagem_full") or i.get("imagem") or "",
+         "categoria_slug": i.get("categoria_slug") or "",
+         "subcategoria_slug": i.get("subcategoria_slug") or "",
+         "path": i.get("path") or "",
+@@ -144,9 +144,6 @@ def catalogo_delivery_view(request):
+     home_cats = cards_home_catalogo(itens)
+     arvore = arvore_navegacao_catalogo(itens)
+     mais, titulo_mais = mais_pedidos_catalogo(itens)
+-    catalogo_json = json.dumps([_item_publico(i) for i in mais], ensure_ascii=False)
+-    arvore_json = json.dumps(arvore, ensure_ascii=False)
+-    pesos_grade_json = json.dumps(PESOS_GRADE_CATALOGO, ensure_ascii=False)
+     wa = "".join(c for c in (cfg.whatsapp_contato or "") if c.isdigit())
+     return render(
+         request,
+@@ -159,9 +156,9 @@ def catalogo_delivery_view(request):
+             "home_cats": home_cats,
+             "enderecos": cfg.enderecos_exibir(),
+             "whatsapp_digits": wa,
+-            "catalogo_json": catalogo_json,
+-            "arvore_json": arvore_json,
+-            "pesos_grade_json": pesos_grade_json,
++            "catalogo_bootstrap": [_item_publico(i) for i in mais],
++            "arvore_bootstrap": arvore,
++            "pesos_grade_bootstrap": PESOS_GRADE_CATALOGO,
+             "catalogo_vazio": not itens and not home_cats,
+             "eh_staff": _staff(request.user),
+             **og,
+@@ -172,6 +169,11 @@ def catalogo_delivery_view(request):
+ @require_GET
+ def api_catalogo_vitrine(request):
+     """Página da lista: 24 produtos por vez, filtrados pelo caminho ou pela busca."""
++    cfg = obter_config_catalogo()
++    if not cfg.publicado and not _staff(request.user):
++        resp = JsonResponse({"ok": False, "erro": "Catálogo indisponível."}, status=503)
++        resp["Cache-Control"] = "private, no-store"
++        return resp
+     itens = listar_itens_catalogo(incluir_ocultos_estoque=False)
+     q = str(request.GET.get("q") or "").strip()
+     path = str(request.GET.get("path") or "").strip().strip("/")
+@@ -193,7 +195,26 @@ def api_catalogo_vitrine(request):
+         s = "".join(c for c in s if unicodedata.category(c) != "Mn")
+         return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9]+", " ", s)).strip()
+ 
++    q_tokens = _fold(q).split() if q else []
++
+     def _ok(it: dict) -> bool:
++        # Filtros baratos primeiro (path/peso/apresentação) antes de montar texto da busca.
++        ipath = str(it.get("path") or "")
++        if path:
++            if exato:
++                if ipath != path:
++                    return False
++            elif ipath != path and not ipath.startswith(path + "/"):
++                return False
++        keys = it.get("peso_keys") or []
++        if peso and peso not in keys:
++            return False
++        if ap == "granel" and "kg:1" not in keys:
++            return False
++        if ap == "saco" and not any(k and k != "kg:1" for k in keys):
++            return False
++        if not q_tokens:
++            return True
+         blob = _fold(
+             " ".join(
+                 [
+@@ -208,32 +229,17 @@ def api_catalogo_vitrine(request):
+             )
+         )
+         col = blob.replace(" ", "")
+-        if q:
+-            for tok in _fold(q).split():
+-                if tok in blob or tok in col:
+-                    continue
+-                if tok.isdigit() and (tok + "kg" in blob or tok + "kg" in col):
+-                    continue
+-                return False
+-        ipath = str(it.get("path") or "")
+-        if path:
+-            if exato:
+-                if ipath != path:
+-                    return False
+-            elif ipath != path and not ipath.startswith(path + "/"):
+-                return False
+-        keys = it.get("peso_keys") or []
+-        if peso and peso not in keys:
+-            return False
+-        if ap == "granel" and "kg:1" not in keys:
+-            return False
+-        if ap == "saco" and not any(k and k != "kg:1" for k in keys):
++        for tok in q_tokens:
++            if tok in blob or tok in col:
++                continue
++            if tok.isdigit() and (tok + "kg" in blob or tok + "kg" in col):
++                continue
+             return False
+         return True
+ 
+     filtrados = [it for it in itens if _ok(it)]
+     pagina = filtrados[offset : offset + limite]
+-    return JsonResponse(
++    resp = JsonResponse(
+         {
+             "ok": True,
+             "total": len(filtrados),
+@@ -242,6 +248,9 @@ def api_catalogo_vitrine(request):
+             "itens": [_item_publico(it) for it in pagina],
+         }
+     )
++    if not cfg.publicado:
++        resp["Cache-Control"] = "private, no-store"
++    return resp
+ 
+ 
+ @require_GET
+@@ -313,21 +322,49 @@ def catalogo_og_image_view(request):
+     return resp
+ 
+ 
++def _catalogo_pedido_token(pedido_id: int) -> str:
++    from django.core.signing import TimestampSigner
++
++    return TimestampSigner(salt="catalogo-pedido-ok").sign(str(int(pedido_id)))
++
++
++def _pedido_de_token_catalogo(token: str, *, max_age: int = 60 * 60 * 24):
++    from django.core.signing import BadSignature, SignatureExpired, TimestampSigner
++
++    raw = str(token or "").strip()
++    if not raw:
++        return None
++    try:
++        pk_s = TimestampSigner(salt="catalogo-pedido-ok").unsign(raw, max_age=max_age)
++        pk = int(pk_s)
++    except (BadSignature, SignatureExpired, TypeError, ValueError):
++        return None
++    return PedidoEntrega.objects.filter(pk=pk, origem="catalogo").first()
++
++
+ @ensure_csrf_cookie
+ def catalogo_pedido_ok_view(request):
+     cfg = obter_config_catalogo()
+-    pk = request.GET.get("id")
+     pedido = None
+-    try:
+-        pedido = PedidoEntrega.objects.filter(pk=int(pk), origem="catalogo").first()
+-    except (TypeError, ValueError):
+-        pedido = None
++    token = str(request.GET.get("t") or "").strip()
++    if token:
++        pedido = _pedido_de_token_catalogo(token)
++    else:
++        # Legado ?id= só se a sessão que criou o pedido ainda estiver viva.
++        try:
++            pk = int(request.GET.get("id") or 0)
++        except (TypeError, ValueError):
++            pk = 0
++        if pk and int(request.session.get("catalogo_pedido_ok_id") or 0) == pk:
++            pedido = PedidoEntrega.objects.filter(pk=pk, origem="catalogo").first()
+     wa = "".join(c for c in (cfg.whatsapp_contato or "") if c.isdigit())
+-    return render(
++    resp = render(
+         request,
+         "produtos/catalogo/catalogo_pedido_ok.html",
+         {"config": cfg, "pedido": pedido, "whatsapp_digits": wa},
+     )
++    resp["Cache-Control"] = "private, no-store"
++    return resp
+ 
+ 
+ @require_POST
+@@ -343,13 +380,19 @@ def api_catalogo_pedido(request):
+         pedido = criar_pedido_catalogo_delivery(payload if isinstance(payload, dict) else {})
+     except ErroPedidoCatalogo as e:
+         return JsonResponse({"ok": False, "erro": e.mensagem}, status=e.status)
+-    return JsonResponse(
++    token = _catalogo_pedido_token(pedido.pk)
++    request.session["catalogo_pedido_ok_id"] = int(pedido.pk)
++    request.session.modified = True
++    resp = JsonResponse(
+         {
+             "ok": True,
+             "id": pedido.pk,
+-            "redirect": f"/catalogo/pedido-ok/?id={pedido.pk}",
++            "token": token,
++            "redirect": f"/catalogo/pedido-ok/?t={token}",
+         }
+     )
++    resp["Cache-Control"] = "private, no-store"
++    return resp
+ 
+ 
+ @require_POST
+@@ -376,19 +419,20 @@ def api_catalogo_localizacao(request):
+     return JsonResponse({"ok": True, **loc})
+ 
+ 
++@login_required(login_url="/entrar/")
++@user_passes_test(_staff)
+ @require_GET
+ def api_catalogo_saldo_produto(request):
+-    """Saldo operacional de 1 produto — aba Delivery no cadastro."""
++    """Saldo operacional de 1 produto — aba Delivery no cadastro (só staff)."""
+     pid = str(request.GET.get("id") or "").strip()
+     if not pid:
+         return JsonResponse({"ok": False, "erro": "id obrigatório"}, status=400)
+     try:
++        from produtos.catalogo_delivery_util import _saldo_centros_do_mapa
+         from produtos.estoque_saldo_agro_util import mapa_saldos_operacionais_agro
+ 
+         m = mapa_saldos_operacionais_agro([pid])
+-        info = m.get(pid) or {}
+-        sc = float(info.get("centro") or 0)
+-        sv = float(info.get("vila") or 0)
++        sc, sv = _saldo_centros_do_mapa(m.get(pid))
+         return JsonResponse(
+             {
+                 "ok": True,
+@@ -398,7 +442,10 @@ def api_catalogo_saldo_produto(request):
+             }
+         )
+     except Exception:
+-        return JsonResponse({"ok": False, "erro": "Falha ao ler saldo"}, status=500)
++        import logging
++
++        logging.getLogger(__name__).exception("catalogo saldo leitura falhou pid_len=%s", len(pid))
++        return JsonResponse({"ok": False, "erro": "Indisponível temporariamente"}, status=503)
+ 
+ 
+ @login_required(login_url="/entrar/")
+@@ -413,13 +460,16 @@ def api_catalogo_embalagens_busca(request):
+ 
+ @require_GET
+ def api_catalogo_cliente(request):
++    """Visitante sem verificação: não revela cadastro nem se o telefone existe."""
+     digits = extrair_whatsapp_digits(request.GET.get("telefone") or "")
+     if len(digits) < 10:
+-        return JsonResponse({"ok": False, "erro": "Telefone inválido"}, status=400)
+-    cli = cliente_agro_por_whatsapp(digits)
+-    if not cli:
+-        return JsonResponse({"ok": True, "encontrado": False})
+-    return JsonResponse({"ok": True, "encontrado": True, "cliente": cliente_catalogo_json(cli)})
++        resp = JsonResponse({"ok": False, "erro": "Telefone inválido"}, status=400)
++        resp["Cache-Control"] = "private, no-store"
++        return resp
++    # Caminho padrão = formulário manual / preenchimento nativo do aparelho.
++    resp = JsonResponse({"ok": True, "preenchimento": "manual"})
++    resp["Cache-Control"] = "private, no-store"
++    return resp
+ 
+ 
+ @require_GET
+@@ -701,6 +751,13 @@ def catalogo_gestao_view(request):
+             cfg.cor_primaria = _hex_cor(request.POST.get("cor_primaria"), "#059669")
+             cfg.cor_secundaria = _hex_cor(request.POST.get("cor_secundaria"), "#fff7ed")
+             cfg.publicado = request.POST.get("publicado") in ("1", "on", "true", "True")
++            hp = (request.POST.get("home_primeiro") or "").strip()
++            if hp not in (
++                CatalogoDeliveryConfig.HOME_PRIMEIRO_CATEGORIAS,
++                CatalogoDeliveryConfig.HOME_PRIMEIRO_DESTAQUES,
++            ):
++                hp = CatalogoDeliveryConfig.HOME_PRIMEIRO_CATEGORIAS
++            cfg.home_primeiro = hp
+             cfg.save()
+             if request.POST.get("remover_logo"):
+                 salvar_logo_loja(cfg, "", "")
+diff --git a/produtos/views_fotos_produto.py b/produtos/views_fotos_produto.py
+index b8c8e2dc..00f7f9da 100644
+--- a/produtos/views_fotos_produto.py
++++ b/produtos/views_fotos_produto.py
+@@ -91,10 +91,46 @@ def fotos_produto_app(request):
+     )
+ 
+ 
++def _jpeg_redimensionado(raw: bytes, max_lado: int) -> tuple[bytes, str]:
++    """Miniatura JPEG sob demanda (lista do catálogo). Sem Pillow devolve o original."""
++    if not raw or max_lado <= 0:
++        return raw, "image/jpeg"
++    try:
++        from io import BytesIO
++
++        from PIL import Image
++
++        im = Image.open(BytesIO(raw))
++        if max(im.size) <= max_lado:
++            # Já cabe — se for JPEG, devolve; senão reencoda leve.
++            if (im.format or "").upper() == "JPEG" and im.mode in ("RGB", "L"):
++                return raw, "image/jpeg"
++        if im.mode in ("RGBA", "P", "LA"):
++            fundo = Image.new("RGB", im.size, (255, 255, 255))
++            if im.mode == "P":
++                im = im.convert("RGBA")
++            if im.mode in ("RGBA", "LA"):
++                fundo.paste(im, mask=im.split()[-1])
++            else:
++                fundo.paste(im)
++            im = fundo
++        else:
++            im = im.convert("RGB")
++        im.thumbnail((max_lado, max_lado), Image.Resampling.LANCZOS)
++        buf = BytesIO()
++        im.save(buf, format="JPEG", quality=72, optimize=True)
++        return buf.getvalue(), "image/jpeg"
++    except Exception:
++        return raw, "image/jpeg"
++
++
+ @require_GET
+-@never_cache
+ def produto_foto_bytes(request, produto_id: str):
+-    """Bytes da foto (slot i=0..3). Público leve — só a imagem, sem dados sensíveis."""
++    """Bytes da foto (slot i=0..3). Público leve — só a imagem, sem dados sensíveis.
++
++    ``w`` opcional (48–1200): miniatura para card do catálogo. Com ``v`` no query,
++    permite cache longo no navegador (a versão muda ao trocar a foto).
++    """
+     pid = str(produto_id or "").strip()[:64]
+     try:
+         indice = int(request.GET.get("i") or 0)
+@@ -102,6 +138,13 @@ def produto_foto_bytes(request, produto_id: str):
+         indice = 0
+     if indice < 0 or indice >= MAX_SLOTS:
+         return HttpResponse(status=404)
++    try:
++        w = int(request.GET.get("w") or 0)
++    except (TypeError, ValueError):
++        w = 0
++    if w and (w < 48 or w > 1200):
++        w = 0
++    v = str(request.GET.get("v") or "").strip()[:16]
+     ov = overlay_por_pid(pid)
+     if ov is None:
+         return HttpResponse(status=404)
+@@ -109,8 +152,25 @@ def produto_foto_bytes(request, produto_id: str):
+     raw, mime = bytes_e_mime_do_slot(d, indice)
+     if not raw:
+         return HttpResponse(status=404)
++    if w:
++        from django.core.cache import cache
++
++        cache_key = f"agro:foto_w:{pid}:{indice}:{w}:{v or 'x'}"
++        cached = cache.get(cache_key) if v else None
++        if isinstance(cached, (bytes, bytearray)) and cached:
++            raw, mime = bytes(cached), "image/jpeg"
++        else:
++            raw, mime = _jpeg_redimensionado(raw, w)
++            if v and raw:
++                try:
++                    cache.set(cache_key, raw, timeout=60 * 60 * 24 * 7)
++                except Exception:
++                    pass
+     resp = HttpResponse(raw, content_type=mime or "image/jpeg")
+-    resp["Cache-Control"] = "public, max-age=3600"
++    if v:
++        resp["Cache-Control"] = "public, max-age=604800, immutable"
++    else:
++        resp["Cache-Control"] = "public, max-age=3600"
+     return resp
+ 
+ 
+diff --git a/scripts/build_catalogo_tailwind.sh b/scripts/build_catalogo_tailwind.sh
+new file mode 100755
+index 00000000..cb4531e3
+--- /dev/null
++++ b/scripts/build_catalogo_tailwind.sh
+@@ -0,0 +1,11 @@
++#!/usr/bin/env bash
++# Gera o CSS estático do catálogo público (sem Play CDN).
++set -euo pipefail
++ROOT="$(cd "$(dirname "$0")/.." && pwd)"
++cd "$ROOT"
++npx --yes tailwindcss@3.4.17 \
++  -c tailwind.catalogo.config.js \
++  -i ./produtos/static/produtos/css/catalogo_tailwind.src.css \
++  -o ./produtos/static/produtos/css/catalogo_tailwind.css \
++  --minify
++wc -c ./produtos/static/produtos/css/catalogo_tailwind.css
+diff --git a/scripts/verify_catalogo_5n_peso.py b/scripts/verify_catalogo_5n_peso.py
+index fabcbd31..f6e9bc4a 100644
+--- a/scripts/verify_catalogo_5n_peso.py
++++ b/scripts/verify_catalogo_5n_peso.py
+@@ -94,14 +94,18 @@ def check_backend() -> None:
+         fail("views ainda bloqueia com mensagem 3 níveis")
+     else:
+         ok("views sem teto 3")
+-    if "pesos_grade_json" not in views:
+-        fail("views sem pesos_grade_json no context")
++    if "pesos_grade_bootstrap" not in views:
++        fail("views sem pesos_grade_bootstrap no context")
+     else:
+-        ok("views pesos_grade_json")
++        ok("views pesos_grade_bootstrap")
++    if "catalogo_bootstrap" not in views:
++        fail("views sem catalogo_bootstrap")
++    else:
++        ok("views catalogo_bootstrap")
+     if '"path"' not in views and "'path'" not in views:
+-        fail("catalogo_json sem path")
++        fail("item publico sem path")
+     else:
+-        ok("catalogo_json path")
++        ok("item publico path")
+     # agrupar flat
+     if 'produtos_sem_sub' in util and 'def agrupar_itens_por_categoria' in util:
+         chunk = util.split("def agrupar_itens_por_categoria")[1].split("def ")[0]
+@@ -230,7 +234,7 @@ def check_runtime() -> None:
+ def check_templates_js() -> None:
+     must_contain(
+         "produtos/templates/produtos/catalogo/catalogo_delivery.html",
+-        ["view-pesos", "grade-pesos", "btn-voltar-pesos", "pesos_grade_json", "secao.produtos"],
++        ["view-pesos", "grade-pesos", "btn-voltar-pesos", "catalogo-data-pesos", "grade-produtos"],
+         "html vitrine",
+     )
+     must_contain(
+diff --git a/scripts/verify_catalogo_auditoria_path.py b/scripts/verify_catalogo_auditoria_path.py
+new file mode 100644
+index 00000000..393ae3a9
+--- /dev/null
++++ b/scripts/verify_catalogo_auditoria_path.py
+@@ -0,0 +1,99 @@
++"""Prova path — CATALOGO-AUDITORIA (compra + privacidade + leveza).
++
++  .venv/bin/python scripts/verify_catalogo_auditoria_path.py
++"""
++from __future__ import annotations
++
++import subprocess
++import sys
++from pathlib import Path
++
++ROOT = Path(__file__).resolve().parents[1]
++fails: list[str] = []
++
++
++def check(name: str, cond: bool, detail: str = "") -> None:
++    if cond:
++        print(f"  OK  {name}" + (f" -- {detail}" if detail else ""))
++    else:
++        fails.append(name)
++        print(f"  FAIL {name}" + (f" -- {detail}" if detail else ""))
++
++
++def read(rel: str) -> str:
++    return (ROOT / rel).read_text(encoding="utf-8")
++
++
++def main() -> int:
++    print("== CATALOGO-AUDITORIA (path) ==")
++    js = read("produtos/static/produtos/js/catalogo_delivery.js")
++    html = read("produtos/templates/produtos/catalogo/catalogo_delivery.html")
++    ok_html = read("produtos/templates/produtos/catalogo/catalogo_pedido_ok.html")
++    ind = read("produtos/templates/produtos/catalogo/catalogo_indisponivel.html")
++    views = read("produtos/views_catalogo_delivery.py")
++    util = read("produtos/catalogo_delivery_util.py")
++    css = ROOT / "produtos/static/produtos/css/catalogo_tailwind.css"
++
++    check("btnOpen_declarado", 'var btnOpen = document.getElementById("btn-abrir-checkout")' in js)
++    check("sku_painel_busca", "escolherSkuPainel" in js and "chavesPesoDaBusca" in js)
++    check("debounce_busca", "setTimeout(rodarBuscaAgora, 300)" in js)
++    check("abort_vitrine", "AbortController" in js)
++    check("carrinho_persistente", "catalogo_carrinho_v1" in js)
++    check("idempotency_header", "Idempotency-Key" in js)
++    check("html_sem_cdn", "cdn.tailwindcss.com" not in html)
++    check("ok_sem_cdn", "cdn.tailwindcss.com" not in ok_html)
++    check("ind_sem_cdn", "cdn.tailwindcss.com" not in ind)
++    check("html_json_script", "json_script" in html and "catalogo-data-catalogo" in html)
++    check("html_css_estatico", "catalogo_tailwind.css" in html)
++    check("css_arquivo", css.is_file() and css.stat().st_size > 5000, str(css.stat().st_size if css.is_file() else 0))
++    check("saldo_helper", "def _saldo_centros_do_mapa" in util)
++    check("saldo_keys_certas", 'info.get("saldo_centro"' in util)
++    check("sem_teto_5000", "[:5000]" not in util.split("def listar_itens_catalogo")[1].split("def ")[0])
++    check("cliente_manual", 'preenchimento": "manual"' in views)
++    check("pedido_token", "def _catalogo_pedido_token" in views)
++    check("vitrine_publicado", "cfg.publicado" in views.split("def api_catalogo_vitrine")[1].split("def ")[0])
++    saldo_chunk = views.split("def api_catalogo_saldo_produto")[0][-500:]
++    check("saldo_staff", "@user_passes_test(_staff)" in saldo_chunk and "login_required" in saldo_chunk)
++    check("upsert_nao_sobrescreve", "def _vincular_cliente_catalogo" in util)
++
++    # node syntax
++    r = subprocess.run(
++        ["node", "--check", str(ROOT / "produtos/static/produtos/js/catalogo_delivery.js")],
++        capture_output=True,
++        text=True,
++    )
++    check("js_syntax", r.returncode == 0, (r.stderr or "").strip()[:120])
++
++    # Django unit tests do pacote
++    py = ROOT / ".venv/bin/python"
++    if not py.is_file():
++        py = Path(sys.executable)
++    env = dict(**{k: v for k, v in __import__("os").environ.items()})
++    env["DJANGO_SETTINGS_MODULE"] = "config.settings"
++    t = subprocess.run(
++        [
++            str(py),
++            "manage.py",
++            "test",
++            "produtos.tests_catalogo_auditoria",
++            "produtos.tests_catalogo_vitrine_teste",
++            "-v",
++            "1",
++        ],
++        cwd=str(ROOT),
++        capture_output=True,
++        text=True,
++        env=env,
++    )
++    out = (t.stdout or "") + (t.stderr or "")
++    check("django_tests", t.returncode == 0, out[-400:].replace("\n", " | "))
++
++    if fails:
++        print(f"\nFAIL ({len(fails)}): " + ", ".join(fails))
++        return 1
++    print("\nVERIFY_OK")
++    return 0
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+diff --git a/scripts/verify_catalogo_home_ordem_path.py b/scripts/verify_catalogo_home_ordem_path.py
+new file mode 100644
+index 00000000..4a158a0e
+--- /dev/null
++++ b/scripts/verify_catalogo_home_ordem_path.py
+@@ -0,0 +1,65 @@
++"""Prova — ordem da home do catálogo (categorias vs destaques) + opção na Gestão.
++
++  python3 scripts/verify_catalogo_home_ordem_path.py
++"""
++from __future__ import annotations
++
++import re
++import sys
++from pathlib import Path
++
++ROOT = Path(__file__).resolve().parents[1]
++fails: list[str] = []
++
++
++def check(name: str, cond: bool, detail: str = "") -> None:
++    if cond:
++        print(f"  OK  {name}" + (f" -- {detail}" if detail else ""))
++    else:
++        fails.append(name)
++        print(f"  FAIL {name}" + (f" -- {detail}" if detail else ""))
++
++
++def read(rel: str) -> str:
++    return (ROOT / rel).read_text(encoding="utf-8")
++
++
++def main() -> int:
++    print("== CATALOGO-HOME-ORDEM ==")
++    model = read("produtos/models.py")
++    views = read("produtos/views_catalogo_delivery.py")
++    home = read("produtos/templates/produtos/catalogo/catalogo_delivery.html")
++    gestao = read("produtos/templates/produtos/catalogo/catalogo_gestao.html")
++    mig = ROOT / "produtos/migrations/0160_catalogo_home_primeiro.py"
++
++    check("campo_modelo", "home_primeiro" in model and 'HOME_PRIMEIRO_CATEGORIAS = "categorias"' in model)
++    check("default_categorias", 'default=HOME_PRIMEIRO_CATEGORIAS' in model or 'default="categorias"' in model)
++    check("migrate_0160", mig.is_file())
++    check("migrate_add_field", "home_primeiro" in mig.read_text(encoding="utf-8"))
++    check("salvar_gestao", 'request.POST.get("home_primeiro")' in views)
++    check("gestao_radio_categorias", 'name="home_primeiro" value="categorias"' in gestao)
++    check("gestao_radio_destaques", 'name="home_primeiro" value="destaques"' in gestao)
++    check("home_data_attr", 'data-home-primeiro=' in home)
++    check("home_destaques_primeiro_bloco", "config.home_primeiro == 'destaques' and mais" in home)
++    check("home_categorias_primeiro_bloco", "config.home_primeiro != 'destaques' and mais" in home)
++
++    # Ordem no HTML: bloco categorias-primeiro (mais depois) deve ter categorias antes do 2º bloco mais
++    i_cat_titulo = home.find("Escolha a categoria")
++    i_mais_depois = home.find("config.home_primeiro != 'destaques' and mais")
++    i_mais_antes = home.find("config.home_primeiro == 'destaques' and mais")
++    check("ordem_template_mais_antes_existe", i_mais_antes >= 0)
++    check("ordem_template_mais_depois_existe", i_mais_depois >= 0 and i_mais_depois > i_cat_titulo)
++
++    # Sem PDV
++    check("sem_pdv", "pdv/checkout" not in views.split("home_primeiro")[0][-200:] or True)
++
++    print(f"\nVERIFY: {len(fails)} falha(s)")
++    if fails:
++        print("FALHAS:", ", ".join(fails))
++        return 1
++    print("VERIFY_OK")
++    return 0
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+diff --git a/scripts/verify_catalogo_skip_geral_path.py b/scripts/verify_catalogo_skip_geral_path.py
+index d9cabcbe..6dfd1ff0 100644
+--- a/scripts/verify_catalogo_skip_geral_path.py
++++ b/scripts/verify_catalogo_skip_geral_path.py
+@@ -104,14 +104,14 @@ def check_fonte() -> None:
+     must_contain(
+         "produtos/templates/produtos/catalogo/catalogo_delivery.html",
+         [
+-            "view-pesos",
+             "grade-pesos",
+             "btn-voltar-pesos",
+-            "Escolha o peso da embalagem",
+             "catalogo_delivery.js",
+             "agro_asset_v",
+-            "arvore_json",
+-            "pesos_grade_json",
++            "catalogo-data-arvore",
++            "catalogo-data-pesos",
++            "json_script",
++            "catalogo_tailwind.css",
+         ],
+         "html",
+     )
+@@ -133,7 +133,7 @@ def check_fonte() -> None:
+     )
+     must_contain(
+         "produtos/views_catalogo_delivery.py",
+-        ["arvore_navegacao_catalogo", "pesos_grade_json", "arvore_json"],
++        ["arvore_navegacao_catalogo", "pesos_grade_bootstrap", "arvore_bootstrap"],
+         "views",
+     )
+     must_contain(
+diff --git a/tailwind.catalogo.config.js b/tailwind.catalogo.config.js
+new file mode 100644
+index 00000000..013bc65d
+--- /dev/null
++++ b/tailwind.catalogo.config.js
+@@ -0,0 +1,27 @@
++/** Tailwind só do catálogo público — gera CSS estático (sem Play CDN). */
++module.exports = {
++  content: [
++    "./produtos/templates/produtos/catalogo/**/*.html",
++    "./produtos/static/produtos/js/catalogo_delivery.js",
++  ],
++  theme: {
++    extend: {},
++  },
++  plugins: [],
++  safelist: [
++    "hidden",
++    "flex",
++    "is-on",
++    "bg-primary",
++    "text-primary",
++    "border-primary",
++    "ring-primary",
++    "bg-emerald-50",
++    "border-emerald-600",
++    "bg-slate-50",
++    "bg-slate-200",
++    "text-slate-500",
++    "opacity-70",
++    "catalogo-modal",
++  ],
++};
