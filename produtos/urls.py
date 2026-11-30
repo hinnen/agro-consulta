@@ -778,6 +778,11 @@ urlpatterns = [
         name='vendas_lojas_zap',
     ),
     path(
+        'vendas/lojas/catalogo/',
+        views.vendas_lojas_catalogo,
+        name='vendas_lojas_catalogo',
+    ),
+    path(
         'vendas/lojas/zap-api/<path:rest>',
         views_atendimento_whatsapp.vendas_lojas_zap_api,
         name='vendas_lojas_zap_api',

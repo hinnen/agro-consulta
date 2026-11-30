@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Catálogo | SistApp</title>
+  {% include "produtos/includes/vendas_lojas_pwa_head.html" with vl_theme_color="#b45309" %}
+  <style>
+    :root {
+      --safe-t: env(safe-area-inset-top, 0px);
+      --safe-b: env(safe-area-inset-bottom, 0px);
+      --safe-l: env(safe-area-inset-left, 0px);
+      --safe-r: env(safe-area-inset-right, 0px);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: #0f172a;
+      color: #fff;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      -webkit-text-size-adjust: 100%;
+    }
+    .vl-cat-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      height: 100dvh;
+    }
+    .vl-cat-top {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      padding: max(0.55rem, var(--safe-t)) max(0.85rem, var(--safe-r)) 0.55rem max(0.85rem, var(--safe-l));
+      background: #b45309;
+      border-bottom: 1px solid rgba(15, 23, 42, 0.25);
+    }
+    .vl-cat-top a {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 2.6rem;
+      padding: 0 0.9rem;
+      border-radius: 0.85rem;
+      background: rgba(255, 255, 255, 0.18);
+      color: #fff;
+      text-decoration: none;
+      font-weight: 800;
+      font-size: 0.88rem;
+    }
+    .vl-cat-top strong {
+      font-size: 1.05rem;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+    }
+    .vl-cat-frame-wrap {
+      flex: 1 1 auto;
+      min-height: 0;
+      position: relative;
+      background: #f8fafc;
+    }
+    .vl-cat-frame-wrap iframe {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      background: #f8fafc;
+    }
+    .vl-cat-aviso {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: max(1rem, var(--safe-t)) max(1rem, var(--safe-r)) max(1rem, var(--safe-b)) max(1rem, var(--safe-l));
+      background: rgba(15, 23, 42, 0.72);
+    }
+    .vl-cat-aviso[hidden] { display: none !important; }
+    .vl-cat-aviso-card {
+      width: min(100%, 22rem);
+      padding: 1.5rem 1.35rem 1.35rem;
+      border-radius: 1.35rem;
+      background: #fff7ed;
+      color: #7c2d12;
+      box-shadow: 0 18px 48px rgba(15, 23, 42, 0.35);
+      text-align: center;
+    }
+    .vl-cat-aviso-card p {
+      margin: 0 0 1.25rem;
+      font-size: 1.2rem;
+      font-weight: 800;
+      line-height: 1.35;
+    }
+    .vl-cat-aviso-card button {
+      display: block;
+      width: 100%;
+      min-height: 3.6rem;
+      border: 0;
+      border-radius: 1.1rem;
+      background: linear-gradient(145deg, #ea580c 0%, #c2410c 100%);
+      color: #fff;
+      font-size: 1.25rem;
+      font-weight: 900;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      box-shadow: 0 10px 24px rgba(194, 65, 12, 0.35);
+    }
+    .vl-cat-aviso-card button:active { transform: scale(0.985); }
+  </style>
+</head>
+<body>
+  <div class="vl-cat-shell">
+    <div class="vl-cat-top">
+      <a href="{% url 'vendas_lojas_hub' %}">Início</a>
+      <strong>Catálogo</strong>
+    </div>
+    <div class="vl-cat-frame-wrap">
+      <iframe
+        id="vl-cat-frame"
+        title="Catálogo SisVale"
+        src="about:blank"
+        data-src="{{ catalogo_embed_url }}"
+        allow="geolocation"
+      ></iframe>
+    </div>
+  </div>
+
+  <div class="vl-cat-aviso" id="vl-cat-aviso" role="dialog" aria-modal="true" aria-labelledby="vl-cat-aviso-txt">
+    <div class="vl-cat-aviso-card">
+      <p id="vl-cat-aviso-txt">Aplicativo teste ainda</p>
+      <button type="button" id="vl-cat-continuar">Continuar</button>
+    </div>
+  </div>
+
+  <script>
+  (function () {
+    var aviso = document.getElementById("vl-cat-aviso");
+    var btn = document.getElementById("vl-cat-continuar");
+    var frame = document.getElementById("vl-cat-frame");
+    if (!aviso || !btn || !frame) return;
+    btn.addEventListener("click", function () {
+      var url = frame.getAttribute("data-src") || "/catalogo/";
+      frame.src = url;
+      aviso.hidden = true;
+    });
+  })();
+  </script>
+
+  {% include "produtos/_screensaver_pin.html" %}
+</body>
+</html>
