@@ -1309,7 +1309,7 @@ A vitrine no celular abre a ração numa tela, sem o passo do peso. Item de test
 
 | Campo | Valor |
 | ----- | ----- |
-| **Git teste** | ver commit deste checklist |
+| **Git teste** | `61847917` · **v27.26.115** |
 | **Volta, se subir** | `git push origin 8ec8f28f:producao` |
 
 ### ✅ CHECKLIST ÚNICO — **13/11h** · hora da entrega + câmera local · enviado **v27.26.66** @ `edb926e2`
