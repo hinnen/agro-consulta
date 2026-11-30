@@ -518,7 +518,8 @@
       if (viewSubs) viewSubs.classList.remove("hidden");
       if (tituloSubPasso) tituloSubPasso.textContent = titulo || "";
       if (tituloSubAjuda) tituloSubAjuda.textContent = ajuda || "Escolha";
-      desenharTrilha(document.getElementById("trilha-nivel"));
+      var trilhaNivel = document.getElementById("trilha-nivel");
+      if (trilhaNivel) trilhaNivel.innerHTML = "";
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
@@ -609,15 +610,13 @@
     }
 
     function mostrarPesos(titulo) {
-      viewMode = "produtos";
+      viewMode = "pesos";
       pesoAtual = "";
       apresentacao = "";
       esconderTodasViews();
-      if (viewProd) viewProd.classList.remove("hidden");
-      if (tituloCat) tituloCat.textContent = titulo || "Rações";
-      desenharTrilha(document.getElementById("trilha-prod"));
-      marcarApresentacao();
-      aplicarFiltros();
+      if (viewPesos) viewPesos.classList.remove("hidden");
+      if (tituloPesoPasso) tituloPesoPasso.textContent = titulo || "Peso";
+      renderPesos();
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
@@ -626,6 +625,10 @@
       esconderTodasViews();
       if (viewProd) viewProd.classList.remove("hidden");
       if (tituloCat) tituloCat.textContent = titulo || "Produtos";
+      var filtro = document.getElementById("filtro-apresentacao");
+      if (filtro) filtro.classList.add("hidden");
+      var trilha = document.getElementById("trilha-prod");
+      if (trilha) trilha.innerHTML = "";
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
@@ -835,7 +838,7 @@
         mostrarHome();
         return;
       }
-      voltarPesos();
+      mostrarPesos(pathTitulo() || "Peso");
     }
 
     function voltarPesos() {
