@@ -1703,7 +1703,9 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 **O quê:** SistApp — **Catálogo** na 3ª; **Tarefas** por último; aviso «Aplicativo teste ainda» + **Continuar** abre `/catalogo/` dentro do app.  
 **Base loja:** **v27.26.107** @ `139d74b9`. **Cutover:** `./scripts/cutover_loja_checklist_3011_sistapp_catalogo.sh --exec`. **Volta:** `git push origin 139d74b9:producao`.  
-**Não mexe:** PDV, caixa, venda, estoque. **PIN:** não exigido neste path (menu/shell).
+**Docs:** `docs/DEPLOY-PREP-CHECKLIST-3011.md` · `docs/ROLLBACK-CHECKLIST-3011.md`. **Pós:** `./scripts/post_deploy_checklist_3011_sistapp_catalogo.sh`.  
+**Não mexe:** PDV, caixa, venda, estoque. **PIN:** não exigido neste path (menu/shell).  
+**Próximo chat:** pausar vendas nas lojas + frase + senha na mesma mensagem.
 
 ### CHECKLIST ÚNICO — **26/11b** · ✅ no ar · **v27.26.107** @ `139d74b9`
 
