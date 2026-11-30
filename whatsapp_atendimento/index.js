@@ -261,6 +261,8 @@ const falhasCripto = [];
 function notaCripto(motivo) {
   const t = String(motivo || "");
   if (!/future|into the future|over\s+\d+|bad mac|no session record/i.test(t)) return;
+  // Logo após o QR, o WhatsApp reenvia texto da chave antiga. Isso não condena a sessão nova.
+  if (connOpenAt && Date.now() - connOpenAt < BURACO_JANELA_MS) return;
   const agora = Date.now();
   falhasCripto.push(agora);
   while (falhasCripto.length && agora - falhasCripto[0] > 3 * 60 * 1000) falhasCripto.shift();
@@ -1507,11 +1509,9 @@ async function ligar() {
       if (nomeConta) nomeLojaZap = nomeConta;
       connOpenAt = Date.now();
       numeroZap = numero;
-      if (sessaoRuim) {
-        await estado({ status: "desconectado", numero, aviso: AVISO_SESSAO });
-      } else {
-        await estado({ status: "conectado", numero, aviso: "" });
-      }
+      sessaoRuim = false;
+      falhasCripto.length = 0;
+      await estado({ status: "conectado", numero, aviso: "" });
       console.log("WhatsApp conectado", numero);
       abrirBuraco();
       enviarLidMap();
@@ -2373,7 +2373,7 @@ console.error = (...args) => {
   try {
     const texto = args.map((a) => (a && a.stack) || (a && a.message) || String(a)).join(" ");
     notaCripto(texto);
-    if (texto.includes("Bad MAC")) {
+    if (texto.includes("Bad MAC") && !(connOpenAt && Date.now() - connOpenAt < BURACO_JANELA_MS)) {
       const agora = Date.now();
       badMacRecente.push(agora);
       badMacRecente = badMacRecente.filter((t) => agora - t < 60000);
