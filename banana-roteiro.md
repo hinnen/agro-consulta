@@ -4,6 +4,8 @@
 
 **Renan:** anexe `@banana-roteiro` (ou só descreva a tarefa — a rule Cursor já puxa este arquivo).
 
+**Só teste (30/11e):** **CATALOGO-FOTO-A11Y** **v27.26.119**. Sem migrate. Miniatura da foto no card + Escape/foco nos painéis. Loja segue **v27.26.116** @ `00d27d31`.
+
 **Só teste (30/11d):** **CATALOGO-AUDITORIA** **v27.26.118** @ `6619ca8e`. Sem migrate. Carrinho, saldo, tamanho certo, privacidade do cliente, CSS sem CDN. Ver tabela «Só no teste agora» no topo do CHECKPOINT do `banana.md`. Loja segue **v27.26.116** @ `00d27d31`.
 
 **Só teste (30/11c):** **CATALOGO-HOME-ORDEM** **v27.26.117**. Migrate **0160**. Categorias em cima por padrão; Gestão escolhe a ordem. Loja segue **v27.26.116** @ `00d27d31`.

@@ -94,6 +94,75 @@
 
     lerCarrinhoSalvo();
 
+    var focoAntesDialogo = null;
+
+    function primeiroFocavel(root) {
+      if (!root) return null;
+      return root.querySelector(
+        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      );
+    }
+
+    function marcarDialogoAberto(m, aberto) {
+      if (!m) return;
+      m.setAttribute("aria-hidden", aberto ? "false" : "true");
+    }
+
+    function abrirDialogo(m, focusId) {
+      if (!m) return;
+      focoAntesDialogo = document.activeElement;
+      m.classList.remove("hidden");
+      if (m.id === "modal-carrinho" || m.id === "modal-checkout") {
+        m.classList.add("flex");
+      } else if (m.id === "modal-racao") {
+        m.classList.add("flex");
+      }
+      marcarDialogoAberto(m, true);
+      document.body.classList.add("catalogo-modal");
+      setTimeout(function () {
+        var alvo = focusId ? document.getElementById(focusId) : primeiroFocavel(m);
+        if (alvo && typeof alvo.focus === "function") {
+          try { alvo.focus(); } catch (e) {}
+        }
+      }, 40);
+    }
+
+    function fecharDialogo(m) {
+      if (!m) return;
+      m.classList.add("hidden");
+      m.classList.remove("flex");
+      marcarDialogoAberto(m, false);
+      var ainda =
+        (document.getElementById("modal-carrinho") && !document.getElementById("modal-carrinho").classList.contains("hidden")) ||
+        (document.getElementById("modal-checkout") && !document.getElementById("modal-checkout").classList.contains("hidden")) ||
+        (document.getElementById("modal-racao") && !document.getElementById("modal-racao").classList.contains("hidden"));
+      if (!ainda) document.body.classList.remove("catalogo-modal");
+      if (focoAntesDialogo && typeof focoAntesDialogo.focus === "function") {
+        try { focoAntesDialogo.focus(); } catch (e) {}
+      }
+      focoAntesDialogo = null;
+    }
+
+    function dialogoAbertoTopo() {
+      var ids = ["modal-checkout", "modal-carrinho", "modal-racao"];
+      var i;
+      for (i = 0; i < ids.length; i++) {
+        var el = document.getElementById(ids[i]);
+        if (el && !el.classList.contains("hidden")) return el;
+      }
+      return null;
+    }
+
+    document.addEventListener("keydown", function (ev) {
+      if (ev.key !== "Escape") return;
+      var m = dialogoAbertoTopo();
+      if (!m) return;
+      ev.preventDefault();
+      if (m.id === "modal-checkout") fecharCheckout();
+      else if (m.id === "modal-carrinho") fecharCarrinho();
+      else if (m.id === "modal-racao") fecharPainel();
+    });
+
     function totalQtd() {
       var n = 0;
       Object.keys(carrinho).forEach(function (k) {
@@ -150,32 +219,21 @@
       var m = document.getElementById("modal-checkout");
       if (!m) return;
       renderCheckoutItens();
-      m.classList.remove("hidden");
-      m.classList.add("flex");
-      setTimeout(function () {
+      try {
         var tel = document.getElementById("checkout-telefone");
-        if (!tel) return;
-        try {
+        if (tel) {
           var salvo = localStorage.getItem("catalogo_checkout_wa_v1") || "";
           if (!digitsTel(tel.value) && salvo.length >= 10) {
             tel.value = salvo;
             tel.dispatchEvent(new Event("input", { bubbles: true }));
           }
-        } catch (e) {}
-        tel.focus();
-      }, 80);
+        }
+      } catch (e) {}
+      abrirDialogo(m, "checkout-telefone");
     }
 
     function fecharCheckout() {
-      var m = document.getElementById("modal-checkout");
-      if (!m) return;
-      m.classList.add("hidden");
-      m.classList.remove("flex");
-      if (!document.getElementById("modal-carrinho") || document.getElementById("modal-carrinho").classList.contains("hidden")) {
-        if (!document.getElementById("modal-racao") || document.getElementById("modal-racao").classList.contains("hidden")) {
-          document.body.classList.remove("catalogo-modal");
-        }
-      }
+      fecharDialogo(document.getElementById("modal-checkout"));
     }
 
     function setQtd(id, q) {
@@ -226,19 +284,11 @@
 
     function abrirCarrinho() {
       renderCarrinho();
-      var m = document.getElementById("modal-carrinho");
-      if (!m) return;
-      m.classList.remove("hidden");
-      m.classList.add("flex");
-      document.body.classList.add("catalogo-modal");
+      abrirDialogo(document.getElementById("modal-carrinho"), "btn-seguir-checkout");
     }
 
     function fecharCarrinho() {
-      var m = document.getElementById("modal-carrinho");
-      if (!m) return;
-      m.classList.add("hidden");
-      m.classList.remove("flex");
-      document.body.classList.remove("catalogo-modal");
+      fecharDialogo(document.getElementById("modal-carrinho"));
     }
 
     var painelSku = "";
@@ -267,8 +317,18 @@
       painelSku = String((esc && (esc.id || esc.produto_id)) || dono.id || "");
       var foto = document.getElementById("racao-foto");
       if (foto) {
-        if (dono.imagem) foto.innerHTML = '<img src="' + dono.imagem + '" alt="" class="w-full h-full object-cover">';
-        else foto.textContent = (dono.marca || dono.nome || "?").charAt(0);
+        foto.textContent = "";
+        var srcFull = dono.imagem_full || dono.imagem || "";
+        if (srcFull) {
+          var imgP = document.createElement("img");
+          imgP.src = srcFull;
+          imgP.alt = dono.nome || "";
+          imgP.className = "w-full h-full object-cover";
+          imgP.decoding = "async";
+          foto.appendChild(imgP);
+        } else {
+          foto.textContent = (dono.marca || dono.nome || "?").charAt(0);
+        }
       }
       var marcaEl = document.getElementById("racao-marca");
       if (marcaEl) marcaEl.textContent = dono.marca || "";
@@ -392,19 +452,11 @@
       painelSku = escolherSkuPainel(embs, p.id);
       scrollAntesPainel = window.scrollY || 0;
       pintarPainel();
-      var m = document.getElementById("modal-racao");
-      if (!m) return;
-      m.classList.remove("hidden");
-      m.classList.add("flex");
-      document.body.classList.add("catalogo-modal");
+      abrirDialogo(document.getElementById("modal-racao"), "racao-fechar");
     }
 
     function fecharPainel() {
-      var m = document.getElementById("modal-racao");
-      if (!m) return;
-      m.classList.add("hidden");
-      m.classList.remove("flex");
-      document.body.classList.remove("catalogo-modal");
+      fecharDialogo(document.getElementById("modal-racao"));
       window.scrollTo(0, scrollAntesPainel || 0);
     }
 
@@ -878,6 +930,7 @@
             marca: p.marca || "",
             peso_texto: e.peso_texto || e.rotulo || "",
             imagem: p.imagem || "",
+            imagem_full: p.imagem_full || p.imagem || "",
             esgotado: !!e.esgotado,
           };
         }
@@ -894,6 +947,7 @@
           marca: p.marca || "",
           peso_texto: e.peso_texto || e.rotulo || "",
           imagem: p.imagem || "",
+          imagem_full: p.imagem_full || p.imagem || "",
           esgotado: !!e.esgotado,
         };
       });
@@ -903,12 +957,18 @@
       var art = document.createElement("article");
       art.className = "card-prod p-3 flex gap-3 produto-linha";
       art.setAttribute("data-id", p.id);
-      var foto = document.createElement("div");
+      var foto = document.createElement("button");
+      foto.type = "button";
       foto.className = "abre-racao w-[4.75rem] h-[4.75rem] shrink-0 rounded-xl bg-slate-100 overflow-hidden flex items-center justify-center text-xl font-black text-emerald-700";
+      foto.setAttribute("aria-label", "Ver " + (p.nome || "produto"));
       if (p.imagem) {
         var img = document.createElement("img");
         img.src = p.imagem;
         img.alt = "";
+        img.width = 76;
+        img.height = 76;
+        img.loading = "lazy";
+        img.decoding = "async";
         img.className = "w-full h-full object-cover";
         foto.appendChild(img);
       } else {
@@ -922,9 +982,11 @@
         marca.textContent = p.marca;
         corpo.appendChild(marca);
       }
-      var nome = document.createElement("h3");
-      nome.className = "abre-racao font-bold text-slate-900 leading-snug text-[0.92rem]";
+      var nome = document.createElement("button");
+      nome.type = "button";
+      nome.className = "abre-racao font-bold text-slate-900 leading-snug text-[0.92rem] text-left";
       nome.textContent = p.nome || "";
+      nome.setAttribute("aria-label", "Ver " + (p.nome || "produto"));
       corpo.appendChild(nome);
       var rod = document.createElement("div");
       rod.className = "mt-auto pt-2 flex items-end justify-between gap-2";

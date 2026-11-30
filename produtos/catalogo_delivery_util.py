@@ -516,21 +516,30 @@ def _imagem_data_url(d: dict) -> str:
     return f"data:{mime};base64,{b64}"
 
 
-def _url_imagem_produto_leve(pid: str, d: dict, ov=None) -> str:
-    """URL HTTP da principal (catálogo/lista) — sem embutir base64 no JSON."""
+def _urls_imagem_produto_catalogo(pid: str, d: dict, ov=None) -> tuple[str, str]:
+    """(miniatura card, foto do painel). Sem base64 no JSON da vitrine."""
     if not str(d.get("imagem_base64") or "").strip():
-        return ""
+        return "", ""
     pid = str(pid or "").strip()[:64]
     if not pid:
-        return _imagem_data_url(d)
+        u = _imagem_data_url(d)
+        return u, u
     try:
         from produtos.fotos_produto_util import url_foto_produto, versao_galeria
 
-        return url_foto_produto(
-            pid, 0, v=versao_galeria(d, getattr(ov, "atualizado_em", None) if ov else None)
-        )
+        v = versao_galeria(d, getattr(ov, "atualizado_em", None) if ov else None)
+        # Card ~76px CSS → 192px cobre 2x/3x. Painel mais largo → 720.
+        thumb = url_foto_produto(pid, 0, v=v, w=192)
+        full = url_foto_produto(pid, 0, v=v, w=720)
+        return thumb, full
     except Exception:
-        return _imagem_data_url(d)
+        u = _imagem_data_url(d)
+        return u, u
+
+
+def _url_imagem_produto_leve(pid: str, d: dict, ov=None) -> str:
+    """Compat: URL da miniatura do card."""
+    return _urls_imagem_produto_catalogo(pid, d, ov)[0]
 
 
 def item_teste_vitrine(nome: str, marca: str = "") -> bool:
@@ -740,6 +749,10 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
                 }
             ]
 
+        thumb_u, full_u = _urls_imagem_produto_catalogo(pid, d, ov)
+        fallback_http = (
+            d.get("imagem_url") if str(d.get("imagem_url") or "").startswith("http") else ""
+        )
         item_row = {
             "id": pid,
             "nome": nome,
@@ -770,8 +783,8 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
             "saldo_vila": round(float(meta.get("saldo_vila") or 0), 3),
             "permitir_estoque_negativo": forcar,
             "esgotado": all(bool(e.get("esgotado")) for e in embalagens) if embalagens else ((not forcar) and saldo_total <= 0),
-            "imagem": _url_imagem_produto_leve(pid, d, ov)
-            or (d.get("imagem_url") if str(d.get("imagem_url") or "").startswith("http") else ""),
+            "imagem": thumb_u or fallback_http,
+            "imagem_full": full_u or thumb_u or fallback_http,
             "unidade": unidade,
             "embalagens": embalagens,
         }

@@ -73,6 +73,7 @@ def _item_publico(i: dict) -> dict:
         "destaque": bool(i.get("destaque")),
         "esgotado": bool(i.get("esgotado")),
         "imagem": i.get("imagem") or "",
+        "imagem_full": i.get("imagem_full") or i.get("imagem") or "",
         "categoria_slug": i.get("categoria_slug") or "",
         "subcategoria_slug": i.get("subcategoria_slug") or "",
         "path": i.get("path") or "",

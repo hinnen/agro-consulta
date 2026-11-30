@@ -120,6 +120,24 @@ class CatalogoPrivacidadeUnitTests(SimpleTestCase):
                 self.assertIsNone(ctx.get("pedido"))
 
 
+class FotoVersaoEThumbTests(SimpleTestCase):
+    def test_duas_fotos_mesmo_tamanho_versoes_diferentes(self):
+        from produtos.fotos_produto_util import versao_galeria
+
+        a = "A" * 5000
+        b = "B" * 5000
+        va = versao_galeria({"imagem_base64": a})
+        vb = versao_galeria({"imagem_base64": b})
+        self.assertNotEqual(va, vb)
+
+    def test_url_miniatura_tem_w(self):
+        from produtos.fotos_produto_util import url_foto_produto
+
+        u = url_foto_produto("123", 0, v="abc123", w=192)
+        self.assertIn("w=192", u)
+        self.assertIn("v=abc123", u)
+
+
 class CatalogoJsSmokeTests(SimpleTestCase):
     def test_btn_open_declarado(self):
         js = (ROOT / "produtos/static/produtos/js/catalogo_delivery.js").read_text(
@@ -130,6 +148,10 @@ class CatalogoJsSmokeTests(SimpleTestCase):
         self.assertIn("escolherSkuPainel", js)
         self.assertIn("CARRINHO_KEY", js)
         self.assertIn("Idempotency-Key", js)
+        self.assertIn('ev.key !== "Escape"', js)
+        self.assertIn("abrirDialogo", js)
+        self.assertIn("loading = \"lazy\"", js)
+        self.assertIn("imagem_full", js)
 
     def test_html_sem_cdn_e_com_json_script(self):
         html = (

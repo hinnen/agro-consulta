@@ -80,6 +80,16 @@ def bytes_e_mime_do_slot(d: dict, indice: int) -> tuple[bytes, str] | tuple[None
     return raw, mime
 
 
+def _assinatura_b64(b64: str) -> str:
+    """Assinatura estável do conteúdo (não só o tamanho — duas fotos do mesmo tamanho mudam)."""
+    s = str(b64 or "")
+    if not s:
+        return "0"
+    n = len(s)
+    pedaco = s[:120] + s[max(0, n // 2 - 40) : max(0, n // 2 + 40)] + s[-80:]
+    return hashlib.md5(f"{n}:{pedaco}".encode("ascii", errors="ignore")).hexdigest()[:8]
+
+
 def versao_galeria(d: dict, atualizado_em: Any = None) -> str:
     """Token curto p/ cache-bust (não vaza o base64)."""
     parts: list[str] = []
@@ -90,23 +100,36 @@ def versao_galeria(d: dict, atualizado_em: Any = None) -> str:
             parts.append(str(atualizado_em)[:20])
     for i in range(MAX_SLOTS):
         if i == 0:
-            b64 = str(d.get("imagem_base64") or "")[:48]
+            b64 = str(d.get("imagem_base64") or "")
         else:
             extras = d.get("imagens_extras") if isinstance(d.get("imagens_extras"), list) else []
             item = extras[i - 1] if i - 1 < len(extras) else {}
-            b64 = str((item or {}).get("imagem_base64") or "")[:48] if isinstance(item, dict) else ""
+            b64 = str((item or {}).get("imagem_base64") or "") if isinstance(item, dict) else ""
         parts.append("1" if b64 else "0")
         if b64:
-            parts.append(hashlib.md5(b64.encode("ascii", errors="ignore")).hexdigest()[:6])
+            parts.append(_assinatura_b64(b64))
     return hashlib.md5("|".join(parts).encode()).hexdigest()[:10]
 
 
-def url_foto_produto(produto_id: str, indice: int = 0, *, v: str = "") -> str:
+def url_foto_produto(
+    produto_id: str,
+    indice: int = 0,
+    *,
+    v: str = "",
+    w: int | None = None,
+) -> str:
     pid = _pid(produto_id)
     if not pid:
         return ""
     base = reverse("produto_foto_bytes", kwargs={"produto_id": pid})
     q = f"?i={max(0, min(MAX_SLOTS - 1, int(indice or 0)))}"
+    if w:
+        try:
+            ww = int(w)
+        except (TypeError, ValueError):
+            ww = 0
+        if 48 <= ww <= 1200:
+            q += f"&w={ww}"
     if v:
         q += f"&v={str(v)[:16]}"
     return base + q

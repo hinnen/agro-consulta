@@ -396,9 +396,9 @@
   </div>
 </section>
 
-<div id="modal-carrinho" class="fixed inset-0 z-50 hidden items-end justify-center bg-black/60">
+<div id="modal-carrinho" class="fixed inset-0 z-50 hidden items-end justify-center bg-black/60" role="dialog" aria-modal="true" aria-labelledby="carrinho-titulo" aria-hidden="true">
   <div class="bg-white w-full shell rounded-t-3xl max-h-[92dvh] overflow-y-auto p-5">
-    <h2 class="text-xl font-black mb-3">Seu carrinho</h2>
+    <h2 id="carrinho-titulo" class="text-xl font-black mb-3">Seu carrinho</h2>
     <div id="carrinho-itens" class="space-y-3 mb-4"></div>
     <p id="carrinho-resumo-total" class="text-right font-black text-lg text-primary mb-3"></p>
     <button type="button" id="btn-seguir-checkout" class="w-full bg-primary text-white py-4 rounded-xl font-black text-base">Finalizar pedido</button>
@@ -406,10 +406,10 @@
   </div>
 </div>
 
-<div id="modal-racao" class="fixed inset-0 z-50 hidden bg-slate-100 overflow-y-auto">
+<div id="modal-racao" class="fixed inset-0 z-50 hidden bg-slate-100 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="racao-nome" aria-hidden="true">
   <div class="shell bg-white min-h-full flex flex-col pb-28">
     <div class="sticky top-0 z-10 bg-white border-b border-slate-100 px-3 py-2.5 flex items-center gap-2">
-      <button type="button" id="racao-fechar" class="shrink-0 min-h-[2.5rem] px-3 rounded-xl border-2 border-slate-200 font-black text-sm">‹ Voltar</button>
+      <button type="button" id="racao-fechar" class="shrink-0 min-h-[2.75rem] px-3 rounded-xl border-2 border-slate-200 font-black text-sm" aria-label="Voltar para a lista">‹ Voltar</button>
       <h2 id="racao-nome" class="font-black text-slate-900 text-base leading-snug flex-1">Ração</h2>
     </div>
     <div id="racao-foto" class="w-full aspect-[4/3] bg-slate-100 flex items-center justify-center text-6xl font-black text-emerald-700"></div>
@@ -448,9 +448,9 @@
   </div>
 </div>
 
-<div id="modal-checkout" class="fixed inset-0 z-50 hidden items-end justify-center bg-black/60">
+<div id="modal-checkout" class="fixed inset-0 z-50 hidden items-end justify-center bg-black/60" role="dialog" aria-modal="true" aria-labelledby="checkout-titulo" aria-hidden="true">
   <div class="bg-white w-full shell rounded-t-3xl max-h-[92dvh] overflow-y-auto p-5">
-    <h2 class="text-xl font-black mb-3">Finalizar pedido</h2>
+    <h2 id="checkout-titulo" class="text-xl font-black mb-3">Finalizar pedido</h2>
     <div id="checkout-itens" class="text-sm space-y-2 mb-4 max-h-36 overflow-y-auto border-b pb-3"></div>
     <form id="form-pedido" class="space-y-3">
       <label class="block">

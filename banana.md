@@ -1719,6 +1719,7 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 | Pacote | Versão | Commit `teste` | Migrate | Status |
 | ------ | ------ | -------------- | ------- | ------ |
+| **CATALOGO-FOTO-A11Y** | **v27.26.119** | *(este push)* | **NÃO** | 🟡 só `teste` |
 | **CATALOGO-AUDITORIA** | **v27.26.118** | `6619ca8e` | **NÃO** | 🟡 só `teste` |
 | **CATALOGO-HOME-ORDEM** | **v27.26.117** | `6733389b` | **SIM** `0160` | 🟡 só `teste` |
 
@@ -1734,6 +1735,21 @@ Loja no ar: **CATALOGO-VITRINE** **v27.26.116** @ `00d27d31`. **Passo 2:** Renan
 | **Histórico** | Ao voltar, copia só o que a Evolution guardou e ainda não está gravado. Não pede o passado ao WhatsApp. O que chegou com ela desligada não existe. O robô não responde esse atraso |
 | **Chave** | Só no `.env` do PC2, sem commit |
 | **Loja** | Não subiu. Sem migrate |
+
+### CHECKLIST ÚNICO — **30/11e** · só no `teste` · **v27.26.119** · foto leve + painéis do catálogo
+
+| # | Pacote | Status | Migrate |
+| - | ------ | ------ | ------- |
+| 1 | **CATALOGO-FOTO-A11Y** | 🟡 só `teste` | **NÃO** |
+
+| Campo | Valor |
+| ----- | ----- |
+| **Git `teste`** | **v27.26.119** (commit deste push) |
+| **Entra** | Card usa miniatura (`w=192`); painel usa foto maior (`w=720`); Escape fecha painel/carrinho/checkout; foco volta ao fechar; foto/nome do card são botões; `loading=lazy` |
+| **Prova** | testes do pacote (versão de foto + JS) · `node --check` |
+| **Não mexe** | PDV, caixa, venda · Redis não entra |
+
+Já dá para aproveitar as fotos que você está cadastrando (~20%+). **Não** sobe sozinho.
 
 ### CHECKLIST ÚNICO — **30/11d** · só no `teste` · **v27.26.118** · auditoria do catálogo (celular)
 
