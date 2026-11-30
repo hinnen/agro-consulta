@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>{{ config.nome_loja }} · Delivery</title>
   {% include "produtos/catalogo/_catalogo_og_meta.html" %}
-  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="{% static 'produtos/css/catalogo_tailwind.css' %}?v={{ agro_asset_v|default:agro_build.version|default:'1' }}">
   <style>
     :root {
       --cat-primary: {{ config.cor_primaria|default:"#059669" }};
@@ -311,9 +311,9 @@
 </main>
 {% else %}
 
-{# —— HOME: cards de categoria —— #}
-<section id="home-categorias" class="px-3 pt-4 pb-2">
-  {% if mais %}
+{# —— HOME: categorias e faixa de destaques (ordem na Gestão) —— #}
+<section id="home-categorias" class="px-3 pt-4 pb-2" data-home-primeiro="{{ config.home_primeiro|default:'categorias' }}">
+  {% if config.home_primeiro == 'destaques' and mais %}
   <h2 class="text-sm font-black uppercase tracking-wide text-slate-500 mb-3 px-0.5">{{ titulo_mais|default:"Mais pedidos" }}</h2>
   <div class="space-y-2.5 mb-5">
     {% for p in mais %}
@@ -322,7 +322,7 @@
   </div>
   {% endif %}
   <h2 class="text-sm font-black uppercase tracking-wide text-slate-500 mb-3 px-0.5">Escolha a categoria</h2>
-  <div class="grid grid-cols-2 gap-3">
+  <div class="grid grid-cols-2 gap-3 {% if config.home_primeiro != 'destaques' and mais %}mb-5{% endif %}">
     {% for c in home_cats %}
     <button type="button" class="card-cat cat-home-card" data-cat="{{ c.slug }}" data-nome="{{ c.nome }}" style="--cat-card: {{ c.cor|default:'#059669' }}">
       {% if c.imagem %}
@@ -341,6 +341,14 @@
     <p class="col-span-2 text-sm text-slate-500 py-8 text-center">Nenhuma categoria cadastrada ainda.</p>
     {% endfor %}
   </div>
+  {% if config.home_primeiro != 'destaques' and mais %}
+  <h2 class="text-sm font-black uppercase tracking-wide text-slate-500 mb-3 px-0.5">{{ titulo_mais|default:"Mais pedidos" }}</h2>
+  <div class="space-y-2.5">
+    {% for p in mais %}
+    {% include "produtos/catalogo/_card_produto.html" with p=p %}
+    {% endfor %}
+  </div>
+  {% endif %}
 </section>
 
 {# —— SUBCATEGORIAS (níveis 2–5) —— #}
@@ -388,9 +396,9 @@
   </div>
 </section>
 
-<div id="modal-carrinho" class="fixed inset-0 z-50 hidden items-end justify-center bg-black/60">
+<div id="modal-carrinho" class="fixed inset-0 z-50 hidden items-end justify-center bg-black/60" role="dialog" aria-modal="true" aria-labelledby="carrinho-titulo" aria-hidden="true">
   <div class="bg-white w-full shell rounded-t-3xl max-h-[92dvh] overflow-y-auto p-5">
-    <h2 class="text-xl font-black mb-3">Seu carrinho</h2>
+    <h2 id="carrinho-titulo" class="text-xl font-black mb-3">Seu carrinho</h2>
     <div id="carrinho-itens" class="space-y-3 mb-4"></div>
     <p id="carrinho-resumo-total" class="text-right font-black text-lg text-primary mb-3"></p>
     <button type="button" id="btn-seguir-checkout" class="w-full bg-primary text-white py-4 rounded-xl font-black text-base">Finalizar pedido</button>
@@ -398,10 +406,10 @@
   </div>
 </div>
 
-<div id="modal-racao" class="fixed inset-0 z-50 hidden bg-slate-100 overflow-y-auto">
+<div id="modal-racao" class="fixed inset-0 z-50 hidden bg-slate-100 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="racao-nome" aria-hidden="true">
   <div class="shell bg-white min-h-full flex flex-col pb-28">
     <div class="sticky top-0 z-10 bg-white border-b border-slate-100 px-3 py-2.5 flex items-center gap-2">
-      <button type="button" id="racao-fechar" class="shrink-0 min-h-[2.5rem] px-3 rounded-xl border-2 border-slate-200 font-black text-sm">‹ Voltar</button>
+      <button type="button" id="racao-fechar" class="shrink-0 min-h-[2.75rem] px-3 rounded-xl border-2 border-slate-200 font-black text-sm" aria-label="Voltar para a lista">‹ Voltar</button>
       <h2 id="racao-nome" class="font-black text-slate-900 text-base leading-snug flex-1">Ração</h2>
     </div>
     <div id="racao-foto" class="w-full aspect-[4/3] bg-slate-100 flex items-center justify-center text-6xl font-black text-emerald-700"></div>
@@ -440,9 +448,9 @@
   </div>
 </div>
 
-<div id="modal-checkout" class="fixed inset-0 z-50 hidden items-end justify-center bg-black/60">
+<div id="modal-checkout" class="fixed inset-0 z-50 hidden items-end justify-center bg-black/60" role="dialog" aria-modal="true" aria-labelledby="checkout-titulo" aria-hidden="true">
   <div class="bg-white w-full shell rounded-t-3xl max-h-[92dvh] overflow-y-auto p-5">
-    <h2 class="text-xl font-black mb-3">Finalizar pedido</h2>
+    <h2 id="checkout-titulo" class="text-xl font-black mb-3">Finalizar pedido</h2>
     <div id="checkout-itens" class="text-sm space-y-2 mb-4 max-h-36 overflow-y-auto border-b pb-3"></div>
     <form id="form-pedido" class="space-y-3">
       <label class="block">
@@ -508,16 +516,26 @@
   </div>
 </div>
 
-<script src="{% static 'produtos/js/catalogo_delivery.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'1' }}"></script>
+{{ catalogo_bootstrap|json_script:"catalogo-data-catalogo" }}
+{{ arvore_bootstrap|json_script:"catalogo-data-arvore" }}
+{{ pesos_grade_bootstrap|json_script:"catalogo-data-pesos" }}
+<script src="{% static 'produtos/js/catalogo_delivery.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'1' }}" defer></script>
 <script>
-  initCatalogoDelivery({
-    catalogo: {{ catalogo_json|safe }},
-    arvore: {{ arvore_json|safe }},
-    pesosGrade: {{ pesos_grade_json|safe }},
-    apiVitrine: "{% url 'api_catalogo_vitrine' %}",
-    apiPedido: "{% url 'api_catalogo_pedido' %}",
-    apiLocalizacao: "{% url 'api_catalogo_localizacao' %}",
-    apiCliente: "{% url 'api_catalogo_cliente' %}"
+  window.addEventListener("DOMContentLoaded", function () {
+    function lerJson(id) {
+      var el = document.getElementById(id);
+      if (!el) return null;
+      try { return JSON.parse(el.textContent); } catch (e) { return null; }
+    }
+    if (typeof initCatalogoDelivery !== "function") return;
+    initCatalogoDelivery({
+      catalogo: lerJson("catalogo-data-catalogo") || [],
+      arvore: lerJson("catalogo-data-arvore") || [],
+      pesosGrade: lerJson("catalogo-data-pesos") || [],
+      apiVitrine: "{% url 'api_catalogo_vitrine' %}",
+      apiPedido: "{% url 'api_catalogo_pedido' %}",
+      apiLocalizacao: "{% url 'api_catalogo_localizacao' %}"
+    });
   });
 </script>
 {% endif %}

@@ -1,10 +1,12 @@
 <!DOCTYPE html>
 <html lang="pt-br">
 <head>
+  {% load static %}
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
   <title>Pedido recebido</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="{% static 'produtos/css/catalogo_tailwind.css' %}?v={{ agro_asset_v|default:agro_build.version|default:'1' }}">
 </head>
 <body class="min-h-dvh flex items-center justify-center bg-emerald-50 px-4">
   <div class="max-w-md w-full bg-white rounded-2xl shadow-lg p-6 text-center border border-emerald-100">
@@ -14,7 +16,7 @@
     <p class="mt-2 text-sm text-slate-600">Pedido <strong>#{{ pedido.pk }}</strong> · {{ pedido.total_texto }}</p>
     <p class="text-xs text-slate-500 mt-1">Nossa equipe vai separar e entregar. Pagamento na entrega / após entrega.</p>
     {% else %}
-    <p class="mt-2 text-sm text-slate-600">Obrigado! Em breve entraremos em contato.</p>
+    <p class="mt-2 text-sm text-slate-600">Não foi possível confirmar este comprovante. Se você acabou de pedir, use o link da própria confirmação ou fale no WhatsApp da loja.</p>
     {% endif %}
     {% if whatsapp_digits %}
     <a class="mt-5 inline-block w-full bg-green-600 text-white font-black py-3.5 rounded-xl"

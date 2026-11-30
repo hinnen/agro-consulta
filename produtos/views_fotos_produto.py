@@ -91,10 +91,46 @@ def fotos_produto_app(request):
     )
 
 
+def _jpeg_redimensionado(raw: bytes, max_lado: int) -> tuple[bytes, str]:
+    """Miniatura JPEG sob demanda (lista do catálogo). Sem Pillow devolve o original."""
+    if not raw or max_lado <= 0:
+        return raw, "image/jpeg"
+    try:
+        from io import BytesIO
+
+        from PIL import Image
+
+        im = Image.open(BytesIO(raw))
+        if max(im.size) <= max_lado:
+            # Já cabe — se for JPEG, devolve; senão reencoda leve.
+            if (im.format or "").upper() == "JPEG" and im.mode in ("RGB", "L"):
+                return raw, "image/jpeg"
+        if im.mode in ("RGBA", "P", "LA"):
+            fundo = Image.new("RGB", im.size, (255, 255, 255))
+            if im.mode == "P":
+                im = im.convert("RGBA")
+            if im.mode in ("RGBA", "LA"):
+                fundo.paste(im, mask=im.split()[-1])
+            else:
+                fundo.paste(im)
+            im = fundo
+        else:
+            im = im.convert("RGB")
+        im.thumbnail((max_lado, max_lado), Image.Resampling.LANCZOS)
+        buf = BytesIO()
+        im.save(buf, format="JPEG", quality=72, optimize=True)
+        return buf.getvalue(), "image/jpeg"
+    except Exception:
+        return raw, "image/jpeg"
+
+
 @require_GET
-@never_cache
 def produto_foto_bytes(request, produto_id: str):
-    """Bytes da foto (slot i=0..3). Público leve — só a imagem, sem dados sensíveis."""
+    """Bytes da foto (slot i=0..3). Público leve — só a imagem, sem dados sensíveis.
+
+    ``w`` opcional (48–1200): miniatura para card do catálogo. Com ``v`` no query,
+    permite cache longo no navegador (a versão muda ao trocar a foto).
+    """
     pid = str(produto_id or "").strip()[:64]
     try:
         indice = int(request.GET.get("i") or 0)
@@ -102,6 +138,13 @@ def produto_foto_bytes(request, produto_id: str):
         indice = 0
     if indice < 0 or indice >= MAX_SLOTS:
         return HttpResponse(status=404)
+    try:
+        w = int(request.GET.get("w") or 0)
+    except (TypeError, ValueError):
+        w = 0
+    if w and (w < 48 or w > 1200):
+        w = 0
+    v = str(request.GET.get("v") or "").strip()[:16]
     ov = overlay_por_pid(pid)
     if ov is None:
         return HttpResponse(status=404)
@@ -109,8 +152,25 @@ def produto_foto_bytes(request, produto_id: str):
     raw, mime = bytes_e_mime_do_slot(d, indice)
     if not raw:
         return HttpResponse(status=404)
+    if w:
+        from django.core.cache import cache
+
+        cache_key = f"agro:foto_w:{pid}:{indice}:{w}:{v or 'x'}"
+        cached = cache.get(cache_key) if v else None
+        if isinstance(cached, (bytes, bytearray)) and cached:
+            raw, mime = bytes(cached), "image/jpeg"
+        else:
+            raw, mime = _jpeg_redimensionado(raw, w)
+            if v and raw:
+                try:
+                    cache.set(cache_key, raw, timeout=60 * 60 * 24 * 7)
+                except Exception:
+                    pass
     resp = HttpResponse(raw, content_type=mime or "image/jpeg")
-    resp["Cache-Control"] = "public, max-age=3600"
+    if v:
+        resp["Cache-Control"] = "public, max-age=604800, immutable"
+    else:
+        resp["Cache-Control"] = "public, max-age=3600"
     return resp
 
 

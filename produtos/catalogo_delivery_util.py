@@ -516,21 +516,30 @@ def _imagem_data_url(d: dict) -> str:
     return f"data:{mime};base64,{b64}"
 
 
-def _url_imagem_produto_leve(pid: str, d: dict, ov=None) -> str:
-    """URL HTTP da principal (catálogo/lista) — sem embutir base64 no JSON."""
+def _urls_imagem_produto_catalogo(pid: str, d: dict, ov=None) -> tuple[str, str]:
+    """(miniatura card, foto do painel). Sem base64 no JSON da vitrine."""
     if not str(d.get("imagem_base64") or "").strip():
-        return ""
+        return "", ""
     pid = str(pid or "").strip()[:64]
     if not pid:
-        return _imagem_data_url(d)
+        u = _imagem_data_url(d)
+        return u, u
     try:
         from produtos.fotos_produto_util import url_foto_produto, versao_galeria
 
-        return url_foto_produto(
-            pid, 0, v=versao_galeria(d, getattr(ov, "atualizado_em", None) if ov else None)
-        )
+        v = versao_galeria(d, getattr(ov, "atualizado_em", None) if ov else None)
+        # Card ~76px CSS → 192px cobre 2x/3x. Painel mais largo → 720.
+        thumb = url_foto_produto(pid, 0, v=v, w=192)
+        full = url_foto_produto(pid, 0, v=v, w=720)
+        return thumb, full
     except Exception:
-        return _imagem_data_url(d)
+        u = _imagem_data_url(d)
+        return u, u
+
+
+def _url_imagem_produto_leve(pid: str, d: dict, ov=None) -> str:
+    """Compat: URL da miniatura do card."""
+    return _urls_imagem_produto_catalogo(pid, d, ov)[0]
 
 
 def item_teste_vitrine(nome: str, marca: str = "") -> bool:
@@ -546,10 +555,29 @@ def item_teste_vitrine(nome: str, marca: str = "") -> bool:
     return False
 
 
+def _saldo_centros_do_mapa(info: dict | None) -> tuple[float, float]:
+    """Lê saldo operacional do mapa (saldo_centro/saldo_vila), com fallback legado."""
+    info = info or {}
+    try:
+        centro = float(
+            info.get("saldo_centro", info.get("centro", 0)) or 0
+        )
+    except (TypeError, ValueError):
+        centro = 0.0
+    try:
+        vila = float(info.get("saldo_vila", info.get("vila", 0)) or 0)
+    except (TypeError, ValueError):
+        vila = 0.0
+    return centro, vila
+
+
 def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict]:
     """Produtos com delivery.ativo no overlay; aplica regra de estoque + famílias de embalagem."""
+    # Sem teto silencioso: só overlays com bloco delivery (legado permanece filtrado em Python).
     overlays = list(
-        ProdutoGestaoOverlayAgro.objects.exclude(cadastro_extras={})[:5000]
+        ProdutoGestaoOverlayAgro.objects.exclude(cadastro_extras={}).filter(
+            cadastro_extras__has_key="delivery"
+        )
     )
     ativos: list[tuple[ProdutoGestaoOverlayAgro, dict]] = []
     emb_ids_extra: set[str] = set()
@@ -598,6 +626,11 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
     try:
         saldos = mapa_saldos_operacionais_agro(pids_all)
     except Exception:
+        import logging
+
+        logging.getLogger(__name__).exception(
+            "catalogo listar_itens: falha ao ler saldo operacional (sem PII)"
+        )
         saldos = {}
 
     def _meta_produto(pid: str) -> dict:
@@ -620,9 +653,7 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
             preco_f = float(preco or 0)
         except (TypeError, ValueError):
             preco_f = 0.0
-        saldo_map = saldos.get(pid) or {}
-        centro = float(saldo_map.get("centro") or 0)
-        vila = float(saldo_map.get("vila") or 0)
+        centro, vila = _saldo_centros_do_mapa(saldos.get(pid))
         return {
             "id": pid,
             "nome": nome,
@@ -630,6 +661,8 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
             "unidade": unidade,
             "peso_texto": (d_ov.get("peso_texto") or "").strip(),
             "saldo_total": round(centro + vila, 3),
+            "saldo_centro": round(centro, 3),
+            "saldo_vila": round(vila, 3),
         }
 
     itens: list[dict] = []
@@ -716,6 +749,10 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
                 }
             ]
 
+        thumb_u, full_u = _urls_imagem_produto_catalogo(pid, d, ov)
+        fallback_http = (
+            d.get("imagem_url") if str(d.get("imagem_url") or "").startswith("http") else ""
+        )
         item_row = {
             "id": pid,
             "nome": nome,
@@ -742,12 +779,12 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
             "destaque": bool(d.get("destaque")),
             "ordem": int(d.get("ordem") or 0),
             "saldo_total": round(saldo_total, 3),
-            "saldo_centro": round(float((saldos.get(pid) or {}).get("centro") or 0), 3),
-            "saldo_vila": round(float((saldos.get(pid) or {}).get("vila") or 0), 3),
+            "saldo_centro": round(float(meta.get("saldo_centro") or 0), 3),
+            "saldo_vila": round(float(meta.get("saldo_vila") or 0), 3),
             "permitir_estoque_negativo": forcar,
             "esgotado": all(bool(e.get("esgotado")) for e in embalagens) if embalagens else ((not forcar) and saldo_total <= 0),
-            "imagem": _url_imagem_produto_leve(pid, d, ov)
-            or (d.get("imagem_url") if str(d.get("imagem_url") or "").startswith("http") else ""),
+            "imagem": thumb_u or fallback_http,
+            "imagem_full": full_u or thumb_u or fallback_http,
             "unidade": unidade,
             "embalagens": embalagens,
         }
@@ -808,6 +845,7 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
             x.get("subcategoria4_nome") or "",
             x["ordem"],
             x["nome"].lower(),
+            str(x.get("id") or ""),
         )
     )
     return itens
@@ -1266,49 +1304,43 @@ def _montar_endereco_linha(
     return compor_endereco_resumo_cliente(cep, uf, cidade, bairro, logradouro, numero, "")
 
 
-def _upsert_cliente_catalogo(
+def _vincular_cliente_catalogo(
     *,
     nome: str,
     telefone: str,
-    endereco: str,
-    plus_code: str,
-    logradouro: str,
-    numero: str,
-    bairro: str,
-    cidade: str,
-    uf: str,
-    cep: str,
-    maps_url: str = "",
 ) -> ClienteAgro | None:
+    """Liga o pedido ao cadastro pelo WhatsApp sem sobrescrever dados do cliente.
+
+    Visitante do catálogo grava nome/endereço no próprio PedidoEntrega.
+    Cadastro existente só é reaproveitado para vínculo interno da loja.
+    """
     digits = extrair_whatsapp_digits(telefone)
     if len(digits) < 10:
         return None
     cli = cliente_agro_por_whatsapp(digits)
-    if cli is None:
-        cli = ClienteAgro(whatsapp=digits, nome=nome[:300])
-    else:
-        if nome:
-            cli.nome = nome[:300]
-    if logradouro:
-        cli.logradouro = logradouro[:200]
-    if numero:
-        cli.numero = numero[:30]
-    if bairro:
-        cli.bairro = bairro[:120]
-    if cidade:
-        cli.cidade = cidade[:120]
-    if uf:
-        cli.uf = uf[:2]
-    if cep:
-        cli.cep = cep[:12]
-    if plus_code:
-        cli.plus_code = plus_code[:120]
-    if maps_url:
-        cli.maps_url_manual = maps_url[:600]
-    if endereco:
-        cli.endereco = endereco[:500]
+    if cli is not None:
+        return cli
+    cli = ClienteAgro(whatsapp=digits, nome=(nome or "")[:300] or digits)
     cli.save()
     return cli
+
+
+# Compat: nome antigo usado em testes/chamadas internas.
+def _upsert_cliente_catalogo(
+    *,
+    nome: str,
+    telefone: str,
+    endereco: str = "",
+    plus_code: str = "",
+    logradouro: str = "",
+    numero: str = "",
+    bairro: str = "",
+    cidade: str = "",
+    uf: str = "",
+    cep: str = "",
+    maps_url: str = "",
+) -> ClienteAgro | None:
+    return _vincular_cliente_catalogo(nome=nome, telefone=telefone)
 
 
 def criar_pedido_catalogo_delivery(payload: dict[str, Any]) -> PedidoEntrega:
@@ -1436,24 +1468,12 @@ def criar_pedido_catalogo_delivery(payload: dict[str, Any]) -> PedidoEntrega:
         obs = (nota + (" " + obs if obs else "")).strip()[:2000]
 
     with transaction.atomic():
-        cli = _upsert_cliente_catalogo(
+        cli = _vincular_cliente_catalogo(
             nome=cliente_nome,
             telefone=telefone,
-            endereco=endereco,
-            plus_code=plus_code,
-            logradouro=logradouro,
-            numero=numero,
-            bairro=bairro,
-            cidade=cidade,
-            uf=uf,
-            cep=cep,
-            maps_url=maps_url,
         )
-        if cli is not None:
-            if not plus_code and cli.plus_code:
-                plus_code = cli.plus_code[:120]
-            if not maps_url and getattr(cli, "maps_url_manual", None):
-                maps_url = (cli.maps_url_manual or "")[:600]
+        # Não reaproveitar endereço do cadastro antigo só pela coincidência do telefone:
+        # o pedido usa o que a pessoa digitou nesta tentativa.
         pedido = PedidoEntrega.objects.create(
             status=PedidoEntrega.Status.PENDENTE,
             origem="catalogo",

@@ -21,7 +21,6 @@ from produtos.catalogo_delivery_util import (
     agrupar_itens_por_categoria,
     arvore_navegacao_catalogo,
     cards_home_catalogo,
-    cliente_catalogo_json,
     comprimir_imagem_upload,
     criar_pedido_catalogo_delivery,
     excluir_categoria_catalogo,
@@ -42,8 +41,8 @@ from produtos.catalogo_delivery_util import (
     slugify_categoria,
 )
 from produtos.catalogo_geo_util import localizacao_de_latlng
-from produtos.cliente_whatsapp_util import cliente_agro_por_whatsapp, extrair_whatsapp_digits
-from produtos.models import CatalogoDeliveryCategoria, PedidoEntrega
+from produtos.cliente_whatsapp_util import extrair_whatsapp_digits
+from produtos.models import CatalogoDeliveryCategoria, CatalogoDeliveryConfig, PedidoEntrega
 
 
 def _item_publico(i: dict) -> dict:
@@ -74,6 +73,7 @@ def _item_publico(i: dict) -> dict:
         "destaque": bool(i.get("destaque")),
         "esgotado": bool(i.get("esgotado")),
         "imagem": i.get("imagem") or "",
+        "imagem_full": i.get("imagem_full") or i.get("imagem") or "",
         "categoria_slug": i.get("categoria_slug") or "",
         "subcategoria_slug": i.get("subcategoria_slug") or "",
         "path": i.get("path") or "",
@@ -144,9 +144,6 @@ def catalogo_delivery_view(request):
     home_cats = cards_home_catalogo(itens)
     arvore = arvore_navegacao_catalogo(itens)
     mais, titulo_mais = mais_pedidos_catalogo(itens)
-    catalogo_json = json.dumps([_item_publico(i) for i in mais], ensure_ascii=False)
-    arvore_json = json.dumps(arvore, ensure_ascii=False)
-    pesos_grade_json = json.dumps(PESOS_GRADE_CATALOGO, ensure_ascii=False)
     wa = "".join(c for c in (cfg.whatsapp_contato or "") if c.isdigit())
     return render(
         request,
@@ -159,9 +156,9 @@ def catalogo_delivery_view(request):
             "home_cats": home_cats,
             "enderecos": cfg.enderecos_exibir(),
             "whatsapp_digits": wa,
-            "catalogo_json": catalogo_json,
-            "arvore_json": arvore_json,
-            "pesos_grade_json": pesos_grade_json,
+            "catalogo_bootstrap": [_item_publico(i) for i in mais],
+            "arvore_bootstrap": arvore,
+            "pesos_grade_bootstrap": PESOS_GRADE_CATALOGO,
             "catalogo_vazio": not itens and not home_cats,
             "eh_staff": _staff(request.user),
             **og,
@@ -172,6 +169,11 @@ def catalogo_delivery_view(request):
 @require_GET
 def api_catalogo_vitrine(request):
     """Página da lista: 24 produtos por vez, filtrados pelo caminho ou pela busca."""
+    cfg = obter_config_catalogo()
+    if not cfg.publicado and not _staff(request.user):
+        resp = JsonResponse({"ok": False, "erro": "Catálogo indisponível."}, status=503)
+        resp["Cache-Control"] = "private, no-store"
+        return resp
     itens = listar_itens_catalogo(incluir_ocultos_estoque=False)
     q = str(request.GET.get("q") or "").strip()
     path = str(request.GET.get("path") or "").strip().strip("/")
@@ -193,28 +195,10 @@ def api_catalogo_vitrine(request):
         s = "".join(c for c in s if unicodedata.category(c) != "Mn")
         return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9]+", " ", s)).strip()
 
+    q_tokens = _fold(q).split() if q else []
+
     def _ok(it: dict) -> bool:
-        blob = _fold(
-            " ".join(
-                [
-                    it.get("nome") or "",
-                    it.get("marca") or "",
-                    it.get("peso_texto") or "",
-                    " ".join(
-                        str((e.get("rotulo") or "") + " " + (e.get("nome") or ""))
-                        for e in it.get("embalagens") or []
-                    ),
-                ]
-            )
-        )
-        col = blob.replace(" ", "")
-        if q:
-            for tok in _fold(q).split():
-                if tok in blob or tok in col:
-                    continue
-                if tok.isdigit() and (tok + "kg" in blob or tok + "kg" in col):
-                    continue
-                return False
+        # Filtros baratos primeiro (path/peso/apresentação) antes de montar texto da busca.
         ipath = str(it.get("path") or "")
         if path:
             if exato:
@@ -229,11 +213,33 @@ def api_catalogo_vitrine(request):
             return False
         if ap == "saco" and not any(k and k != "kg:1" for k in keys):
             return False
+        if not q_tokens:
+            return True
+        blob = _fold(
+            " ".join(
+                [
+                    it.get("nome") or "",
+                    it.get("marca") or "",
+                    it.get("peso_texto") or "",
+                    " ".join(
+                        str((e.get("rotulo") or "") + " " + (e.get("nome") or ""))
+                        for e in it.get("embalagens") or []
+                    ),
+                ]
+            )
+        )
+        col = blob.replace(" ", "")
+        for tok in q_tokens:
+            if tok in blob or tok in col:
+                continue
+            if tok.isdigit() and (tok + "kg" in blob or tok + "kg" in col):
+                continue
+            return False
         return True
 
     filtrados = [it for it in itens if _ok(it)]
     pagina = filtrados[offset : offset + limite]
-    return JsonResponse(
+    resp = JsonResponse(
         {
             "ok": True,
             "total": len(filtrados),
@@ -242,6 +248,9 @@ def api_catalogo_vitrine(request):
             "itens": [_item_publico(it) for it in pagina],
         }
     )
+    if not cfg.publicado:
+        resp["Cache-Control"] = "private, no-store"
+    return resp
 
 
 @require_GET
@@ -313,21 +322,49 @@ def catalogo_og_image_view(request):
     return resp
 
 
+def _catalogo_pedido_token(pedido_id: int) -> str:
+    from django.core.signing import TimestampSigner
+
+    return TimestampSigner(salt="catalogo-pedido-ok").sign(str(int(pedido_id)))
+
+
+def _pedido_de_token_catalogo(token: str, *, max_age: int = 60 * 60 * 24):
+    from django.core.signing import BadSignature, SignatureExpired, TimestampSigner
+
+    raw = str(token or "").strip()
+    if not raw:
+        return None
+    try:
+        pk_s = TimestampSigner(salt="catalogo-pedido-ok").unsign(raw, max_age=max_age)
+        pk = int(pk_s)
+    except (BadSignature, SignatureExpired, TypeError, ValueError):
+        return None
+    return PedidoEntrega.objects.filter(pk=pk, origem="catalogo").first()
+
+
 @ensure_csrf_cookie
 def catalogo_pedido_ok_view(request):
     cfg = obter_config_catalogo()
-    pk = request.GET.get("id")
     pedido = None
-    try:
-        pedido = PedidoEntrega.objects.filter(pk=int(pk), origem="catalogo").first()
-    except (TypeError, ValueError):
-        pedido = None
+    token = str(request.GET.get("t") or "").strip()
+    if token:
+        pedido = _pedido_de_token_catalogo(token)
+    else:
+        # Legado ?id= só se a sessão que criou o pedido ainda estiver viva.
+        try:
+            pk = int(request.GET.get("id") or 0)
+        except (TypeError, ValueError):
+            pk = 0
+        if pk and int(request.session.get("catalogo_pedido_ok_id") or 0) == pk:
+            pedido = PedidoEntrega.objects.filter(pk=pk, origem="catalogo").first()
     wa = "".join(c for c in (cfg.whatsapp_contato or "") if c.isdigit())
-    return render(
+    resp = render(
         request,
         "produtos/catalogo/catalogo_pedido_ok.html",
         {"config": cfg, "pedido": pedido, "whatsapp_digits": wa},
     )
+    resp["Cache-Control"] = "private, no-store"
+    return resp
 
 
 @require_POST
@@ -343,13 +380,19 @@ def api_catalogo_pedido(request):
         pedido = criar_pedido_catalogo_delivery(payload if isinstance(payload, dict) else {})
     except ErroPedidoCatalogo as e:
         return JsonResponse({"ok": False, "erro": e.mensagem}, status=e.status)
-    return JsonResponse(
+    token = _catalogo_pedido_token(pedido.pk)
+    request.session["catalogo_pedido_ok_id"] = int(pedido.pk)
+    request.session.modified = True
+    resp = JsonResponse(
         {
             "ok": True,
             "id": pedido.pk,
-            "redirect": f"/catalogo/pedido-ok/?id={pedido.pk}",
+            "token": token,
+            "redirect": f"/catalogo/pedido-ok/?t={token}",
         }
     )
+    resp["Cache-Control"] = "private, no-store"
+    return resp
 
 
 @require_POST
@@ -376,19 +419,20 @@ def api_catalogo_localizacao(request):
     return JsonResponse({"ok": True, **loc})
 
 
+@login_required(login_url="/entrar/")
+@user_passes_test(_staff)
 @require_GET
 def api_catalogo_saldo_produto(request):
-    """Saldo operacional de 1 produto — aba Delivery no cadastro."""
+    """Saldo operacional de 1 produto — aba Delivery no cadastro (só staff)."""
     pid = str(request.GET.get("id") or "").strip()
     if not pid:
         return JsonResponse({"ok": False, "erro": "id obrigatório"}, status=400)
     try:
+        from produtos.catalogo_delivery_util import _saldo_centros_do_mapa
         from produtos.estoque_saldo_agro_util import mapa_saldos_operacionais_agro
 
         m = mapa_saldos_operacionais_agro([pid])
-        info = m.get(pid) or {}
-        sc = float(info.get("centro") or 0)
-        sv = float(info.get("vila") or 0)
+        sc, sv = _saldo_centros_do_mapa(m.get(pid))
         return JsonResponse(
             {
                 "ok": True,
@@ -398,7 +442,10 @@ def api_catalogo_saldo_produto(request):
             }
         )
     except Exception:
-        return JsonResponse({"ok": False, "erro": "Falha ao ler saldo"}, status=500)
+        import logging
+
+        logging.getLogger(__name__).exception("catalogo saldo leitura falhou pid_len=%s", len(pid))
+        return JsonResponse({"ok": False, "erro": "Indisponível temporariamente"}, status=503)
 
 
 @login_required(login_url="/entrar/")
@@ -413,13 +460,16 @@ def api_catalogo_embalagens_busca(request):
 
 @require_GET
 def api_catalogo_cliente(request):
+    """Visitante sem verificação: não revela cadastro nem se o telefone existe."""
     digits = extrair_whatsapp_digits(request.GET.get("telefone") or "")
     if len(digits) < 10:
-        return JsonResponse({"ok": False, "erro": "Telefone inválido"}, status=400)
-    cli = cliente_agro_por_whatsapp(digits)
-    if not cli:
-        return JsonResponse({"ok": True, "encontrado": False})
-    return JsonResponse({"ok": True, "encontrado": True, "cliente": cliente_catalogo_json(cli)})
+        resp = JsonResponse({"ok": False, "erro": "Telefone inválido"}, status=400)
+        resp["Cache-Control"] = "private, no-store"
+        return resp
+    # Caminho padrão = formulário manual / preenchimento nativo do aparelho.
+    resp = JsonResponse({"ok": True, "preenchimento": "manual"})
+    resp["Cache-Control"] = "private, no-store"
+    return resp
 
 
 @require_GET
@@ -701,6 +751,13 @@ def catalogo_gestao_view(request):
             cfg.cor_primaria = _hex_cor(request.POST.get("cor_primaria"), "#059669")
             cfg.cor_secundaria = _hex_cor(request.POST.get("cor_secundaria"), "#fff7ed")
             cfg.publicado = request.POST.get("publicado") in ("1", "on", "true", "True")
+            hp = (request.POST.get("home_primeiro") or "").strip()
+            if hp not in (
+                CatalogoDeliveryConfig.HOME_PRIMEIRO_CATEGORIAS,
+                CatalogoDeliveryConfig.HOME_PRIMEIRO_DESTAQUES,
+            ):
+                hp = CatalogoDeliveryConfig.HOME_PRIMEIRO_CATEGORIAS
+            cfg.home_primeiro = hp
             cfg.save()
             if request.POST.get("remover_logo"):
                 salvar_logo_loja(cfg, "", "")

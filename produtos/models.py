@@ -2951,6 +2951,18 @@ class CatalogoDeliveryConfig(models.Model):
         default=False,
         help_text="Se desligado, o link público mostra «em breve» (staff ainda vê).",
     )
+    HOME_PRIMEIRO_CATEGORIAS = "categorias"
+    HOME_PRIMEIRO_DESTAQUES = "destaques"
+    HOME_PRIMEIRO_CHOICES = (
+        (HOME_PRIMEIRO_CATEGORIAS, "Categorias primeiro"),
+        (HOME_PRIMEIRO_DESTAQUES, "Destaques / mais pedidos primeiro"),
+    )
+    home_primeiro = models.CharField(
+        max_length=20,
+        choices=HOME_PRIMEIRO_CHOICES,
+        default=HOME_PRIMEIRO_CATEGORIAS,
+        help_text="Na home do catálogo: categorias em cima ou faixa de destaques/mais pedidos.",
+    )
     atualizado_em = models.DateTimeField(auto_now=True)
 
     class Meta:
