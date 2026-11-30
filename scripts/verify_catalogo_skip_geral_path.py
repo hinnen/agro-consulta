@@ -104,14 +104,14 @@ def check_fonte() -> None:
     must_contain(
         "produtos/templates/produtos/catalogo/catalogo_delivery.html",
         [
-            "view-pesos",
             "grade-pesos",
             "btn-voltar-pesos",
-            "Escolha o peso da embalagem",
             "catalogo_delivery.js",
             "agro_asset_v",
-            "arvore_json",
-            "pesos_grade_json",
+            "catalogo-data-arvore",
+            "catalogo-data-pesos",
+            "json_script",
+            "catalogo_tailwind.css",
         ],
         "html",
     )
@@ -133,7 +133,7 @@ def check_fonte() -> None:
     )
     must_contain(
         "produtos/views_catalogo_delivery.py",
-        ["arvore_navegacao_catalogo", "pesos_grade_json", "arvore_json"],
+        ["arvore_navegacao_catalogo", "pesos_grade_bootstrap", "arvore_bootstrap"],
         "views",
     )
     must_contain(

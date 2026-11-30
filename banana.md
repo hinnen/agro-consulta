@@ -1726,6 +1726,14 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 | **Chave** | Só no `.env` do PC2, sem commit |
 | **Loja** | Não subiu. Sem migrate |
 
+### CHECKLIST ÚNICO — **30/11d** · só no `teste` · **v27.26.118** · auditoria do catálogo (celular)
+
+| # | Pacote | Status | Migrate |
+| - | ------ | ------ | ------- |
+| 1 | **CATALOGO-AUDITORIA** | 🟡 só `teste` | **NÃO** |
+
+Corrige compra (botão do carrinho, saldo Centro/Vila, tamanho da busca), fecha vazamento de cadastro por telefone, comprovante com token, CSS estático sem Tailwind CDN (~18 kB vs ~126 kB), busca com debounce e carrinho que sobrevive ao recarregar. Prova: `scripts/verify_catalogo_auditoria_path.py` VERIFY_OK + testes Django do pacote. Não mexe em PDV, caixa nem venda. **Não** sobe sem «prepara o checklist» + frase/senha.
+
 ### CHECKLIST ÚNICO — **30/11c** · só no `teste` · **v27.26.117** · ordem da home do catálogo
 
 | # | Pacote | Status | Migrate |

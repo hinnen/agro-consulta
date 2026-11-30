@@ -1,11 +1,12 @@
 <!DOCTYPE html>
 <html lang="pt-br">
 <head>
+  {% load static %}
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{ og_title|default:"Catálogo em breve" }}</title>
   {% include "produtos/catalogo/_catalogo_og_meta.html" %}
-  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="{% static 'produtos/css/catalogo_tailwind.css' %}?v={{ agro_asset_v|default:agro_build.version|default:'1' }}">
 </head>
 <body class="min-h-dvh flex items-center justify-center bg-slate-50 px-4">
   <div class="max-w-md text-center">

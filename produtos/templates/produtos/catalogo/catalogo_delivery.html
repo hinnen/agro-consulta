@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>{{ config.nome_loja }} · Delivery</title>
   {% include "produtos/catalogo/_catalogo_og_meta.html" %}
-  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="{% static 'produtos/css/catalogo_tailwind.css' %}?v={{ agro_asset_v|default:agro_build.version|default:'1' }}">
   <style>
     :root {
       --cat-primary: {{ config.cor_primaria|default:"#059669" }};
@@ -516,16 +516,26 @@
   </div>
 </div>
 
-<script src="{% static 'produtos/js/catalogo_delivery.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'1' }}"></script>
+{{ catalogo_bootstrap|json_script:"catalogo-data-catalogo" }}
+{{ arvore_bootstrap|json_script:"catalogo-data-arvore" }}
+{{ pesos_grade_bootstrap|json_script:"catalogo-data-pesos" }}
+<script src="{% static 'produtos/js/catalogo_delivery.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'1' }}" defer></script>
 <script>
-  initCatalogoDelivery({
-    catalogo: {{ catalogo_json|safe }},
-    arvore: {{ arvore_json|safe }},
-    pesosGrade: {{ pesos_grade_json|safe }},
-    apiVitrine: "{% url 'api_catalogo_vitrine' %}",
-    apiPedido: "{% url 'api_catalogo_pedido' %}",
-    apiLocalizacao: "{% url 'api_catalogo_localizacao' %}",
-    apiCliente: "{% url 'api_catalogo_cliente' %}"
+  window.addEventListener("DOMContentLoaded", function () {
+    function lerJson(id) {
+      var el = document.getElementById(id);
+      if (!el) return null;
+      try { return JSON.parse(el.textContent); } catch (e) { return null; }
+    }
+    if (typeof initCatalogoDelivery !== "function") return;
+    initCatalogoDelivery({
+      catalogo: lerJson("catalogo-data-catalogo") || [],
+      arvore: lerJson("catalogo-data-arvore") || [],
+      pesosGrade: lerJson("catalogo-data-pesos") || [],
+      apiVitrine: "{% url 'api_catalogo_vitrine' %}",
+      apiPedido: "{% url 'api_catalogo_pedido' %}",
+      apiLocalizacao: "{% url 'api_catalogo_localizacao' %}"
+    });
   });
 </script>
 {% endif %}

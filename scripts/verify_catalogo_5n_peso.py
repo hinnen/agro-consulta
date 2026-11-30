@@ -94,14 +94,18 @@ def check_backend() -> None:
         fail("views ainda bloqueia com mensagem 3 níveis")
     else:
         ok("views sem teto 3")
-    if "pesos_grade_json" not in views:
-        fail("views sem pesos_grade_json no context")
+    if "pesos_grade_bootstrap" not in views:
+        fail("views sem pesos_grade_bootstrap no context")
     else:
-        ok("views pesos_grade_json")
+        ok("views pesos_grade_bootstrap")
+    if "catalogo_bootstrap" not in views:
+        fail("views sem catalogo_bootstrap")
+    else:
+        ok("views catalogo_bootstrap")
     if '"path"' not in views and "'path'" not in views:
-        fail("catalogo_json sem path")
+        fail("item publico sem path")
     else:
-        ok("catalogo_json path")
+        ok("item publico path")
     # agrupar flat
     if 'produtos_sem_sub' in util and 'def agrupar_itens_por_categoria' in util:
         chunk = util.split("def agrupar_itens_por_categoria")[1].split("def ")[0]
@@ -230,7 +234,7 @@ def check_runtime() -> None:
 def check_templates_js() -> None:
     must_contain(
         "produtos/templates/produtos/catalogo/catalogo_delivery.html",
-        ["view-pesos", "grade-pesos", "btn-voltar-pesos", "pesos_grade_json", "secao.produtos"],
+        ["view-pesos", "grade-pesos", "btn-voltar-pesos", "catalogo-data-pesos", "grade-produtos"],
         "html vitrine",
     )
     must_contain(
