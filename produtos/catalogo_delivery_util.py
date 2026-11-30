@@ -798,19 +798,17 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
 
 
 def listar_produtos_delivery_para_vinculo(*, q: str = "", limite: int = 40) -> list[dict]:
-    """Busca produtos com delivery.ativo para montar família de embalagens (gestão)."""
+    """Busca cadastros pelo nome para entrar como tamanho do mesmo card."""
     termo = (q or "").strip().lower()
-    overlays = list(
-        ProdutoGestaoOverlayAgro.objects.exclude(cadastro_extras={})[:5000]
-    )
+    if len(termo) < 2:
+        return []
+    overlays = list(ProdutoGestaoOverlayAgro.objects.all()[:8000])
     out: list[dict] = []
     for ov in overlays:
         d = delivery_de_extras(ov.cadastro_extras)
-        if not d.get("ativo"):
-            continue
         pid = str(ov.produto_externo_id)
         nome = (d.get("titulo") or ov.nome or "").strip() or pid
-        if termo and termo not in nome.lower() and termo not in pid.lower():
+        if termo not in nome.lower() and termo not in pid.lower():
             continue
         preco = ov.preco_venda
         try:
