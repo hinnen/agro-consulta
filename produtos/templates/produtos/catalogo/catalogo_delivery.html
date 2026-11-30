@@ -3,7 +3,7 @@
 <head>
   {% load static %}
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>{{ config.nome_loja }} · Delivery</title>
   {% include "produtos/catalogo/_catalogo_og_meta.html" %}
   <script src="https://cdn.tailwindcss.com"></script>
@@ -117,6 +117,7 @@
       box-shadow: 0 8px 24px rgb(22 163 74 / 0.45);
       border: 3px solid #fff;
     }
+    body.catalogo-modal .fab-wa { visibility: hidden; }
     .fab-wa:active { transform: scale(0.94); }
     .fab-wa svg { width: 1.85rem; height: 1.85rem; display: block; }
     .logo-loja-wrap {
@@ -341,6 +342,7 @@
     <h2 id="titulo-sub-passo" class="font-black text-slate-900 text-base truncate flex-1">Subcategoria</h2>
   </div>
   <div class="px-3 pt-4 pb-2">
+    <div id="trilha-nivel" class="flex flex-col gap-2 mb-3"></div>
     <h2 id="titulo-sub-ajuda" class="text-sm font-black uppercase tracking-wide text-slate-500 mb-3 px-0.5">Escolha a subcategoria</h2>
     <div id="grade-subcategorias" class="grid grid-cols-2 gap-3"></div>
   </div>
@@ -363,7 +365,13 @@
 <section id="view-produtos" class="hidden">
   <div class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-100 px-3 py-2.5 flex items-center gap-2">
     <button type="button" id="btn-voltar-cats" class="shrink-0 min-h-[2.5rem] px-3 rounded-xl border-2 border-slate-200 font-black text-sm">‹ Voltar</button>
-    <h2 id="titulo-cat-atual" class="font-black text-slate-900 text-base truncate flex-1">Produtos</h2>
+    <h2 id="titulo-cat-atual" class="font-black text-slate-900 text-base flex-1 leading-snug">Produtos</h2>
+  </div>
+  <div id="trilha-prod" class="px-3 pt-3 flex flex-col gap-2"></div>
+  <div id="filtro-apresentacao" class="px-3 pt-3 flex flex-wrap gap-2">
+    <button type="button" class="chip-sub is-on" data-ap="">Tudo</button>
+    <button type="button" class="chip-sub" data-ap="granel">Granel</button>
+    <button type="button" class="chip-sub" data-ap="saco">Saco fechado</button>
   </div>
   <main class="px-3 py-4 space-y-6" id="grade-produtos">
     {% for secao in secoes %}
@@ -379,11 +387,46 @@
   </main>
 </section>
 
+<div id="modal-carrinho" class="fixed inset-0 z-50 hidden items-end justify-center bg-black/60">
+  <div class="bg-white w-full shell rounded-t-3xl max-h-[92dvh] overflow-y-auto p-5">
+    <h2 class="text-xl font-black mb-3">Seu carrinho</h2>
+    <div id="carrinho-itens" class="space-y-3 mb-4"></div>
+    <p id="carrinho-resumo-total" class="text-right font-black text-lg text-primary mb-3"></p>
+    <button type="button" id="btn-seguir-checkout" class="w-full bg-primary text-white py-4 rounded-xl font-black text-base">Finalizar pedido</button>
+    <button type="button" id="btn-fechar-carrinho" class="w-full mt-2 py-3 border-2 rounded-xl font-bold">Continuar escolhendo</button>
+  </div>
+</div>
+
+<div id="modal-racao" class="fixed inset-0 z-50 hidden items-end justify-center bg-black/60">
+  <div class="bg-white w-full shell rounded-t-3xl max-h-[92dvh] flex flex-col">
+    <div class="p-4 overflow-y-auto">
+      <div class="flex gap-3">
+        <div id="racao-foto" class="w-20 h-20 shrink-0 rounded-xl bg-slate-100 overflow-hidden flex items-center justify-center font-black text-emerald-700 text-2xl"></div>
+        <div class="min-w-0">
+          <p id="racao-marca" class="text-xs font-black uppercase text-slate-500"></p>
+          <h2 id="racao-nome" class="font-black text-lg leading-snug"></h2>
+          <p id="racao-apresentacao" class="text-sm font-semibold text-slate-600 mt-1"></p>
+        </div>
+      </div>
+      <div id="racao-opcoes" class="mt-4 grid grid-cols-2 gap-2"></div>
+      <p id="racao-descricao" class="mt-4 text-sm text-slate-600"></p>
+    </div>
+    <div class="border-t p-4 bg-white">
+      <div class="flex items-end justify-between gap-3 mb-3">
+        <p id="racao-escolha" class="font-bold text-slate-800"></p>
+        <p id="racao-preco" class="font-black text-2xl text-primary leading-none"></p>
+      </div>
+      <button type="button" id="racao-add" class="w-full bg-primary text-white py-4 rounded-xl font-black">Adicionar ao carrinho</button>
+      <button type="button" id="racao-fechar" class="w-full mt-2 py-3 border-2 rounded-xl font-bold">Fechar</button>
+    </div>
+  </div>
+</div>
+
 <div id="barra-carrinho" class="fixed bottom-0 inset-x-0 p-3 z-40 hidden" style="padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));">
   <div class="shell">
     <button type="button" id="btn-abrir-checkout" class="w-full bg-primary text-white py-4 rounded-2xl font-black flex justify-between px-5 shadow-2xl text-base">
       <span id="carrinho-qtd">0 itens</span>
-      <span>Finalizar</span>
+      <span>Ver carrinho</span>
       <span id="carrinho-total">R$ 0,00</span>
     </button>
   </div>
@@ -439,9 +482,13 @@
           <option value="Dinheiro">Dinheiro</option>
           <option value="Cartão">Cartão na entrega</option>
         </select></label>
-      <div id="checkout-troco-wrap" class="hidden">
+      <div id="checkout-troco-wrap" class="hidden space-y-2">
         <label class="flex items-center gap-2 text-sm font-semibold">
           <input type="checkbox" id="checkout-troco" class="w-5 h-5"> Preciso de troco
+        </label>
+        <label id="checkout-troco-valor-wrap" class="hidden block">
+          <span class="text-sm font-bold">Troco para quanto? *</span>
+          <input id="checkout-troco-valor" inputmode="decimal" placeholder="150,00" class="w-full mt-1 p-3 border-2 border-slate-200 rounded-xl text-base">
         </label>
       </div>
       <label class="block"><span class="text-sm font-bold">Observações</span>

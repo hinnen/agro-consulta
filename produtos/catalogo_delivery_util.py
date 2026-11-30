@@ -529,6 +529,19 @@ def _url_imagem_produto_leve(pid: str, d: dict, ov=None) -> str:
         return _imagem_data_url(d)
 
 
+def item_teste_vitrine(nome: str, marca: str = "") -> bool:
+    """Item de ensaio publicado por engano. Não entra na vitrine nem no pedido."""
+    n = " ".join((nome or "").strip().lower().split())
+    m = " ".join((marca or "").strip().lower().split())
+    if n == "teste" or n.startswith("teste "):
+        return True
+    if "titulo na vitrine" in n or "título na vitrine" in n:
+        return True
+    if m == "teste" or m.startswith("teste "):
+        return True
+    return False
+
+
 def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict]:
     """Produtos com delivery.ativo no overlay; aplica regra de estoque + famílias de embalagem."""
     overlays = list(
@@ -729,6 +742,8 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
         item_row["path_slugs"] = path_slugs_do_item(item_row)
         item_row["path"] = "/".join(item_row["path_slugs"])
         item_row["peso_keys"] = pesos_keys_do_item(item_row)
+        if item_teste_vitrine(item_row.get("nome") or "", item_row.get("marca") or ""):
+            continue
         itens.append(item_row)
 
     # Dedupe: irmãos listados em família de outro âncora não geram card próprio
@@ -1250,6 +1265,7 @@ def criar_pedido_catalogo_delivery(payload: dict[str, Any]) -> PedidoEntrega:
         raise ErroPedidoCatalogo("Carrinho vazio.")
 
     troco_precisa = None
+    troco_para = None
     if forma == "Dinheiro":
         tp = payload.get("troco_precisa")
         if tp is True or tp in ("true", "1"):
@@ -1274,6 +1290,21 @@ def criar_pedido_catalogo_delivery(payload: dict[str, Any]) -> PedidoEntrega:
         raise ErroPedidoCatalogo("Itens inválidos no carrinho.")
 
     catalogo = {i["id"]: i for i in listar_itens_catalogo(incluir_ocultos_estoque=False)}
+    for item in list(catalogo.values()):
+        for emb in item.get("embalagens") or []:
+            eid = str(emb.get("id") or emb.get("produto_id") or "").strip()
+            if not eid or eid in catalogo:
+                continue
+            try:
+                preco_emb = float(emb.get("preco") or 0)
+            except (TypeError, ValueError):
+                preco_emb = float(item.get("preco") or 0)
+            catalogo[eid] = {
+                "id": eid,
+                "nome": emb.get("nome") or item.get("nome") or eid,
+                "preco": preco_emb,
+                "unidade": emb.get("unidade") or item.get("unidade") or "UN",
+            }
     for pid in qtd_map:
         if pid not in catalogo:
             raise ErroPedidoCatalogo(
@@ -1300,6 +1331,21 @@ def criar_pedido_catalogo_delivery(payload: dict[str, Any]) -> PedidoEntrega:
                 "unidade": item.get("unidade") or "UN",
             }
         )
+
+    if troco_precisa:
+        bruto = str(payload.get("troco_para") or "").strip().replace("R$", "").replace(" ", "")
+        if "," in bruto and "." in bruto:
+            bruto = bruto.replace(".", "").replace(",", ".")
+        else:
+            bruto = bruto.replace(",", ".")
+        try:
+            troco_para = Decimal(bruto)
+        except (InvalidOperation, TypeError, ValueError):
+            raise ErroPedidoCatalogo("Informe o troco para quanto.")
+        if troco_para <= total:
+            raise ErroPedidoCatalogo("O troco precisa ser maior que o total do pedido.")
+        nota = "Troco para " + _fmt_total(troco_para) + "."
+        obs = (nota + (" " + obs if obs else "")).strip()[:2000]
 
     with transaction.atomic():
         cli = _upsert_cliente_catalogo(

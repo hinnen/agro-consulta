@@ -1695,6 +1695,14 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### CHECKLIST ÚNICO — **30/11b** · só no `teste` · **v27.26.109** · catálogo no PC
+
+| # | Pacote | Status | Migrate |
+| - | ------ | ------ | ------- |
+| 1 | **CATALOGO-VITRINE-PC** | 🟡 só `teste`, a loja não mudou | **NÃO** |
+
+Vitrine do celular: escolhas na mesma tela, um painel por ração, carrinho com quantidade, busca que aceita `specialdog 15`, troco para quanto, item de teste fora. Preços repetidos do mesmo nome continuam separados até conferir o cadastro. Abrir no PC: atualizar a pasta `teste` e `http://127.0.0.1:8000/catalogo/`.
+
 ### CHECKLIST ÚNICO — **30/11** · ✅ no ar · **v27.26.108** @ `8ec8f28f` · **SISTAPP-HUB-CATALOGO**
 
 | # | Pacote | Status | Migrate |
