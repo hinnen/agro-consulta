@@ -745,6 +745,15 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
         item_row["path_slugs"] = path_slugs_do_item(item_row)
         item_row["path"] = "/".join(item_row["path_slugs"])
         item_row["peso_keys"] = pesos_keys_do_item(item_row)
+        precos_emb = []
+        for emb in item_row["embalagens"]:
+            try:
+                precos_emb.append(round(float(emb.get("preco") or 0), 2))
+            except (TypeError, ValueError):
+                continue
+        precos_emb = [n for n in precos_emb if n > 0]
+        item_row["preco_desde"] = len(item_row["embalagens"]) > 1 and len(precos_emb) > 1
+        item_row["preco_lista"] = min(precos_emb) if precos_emb else round(preco_f, 2)
         if item_teste_vitrine(item_row.get("nome") or "", item_row.get("marca") or ""):
             continue
         itens.append(item_row)

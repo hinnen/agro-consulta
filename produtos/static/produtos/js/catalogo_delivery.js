@@ -394,11 +394,18 @@
     }
 
     document.querySelectorAll(".btn-add").forEach(function (btn) {
-      btn.textContent = "Adicionar";
+      var idBtn = String(btn.getAttribute("data-id") || "");
+      var itemBtn = byId[idBtn];
+      var variosBtn = itemBtn && Array.isArray(itemBtn.embalagens) && itemBtn.embalagens.length > 1;
+      btn.textContent = variosBtn ? "Ver tamanhos" : "Adicionar";
       btn.addEventListener("click", function (ev) {
         ev.stopPropagation();
         var id = String(btn.getAttribute("data-id") || "");
-        if (byId[id]) addToCart(id);
+        var item = byId[id];
+        if (!item) return;
+        var varios = Array.isArray(item.embalagens) && item.embalagens.length > 1;
+        if (varios) abrirPainel(id);
+        else addToCart(id);
       });
     });
     document.querySelectorAll(".abre-racao").forEach(function (el) {
@@ -623,13 +630,15 @@
     }
 
     function mostrarPesos(titulo) {
-      viewMode = "pesos";
+      viewMode = "produtos";
       pesoAtual = "";
       apresentacao = "";
       esconderTodasViews();
-      if (viewPesos) viewPesos.classList.remove("hidden");
-      if (tituloPesoPasso) tituloPesoPasso.textContent = titulo || "Peso";
-      renderPesos();
+      if (viewProd) viewProd.classList.remove("hidden");
+      if (tituloCat) tituloCat.textContent = titulo || "Rações";
+      var filtro = document.getElementById("filtro-apresentacao");
+      if (filtro) filtro.classList.add("hidden");
+      aplicarFiltros();
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
@@ -851,7 +860,7 @@
         mostrarHome();
         return;
       }
-      mostrarPesos(pathTitulo() || "Peso");
+      voltarPesos();
     }
 
     function voltarPesos() {
