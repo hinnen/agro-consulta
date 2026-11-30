@@ -1719,7 +1719,7 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 | Pacote | Versão | Commit `teste` | Migrate | Status |
 | ------ | ------ | -------------- | ------- | ------ |
-| **CATALOGO-FOTO-A11Y** | **v27.26.119** | *(este push)* | **NÃO** | 🟡 só `teste` |
+| **CATALOGO-FOTO-A11Y** | **v27.26.119** | `03389dd0` | **NÃO** | 🟡 só `teste` |
 | **CATALOGO-AUDITORIA** | **v27.26.118** | `6619ca8e` | **NÃO** | 🟡 só `teste` |
 | **CATALOGO-HOME-ORDEM** | **v27.26.117** | `6733389b` | **SIM** `0160` | 🟡 só `teste` |
 
@@ -1744,7 +1744,7 @@ Loja no ar: **CATALOGO-VITRINE** **v27.26.116** @ `00d27d31`. **Passo 2:** Renan
 
 | Campo | Valor |
 | ----- | ----- |
-| **Git `teste`** | **v27.26.119** (commit deste push) |
+| **Git `teste`** | **v27.26.119** `03389dd0` |
 | **Entra** | Card usa miniatura (`w=192`); painel usa foto maior (`w=720`); Escape fecha painel/carrinho/checkout; foco volta ao fechar; foto/nome do card são botões; `loading=lazy` |
 | **Prova** | testes do pacote (versão de foto + JS) · `node --check` |
 | **Não mexe** | PDV, caixa, venda · Redis não entra |
