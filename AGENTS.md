@@ -50,6 +50,18 @@ Usar com moderação. Não colocar em atualização técnica de rotina. Não usa
 - Este `AGENTS.md` é um só: o da branch `teste` no GitHub. Antes de editar, `git pull` da `teste`. Depois de editar, commit e `git push origin teste` na hora. Chat da nuvem e chat deste PC usam esse arquivo. Não criar outra cópia como fonte. A pasta que vale neste PC é `E:\projetos\GitHub\agro-consulta-push-teste`.
 - Ajuda longa que o operador vê na tela mora no HTML, não aqui: RH em `rh/templates/rh/includes/rh_help_agents.html`; busca de lançamentos em `produtos/templates/produtos/includes/lancamentos_help_agents.html`.
 
+## Zap da loja (30/11/2026)
+
+Não existe `zap.md` nem `zap-roteiro.md`. O mapa de leitura continua no `banana-roteiro.md` (WhatsApp → `banana.md` §4.16). O que vale:
+
+- O Zap da loja no PC2 (`C:\AgroWhatsApp`) recebe e envia pela Evolution API local (instância `loja-centro`, porta 8080), número `5513997673389`. O painel Django da porta 8000 usa o webhook `/api/atendimento-whatsapp/evolution/`.
+- A ponte Baileys antiga ficou desconectada (QR). Não é mais o caminho da loja.
+- Cloud API da Meta continua descartada: coexistência tira o WhatsApp Web.
+- Z-API foi testada no número pessoal no PC Renan e funcionou (entrada e resposta). O teste não deixa trocar o número até 02/12/2026 e exige cartão. Não é o caminho da loja.
+- Na tela do atendimento, com a sessão viva, mostra o número e esconde o QR. Se a sessão morrer, mostra desconectado e o QR na própria tela, renovando sozinho. Se a Evolution volta com a sessão viva, religa sem QR.
+- Histórico: ao voltar, o painel copia só o que a Evolution guardou e ainda não está gravado. Não pede o passado ao WhatsApp. O que chegou com a Evolution desligada não existe. O robô não responde esse atraso.
+- A chave da Evolution fica só no `.env` do PC2, sem commit. Não gravar senha, token nem caminho desse arquivo.
+
 ## Preferências de tela
 
 - Telas de 14 a 19 polegadas, compactas e legíveis. Contraste alto, botões grandes, teclado e scanner antes do mouse. Operadores idosos: poucos cliques e pouco texto na tela. Ajuda longa fica em tooltip, modal ou «?».

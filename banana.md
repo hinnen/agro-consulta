@@ -753,7 +753,9 @@ Env opcional: `AGRO_NOVO_PRODUTO_COD_MIN` (piso da sequÃªncia; padrÃ£o **401
 
 ### 4.16 WhatsApp lojas (`/atendimento-whatsapp/`)
 
-- Uso próprio · **QR no celular** (não API Meta) · 1 número · bot pergunta **Centro ou Vila** · duas filas no Agro.
+**Caminho da loja (30/11/2026):** PC2 `C:\AgroWhatsApp` recebe e envia pela Evolution API local (instância `loja-centro`, porta 8080), número `5513997673389`. Painel Django porta 8000 usa o webhook `/api/atendimento-whatsapp/evolution/`. Ponte Baileys antiga desconectada (QR) — não é mais o caminho. Cloud API da Meta continua descartada (coexistência tira o WhatsApp Web). Z-API funcionou no número pessoal no PC Renan (entrada e resposta); o teste não troca o número até 02/12/2026 e exige cartão — não é o caminho da loja. Sessão viva: a tela mostra o número e esconde o QR. Sessão morta: desconectado e o QR na própria tela, renovando sozinho. Evolution volta com sessão viva: religa sem QR. Histórico ao voltar: o painel copia só o que a Evolution guardou e ainda não está gravado; não pede o passado ao WhatsApp; o que chegou com a Evolution desligada não existe; o robô não responde esse atraso. Chave só no `.env` do PC2, sem commit. Não há `zap.md` nem `zap-roteiro.md`.
+
+- Uso próprio · filas Centro/Vila no Agro. O QR da loja agora é o da Evolution (acima), não o da ponte Baileys.
 - Ponte Node: `whatsapp_atendimento/iniciar.bat` (PC ligado). Postgres = conversas.
 - **05/09 Renan:** desligou a ponte — deixava o **PDV de todas as lojas lento** (carga no Render). **`WA-PONTE-LEVE` (06/09 · v23.09):** agenda+fotos sync **1×/dia** (Bot → Tempo, padrão 00:00) · poll saída configurável **3–15s** (mín. 3; 2 engasga) · msgs cliente na hora · de dia sem reenvio. **06/09 noite:** status stories a cada **30s** (antes 5s ~40kb). **`WA-UI-POLL-LEVE` (07/09 · v23.39):** UI do Zap — foco msgs 5s / lista 10s / status 60s; sem foco (PDV na frente) msgs 15s / lista 60s / status 120s (`hasFocus`). **`WA-PONTE-ULTRA-LEVE` (12/09):** poll mín **8** (padrão 10, máx 30) · heartbeat 25s · poll sem mídia b64 · cache bot — causa: `.bat`+Zap engasgavam PDV/gestão inteiros.
 - Sem disparo em massa. **Entrada loja:** menu/gestão → **WhatsApp computador (Z)**. **PDV** = ícone **Em breve…** (`PDV-WA-TOPBAR-BREVE`) — **não** abre o chat (combinado Renan 03/09). Ponte no PC (`iniciar.bat`).
@@ -1712,6 +1714,17 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 | 1 | **AJUSTE-QTD-BIP** | 🟢 Pronto | **NÃO** | alterar **6→5** depois soma **7** · −10/+10 só no item da vez |
 
 ## CHECKPOINT DE ATUALIZAÇÃO
+
+### Zap loja — Evolution no PC2 · **30/11/2026** · só documentação · não foi para a loja
+
+| Campo | Valor |
+| ----- | ----- |
+| **Caminho** | PC2 `C:\AgroWhatsApp` · Evolution local · instância `loja-centro` · porta 8080 · número `5513997673389` · webhook do painel (porta 8000) `/api/atendimento-whatsapp/evolution/` |
+| **Fora** | Ponte Baileys desconectada (QR). Cloud API da Meta descartada. Z-API só no número pessoal do PC Renan (entrada e resposta); teste trava o número até 02/12/2026 e pede cartão |
+| **Tela** | Sessão viva: mostra o número e esconde o QR. Morta: desconectado e QR na tela, renovando sozinho. Evolution volta viva: religa sem QR |
+| **Histórico** | Ao voltar, copia só o que a Evolution guardou e ainda não está gravado. Não pede o passado ao WhatsApp. O que chegou com ela desligada não existe. O robô não responde esse atraso |
+| **Chave** | Só no `.env` do PC2, sem commit |
+| **Loja** | Não subiu. Sem migrate |
 
 ### CHECKLIST ÚNICO — **30/11c** · só no `teste` · **v27.26.117** · ordem da home do catálogo
 
