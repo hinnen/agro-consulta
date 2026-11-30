@@ -1299,23 +1299,20 @@ Rotas: `backup-completo.xlsx` Â· `backup-abertos.zip` Â· `congelamento-statu
 
 ---
 
-### 🟢 CHECKLIST ÚNICO — **30/11b** · **CATALOGO-VITRINE** · PREP armado · aguarda senha
+### ✅ CHECKLIST ÚNICO — **30/11b** · **CATALOGO-VITRINE** · ✅ no ar · **v27.26.116** @ `00d27d31`
 
 | # | Pacote | Status | Migrate | Prova |
 | - | ------ | ------ | ------- | ----- |
-| 1 | **CATALOGO-VITRINE** | 🟢 PREP · dry-run OK | **NÃO** | PC: 146 itens, home 44 KB, lista 24, esgotado bloqueia, tamanhos no card. `verify_catalogo_vitrine_path.py` VERIFY_OK. Loja aberta: não retestada. |
+| 1 | **CATALOGO-VITRINE** | ✅ no ar | **NÃO** | Pós-deploy: healthz 200 · `/catalogo/` 200 · api vitrine 146 itens / 24 · Render `dep-dc6pm00jo6nc73chh0q0` **Live** |
 
-Tela da ração, sem o passo do peso, item de teste fora, menor preço quando há vários tamanhos. Na aba Delivery do cadastro, **Outros tamanhos neste card** junta os cadastros no mesmo card. Sem estoque = Esgotado. Lista 24 em 24. **Não** mexe em PDV, caixa nem venda. Loja hoje **v27.26.108** @ `8ec8f28f`.
+Tela da ração, sem o passo do peso, item de teste fora, menor preço quando há vários tamanhos. Na aba Delivery, **Outros tamanhos neste card**. Sem estoque = Esgotado. Lista 24 em 24. Não mexe em PDV, caixa nem venda.
 
 | Campo | Valor |
 | ----- | ----- |
-| **Código** | `5c44382c` · **v27.26.116** |
-| **Corte** | `./scripts/cutover_loja_checklist_3011b_catalogo_vitrine.sh` (sem `--exec` só confere) |
-| **Na senha** | pausar vendas · `AGRO_LOJA_FRASE` + `AGRO_LOJA_SENHA` · `--exec` |
-| **Depois** | `./scripts/post_deploy_checklist_3011b_catalogo_vitrine.sh` · Ctrl+F5 `/catalogo/` |
-| **Doc** | `docs/DEPLOY-PREP-CHECKLIST-3011b.md` · volta `docs/ROLLBACK-CHECKLIST-3011b.md` |
+| **Git** | `producao` @ `00d27d31` · **v27.26.116** |
+| **Antes** | **v27.26.108** @ `8ec8f28f` |
 | **Volta** | `git push origin 8ec8f28f:producao` |
-| **Também sobe** | `AGENTS.md` + `banana-roteiro.md` (só texto) |
+| **Ctrl+F5** | `/catalogo/` no celular · cadastro aba Delivery |
 
 ### ✅ CHECKLIST ÚNICO — **13/11h** · hora da entrega + câmera local · enviado **v27.26.66** @ `edb926e2`
 
@@ -1713,20 +1710,15 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### PREP armado — **30/11b** · **CATALOGO-VITRINE** · **v27.26.116** · aguarda pausa + frase + senha
+### CHECKLIST ÚNICO — **30/11b** · ✅ no ar · **v27.26.116** @ `00d27d31` · **CATALOGO-VITRINE**
 
-| Campo | Valor |
-| ----- | ----- |
-| **Status** | 🟢 PREP pronto · **não** enviado |
-| **Base loja** | **v27.26.108** @ `8ec8f28f` |
-| **Alvo** | **v27.26.116** |
-| **Migrate** | **NÃO** |
-| **Corte** | `scripts/cutover_loja_checklist_3011b_catalogo_vitrine.sh` |
-| **Patch** | `scripts/prep_patch_checklist_3011b_catalogo_vitrine.patch` |
-| **Prova** | `scripts/verify_catalogo_vitrine_path.py` VERIFY_OK · dry-run OK |
-| **Volta** | `git push origin 8ec8f28f:producao` |
+| # | Pacote | Status | Migrate |
+| - | ------ | ------ | ------- |
+| 1 | **CATALOGO-VITRINE** | ✅ no ar | **NÃO** |
 
-Lojas abertas → **não** enviar agora. No próximo chat: pausar vendas + frase + senha → `--exec`.
+No ar, em cima da **v27.26.108**. Sem tabela nova. Render `dep-dc6pm00jo6nc73chh0q0` **Live**. **Volta:** `git push origin 8ec8f28f:producao`.
+
+Vitrine do celular: esgotado, lista 24 em 24, tamanhos no card Delivery. Não mexe em PDV, caixa nem venda. Ctrl+F5 no `/catalogo/`.
 
 ### CHECKLIST ÚNICO — **30/11b** · só no `teste` · **v27.26.109** · catálogo no PC
 

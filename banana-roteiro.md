@@ -4,7 +4,7 @@
 
 **Renan:** anexe `@banana-roteiro` (ou só descreva a tarefa — a rule Cursor já puxa este arquivo).
 
-**PREP (30/11b):** **CATALOGO-VITRINE** **v27.26.116** · corte `scripts/cutover_loja_checklist_3011b_catalogo_vitrine.sh`. Sem migrate. Dry-run OK. Falta pausa + frase + senha. Loja segue **v27.26.108** @ `8ec8f28f`.
+**Loja (30/11b):** **CATALOGO-VITRINE** no ar · **v27.26.116** @ `00d27d31`. Sem migrate. Vitrine do celular: esgotado, lista 24, tamanhos no card. Volta: `git push origin 8ec8f28f:producao`.
 
 **Loja (30/11):** **SISTAPP-HUB-CATALOGO** no ar · **v27.26.108** @ `8ec8f28f`. Sem migrate. Catálogo na 3ª do SistApp; Tarefas por último. Volta: `git push origin 139d74b9:producao`.
 
@@ -1284,9 +1284,9 @@ Sugestão, duas parcelas juntas e ajuste na parcela. Não altera a folha do mês
 
 | # | Pacote | Status | Migrate |
 | - | ------ | ------ | ------- |
-| 1 | **AGENTS-ROTEIRO-BANANA** | 🟢 entra no PREP **CATALOGO-VITRINE** (30/11b) | **NÃO** |
+| 1 | **AGENTS-ROTEIRO-BANANA** | ✅ enviado com **CATALOGO-VITRINE** · **v27.26.116** | **NÃO** |
 
-`AGENTS.md` + `banana-roteiro.md` vão no patch do corte **3011b**. Não muda PDV, caixa, venda nem dado.
+`AGENTS.md` + `banana-roteiro.md` subiram no corte **3011b**. Não muda PDV, caixa, venda nem dado.
 
 ---
 

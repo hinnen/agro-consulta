@@ -1,7 +1,7 @@
 # Corte 30/11b — CATALOGO-VITRINE
 
-**Status:** 🟢 PREP pronto · aguarda pausa + frase + senha.  
-**Alvo:** **v27.26.116** em cima da loja **v27.26.108** @ `8ec8f28f`.  
+**Status:** ✅ enviado / Live **v27.26.116** @ `00d27d31` · Render `dep-dc6pm00jo6nc73chh0q0`.  
+**Base antes:** **v27.26.108** @ `8ec8f28f`.  
 **Migrate:** **NÃO**. **Não** é merge do `teste`.
 
 | # | Pacote | O que muda | Tabela nova |
