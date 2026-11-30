@@ -4,6 +4,8 @@
 
 **Renan:** anexe `@banana-roteiro` (ou só descreva a tarefa — a rule Cursor já puxa este arquivo).
 
+**PACOTE PRONTO (30/11):** **SISTAPP-HUB-CATALOGO** · 🟢 pronto para envio · **v27.26.108** · VERIFY_OK **43/43** · cutover `scripts/cutover_loja_checklist_3011_sistapp_catalogo.sh` · base loja **v27.26.107** @ `139d74b9`. Sem migrate. Volta: `git push origin 139d74b9:producao`.
+
 **Loja (26/11b):** **VENDAS-GAVETA-HORA** no ar · **v27.26.107** @ `139d74b9`. Sem migrate. Gaveta mostra a diferença e a hora da leitura. Volta: `git push origin c3526a16:producao`.
 
 **Loja (26/11):** **PDV-ETQ-NOME** no ar · **v27.26.105** @ `c3526a16`. Sem migrate. Aviso mostra o nome e produto novo não entra. Volta: `git push origin 21fd9bb3:producao`.
