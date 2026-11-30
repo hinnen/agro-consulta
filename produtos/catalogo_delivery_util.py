@@ -450,6 +450,8 @@ def normalizar_delivery(raw: Any, *, processar_imagem: bool = False) -> dict:
         ordem = 0
     ordem = max(0, min(ordem, 9999))
     peso = str(d.get("peso_texto") or "").strip()[:40]
+    nutricao = str(d.get("nutricao") or "").strip()[:2000]
+    imagem_url = str(d.get("imagem_url") or "").strip()[:300]
     b64_in = str(d.get("imagem_base64") or "").strip()
     b64, mime_guess = _strip_data_url(b64_in)
     mime = str(d.get("imagem_mime") or mime_guess or "image/jpeg").strip()[:40] or "image/jpeg"
@@ -475,6 +477,8 @@ def normalizar_delivery(raw: Any, *, processar_imagem: bool = False) -> dict:
         "destaque": _bool(d.get("destaque")),
         "permitir_estoque_negativo": _bool(d.get("permitir_estoque_negativo")),
         "peso_texto": peso,
+        "nutricao": nutricao,
+        "imagem_url": imagem_url,
         "imagem_base64": b64,
         "imagem_mime": mime,
         "categoria_id": cat_id,
@@ -529,6 +533,19 @@ def _url_imagem_produto_leve(pid: str, d: dict, ov=None) -> str:
         return _imagem_data_url(d)
 
 
+def item_teste_vitrine(nome: str, marca: str = "") -> bool:
+    """Item de ensaio publicado por engano. Não entra na vitrine nem no pedido."""
+    n = " ".join((nome or "").strip().lower().split())
+    m = " ".join((marca or "").strip().lower().split())
+    if n == "teste" or n.startswith("teste "):
+        return True
+    if "titulo na vitrine" in n or "título na vitrine" in n:
+        return True
+    if m == "teste" or m.startswith("teste "):
+        return True
+    return False
+
+
 def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict]:
     """Produtos com delivery.ativo no overlay; aplica regra de estoque + famílias de embalagem."""
     overlays = list(
@@ -536,9 +553,11 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
     )
     ativos: list[tuple[ProdutoGestaoOverlayAgro, dict]] = []
     emb_ids_extra: set[str] = set()
+    forcar_por_id: dict[str, bool] = {}
     for ov in overlays:
         ex = ov.cadastro_extras if isinstance(ov.cadastro_extras, dict) else {}
         d = delivery_de_extras(ex)
+        forcar_por_id[str(ov.produto_externo_id)] = bool(d.get("permitir_estoque_negativo"))
         if not d.get("ativo"):
             continue
         ativos.append((ov, d))
@@ -626,8 +645,8 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
 
         saldo_total = meta["saldo_total"]
         forcar = bool(d.get("permitir_estoque_negativo"))
-        if not incluir_ocultos_estoque and not forcar and saldo_total <= 0:
-            continue
+        if incluir_ocultos_estoque:
+            pass
 
         cat_id = int(d.get("categoria_id") or 0)
         sub_id = int(d.get("subcategoria_id") or 0)
@@ -663,6 +682,7 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
                 unidade=m["unidade"],
                 nome=m["nome"],
             )
+            emb_forcar = forcar_por_id.get(eid, forcar if eid == pid else False)
             embalagens.append(
                 {
                     "id": eid,
@@ -673,6 +693,7 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
                     "unidade": m["unidade"],
                     "peso_texto": m["peso_texto"],
                     "saldo_total": m["saldo_total"],
+                    "esgotado": (not emb_forcar) and float(m["saldo_total"] or 0) <= 0,
                 }
             )
 
@@ -691,6 +712,7 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
                     "unidade": unidade,
                     "peso_texto": d.get("peso_texto") or "",
                     "saldo_total": saldo_total,
+                    "esgotado": (not forcar) and float(saldo_total or 0) <= 0,
                 }
             ]
 
@@ -698,6 +720,7 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
             "id": pid,
             "nome": nome,
             "descricao": desc,
+            "nutricao": (d.get("nutricao") or "").strip(),
             "preco": round(preco_f, 2),
             "marca": marca,
             "categoria_id": cat_id,
@@ -722,13 +745,36 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
             "saldo_centro": round(float((saldos.get(pid) or {}).get("centro") or 0), 3),
             "saldo_vila": round(float((saldos.get(pid) or {}).get("vila") or 0), 3),
             "permitir_estoque_negativo": forcar,
-            "imagem": _url_imagem_produto_leve(pid, d, ov),
+            "esgotado": all(bool(e.get("esgotado")) for e in embalagens) if embalagens else ((not forcar) and saldo_total <= 0),
+            "imagem": _url_imagem_produto_leve(pid, d, ov)
+            or (d.get("imagem_url") if str(d.get("imagem_url") or "").startswith("http") else ""),
             "unidade": unidade,
             "embalagens": embalagens,
         }
         item_row["path_slugs"] = path_slugs_do_item(item_row)
         item_row["path"] = "/".join(item_row["path_slugs"])
         item_row["peso_keys"] = pesos_keys_do_item(item_row)
+        precos_emb = []
+        for emb in item_row["embalagens"]:
+            try:
+                precos_emb.append(round(float(emb.get("preco") or 0), 2))
+            except (TypeError, ValueError):
+                continue
+        precos_ok = []
+        for emb in item_row["embalagens"]:
+            if emb.get("esgotado"):
+                continue
+            try:
+                n_ok = round(float(emb.get("preco") or 0), 2)
+            except (TypeError, ValueError):
+                continue
+            if n_ok > 0:
+                precos_ok.append(n_ok)
+        base_precos = precos_ok or precos_emb
+        item_row["preco_desde"] = len(item_row["embalagens"]) > 1 and len(base_precos) > 1
+        item_row["preco_lista"] = min(base_precos) if base_precos else round(preco_f, 2)
+        if item_teste_vitrine(item_row.get("nome") or "", item_row.get("marca") or ""):
+            continue
         itens.append(item_row)
 
     # Dedupe: irmãos listados em família de outro âncora não geram card próprio
@@ -768,19 +814,31 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
 
 
 def listar_produtos_delivery_para_vinculo(*, q: str = "", limite: int = 40) -> list[dict]:
-    """Busca produtos com delivery.ativo para montar família de embalagens (gestão)."""
-    termo = (q or "").strip().lower()
+    """Busca cadastros pelo nome para entrar como tamanho do mesmo card."""
+    termo = (q or "").strip()
+    if len(termo) < 2:
+        return []
+    from django.db.models import Q
+
     overlays = list(
-        ProdutoGestaoOverlayAgro.objects.exclude(cadastro_extras={})[:5000]
+        ProdutoGestaoOverlayAgro.objects.filter(
+            Q(nome__icontains=termo)
+            | Q(marca__icontains=termo)
+            | Q(produto_externo_id__icontains=termo)
+        )[: max(1, min(int(limite or 40), 80))]
     )
     out: list[dict] = []
+    termo_l = termo.lower()
     for ov in overlays:
         d = delivery_de_extras(ov.cadastro_extras)
-        if not d.get("ativo"):
-            continue
         pid = str(ov.produto_externo_id)
         nome = (d.get("titulo") or ov.nome or "").strip() or pid
-        if termo and termo not in nome.lower() and termo not in pid.lower():
+        marca = (ov.marca or "").strip()
+        if (
+            termo_l not in nome.lower()
+            and termo_l not in pid.lower()
+            and termo_l not in marca.lower()
+        ):
             continue
         preco = ov.preco_venda
         try:
@@ -978,6 +1036,48 @@ def salvar_logo_loja(cfg: CatalogoDeliveryConfig, raw_b64: str, mime: str = "") 
     cfg.logo_base64 = b64
     cfg.logo_mime = mime_final if b64 else "image/png"
     cfg.save(update_fields=["logo_base64", "logo_mime"])
+
+
+def mais_pedidos_catalogo(itens: list[dict], *, limite: int = 8) -> tuple[list[dict], str]:
+    """Faixa da primeira tela. Usa pedidos do catálogo; se não houver, os destaques."""
+    from produtos.models import PedidoEntrega
+
+    cont: dict[str, int] = {}
+    pedidos = (
+        PedidoEntrega.objects.filter(origem="catalogo")
+        .exclude(status=PedidoEntrega.Status.CANCELADO)
+        .order_by("-id")[:300]
+    )
+    for ped in pedidos:
+        linhas = ped.itens_json if isinstance(ped.itens_json, list) else []
+        for linha in linhas:
+            if not isinstance(linha, dict):
+                continue
+            pid = str(linha.get("produto_id") or "").strip()
+            if not pid:
+                continue
+            try:
+                qtd = int(linha.get("qtd") or 1)
+            except (TypeError, ValueError):
+                qtd = 1
+            cont[pid] = cont.get(pid, 0) + max(qtd, 1)
+    rank: list[tuple[int, dict]] = []
+    for it in itens:
+        score = cont.get(it["id"], 0)
+        for emb in it.get("embalagens") or []:
+            score += cont.get(str(emb.get("id") or ""), 0)
+        if it.get("destaque"):
+            score += 1
+        rank.append((score, it))
+    rank.sort(key=lambda par: (-par[0], (par[1].get("nome") or "").lower()))
+    com_pedido = [it for score, it in rank if score > (1 if it.get("destaque") else 0)]
+    if com_pedido:
+        return com_pedido[:limite], "Mais pedidos"
+    destaques = [it for it in itens if it.get("destaque") and not it.get("esgotado")]
+    if destaques:
+        return destaques[:limite], "Destaques"
+    vivos = [it for it in itens if not it.get("esgotado")] or itens
+    return vivos[:limite], "Mais pedidos"
 
 
 def cards_home_catalogo(itens: list[dict]) -> list[dict]:
@@ -1250,6 +1350,7 @@ def criar_pedido_catalogo_delivery(payload: dict[str, Any]) -> PedidoEntrega:
         raise ErroPedidoCatalogo("Carrinho vazio.")
 
     troco_precisa = None
+    troco_para = None
     if forma == "Dinheiro":
         tp = payload.get("troco_precisa")
         if tp is True or tp in ("true", "1"):
@@ -1274,7 +1375,25 @@ def criar_pedido_catalogo_delivery(payload: dict[str, Any]) -> PedidoEntrega:
         raise ErroPedidoCatalogo("Itens inválidos no carrinho.")
 
     catalogo = {i["id"]: i for i in listar_itens_catalogo(incluir_ocultos_estoque=False)}
+    for item in list(catalogo.values()):
+        for emb in item.get("embalagens") or []:
+            eid = str(emb.get("id") or emb.get("produto_id") or "").strip()
+            if not eid or eid in catalogo:
+                continue
+            try:
+                preco_emb = float(emb.get("preco") or 0)
+            except (TypeError, ValueError):
+                preco_emb = float(item.get("preco") or 0)
+            catalogo[eid] = {
+                "id": eid,
+                "nome": emb.get("nome") or item.get("nome") or eid,
+                "preco": preco_emb,
+                "unidade": emb.get("unidade") or item.get("unidade") or "UN",
+                "esgotado": bool(emb.get("esgotado")),
+            }
     for pid in qtd_map:
+        if catalogo.get(pid, {}).get("esgotado"):
+            raise ErroPedidoCatalogo("Tem item esgotado no carrinho. Atualize a página.")
         if pid not in catalogo:
             raise ErroPedidoCatalogo(
                 "Algum item saiu do catálogo ou está sem estoque. Atualize a página."
@@ -1300,6 +1419,21 @@ def criar_pedido_catalogo_delivery(payload: dict[str, Any]) -> PedidoEntrega:
                 "unidade": item.get("unidade") or "UN",
             }
         )
+
+    if troco_precisa:
+        bruto = str(payload.get("troco_para") or "").strip().replace("R$", "").replace(" ", "")
+        if "," in bruto and "." in bruto:
+            bruto = bruto.replace(".", "").replace(",", ".")
+        else:
+            bruto = bruto.replace(",", ".")
+        try:
+            troco_para = Decimal(bruto)
+        except (InvalidOperation, TypeError, ValueError):
+            raise ErroPedidoCatalogo("Informe o troco para quanto.")
+        if troco_para <= total:
+            raise ErroPedidoCatalogo("O troco precisa ser maior que o total do pedido.")
+        nota = "Troco para " + _fmt_total(troco_para) + "."
+        obs = (nota + (" " + obs if obs else "")).strip()[:2000]
 
     with transaction.atomic():
         cli = _upsert_cliente_catalogo(

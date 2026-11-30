@@ -1169,6 +1169,13 @@
             <input type="number" id="edit-delivery-ordem" min="0" max="9999" class="w-full min-h-[40px] px-2.5 rounded-lg border-2 border-slate-200 text-sm font-bold" value="0" title="Menor = primeiro" />
           </label>
         </div>
+        <div class="rounded-xl border-2 border-slate-200 bg-white p-3 space-y-2">
+          <p class="text-[0.65rem] font-black uppercase text-slate-600">Outros tamanhos neste card</p>
+          <p class="text-xs font-semibold text-slate-600 leading-snug">Este produto fica como o card. Os que você incluir aqui somem da lista e aparecem em Ver tamanhos, cada um com o preço do próprio cadastro.</p>
+          <input type="search" id="edit-delivery-emb-busca" autocomplete="off" placeholder="Buscar o outro tamanho pelo nome" class="w-full min-h-[40px] px-2.5 rounded-lg border-2 border-slate-200 text-sm font-bold" />
+          <div id="edit-delivery-emb-resultados" class="hidden max-h-40 overflow-y-auto rounded-lg border border-slate-200 divide-y divide-slate-100"></div>
+          <div id="edit-delivery-emb-lista" class="space-y-1.5"></div>
+        </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-2.5">
           <label class="block min-w-0 lg:col-span-2">
@@ -3302,6 +3309,122 @@
     }
   }
 
+  function deliveryEmbalagensLista() {
+    if (!Array.isArray(modalEdit._deliveryEmbalagens)) modalEdit._deliveryEmbalagens = [];
+    return modalEdit._deliveryEmbalagens;
+  }
+
+  function payloadDeliveryEmbalagens() {
+    return deliveryEmbalagensLista().map(function (e) {
+      return { produto_id: e.produto_id, rotulo: e.rotulo || '' };
+    });
+  }
+
+  function renderDeliveryEmbalagens() {
+    var box = document.getElementById('edit-delivery-emb-lista');
+    if (!box) return;
+    box.textContent = '';
+    var lista = deliveryEmbalagensLista();
+    if (!lista.length) {
+      var vazio = document.createElement('p');
+      vazio.className = 'text-xs font-semibold text-slate-400';
+      vazio.textContent = 'Nenhum outro tamanho.';
+      box.appendChild(vazio);
+      return;
+    }
+    lista.forEach(function (e, i) {
+      var linha = document.createElement('div');
+      linha.className = 'flex items-center gap-2';
+      var nome = document.createElement('p');
+      nome.className = 'min-w-0 flex-1 text-sm font-bold text-slate-900 truncate';
+      nome.textContent = e.nome || e.rotulo || e.produto_id;
+      var rot = document.createElement('input');
+      rot.type = 'text';
+      rot.value = e.rotulo || '';
+      rot.placeholder = 'Ex.: 10 kg';
+      rot.className = 'w-28 min-h-[36px] px-2 rounded-lg border-2 border-slate-200 text-sm font-bold';
+      rot.addEventListener('input', function () { e.rotulo = rot.value; });
+      var tirar = document.createElement('button');
+      tirar.type = 'button';
+      tirar.className = 'min-h-[36px] px-2 rounded-lg border-2 border-red-300 text-red-700 text-xs font-black';
+      tirar.textContent = 'Tirar';
+      tirar.addEventListener('click', function () {
+        lista.splice(i, 1);
+        renderDeliveryEmbalagens();
+      });
+      linha.appendChild(nome);
+      linha.appendChild(rot);
+      linha.appendChild(tirar);
+      box.appendChild(linha);
+    });
+  }
+
+  function carregarDeliveryEmbalagens(del) {
+    var raw = del && Array.isArray(del.embalagens) ? del.embalagens : [];
+    var atual = String(modalEdit.getAttribute('data-produto-id') || '');
+    modalEdit._deliveryEmbalagens = raw.map(function (e) {
+      return {
+        produto_id: String((e && (e.produto_id || e.id)) || ''),
+        rotulo: (e && e.rotulo) || '',
+        nome: (e && e.nome) || ''
+      };
+    }).filter(function (e) {
+      return e.produto_id && e.produto_id !== atual;
+    }).slice(0, 5);
+    renderDeliveryEmbalagens();
+    var res = document.getElementById('edit-delivery-emb-resultados');
+    if (res) { res.classList.add('hidden'); res.textContent = ''; }
+    var busca = document.getElementById('edit-delivery-emb-busca');
+    if (busca) busca.value = '';
+  }
+
+  function ligarBuscaDeliveryEmbalagens() {
+    if (modalEdit._deliveryEmbUi) return;
+    modalEdit._deliveryEmbUi = true;
+    var busca = document.getElementById('edit-delivery-emb-busca');
+    var res = document.getElementById('edit-delivery-emb-resultados');
+    if (!busca || !res) return;
+    var timer = null;
+    busca.addEventListener('input', function () {
+      clearTimeout(timer);
+      var q = busca.value.trim();
+      if (q.length < 2) { res.classList.add('hidden'); res.textContent = ''; return; }
+      timer = setTimeout(function () {
+        fetch('/catalogo/api/embalagens/busca/?q=' + encodeURIComponent(q), { credentials: 'same-origin' })
+          .then(function (r) { return r.json(); })
+          .then(function (data) {
+            res.textContent = '';
+            var atual = String(modalEdit.getAttribute('data-produto-id') || '');
+            var ja = {};
+            deliveryEmbalagensLista().forEach(function (e) { ja[e.produto_id] = true; });
+            (data.itens || []).forEach(function (it) {
+              if (!it || !it.id || it.id === atual || ja[it.id]) return;
+              var btn = document.createElement('button');
+              btn.type = 'button';
+              btn.className = 'w-full text-left px-2.5 py-2 hover:bg-emerald-50';
+              var preco = Number(it.preco || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+              btn.textContent = it.nome + (it.peso_texto ? ' · ' + it.peso_texto : '') + ' · ' + preco;
+              btn.addEventListener('click', function () {
+                if (deliveryEmbalagensLista().length >= 5) return;
+                deliveryEmbalagensLista().push({
+                  produto_id: it.id,
+                  rotulo: it.peso_texto || '',
+                  nome: it.nome || it.id
+                });
+                busca.value = '';
+                res.classList.add('hidden');
+                res.textContent = '';
+                renderDeliveryEmbalagens();
+              });
+              res.appendChild(btn);
+            });
+            res.classList.toggle('hidden', !res.childElementCount);
+          })
+          .catch(function () { res.classList.add('hidden'); });
+      }, 250);
+    });
+  }
+
   function preencherForm(produto) {
     produto = produto || {};
     limparStatusModalSalvo();
@@ -3483,6 +3606,8 @@
     setChk('edit-delivery-destaque', !!del.destaque);
     var regraEl = document.getElementById('edit-delivery-estoque-regra');
     if (regraEl) regraEl.value = del.permitir_estoque_negativo ? 'forcar' : 'positivo';
+    ligarBuscaDeliveryEmbalagens();
+    carregarDeliveryEmbalagens(del);
     modalEdit._deliveryCatId = del.categoria_id ? String(del.categoria_id) : '';
     modalEdit._deliverySubId = del.subcategoria_id ? String(del.subcategoria_id) : '';
     modalEdit._deliverySub2Id = del.subcategoria2_id ? String(del.subcategoria2_id) : '';
@@ -3845,6 +3970,7 @@
         subcategoria2_id: gv('edit-delivery-subcategoria2') || '0',
         subcategoria3_id: gv('edit-delivery-subcategoria3') || '0',
         subcategoria4_id: gv('edit-delivery-subcategoria4') || '0',
+        embalagens: payloadDeliveryEmbalagens(),
         imagem_base64: gv('edit-delivery-imagem-b64'),
         imagem_mime: gv('edit-delivery-imagem-mime') || 'image/jpeg'
       },
@@ -5090,7 +5216,7 @@
         subcategoria2_id: modalEdit._deliverySub2Id || '',
         subcategoria3_id: modalEdit._deliverySub3Id || '',
         subcategoria4_id: modalEdit._deliverySub4Id || '',
-        embalagens: [],
+        embalagens: payloadDeliveryEmbalagens(),
         imagem_base64: (function () {
           var el = document.getElementById('edit-delivery-imagem-b64');
           return el ? String(el.value || '') : '';
@@ -5206,12 +5332,13 @@
     setChk('edit-delivery-destaque', !!del.destaque);
     var regraEl = document.getElementById('edit-delivery-estoque-regra');
     if (regraEl) regraEl.value = del.permitir_estoque_negativo ? 'forcar' : 'positivo';
+    ligarBuscaDeliveryEmbalagens();
+    carregarDeliveryEmbalagens(del);
     modalEdit._deliveryCatId = del.categoria_id ? String(del.categoria_id) : '';
     modalEdit._deliverySubId = del.subcategoria_id ? String(del.subcategoria_id) : '';
     modalEdit._deliverySub2Id = del.subcategoria2_id ? String(del.subcategoria2_id) : '';
     modalEdit._deliverySub3Id = del.subcategoria3_id ? String(del.subcategoria3_id) : '';
     modalEdit._deliverySub4Id = del.subcategoria4_id ? String(del.subcategoria4_id) : '';
-    modalEdit._deliveryEmbalagens = [];
     if (typeof carregarDeliveryCategorias === 'function') {
       carregarDeliveryCategorias(
         modalEdit._deliveryCatId,

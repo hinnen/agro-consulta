@@ -4,11 +4,43 @@
 
 **Renan:** anexe `@banana-roteiro` (ou só descreva a tarefa — a rule Cursor já puxa este arquivo).
 
-**Checklist único (18/11b):** **NF-FORN-CADASTRO** — 🟢 pronto para envio. Nota manual: produto novo em branco entra na lista ao salvar. **Migrate NÃO**. Não foi para a loja.
+**PREP (30/11b):** **CATALOGO-VITRINE** **v27.26.116** · corte `scripts/cutover_loja_checklist_3011b_catalogo_vitrine.sh`. Sem migrate. Dry-run OK. Falta pausa + frase + senha. Loja segue **v27.26.108** @ `8ec8f28f`.
 
-**Checklist único (18/11):** **CARTAO-CLIENTE** — 🟢 pronto para envio. Testado no PC: folha, número curto, bip, busca e troca. **Migrate SIM 0156**. **VERIFY_OK 9**. `teste` @ `d58d06b3`. Não foi para a loja.
+**Loja (30/11):** **SISTAPP-HUB-CATALOGO** no ar · **v27.26.108** @ `8ec8f28f`. Sem migrate. Catálogo na 3ª do SistApp; Tarefas por último. Volta: `git push origin 139d74b9:producao`.
 
-**Checklist único (17/11):** **NF-IMP-NO-BOLETO** — 🟢 pronto para envio à produção. Imposto fora da NF entra no boleto. Sem migrate. Não foi para a loja.
+**Loja (26/11b):** **VENDAS-GAVETA-HORA** no ar · **v27.26.107** @ `139d74b9`. Sem migrate. Gaveta mostra a diferença e a hora da leitura. Volta: `git push origin c3526a16:producao`.
+
+**Loja (26/11):** **PDV-ETQ-NOME** no ar · **v27.26.105** @ `c3526a16`. Sem migrate. Aviso mostra o nome e produto novo não entra. Volta: `git push origin 21fd9bb3:producao`.
+
+**Loja (25/11d):** **BUSCA-CADASTRO** no ar · **v27.26.102** @ `21fd9bb3`. Sem migrate. Gestão busca código com 4 dígitos ou mais. Volta: `git push origin fe7ff673:producao`.
+
+**Loja (25/11c):** **BUSCA-COD-FORN** no ar · **v27.26.100** @ `fe7ff673`. Sem migrate. PDV e entrada de nota ok. A tela de gestão ainda esperava 8 dígitos. Volta: `git push origin 3143bbb8:producao`.
+
+**Loja (25/11b):** **PLANILHA-IGUAL** enviada · **v27.26.99** @ `3143bbb8`. Sem migrate. Até o build, no ar segue o que já estava. Volta: `git push origin d6b22afb:producao`.
+
+**Loja (25/11):** **PDV-ETQ-CENTRO** + **CAD-COD-FORN-MANUAL** enviados · **v27.26.98** @ `d6b22afb`. Sem migrate. Até o build, no ar segue **v27.26.95** @ `5a6d514f`. Volta: `git push origin 5a6d514f:producao`.
+
+**Loja (24/11):** **NF-PRECO-PACOTE** + **PDV-ETQ-PEDIDO** enviados · **v27.26.95** @ `5a6d514f`. Sem migrate. Até o build, no ar segue **v27.26.86** @ `a7fa0150`. Volta: `git push origin a7fa0150:producao`.
+
+**Loja (23/11):** os três enviados · **v27.26.86** @ `a7fa0150`. Troca de preço, aba 10 e barras do cartão. Tabela nova no build. Até o build, no ar segue **v27.26.85** @ `b45d9cbc`. Volta: `git push origin b45d9cbc:producao`.
+
+**Loja (21/11b):** **CARTAO-FOLHA-BRANCO** enviada · **v27.26.85** @ `b45d9cbc`. Barras no retângulo branco e QR no quadrado branco. Sem migrate. Não mexe em PDV, caixa nem venda. Até o build, no ar segue **v27.26.84** @ `7431376a`. Volta: `git push origin 7431376a:producao`.
+
+**Loja (21/11):** **CARTAO-FOLHA** enviada · **v27.26.84** @ `7431376a`. Barras mais grossas e QR maior na folha nova. Sem migrate. Não mexe em PDV, caixa nem venda. O cartão já impresso não muda. Até o build, no ar segue **v27.26.83** @ `59ce4326`. Volta: `git push origin 59ce4326:producao`.
+
+**Loja (19/11d):** **CARTAO-PORTAL** enviada · **v27.26.83** @ `59ce4326`. Página do celular: Minhas compras e Meu aniversário. Migrate **0157** no build. Não mexe em PDV, caixa nem venda. Até o build, no ar segue **v27.26.82** @ `fb15ae8a`. Volta: `git push origin fb15ae8a:producao`.
+
+**Loja (19/11c):** **PDV-PEDIR-LOJA-PAUSA** enviada · **v27.26.82** @ `fb15ae8a`. Botão Pedir loja cinza, aviso no clique, sem apito. Sem migrate. Até o build, no ar segue **v27.26.81** @ `59f184fa`. Volta: `git push origin 59f184fa:producao`.
+
+**Loja (19/11b):** **VENDAS-MOBILE-VISUAL-2** enviada · **v27.26.81** @ `59f184fa`. Só o desenho do card escuro, o R$ da previsão e o espaço. Sem migrate. Até o build, no ar segue **v27.26.80** @ `76ac13ac`. Volta: `git push origin 76ac13ac:producao`.
+
+**Loja (19/11):** **VENDAS-MOBILE-VISUAL** enviada · **v27.26.80** @ `76ac13ac`. Só o desenho do painel de Vendas e os seis meses fechados. Sem migrate. Até o build, no ar segue **v27.26.79** @ `ef23e2e7`. Volta: `git push origin ef23e2e7:producao`.
+
+**Loja (18/11d):** **CARTAO-QR-TELA** enviada · **v27.26.79** @ `ef23e2e7`. Só a aparência da página do celular. O QR impresso não muda. Sem migrate. Até o build, no ar segue **v27.26.78** @ `bd27b758`. Volta: `git push origin bd27b758:producao`.
+
+**Loja (18/11c):** **CARTAO-QR** enviada · **v27.26.78** @ `bd27b758`. Só a página do QR. O QR impresso não muda. Sem migrate. Até o build, no ar segue **v27.26.77** @ `2b90880a`. Volta: `git push origin 2b90880a:producao`.
+
+**Loja (18/11):** corte **v27.26.77** enviado @ `2b90880a`. Cadastro pela nota, cartão (tabela **0156** no build), imposto no boleto e o texto das regras. Até o build, no ar segue **v27.26.76** @ `f58903ed`. Volta: `git push origin f58903ed:producao`.
 
 **Loja (15/11c):** **PDV-ZAP-AVISO** enviada · **v27.26.74** @ `b102a9ca`. Janela verde quando o orçamento vai no Zap. Sem migrate. Até o build, no ar segue **v27.26.73** @ `b25069cf`. Volta: `git push origin b25069cfbd01f37fe580d0e48e070f9dde057718:producao`.
 
@@ -1252,9 +1284,9 @@ Sugestão, duas parcelas juntas e ajuste na parcela. Não altera a folha do mês
 
 | # | Pacote | Status | Migrate |
 | - | ------ | ------ | ------- |
-| 1 | **AGENTS-ROTEIRO-BANANA** | 🟡 junto do próximo envio de verdade | **NÃO** |
+| 1 | **AGENTS-ROTEIRO-BANANA** | 🟢 entra no PREP **CATALOGO-VITRINE** (30/11b) | **NÃO** |
 
-Regras do agente: `AGENTS.md`, `banana-roteiro.md` e o topo do `banana.md`. Já estão em `teste` (`c6fde067`). Não sobem sozinhos, para a loja não reiniciar só por texto. No próximo pacote que for para a loja, incluir estes arquivos no envio. Não muda PDV, caixa, venda nem dado.
+`AGENTS.md` + `banana-roteiro.md` vão no patch do corte **3011b**. Não muda PDV, caixa, venda nem dado.
 
 ---
 

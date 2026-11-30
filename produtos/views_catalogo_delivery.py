@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import base64
 import json
+import re
+import unicodedata
 
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.http import HttpResponse, JsonResponse
@@ -25,6 +27,7 @@ from produtos.catalogo_delivery_util import (
     excluir_categoria_catalogo,
     listar_categorias_arvore,
     listar_itens_catalogo,
+    mais_pedidos_catalogo,
     listar_produtos_delivery_para_vinculo,
     montar_imagem_og_preview,
     obter_config_catalogo,
@@ -41,6 +44,43 @@ from produtos.catalogo_delivery_util import (
 from produtos.catalogo_geo_util import localizacao_de_latlng
 from produtos.cliente_whatsapp_util import cliente_agro_por_whatsapp, extrair_whatsapp_digits
 from produtos.models import CatalogoDeliveryCategoria, PedidoEntrega
+
+
+def _item_publico(i: dict) -> dict:
+    embs = []
+    for e in i.get("embalagens") or []:
+        embs.append(
+            {
+                "id": e.get("id"),
+                "produto_id": e.get("produto_id"),
+                "rotulo": e.get("rotulo") or "",
+                "preco": e.get("preco"),
+                "nome": e.get("nome") or "",
+                "unidade": e.get("unidade") or "",
+                "peso_texto": e.get("peso_texto") or "",
+                "esgotado": bool(e.get("esgotado")),
+            }
+        )
+    return {
+        "id": i["id"],
+        "nome": i["nome"],
+        "descricao": i.get("descricao") or "",
+        "nutricao": i.get("nutricao") or "",
+        "preco": i.get("preco"),
+        "preco_lista": i.get("preco_lista"),
+        "preco_desde": bool(i.get("preco_desde")),
+        "marca": i.get("marca") or "",
+        "peso_texto": i.get("peso_texto") or "",
+        "destaque": bool(i.get("destaque")),
+        "esgotado": bool(i.get("esgotado")),
+        "imagem": i.get("imagem") or "",
+        "categoria_slug": i.get("categoria_slug") or "",
+        "subcategoria_slug": i.get("subcategoria_slug") or "",
+        "path": i.get("path") or "",
+        "path_slugs": i.get("path_slugs") or [],
+        "peso_keys": i.get("peso_keys") or [],
+        "embalagens": embs,
+    }
 
 
 def _staff(u):
@@ -101,31 +141,10 @@ def catalogo_delivery_view(request):
             {"config": cfg, **og},
         )
     itens = listar_itens_catalogo(incluir_ocultos_estoque=False)
-    secoes = agrupar_itens_por_categoria(itens)
     home_cats = cards_home_catalogo(itens)
     arvore = arvore_navegacao_catalogo(itens)
-    catalogo_json = json.dumps(
-        [
-            {
-                "id": i["id"],
-                "nome": i["nome"],
-                "descricao": i["descricao"],
-                "preco": i["preco"],
-                "marca": i["marca"],
-                "peso_texto": i["peso_texto"],
-                "destaque": i["destaque"],
-                "imagem": i["imagem"],
-                "categoria_slug": i.get("categoria_slug") or "",
-                "subcategoria_slug": i.get("subcategoria_slug") or "",
-                "path": i.get("path") or "",
-                "path_slugs": i.get("path_slugs") or [],
-                "peso_keys": i.get("peso_keys") or [],
-                "embalagens": i.get("embalagens") or [],
-            }
-            for i in itens
-        ],
-        ensure_ascii=False,
-    )
+    mais, titulo_mais = mais_pedidos_catalogo(itens)
+    catalogo_json = json.dumps([_item_publico(i) for i in mais], ensure_ascii=False)
     arvore_json = json.dumps(arvore, ensure_ascii=False)
     pesos_grade_json = json.dumps(PESOS_GRADE_CATALOGO, ensure_ascii=False)
     wa = "".join(c for c in (cfg.whatsapp_contato or "") if c.isdigit())
@@ -135,7 +154,8 @@ def catalogo_delivery_view(request):
         {
             "config": cfg,
             "itens": itens,
-            "secoes": secoes,
+            "mais": mais,
+            "titulo_mais": titulo_mais,
             "home_cats": home_cats,
             "enderecos": cfg.enderecos_exibir(),
             "whatsapp_digits": wa,
@@ -147,6 +167,118 @@ def catalogo_delivery_view(request):
             **og,
         },
     )
+
+
+@require_GET
+def api_catalogo_vitrine(request):
+    """Página da lista: 24 produtos por vez, filtrados pelo caminho ou pela busca."""
+    itens = listar_itens_catalogo(incluir_ocultos_estoque=False)
+    q = str(request.GET.get("q") or "").strip()
+    path = str(request.GET.get("path") or "").strip().strip("/")
+    exato = str(request.GET.get("exato") or "") == "1"
+    peso = str(request.GET.get("peso") or "").strip()
+    ap = str(request.GET.get("ap") or "").strip()
+    try:
+        offset = max(0, int(request.GET.get("offset") or 0))
+    except (TypeError, ValueError):
+        offset = 0
+    try:
+        limite = int(request.GET.get("limite") or 24)
+    except (TypeError, ValueError):
+        limite = 24
+    limite = max(1, min(limite, 40))
+
+    def _fold(s: str) -> str:
+        s = unicodedata.normalize("NFD", (s or "").lower())
+        s = "".join(c for c in s if unicodedata.category(c) != "Mn")
+        return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9]+", " ", s)).strip()
+
+    def _ok(it: dict) -> bool:
+        blob = _fold(
+            " ".join(
+                [
+                    it.get("nome") or "",
+                    it.get("marca") or "",
+                    it.get("peso_texto") or "",
+                    " ".join(
+                        str((e.get("rotulo") or "") + " " + (e.get("nome") or ""))
+                        for e in it.get("embalagens") or []
+                    ),
+                ]
+            )
+        )
+        col = blob.replace(" ", "")
+        if q:
+            for tok in _fold(q).split():
+                if tok in blob or tok in col:
+                    continue
+                if tok.isdigit() and (tok + "kg" in blob or tok + "kg" in col):
+                    continue
+                return False
+        ipath = str(it.get("path") or "")
+        if path:
+            if exato:
+                if ipath != path:
+                    return False
+            elif ipath != path and not ipath.startswith(path + "/"):
+                return False
+        keys = it.get("peso_keys") or []
+        if peso and peso not in keys:
+            return False
+        if ap == "granel" and "kg:1" not in keys:
+            return False
+        if ap == "saco" and not any(k and k != "kg:1" for k in keys):
+            return False
+        return True
+
+    filtrados = [it for it in itens if _ok(it)]
+    pagina = filtrados[offset : offset + limite]
+    return JsonResponse(
+        {
+            "ok": True,
+            "total": len(filtrados),
+            "offset": offset,
+            "has_more": offset + len(pagina) < len(filtrados),
+            "itens": [_item_publico(it) for it in pagina],
+        }
+    )
+
+
+@require_GET
+def catalogo_logo_view(request):
+    """Logo da loja em arquivo, para a home não carregar a imagem dentro da página."""
+    cfg = obter_config_catalogo()
+    b64 = (cfg.logo_base64 or "").strip()
+    if not b64:
+        return HttpResponse(status=404)
+    try:
+        raw = base64.b64decode(b64, validate=False)
+    except Exception:
+        return HttpResponse(status=404)
+    if not raw:
+        return HttpResponse(status=404)
+    mime = (cfg.logo_mime or "image/png").strip() or "image/png"
+    try:
+        from io import BytesIO
+
+        from PIL import Image
+
+        im = Image.open(BytesIO(raw))
+        im.thumbnail((480, 240), Image.Resampling.LANCZOS)
+        buf = BytesIO()
+        if im.mode not in ("RGB", "L"):
+            im = im.convert("RGBA")
+            fundo = Image.new("RGB", im.size, (255, 255, 255))
+            fundo.paste(im, mask=im.split()[-1])
+            im = fundo
+        im.save(buf, format="JPEG", quality=80, optimize=True)
+        raw = buf.getvalue()
+        mime = "image/jpeg"
+    except Exception:
+        pass
+    resp = HttpResponse(raw, content_type=mime)
+    resp["Cache-Control"] = "public, max-age=86400"
+    return resp
 
 
 @require_GET

@@ -3,7 +3,7 @@
 <head>
   {% load static %}
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>{{ config.nome_loja }} · Delivery</title>
   {% include "produtos/catalogo/_catalogo_og_meta.html" %}
   <script src="https://cdn.tailwindcss.com"></script>
@@ -117,6 +117,7 @@
       box-shadow: 0 8px 24px rgb(22 163 74 / 0.45);
       border: 3px solid #fff;
     }
+    body.catalogo-modal .fab-wa { visibility: hidden; }
     .fab-wa:active { transform: scale(0.94); }
     .fab-wa svg { width: 1.85rem; height: 1.85rem; display: block; }
     .logo-loja-wrap {
@@ -246,9 +247,9 @@
 
 <header class="hero-mesh pb-5 relative overflow-hidden">
   <div class="hero-brand">
-    {% if config.logo_url %}
+    {% if config.logo_base64 %}
     <div class="logo-loja-wrap">
-      <img src="{{ config.logo_url }}" alt="{{ config.nome_loja }}" class="logo-loja">
+      <img src="{% url 'catalogo_logo' %}" alt="{{ config.nome_loja }}" class="logo-loja">
     </div>
     {% else %}
     <h1 class="text-[1.55rem] font-black tracking-tight leading-tight px-4 pt-5 text-emerald-950">{{ config.nome_loja }}</h1>
@@ -312,6 +313,14 @@
 
 {# —— HOME: cards de categoria —— #}
 <section id="home-categorias" class="px-3 pt-4 pb-2">
+  {% if mais %}
+  <h2 class="text-sm font-black uppercase tracking-wide text-slate-500 mb-3 px-0.5">{{ titulo_mais|default:"Mais pedidos" }}</h2>
+  <div class="space-y-2.5 mb-5">
+    {% for p in mais %}
+    {% include "produtos/catalogo/_card_produto.html" with p=p %}
+    {% endfor %}
+  </div>
+  {% endif %}
   <h2 class="text-sm font-black uppercase tracking-wide text-slate-500 mb-3 px-0.5">Escolha a categoria</h2>
   <div class="grid grid-cols-2 gap-3">
     {% for c in home_cats %}
@@ -341,6 +350,7 @@
     <h2 id="titulo-sub-passo" class="font-black text-slate-900 text-base truncate flex-1">Subcategoria</h2>
   </div>
   <div class="px-3 pt-4 pb-2">
+    <div id="trilha-nivel" class="flex flex-col gap-2 mb-3"></div>
     <h2 id="titulo-sub-ajuda" class="text-sm font-black uppercase tracking-wide text-slate-500 mb-3 px-0.5">Escolha a subcategoria</h2>
     <div id="grade-subcategorias" class="grid grid-cols-2 gap-3"></div>
   </div>
@@ -363,27 +373,68 @@
 <section id="view-produtos" class="hidden">
   <div class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-100 px-3 py-2.5 flex items-center gap-2">
     <button type="button" id="btn-voltar-cats" class="shrink-0 min-h-[2.5rem] px-3 rounded-xl border-2 border-slate-200 font-black text-sm">‹ Voltar</button>
-    <h2 id="titulo-cat-atual" class="font-black text-slate-900 text-base truncate flex-1">Produtos</h2>
+    <h2 id="titulo-cat-atual" class="font-black text-slate-900 text-base flex-1 leading-snug">Produtos</h2>
   </div>
-  <main class="px-3 py-4 space-y-6" id="grade-produtos">
-    {% for secao in secoes %}
-    <section class="secao-cat" data-cat="{{ secao.slug }}" id="cat-{{ secao.slug }}">
-      <div class="space-y-2.5">
-        {% for p in secao.produtos %}
-        {% include "produtos/catalogo/_card_produto.html" with p=p %}
-        {% endfor %}
-      </div>
-    </section>
-    {% endfor %}
-    <p id="lista-vazia-cat" class="hidden text-center text-sm text-slate-500 py-10 font-semibold">Nenhum produto nesta seleção.</p>
-  </main>
+  <div id="trilha-prod" class="px-3 pt-3 flex flex-col gap-2"></div>
+  <div id="filtro-apresentacao" class="hidden px-3 pt-3 flex flex-wrap gap-2">
+    <button type="button" class="chip-sub is-on" data-ap="">Tudo</button>
+    <button type="button" class="chip-sub" data-ap="granel">Granel</button>
+    <button type="button" class="chip-sub" data-ap="saco">Saco fechado</button>
+  </div>
+  <main class="px-3 py-4 space-y-2.5" id="grade-produtos"></main>
+  <p id="lista-vazia-cat" class="hidden text-center text-sm text-slate-500 py-10 font-semibold">Nenhum produto nesta seleção.</p>
+  <div class="px-3 pb-6">
+    <button type="button" id="btn-ver-mais" class="hidden w-full min-h-[3rem] rounded-xl border-2 border-slate-200 font-black text-slate-800">Ver mais</button>
+  </div>
 </section>
+
+<div id="modal-carrinho" class="fixed inset-0 z-50 hidden items-end justify-center bg-black/60">
+  <div class="bg-white w-full shell rounded-t-3xl max-h-[92dvh] overflow-y-auto p-5">
+    <h2 class="text-xl font-black mb-3">Seu carrinho</h2>
+    <div id="carrinho-itens" class="space-y-3 mb-4"></div>
+    <p id="carrinho-resumo-total" class="text-right font-black text-lg text-primary mb-3"></p>
+    <button type="button" id="btn-seguir-checkout" class="w-full bg-primary text-white py-4 rounded-xl font-black text-base">Finalizar pedido</button>
+    <button type="button" id="btn-fechar-carrinho" class="w-full mt-2 py-3 border-2 rounded-xl font-bold">Continuar escolhendo</button>
+  </div>
+</div>
+
+<div id="modal-racao" class="fixed inset-0 z-50 hidden bg-slate-100 overflow-y-auto">
+  <div class="shell bg-white min-h-full flex flex-col pb-28">
+    <div class="sticky top-0 z-10 bg-white border-b border-slate-100 px-3 py-2.5 flex items-center gap-2">
+      <button type="button" id="racao-fechar" class="shrink-0 min-h-[2.5rem] px-3 rounded-xl border-2 border-slate-200 font-black text-sm">‹ Voltar</button>
+      <h2 id="racao-nome" class="font-black text-slate-900 text-base leading-snug flex-1">Ração</h2>
+    </div>
+    <div id="racao-foto" class="w-full aspect-[4/3] bg-slate-100 flex items-center justify-center text-6xl font-black text-emerald-700"></div>
+    <div class="px-4 pt-4">
+      <p id="racao-marca" class="text-xs font-black uppercase tracking-wide text-slate-500"></p>
+      <h3 class="mt-4 text-sm font-black uppercase tracking-wide text-slate-500">Tamanhos e preços</h3>
+      <div id="racao-opcoes" class="mt-2 space-y-2"></div>
+      <div id="racao-descricao-box" class="hidden mt-6">
+        <h3 class="text-sm font-black uppercase tracking-wide text-slate-500">Descrição</h3>
+        <p id="racao-descricao" class="mt-2 text-base text-slate-800 leading-snug"></p>
+      </div>
+      <div id="racao-nutri-box" class="hidden mt-6">
+        <h3 class="text-sm font-black uppercase tracking-wide text-slate-500">Informações nutricionais</h3>
+        <p id="racao-nutri" class="mt-2 text-base text-slate-800 leading-snug whitespace-pre-line"></p>
+      </div>
+    </div>
+    <div class="fixed bottom-0 inset-x-0 z-50 bg-white border-t border-slate-200 p-3" style="padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));">
+      <div class="shell">
+        <div class="flex items-end justify-between gap-3 mb-2">
+          <p id="racao-escolha" class="font-bold text-slate-800"></p>
+          <p id="racao-preco" class="font-black text-2xl text-primary leading-none"></p>
+        </div>
+        <button type="button" id="racao-add" class="w-full bg-primary text-white py-4 rounded-xl font-black">Adicionar ao carrinho</button>
+      </div>
+    </div>
+  </div>
+</div>
 
 <div id="barra-carrinho" class="fixed bottom-0 inset-x-0 p-3 z-40 hidden" style="padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));">
   <div class="shell">
     <button type="button" id="btn-abrir-checkout" class="w-full bg-primary text-white py-4 rounded-2xl font-black flex justify-between px-5 shadow-2xl text-base">
       <span id="carrinho-qtd">0 itens</span>
-      <span>Finalizar</span>
+      <span>Ver carrinho</span>
       <span id="carrinho-total">R$ 0,00</span>
     </button>
   </div>
@@ -439,9 +490,13 @@
           <option value="Dinheiro">Dinheiro</option>
           <option value="Cartão">Cartão na entrega</option>
         </select></label>
-      <div id="checkout-troco-wrap" class="hidden">
+      <div id="checkout-troco-wrap" class="hidden space-y-2">
         <label class="flex items-center gap-2 text-sm font-semibold">
           <input type="checkbox" id="checkout-troco" class="w-5 h-5"> Preciso de troco
+        </label>
+        <label id="checkout-troco-valor-wrap" class="hidden block">
+          <span class="text-sm font-bold">Troco para quanto? *</span>
+          <input id="checkout-troco-valor" inputmode="decimal" placeholder="150,00" class="w-full mt-1 p-3 border-2 border-slate-200 rounded-xl text-base">
         </label>
       </div>
       <label class="block"><span class="text-sm font-bold">Observações</span>
@@ -459,6 +514,7 @@
     catalogo: {{ catalogo_json|safe }},
     arvore: {{ arvore_json|safe }},
     pesosGrade: {{ pesos_grade_json|safe }},
+    apiVitrine: "{% url 'api_catalogo_vitrine' %}",
     apiPedido: "{% url 'api_catalogo_pedido' %}",
     apiLocalizacao: "{% url 'api_catalogo_localizacao' %}",
     apiCliente: "{% url 'api_catalogo_cliente' %}"
