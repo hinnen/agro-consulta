@@ -1695,16 +1695,22 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 📦 PACOTE — **30/11** · **SISTAPP-HUB-CATALOGO** · no `teste` · **v27.26.108**
+### 🟢 CHECKLIST ÚNICO — **30/11** · **SISTAPP-HUB-CATALOGO** · 🟢 pronto para envio · **v27.26.108**
+
+| # | Pacote | Status | Migrate | Prova |
+| - | ------ | ------ | ------- | ----- |
+| 1 | **SISTAPP-HUB-CATALOGO** | 🟢 Pronto | **NÃO** | path **0 falhas** · PWA **0 falhas** · corte dry-run OK |
 
 | Campo | Valor |
 | ----- | ----- |
-| **O quê** | Menu SistApp: **Catálogo** na 3ª posição; **Tarefas** por último. Aviso «Aplicativo teste ainda» + **Continuar** → abre `/catalogo/` dentro do app (sem browser) |
-| **Rota** | `/vendas/lojas/catalogo/` |
-| **Prova** | `verify_sistapp_hub_catalogo_path.py` **0 falhas** · PWA install **0 falhas** |
-| **Migrate** | **NÃO** |
+| **O quê** | Menu SistApp: **Catálogo** na 3ª; **Tarefas** por último. Aviso «Aplicativo teste ainda» + **Continuar** → `/catalogo/` dentro do app |
+| **Base loja** | **v27.26.107** @ `139d74b9` |
+| **Cutover** | `./scripts/cutover_loja_checklist_3011_sistapp_catalogo.sh` · na senha: `--exec` |
+| **Volta** | `git push origin 139d74b9:producao` |
 | **Não mexe** | PDV, caixa, venda, estoque |
-| **Loja** | **Não** enviado — só frase + senha |
+| **Obs. prova nuvem** | Vídeo ruim = iframe de outro domínio bloqueado; na loja (mesmo site) abre |
+
+**Status: 🟢 pronto para envio — aguarda frase + senha na mesma mensagem.**
 
 ### CHECKLIST ÚNICO — **26/11b** · ✅ no ar · **v27.26.107** @ `139d74b9`
 

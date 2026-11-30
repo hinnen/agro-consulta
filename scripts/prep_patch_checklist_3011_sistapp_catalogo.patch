@@ -1,0 +1,268 @@
+diff --git a/VERSION b/VERSION
+index e3c6514b..ebc0dcd2 100644
+--- a/VERSION
++++ b/VERSION
+@@ -1 +1 @@
+-27.26.107
+\ No newline at end of file
++27.26.108
+\ No newline at end of file
+diff --git a/produtos/templates/produtos/vendas_lojas_catalogo.html b/produtos/templates/produtos/vendas_lojas_catalogo.html
+new file mode 100644
+index 00000000..3a033e99
+--- /dev/null
++++ b/produtos/templates/produtos/vendas_lojas_catalogo.html
+@@ -0,0 +1,156 @@
++<!DOCTYPE html>
++<html lang="pt-br">
++<head>
++  <meta charset="UTF-8">
++  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
++  <title>Catálogo | SistApp</title>
++  {% include "produtos/includes/vendas_lojas_pwa_head.html" with vl_theme_color="#b45309" %}
++  <style>
++    :root {
++      --safe-t: env(safe-area-inset-top, 0px);
++      --safe-b: env(safe-area-inset-bottom, 0px);
++      --safe-l: env(safe-area-inset-left, 0px);
++      --safe-r: env(safe-area-inset-right, 0px);
++    }
++    * { box-sizing: border-box; }
++    html, body {
++      margin: 0;
++      height: 100%;
++      height: 100dvh;
++      overflow: hidden;
++      background: #0f172a;
++      color: #fff;
++      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
++      -webkit-text-size-adjust: 100%;
++    }
++    .vl-cat-shell {
++      display: flex;
++      flex-direction: column;
++      height: 100%;
++      height: 100dvh;
++    }
++    .vl-cat-top {
++      flex: 0 0 auto;
++      display: flex;
++      align-items: center;
++      gap: 0.65rem;
++      padding: max(0.55rem, var(--safe-t)) max(0.85rem, var(--safe-r)) 0.55rem max(0.85rem, var(--safe-l));
++      background: #b45309;
++      border-bottom: 1px solid rgba(15, 23, 42, 0.25);
++    }
++    .vl-cat-top a {
++      display: inline-flex;
++      align-items: center;
++      justify-content: center;
++      min-height: 2.6rem;
++      padding: 0 0.9rem;
++      border-radius: 0.85rem;
++      background: rgba(255, 255, 255, 0.18);
++      color: #fff;
++      text-decoration: none;
++      font-weight: 800;
++      font-size: 0.88rem;
++    }
++    .vl-cat-top strong {
++      font-size: 1.05rem;
++      font-weight: 900;
++      letter-spacing: -0.02em;
++    }
++    .vl-cat-frame-wrap {
++      flex: 1 1 auto;
++      min-height: 0;
++      position: relative;
++      background: #f8fafc;
++    }
++    .vl-cat-frame-wrap iframe {
++      position: absolute;
++      inset: 0;
++      width: 100%;
++      height: 100%;
++      border: 0;
++      background: #f8fafc;
++    }
++    .vl-cat-aviso {
++      position: fixed;
++      inset: 0;
++      z-index: 40;
++      display: flex;
++      align-items: center;
++      justify-content: center;
++      padding: max(1rem, var(--safe-t)) max(1rem, var(--safe-r)) max(1rem, var(--safe-b)) max(1rem, var(--safe-l));
++      background: rgba(15, 23, 42, 0.72);
++    }
++    .vl-cat-aviso[hidden] { display: none !important; }
++    .vl-cat-aviso-card {
++      width: min(100%, 22rem);
++      padding: 1.5rem 1.35rem 1.35rem;
++      border-radius: 1.35rem;
++      background: #fff7ed;
++      color: #7c2d12;
++      box-shadow: 0 18px 48px rgba(15, 23, 42, 0.35);
++      text-align: center;
++    }
++    .vl-cat-aviso-card p {
++      margin: 0 0 1.25rem;
++      font-size: 1.2rem;
++      font-weight: 800;
++      line-height: 1.35;
++    }
++    .vl-cat-aviso-card button {
++      display: block;
++      width: 100%;
++      min-height: 3.6rem;
++      border: 0;
++      border-radius: 1.1rem;
++      background: linear-gradient(145deg, #ea580c 0%, #c2410c 100%);
++      color: #fff;
++      font-size: 1.25rem;
++      font-weight: 900;
++      letter-spacing: 0.02em;
++      text-transform: uppercase;
++      box-shadow: 0 10px 24px rgba(194, 65, 12, 0.35);
++    }
++    .vl-cat-aviso-card button:active { transform: scale(0.985); }
++  </style>
++</head>
++<body>
++  <div class="vl-cat-shell">
++    <div class="vl-cat-top">
++      <a href="{% url 'vendas_lojas_hub' %}">Início</a>
++      <strong>Catálogo</strong>
++    </div>
++    <div class="vl-cat-frame-wrap">
++      <iframe
++        id="vl-cat-frame"
++        title="Catálogo SisVale"
++        src="about:blank"
++        data-src="{{ catalogo_embed_url }}"
++        allow="geolocation"
++      ></iframe>
++    </div>
++  </div>
++
++  <div class="vl-cat-aviso" id="vl-cat-aviso" role="dialog" aria-modal="true" aria-labelledby="vl-cat-aviso-txt">
++    <div class="vl-cat-aviso-card">
++      <p id="vl-cat-aviso-txt">Aplicativo teste ainda</p>
++      <button type="button" id="vl-cat-continuar">Continuar</button>
++    </div>
++  </div>
++
++  <script>
++  (function () {
++    var aviso = document.getElementById("vl-cat-aviso");
++    var btn = document.getElementById("vl-cat-continuar");
++    var frame = document.getElementById("vl-cat-frame");
++    if (!aviso || !btn || !frame) return;
++    btn.addEventListener("click", function () {
++      var url = frame.getAttribute("data-src") || "/catalogo/";
++      frame.src = url;
++      aviso.hidden = true;
++    });
++  })();
++  </script>
++
++  {% include "produtos/_screensaver_pin.html" %}
++</body>
++</html>
+diff --git a/produtos/templates/produtos/vendas_lojas_hub.html b/produtos/templates/produtos/vendas_lojas_hub.html
+index 42d9adf8..6c79f430 100644
+--- a/produtos/templates/produtos/vendas_lojas_hub.html
++++ b/produtos/templates/produtos/vendas_lojas_hub.html
+@@ -109,6 +109,9 @@
+     .vl-hub-whatsapp {
+       background: linear-gradient(145deg, #25d366 0%, #128c7e 100%);
+     }
++    .vl-hub-catalogo {
++      background: linear-gradient(145deg, #d97706 0%, #b45309 100%);
++    }
+     .vl-hub-tarefas {
+       background: linear-gradient(145deg, #0f766e 0%, #115e59 100%);
+     }
+@@ -141,7 +144,7 @@
+     {% include "produtos/includes/vendas_lojas_pwa_install.html" with vl_pwa_variant="hub" %}
+     <p class="vl-kicker">GM Agro</p>
+     <h1 class="vl-title">O que você quer?</h1>
+-    <p class="vl-sub">SistApp — Vendas, Zap, Tarefas, Fotos, Etiquetas ou Ajuste de estoque.</p>
++    <p class="vl-sub">SistApp — Vendas, Zap, Catálogo, Fotos, Etiquetas, Ajuste ou Tarefas.</p>
+     {% if operador %}
+     <p class="vl-user">
+       <span>Olá, <strong>{{ operador }}</strong></span>
+@@ -157,9 +160,9 @@
+         <strong>Zap</strong>
+         <span>Atendimento da loja</span>
+       </a>
+-      <a class="vl-hub-tarefas" href="{% url 'tarefas_lista' %}">
+-        <strong>Tarefas</strong>
+-        <span>Pendências e linha do tempo</span>
++      <a class="vl-hub-catalogo" href="{% url 'vendas_lojas_catalogo' %}">
++        <strong>Catálogo</strong>
++        <span>Vitrine delivery · pedido no celular</span>
+       </a>
+       <a class="vl-hub-fotos" href="{% url 'fotos_produto_app' %}">
+         <strong>Fotos</strong>
+@@ -179,6 +182,10 @@
+         <span>Painel gerência · sessões em aberto</span>
+       </a>
+       {% endif %}
++      <a class="vl-hub-tarefas" href="{% url 'tarefas_lista' %}">
++        <strong>Tarefas</strong>
++        <span>Pendências e linha do tempo</span>
++      </a>
+     </div>
+   </div>
+ 
+diff --git a/produtos/urls.py b/produtos/urls.py
+index 1b7514c1..bc84ac36 100644
+--- a/produtos/urls.py
++++ b/produtos/urls.py
+@@ -777,6 +777,11 @@ urlpatterns = [
+         views_atendimento_whatsapp.vendas_lojas_zap,
+         name='vendas_lojas_zap',
+     ),
++    path(
++        'vendas/lojas/catalogo/',
++        views.vendas_lojas_catalogo,
++        name='vendas_lojas_catalogo',
++    ),
+     path(
+         'vendas/lojas/zap-api/<path:rest>',
+         views_atendimento_whatsapp.vendas_lojas_zap_api,
+diff --git a/produtos/views.py b/produtos/views.py
+index 905e0448..6164058c 100644
+--- a/produtos/views.py
++++ b/produtos/views.py
+@@ -11750,7 +11750,7 @@ from produtos.vendas_lojas_hub_sessao_util import (
+ @require_GET
+ @exigir_hub_operador_html
+ def vendas_lojas_hub(request):
+-    """Entrada do PWA instalado: Vendas, Tarefas, Fotos, Etiquetas ou Ajuste."""
++    """Entrada do PWA instalado: Vendas, Catálogo, Tarefas, Fotos, Etiquetas ou Ajuste."""
+     from produtos.contagem_ciclica_admin_util import request_pode_ver_painel_ciclica_admin
+ 
+     return render(
+@@ -11763,6 +11763,20 @@ def vendas_lojas_hub(request):
+     )
+ 
+ 
++def vendas_lojas_catalogo(request):
++    """Catálogo delivery dentro do SistApp (aviso teste + tela cheia, sem abrir o browser)."""
++    # Mesma origem → iframe passa no X-Frame-Options SAMEORIGIN.
++    # Na loja (sistvale.com.br) é o mesmo /catalogo/ de https://www.sistvale.com.br/catalogo/
++    return render(
++        request,
++        "produtos/vendas_lojas_catalogo.html",
++        {
++            "catalogo_embed_url": "/catalogo/",
++            "operador": hub_operador_da_sessao(request),
++        },
++    )
++
++
+ def _contexto_ajuste_mobile(request):
+     from produtos.contagem_ciclica_admin_util import request_pode_ver_painel_ciclica_admin
+     from produtos.pdv_deposito_util import bootstrap_deposito, rotulo_deposito
