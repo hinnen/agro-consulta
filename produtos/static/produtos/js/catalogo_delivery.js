@@ -195,6 +195,7 @@
     }
 
     var painelSku = "";
+    var scrollAntesPainel = 0;
 
     function pintarPainel() {
       var p = byId[painelSku] || byId[String(document.getElementById("racao-nome") && "")] ;
@@ -229,7 +230,15 @@
       var apEl = document.getElementById("racao-apresentacao");
       if (apEl) apEl.textContent = (esc && (esc.rotulo || esc.peso_texto)) || "";
       var descEl = document.getElementById("racao-descricao");
-      if (descEl) descEl.textContent = dono.descricao || "";
+      var descBox = document.getElementById("racao-descricao-box");
+      var descTxt = String(dono.descricao || "").trim();
+      if (descEl) descEl.textContent = descTxt;
+      if (descBox) descBox.classList.toggle("hidden", !descTxt);
+      var nutriEl = document.getElementById("racao-nutri");
+      var nutriBox = document.getElementById("racao-nutri-box");
+      var nutriTxt = String(dono.nutricao || "").trim();
+      if (nutriEl) nutriEl.textContent = nutriTxt;
+      if (nutriBox) nutriBox.classList.toggle("hidden", !nutriTxt);
       var precoEl = document.getElementById("racao-preco");
       if (precoEl) precoEl.textContent = fmt((esc && esc.preco) || 0);
       var escEl = document.getElementById("racao-escolha");
@@ -239,9 +248,11 @@
       box.innerHTML = embs.map(function (e) {
         var eid = String(e.id || e.produto_id || "");
         var on = eid === painelSku;
-        return '<button type="button" class="emb-op rounded-xl border-2 px-3 py-3 text-left font-bold ' +
-          (on ? "border-emerald-600 bg-emerald-50" : "border-slate-200") +
-          '" data-id="' + eid + '">' + (e.rotulo || e.peso_texto || e.nome || "Opção") + "</button>";
+        return '<button type="button" class="emb-op w-full flex items-center justify-between gap-3 rounded-xl border-2 px-4 py-3.5 text-left ' +
+          (on ? "border-emerald-600 bg-emerald-50" : "border-slate-200 bg-white") +
+          '" data-id="' + eid + '"><span class="font-black text-slate-900">' +
+          (e.rotulo || e.peso_texto || e.nome || "Opção") +
+          '</span><span class="font-black text-emerald-700">' + fmt(Number(e.preco || 0)) + "</span></button>";
       }).join("");
       box.querySelectorAll(".emb-op").forEach(function (b) {
         b.addEventListener("click", function () {
@@ -264,7 +275,12 @@
           preferido = String(e.id || e.produto_id || "");
         }
       });
-      painelSku = preferido || String(embs[0].id || embs[0].produto_id || p.id);
+      var tocado = String(p.id || "");
+      var tocadoNaLista = embs.some(function (e) {
+        return String(e.id || e.produto_id || "") === tocado;
+      });
+      painelSku = tocadoNaLista ? tocado : (preferido || String(embs[0].id || embs[0].produto_id || p.id));
+      scrollAntesPainel = window.scrollY || 0;
       pintarPainel();
       var m = document.getElementById("modal-racao");
       if (!m) return;
@@ -279,6 +295,7 @@
       m.classList.add("hidden");
       m.classList.remove("flex");
       document.body.classList.remove("catalogo-modal");
+      window.scrollTo(0, scrollAntesPainel || 0);
     }
 
     function addToCart(id) {
@@ -377,22 +394,18 @@
     }
 
     document.querySelectorAll(".btn-add").forEach(function (btn) {
-      var id0 = String(btn.getAttribute("data-id") || "");
-      var p0 = byId[id0];
-      var nEmb = p0 && Array.isArray(p0.embalagens) ? p0.embalagens.length : 1;
-      if (nEmb > 1) btn.textContent = "Ver opções";
+      btn.textContent = "Adicionar";
       btn.addEventListener("click", function (ev) {
         ev.stopPropagation();
         var id = String(btn.getAttribute("data-id") || "");
-        if (!byId[id]) return;
-        var embs = byId[id].embalagens || [];
-        if (embs.length > 1) abrirPainel(id);
-        else addToCart(id);
+        if (byId[id]) addToCart(id);
       });
     });
-    document.querySelectorAll(".produto-linha").forEach(function (card) {
-      card.addEventListener("click", function () {
-        var id = String(card.getAttribute("data-id") || "");
+    document.querySelectorAll(".abre-racao").forEach(function (el) {
+      el.addEventListener("click", function (ev) {
+        ev.stopPropagation();
+        var card = el.closest(".produto-linha");
+        var id = card ? String(card.getAttribute("data-id") || "") : "";
         if (byId[id]) abrirPainel(id);
       });
     });

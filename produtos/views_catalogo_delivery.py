@@ -110,6 +110,7 @@ def catalogo_delivery_view(request):
                 "id": i["id"],
                 "nome": i["nome"],
                 "descricao": i["descricao"],
+                "nutricao": i.get("nutricao") or "",
                 "preco": i["preco"],
                 "marca": i["marca"],
                 "peso_texto": i["peso_texto"],

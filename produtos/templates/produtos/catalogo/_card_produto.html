@@ -3,7 +3,7 @@
   data-cat="{{ p.categoria_slug|default:'_sem' }}"
   data-path="{{ p.path|default:'_sem' }}"
   data-pesos="{{ p.peso_keys|join:',' }}">
-  <div class="w-[4.75rem] h-[4.75rem] shrink-0 rounded-xl bg-slate-100 overflow-hidden flex items-center justify-center text-xl font-black text-emerald-700">
+  <div class="abre-racao w-[4.75rem] h-[4.75rem] shrink-0 rounded-xl bg-slate-100 overflow-hidden flex items-center justify-center text-xl font-black text-emerald-700">
     {% if p.imagem %}
     <img src="{{ p.imagem }}" alt="" class="w-full h-full object-cover">
     {% else %}
@@ -12,7 +12,7 @@
   </div>
   <div class="flex-1 min-w-0 flex flex-col">
     {% if p.marca %}<p class="text-[0.65rem] font-black uppercase tracking-wide text-slate-500 truncate">{{ p.marca }}</p>{% endif %}
-    <h3 class="font-bold text-slate-900 leading-snug text-[0.92rem]">{{ p.nome }}</h3>
+    <h3 class="abre-racao font-bold text-slate-900 leading-snug text-[0.92rem]">{{ p.nome }}</h3>
     <div class="flex flex-wrap gap-1 mt-1">
       {% if p.peso_texto %}<span class="badge-peso">{{ p.peso_texto }}</span>{% endif %}
       {% if p.destaque %}<span class="badge-peso" style="background:#fff7ed;color:#c2410c;border-color:#fdba74">Destaque</span>{% endif %}

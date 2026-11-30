@@ -397,27 +397,34 @@
   </div>
 </div>
 
-<div id="modal-racao" class="fixed inset-0 z-50 hidden items-end justify-center bg-black/60">
-  <div class="bg-white w-full shell rounded-t-3xl max-h-[92dvh] flex flex-col">
-    <div class="p-4 overflow-y-auto">
-      <div class="flex gap-3">
-        <div id="racao-foto" class="w-20 h-20 shrink-0 rounded-xl bg-slate-100 overflow-hidden flex items-center justify-center font-black text-emerald-700 text-2xl"></div>
-        <div class="min-w-0">
-          <p id="racao-marca" class="text-xs font-black uppercase text-slate-500"></p>
-          <h2 id="racao-nome" class="font-black text-lg leading-snug"></h2>
-          <p id="racao-apresentacao" class="text-sm font-semibold text-slate-600 mt-1"></p>
-        </div>
-      </div>
-      <div id="racao-opcoes" class="mt-4 grid grid-cols-2 gap-2"></div>
-      <p id="racao-descricao" class="mt-4 text-sm text-slate-600"></p>
+<div id="modal-racao" class="fixed inset-0 z-50 hidden bg-slate-100 overflow-y-auto">
+  <div class="shell bg-white min-h-full flex flex-col pb-28">
+    <div class="sticky top-0 z-10 bg-white border-b border-slate-100 px-3 py-2.5 flex items-center gap-2">
+      <button type="button" id="racao-fechar" class="shrink-0 min-h-[2.5rem] px-3 rounded-xl border-2 border-slate-200 font-black text-sm">‹ Voltar</button>
+      <h2 id="racao-nome" class="font-black text-slate-900 text-base leading-snug flex-1">Ração</h2>
     </div>
-    <div class="border-t p-4 bg-white">
-      <div class="flex items-end justify-between gap-3 mb-3">
-        <p id="racao-escolha" class="font-bold text-slate-800"></p>
-        <p id="racao-preco" class="font-black text-2xl text-primary leading-none"></p>
+    <div id="racao-foto" class="w-full aspect-[4/3] bg-slate-100 flex items-center justify-center text-6xl font-black text-emerald-700"></div>
+    <div class="px-4 pt-4">
+      <p id="racao-marca" class="text-xs font-black uppercase tracking-wide text-slate-500"></p>
+      <h3 class="mt-4 text-sm font-black uppercase tracking-wide text-slate-500">Tamanhos e preços</h3>
+      <div id="racao-opcoes" class="mt-2 space-y-2"></div>
+      <div id="racao-descricao-box" class="hidden mt-6">
+        <h3 class="text-sm font-black uppercase tracking-wide text-slate-500">Descrição</h3>
+        <p id="racao-descricao" class="mt-2 text-base text-slate-800 leading-snug"></p>
       </div>
-      <button type="button" id="racao-add" class="w-full bg-primary text-white py-4 rounded-xl font-black">Adicionar ao carrinho</button>
-      <button type="button" id="racao-fechar" class="w-full mt-2 py-3 border-2 rounded-xl font-bold">Fechar</button>
+      <div id="racao-nutri-box" class="hidden mt-6">
+        <h3 class="text-sm font-black uppercase tracking-wide text-slate-500">Informações nutricionais</h3>
+        <p id="racao-nutri" class="mt-2 text-base text-slate-800 leading-snug whitespace-pre-line"></p>
+      </div>
+    </div>
+    <div class="fixed bottom-0 inset-x-0 z-50 bg-white border-t border-slate-200 p-3" style="padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));">
+      <div class="shell">
+        <div class="flex items-end justify-between gap-3 mb-2">
+          <p id="racao-escolha" class="font-bold text-slate-800"></p>
+          <p id="racao-preco" class="font-black text-2xl text-primary leading-none"></p>
+        </div>
+        <button type="button" id="racao-add" class="w-full bg-primary text-white py-4 rounded-xl font-black">Adicionar ao carrinho</button>
+      </div>
     </div>
   </div>
 </div>

@@ -450,6 +450,7 @@ def normalizar_delivery(raw: Any, *, processar_imagem: bool = False) -> dict:
         ordem = 0
     ordem = max(0, min(ordem, 9999))
     peso = str(d.get("peso_texto") or "").strip()[:40]
+    nutricao = str(d.get("nutricao") or "").strip()[:2000]
     b64_in = str(d.get("imagem_base64") or "").strip()
     b64, mime_guess = _strip_data_url(b64_in)
     mime = str(d.get("imagem_mime") or mime_guess or "image/jpeg").strip()[:40] or "image/jpeg"
@@ -475,6 +476,7 @@ def normalizar_delivery(raw: Any, *, processar_imagem: bool = False) -> dict:
         "destaque": _bool(d.get("destaque")),
         "permitir_estoque_negativo": _bool(d.get("permitir_estoque_negativo")),
         "peso_texto": peso,
+        "nutricao": nutricao,
         "imagem_base64": b64,
         "imagem_mime": mime,
         "categoria_id": cat_id,
@@ -711,6 +713,7 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
             "id": pid,
             "nome": nome,
             "descricao": desc,
+            "nutricao": (d.get("nutricao") or "").strip(),
             "preco": round(preco_f, 2),
             "marca": marca,
             "categoria_id": cat_id,
