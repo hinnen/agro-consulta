@@ -311,9 +311,9 @@
 </main>
 {% else %}
 
-{# —— HOME: cards de categoria —— #}
-<section id="home-categorias" class="px-3 pt-4 pb-2">
-  {% if mais %}
+{# —— HOME: categorias e faixa de destaques (ordem na Gestão) —— #}
+<section id="home-categorias" class="px-3 pt-4 pb-2" data-home-primeiro="{{ config.home_primeiro|default:'categorias' }}">
+  {% if config.home_primeiro == 'destaques' and mais %}
   <h2 class="text-sm font-black uppercase tracking-wide text-slate-500 mb-3 px-0.5">{{ titulo_mais|default:"Mais pedidos" }}</h2>
   <div class="space-y-2.5 mb-5">
     {% for p in mais %}
@@ -322,7 +322,7 @@
   </div>
   {% endif %}
   <h2 class="text-sm font-black uppercase tracking-wide text-slate-500 mb-3 px-0.5">Escolha a categoria</h2>
-  <div class="grid grid-cols-2 gap-3">
+  <div class="grid grid-cols-2 gap-3 {% if config.home_primeiro != 'destaques' and mais %}mb-5{% endif %}">
     {% for c in home_cats %}
     <button type="button" class="card-cat cat-home-card" data-cat="{{ c.slug }}" data-nome="{{ c.nome }}" style="--cat-card: {{ c.cor|default:'#059669' }}">
       {% if c.imagem %}
@@ -341,6 +341,14 @@
     <p class="col-span-2 text-sm text-slate-500 py-8 text-center">Nenhuma categoria cadastrada ainda.</p>
     {% endfor %}
   </div>
+  {% if config.home_primeiro != 'destaques' and mais %}
+  <h2 class="text-sm font-black uppercase tracking-wide text-slate-500 mb-3 px-0.5">{{ titulo_mais|default:"Mais pedidos" }}</h2>
+  <div class="space-y-2.5">
+    {% for p in mais %}
+    {% include "produtos/catalogo/_card_produto.html" with p=p %}
+    {% endfor %}
+  </div>
+  {% endif %}
 </section>
 
 {# —— SUBCATEGORIAS (níveis 2–5) —— #}

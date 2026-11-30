@@ -43,7 +43,7 @@ from produtos.catalogo_delivery_util import (
 )
 from produtos.catalogo_geo_util import localizacao_de_latlng
 from produtos.cliente_whatsapp_util import cliente_agro_por_whatsapp, extrair_whatsapp_digits
-from produtos.models import CatalogoDeliveryCategoria, PedidoEntrega
+from produtos.models import CatalogoDeliveryCategoria, CatalogoDeliveryConfig, PedidoEntrega
 
 
 def _item_publico(i: dict) -> dict:
@@ -701,6 +701,13 @@ def catalogo_gestao_view(request):
             cfg.cor_primaria = _hex_cor(request.POST.get("cor_primaria"), "#059669")
             cfg.cor_secundaria = _hex_cor(request.POST.get("cor_secundaria"), "#fff7ed")
             cfg.publicado = request.POST.get("publicado") in ("1", "on", "true", "True")
+            hp = (request.POST.get("home_primeiro") or "").strip()
+            if hp not in (
+                CatalogoDeliveryConfig.HOME_PRIMEIRO_CATEGORIAS,
+                CatalogoDeliveryConfig.HOME_PRIMEIRO_DESTAQUES,
+            ):
+                hp = CatalogoDeliveryConfig.HOME_PRIMEIRO_CATEGORIAS
+            cfg.home_primeiro = hp
             cfg.save()
             if request.POST.get("remover_logo"):
                 salvar_logo_loja(cfg, "", "")

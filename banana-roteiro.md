@@ -4,6 +4,8 @@
 
 **Renan:** anexe `@banana-roteiro` (ou só descreva a tarefa — a rule Cursor já puxa este arquivo).
 
+**Só teste (30/11c):** **CATALOGO-HOME-ORDEM** **v27.26.117**. Migrate **0160**. Categorias em cima por padrão; Gestão escolhe a ordem. Loja segue **v27.26.116** @ `00d27d31`.
+
 **Loja (30/11b):** **CATALOGO-VITRINE** no ar · **v27.26.116** @ `00d27d31`. Sem migrate. Vitrine do celular: esgotado, lista 24, tamanhos no card. Volta: `git push origin 8ec8f28f:producao`.
 
 **Loja (30/11):** **SISTAPP-HUB-CATALOGO** no ar · **v27.26.108** @ `8ec8f28f`. Sem migrate. Catálogo na 3ª do SistApp; Tarefas por último. Volta: `git push origin 139d74b9:producao`.

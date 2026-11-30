@@ -1710,6 +1710,14 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### CHECKLIST ÚNICO — **30/11c** · só no `teste` · **v27.26.117** · ordem da home do catálogo
+
+| # | Pacote | Status | Migrate |
+| - | ------ | ------ | ------- |
+| 1 | **CATALOGO-HOME-ORDEM** | 🟡 só `teste` | **SIM** `0160` |
+
+Padrão: **categorias em cima**. Na Gestão do catálogo dá para escolher destaques/mais pedidos em cima. Prova path VERIFY_OK. Não mexe em PDV, caixa nem venda.
+
 ### CHECKLIST ÚNICO — **30/11b** · ✅ no ar · **v27.26.116** @ `00d27d31` · **CATALOGO-VITRINE**
 
 | # | Pacote | Status | Migrate |

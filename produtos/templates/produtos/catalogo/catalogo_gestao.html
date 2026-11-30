@@ -68,6 +68,20 @@
       <label class="block"><span class="text-xs font-black uppercase text-slate-500">Cor fundo</span>
         <input type="color" name="cor_secundaria" value="{{ config.cor_secundaria }}" class="w-full mt-1 h-12 rounded-xl border-2"></label>
     </div>
+    <div class="p-3 rounded-xl border-2 border-slate-200 bg-slate-50 space-y-2">
+      <p class="text-xs font-black uppercase text-slate-500">Primeiro na tela inicial</p>
+      <p class="text-[0.7rem] text-slate-600 font-semibold leading-snug">O cliente vê primeiro as categorias ou a faixa de destaques / mais pedidos.</p>
+      <label class="flex items-start gap-3 p-2.5 rounded-xl border border-slate-200 bg-white cursor-pointer">
+        <input type="radio" name="home_primeiro" value="categorias" class="mt-1 w-5 h-5" {% if config.home_primeiro != 'destaques' %}checked{% endif %}>
+        <span class="min-w-0"><span class="font-black text-slate-900 block">Categorias em cima</span>
+          <span class="text-[0.7rem] text-slate-500 font-semibold">Depois vem a faixa de destaques / mais pedidos.</span></span>
+      </label>
+      <label class="flex items-start gap-3 p-2.5 rounded-xl border border-slate-200 bg-white cursor-pointer">
+        <input type="radio" name="home_primeiro" value="destaques" class="mt-1 w-5 h-5" {% if config.home_primeiro == 'destaques' %}checked{% endif %}>
+        <span class="min-w-0"><span class="font-black text-slate-900 block">Destaques em cima</span>
+          <span class="text-[0.7rem] text-slate-500 font-semibold">Faixa de mais pedidos / destaques antes das categorias.</span></span>
+      </label>
+    </div>
     <label class="flex items-center gap-3 p-3 rounded-xl border-2 border-emerald-200 bg-emerald-50 cursor-pointer">
       <input type="checkbox" name="publicado" value="1" class="w-6 h-6" {% if config.publicado %}checked{% endif %}>
       <span class="font-bold text-emerald-900">Catálogo publicado</span>
