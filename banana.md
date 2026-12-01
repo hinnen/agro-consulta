@@ -595,7 +595,7 @@ Mesma raiz `48900774` → **mesmo certificado A1 + mesmo CSC**. Cupom segue o **
 
 **Delivery — peso dos tamanhos (`DELIVERY-EMB-PESO` · 01/12e · ✅ Live v27.26.127 @ `e7aa4e5e`):** rótulo do tamanho vem do cadastro (etiqueta/GM/nome); não herda «1 kg» velho do Delivery.
 
-**Delivery — inativo some da vitrine (`DELIVERY-INATIVO` · 01/12f · 🟡 só no teste v27.26.128):** cadastro inativo não aparece no Delivery, mesmo com Delivery ainda ligado.
+**Delivery — inativo some da vitrine (`DELIVERY-INATIVO` · 01/12f · 🟢 pronto envio v27.26.128):** cadastro inativo não aparece no Delivery, mesmo com Delivery ainda ligado.
 
 **Fantasmas Mongo â†’ Postgres (`agro_pg`, 2026-06-24):**
 
@@ -1722,19 +1722,24 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 🟡 CHECKLIST ÚNICO — **01/12f** · **DELIVERY-INATIVO** · só no teste · **v27.26.128**
+### 🟢 CHECKLIST ÚNICO — **01/12f** · **DELIVERY-INATIVO** · pronto para envio à produção · **v27.26.128**
 
 | # | Pacote | Status | Migrate | Prova |
 | - | ------ | ------ | ------- | ----- |
-| 1 | **DELIVERY-INATIVO** | 🟡 só no teste | **NÃO** | unit **5/5** + emb **6/6** · inativo some da vitrine |
+| 1 | **DELIVERY-INATIVO** | 🟢 pronto envio | **NÃO** | VERIFY **34/34** · unit **11/11** · inativo some da vitrine |
 
-Produto marcado inativo no cadastro deixa de aparecer no Delivery (antes o «Delivery ligado» antigo ainda mostrava o card). Ao salvar inativo, o Delivery também desliga. Não mexe em PDV, caixa nem venda.
+Produto inativo no cadastro some do Delivery (mesmo com Delivery ainda ligado). Ao salvar inativo, o Delivery desliga. Não mexe em PDV, caixa nem venda.
 
 | Campo | Valor |
 | ----- | ----- |
-| **Git `teste`** | **v27.26.128** |
-| **Onde** | Catálogo Delivery · Cadastro inativo |
-| **Ctrl+F5** | Buscar «origens adulto raças p» · card sem foto GM0023-10 inativo **não** deve aparecer |
+| **Versão** | **v27.26.128** |
+| **Base loja** | `e7aa4e5e` (`v27.26.127`) |
+| **Commit pronto** | `c8232401` · tag `prep-0112f-delivery-inativo-v2726128` |
+| **Cutover** | `scripts/cutover_loja_checklist_0112f_delivery_inativo.sh` |
+| **Preflight** | `scripts/preflight_loja_checklist_0112f_delivery_inativo.sh` |
+| **Volta** | `git push origin e7aa4e5e:producao` · `docs/ROLLBACK-CHECKLIST-0112f-delivery-inativo.md` |
+| **Não mexe** | PDV · caixa · venda |
+| **Smoke seu** | Ctrl+F5 · Delivery · inativo não aparece na busca |
 
 ### ✅ CHECKLIST ÚNICO — **01/12e** · **DELIVERY-EMB-PESO** · ✅ no ar · **v27.26.127** @ `e7aa4e5e`
 
