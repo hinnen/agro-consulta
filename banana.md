@@ -1724,7 +1724,7 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 | Campo | Valor |
 | ----- | ----- |
-| **Git `teste`** | **v27.26.120** (este commit) |
+| **Git `teste`** | **v27.26.120** @ `14f62d27` |
 | **Entra** | Botão **Pedido** no SistApp · busca caprichada (`/api/buscar/?compras=1`) com nome, cód. fornecedor manual, cód. automático (NF), custo e venda · ao adicionar pede qtd + custo opcional · carrinho com totais · Zap com campos escolhíveis · **1 produto por linha** |
 | **Prova** | `scripts/verify_sistapp_pedido_manual_path.py` VERIFY_OK · `node --check` no JS · montagem da lista Zap (unit) |
 | **Não mexe** | PDV · caixa · venda · Compras do PC |
