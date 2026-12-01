@@ -3082,6 +3082,13 @@ def _api_produtos_gestao_overlay_salvar_core(request):
             ex["delivery"] = d_del
         else:
             ex.pop("delivery", None)
+    # Cadastro inativo: desliga Delivery para não ficar card fantasma na vitrine.
+    if ov.ativo_exibicao is False:
+        prev_del = ex.get("delivery") if isinstance(ex.get("delivery"), dict) else None
+        if prev_del is not None and prev_del.get("ativo"):
+            d_off = dict(prev_del)
+            d_off["ativo"] = False
+            ex["delivery"] = d_off
     if "precos_por_forma" in payload:
         ppf = normalizar_precos_por_forma_payload(payload.get("precos_por_forma"))
         if ppf:
