@@ -37,7 +37,12 @@ def node_eval(js: str) -> tuple[int, str, str]:
 def main() -> int:
     print("== SISTAPP-PEDIDO-UX (path detalhado) ==")
     version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
-    check("version_125", version.startswith("27.26.125"), version)
+    # Tip pode ser 125 (pacote) ou 126+ (lote 01/12d que inclui este pacote).
+    check(
+        "version_tip_ok",
+        version.startswith("27.26.") and version >= "27.26.125",
+        version,
+    )
 
     tpl = ROOT / "produtos/templates/produtos/vendas_lojas_pedido.html"
     check("tpl_existe", tpl.is_file())

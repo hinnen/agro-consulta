@@ -4,11 +4,11 @@
 
 **Renan:** anexe `@banana-roteiro` (ou só descreva a tarefa — a rule Cursor já puxa este arquivo).
 
-**Pronto envio (01/12c):** **DELIVERY-EMB-BUSCA** · alvo **v27.26.122** · base loja `7f24d5b3` · commit pronto `a3bcd8f2` · tag `prep-0112c-delivery-emb-busca-v2726122`. Sem migrate. Corte: `cutover_loja_checklist_0112c_delivery_emb_busca.sh`. Ainda não na loja.
+**Pronto envio (01/12d):** **LOTE Pedido UX + Delivery busca** · alvo **v27.26.126** · base `7f24d5b3` · commit pronto `c5939617` · tag `prep-0112d-lote-pedido-ux-delivery-v2726126`. Sem migrate. **Um push.** Corte: `cutover_loja_checklist_0112d_lote_pedido_ux_delivery.sh`. Ainda não na loja.
 
 **Loja (01/12):** **SISTAPP-PEDIDO-MANUAL** no ar · **v27.26.120** @ `7f24d5b3`. Sem migrate. Render `dep-dc7cv1avcj2c73d50nq0` **Live**. Volta: `git push origin 4fc4e8c6:producao`.
 
-**Pronto envio (01/12b):** **SISTAPP-PEDIDO-UX** · alvo **v27.26.125** · base `7f24d5b3` · commit pronto `bc07410c` · tag `prep-0112b-sistapp-pedido-ux-v2726125` · VERIFY **62/62** · PIN 9999 · altura + **Bipar** + painel qtd + Zap `· 09 - nome`. Sem migrate. Corte: `cutover_loja_checklist_0112b_sistapp_pedido_ux.sh`. Ainda não na loja.
+**Incluídos no lote 01/12d (não subir sozinhos):** 01/12b Pedido UX (`bc07410c`) · 01/12c Delivery busca (`a3bcd8f2`).
 
 **Loja (30/11c):** catálogo **HOME-ORDEM + AUDITORIA + FOTO-A11Y** · **v27.26.119** @ `4fc4e8c6` (base do corte 01/12). Migrate **0160** no build. Volta: `git push origin 00d27d31:producao`.
 

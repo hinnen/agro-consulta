@@ -1718,39 +1718,32 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 🟢 CHECKLIST ÚNICO — **01/12c** · **DELIVERY-EMB-BUSCA** · pronto para envio à produção · alvo **v27.26.122**
+### 🟢 CHECKLIST ÚNICO — **01/12d** · **LOTE Pedido UX + Delivery busca** · pronto para envio à produção · alvo **v27.26.126**
 
 | # | Pacote | Status | Migrate | Prova |
 | - | ------ | ------ | ------- | ----- |
-| 1 | **DELIVERY-EMB-BUSCA** | 🟢 pronto para envio | **NÃO** | VERIFY_OK **39/39** · unit **4/4** · preflight · commit pronto `a3bcd8f2` |
+| 1 | **SISTAPP-PEDIDO-UX** | 🟢 pronto para envio | **NÃO** | VERIFY **62/62** · PIN 9999 · HTTP 200 · Zap print |
+| 2 | **DELIVERY-EMB-BUSCA** | 🟢 pronto para envio | **NÃO** | VERIFY **39/39** · unit **4/4** |
 
-Busca **Outros tamanhos** (aba Delivery) = motor do PDV (nome + GM). Não mexe em PDV, caixa nem venda.
-
-| Campo | Valor |
-| ----- | ----- |
-| **Git `teste`** | tip atual · pacote alvo **v27.26.122** |
-| **Base loja** | **v27.26.120** @ `7f24d5b3` |
-| **Commit pronto** | `a3bcd8f2` · tag `prep-0112c-delivery-emb-busca-v2726122` — **não** é a loja |
-| **Corte** | `./scripts/preflight_loja_checklist_0112c_delivery_emb_busca.sh` · na senha: `cutover_…_delivery_emb_busca.sh --exec` |
-| **Não mexe** | PDV · caixa · venda · vitrine |
-| **Obs.** | Se o **SISTAPP-PEDIDO-UX** (v125) subir antes, remontar este corte na nova ponta |
-| **Loja** | Ainda **não** no ar — falta frase + senha |
-
-### 🟢 CHECKLIST ÚNICO — **01/12b** · **SISTAPP-PEDIDO-UX** · pronto para envio à produção · alvo **v27.26.125**
-
-| # | Pacote | Status | Migrate | Prova |
-| - | ------ | ------ | ------- | ----- |
-| 1 | **SISTAPP-PEDIDO-UX** | 🟢 pronto para envio | **NÃO** | VERIFY_OK **62/62** · manual **45/45** · PIN **9999**=Renan · HTTP Pedido 200 · Zap print · preflight · commit pronto `bc07410c` |
+**Um push só** (pausa curta). Junta 01/12b + 01/12c. Sem migrate. Não mexe em PDV · caixa · venda.
 
 | Campo | Valor |
 | ----- | ----- |
-| **Git `teste`** | **v27.26.125** @ `e463d641` |
+| **Git `teste`** | **v27.26.126** (tip após push deste prep) |
 | **Base loja** | **v27.26.120** @ `7f24d5b3` |
-| **Commit pronto** | `bc07410c` · tag `prep-0112b-sistapp-pedido-ux-v2726125` — **não** é a loja |
-| **Entra** | Pedido: altura + **Bipar** + painel qtd estável + lista Zap `· 09 - nome` |
-| **Corte** | `./scripts/preflight_loja_checklist_0112b_sistapp_pedido_ux.sh` · na senha: `cutover_…_pedido_ux.sh --exec` |
-| **Não mexe** | PDV · caixa · venda · regras do pedido · API |
-| **Loja** | Ainda **não** no ar — falta frase + senha |
+| **Commit pronto** | `c5939617` · tag `prep-0112d-lote-pedido-ux-delivery-v2726126` — **não** é a loja |
+| **Entra** | Pedido: altura + Bipar + painel qtd + Zap `· 09 - nome` · Delivery: Outros tamanhos = motor PDV |
+| **Corte** | `./scripts/preflight_loja_checklist_0112d_lote_pedido_ux_delivery.sh` · na senha: `cutover_…_0112d_lote_….sh --exec` |
+| **Volta** | `git push origin 7f24d5b3:producao` |
+| **Loja** | Ainda **não** no ar — falta frase + senha no próximo chat |
+
+### 📦 incluído no lote 01/12d — **01/12c** · DELIVERY-EMB-BUSCA (não subir sozinho)
+
+Commit avulso `a3bcd8f2` · tag `prep-0112c-…-v2726122` — **usar o lote 01/12d**.
+
+### 📦 incluído no lote 01/12d — **01/12b** · SISTAPP-PEDIDO-UX (não subir sozinho)
+
+Commit avulso `bc07410c` · tag `prep-0112b-…-v2726125` — **usar o lote 01/12d**.
 
 ### ✅ CHECKLIST ÚNICO — **01/12** · **SISTAPP-PEDIDO-MANUAL** · ✅ no ar · **v27.26.120** @ `7f24d5b3`
 
