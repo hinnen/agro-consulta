@@ -665,6 +665,7 @@ Env opcional: `AGRO_NOVO_PRODUTO_COD_MIN` (piso da sequÃªncia; padrÃ£o **401
 
 ### 4.9 Compras
 
+- **Pedido manual SistApp (01/12 · `SISTAPP-PEDIDO-MANUAL` · só no teste v27.26.120):** `/vendas/lojas/pedido/` — botão no hub · busca `/api/buscar/?compras=1` (cód. forn. manual + auto NF + custos) · carrinho no celular · envio Zap com campos escolhíveis (1 linha/produto). Não substitui `/compras/` do PC.
 - `/compras/` â€” sugestÃ£o, horizonte em dias, mÃ©tricas avanÃ§adas em `<details>`.
 - **UI etapa 1 (18/07 Â· v9.95):** painel resumo (horizonte + descontar estoque + KPIs) Â· busca em destaque Â· detalhe expandido em blocos â€” **sÃ³ visual**, regras/cÃ¡lculos iguais.
 - **Fontes (Renan 08/07):** mÃ©dia/grÃ¡fico/sugestÃ£o = **vendas PDV Agro**; Ãºltima compra/chips/planilha = **sÃ³ Entrada NF Agro** (ERP cortado). RÃ³tulos na tela alinhados.
@@ -1714,6 +1715,20 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 | 1 | **AJUSTE-QTD-BIP** | 🟢 Pronto | **NÃO** | alterar **6→5** depois soma **7** · −10/+10 só no item da vez |
 
 ## CHECKPOINT DE ATUALIZAÇÃO
+
+### 🟡 CHECKLIST ÚNICO — **01/12** · **SISTAPP-PEDIDO-MANUAL** · só no teste · **v27.26.120**
+
+| # | Pacote | Status | Migrate |
+| - | ------ | ------ | ------- |
+| 1 | **SISTAPP-PEDIDO-MANUAL** | 🟡 só no teste | **NÃO** |
+
+| Campo | Valor |
+| ----- | ----- |
+| **Git `teste`** | **v27.26.120** (este commit) |
+| **Entra** | Botão **Pedido** no SistApp · busca caprichada (`/api/buscar/?compras=1`) com nome, cód. fornecedor manual, cód. automático (NF), custo e venda · ao adicionar pede qtd + custo opcional · carrinho com totais · Zap com campos escolhíveis · **1 produto por linha** |
+| **Prova** | `scripts/verify_sistapp_pedido_manual_path.py` VERIFY_OK · `node --check` no JS · montagem da lista Zap (unit) |
+| **Não mexe** | PDV · caixa · venda · Compras do PC |
+| **Loja** | Ainda **não** sobe — aguarda Renan testar no celular e pedir preparar / frase+senha |
 
 ### ✅ CHECKLIST ÚNICO — **30/11c** · no ar · **v27.26.119** @ `4fc4e8c6` · catálogo HOME-ORDEM+AUDITORIA+FOTO-A11Y
 

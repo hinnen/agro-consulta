@@ -112,6 +112,9 @@
     .vl-hub-catalogo {
       background: linear-gradient(145deg, #d97706 0%, #b45309 100%);
     }
+    .vl-hub-pedido {
+      background: linear-gradient(145deg, #059669 0%, #047857 100%);
+    }
     .vl-hub-tarefas {
       background: linear-gradient(145deg, #0f766e 0%, #115e59 100%);
     }
@@ -147,7 +150,7 @@
     {% include "produtos/includes/vendas_lojas_pwa_install.html" with vl_pwa_variant="hub" %}
     <p class="vl-kicker">GM Agro</p>
     <h1 class="vl-title">O que você quer?</h1>
-    <p class="vl-sub">SistApp — Vendas, Zap, Catálogo, Fotos, Etiquetas, Ajuste, Dashboard ou Tarefas.</p>
+    <p class="vl-sub">SistApp — Vendas, Zap, Catálogo, Pedido, Fotos, Etiquetas, Ajuste, Dashboard ou Tarefas.</p>
     {% if operador %}
     <p class="vl-user">
       <span>Olá, <strong>{{ operador }}</strong></span>
@@ -166,6 +169,10 @@
       <a class="vl-hub-catalogo" href="{% url 'vendas_lojas_catalogo' %}">
         <strong>Catálogo</strong>
         <span>Vitrine delivery · pedido no celular</span>
+      </a>
+      <a class="vl-hub-pedido" href="{% url 'vendas_lojas_pedido' %}">
+        <strong>Pedido</strong>
+        <span>Montar lista e enviar no Zap</span>
       </a>
       <a class="vl-hub-fotos" href="{% url 'fotos_produto_app' %}">
         <strong>Fotos</strong>

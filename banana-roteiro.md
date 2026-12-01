@@ -4,6 +4,8 @@
 
 **Renan:** anexe `@banana-roteiro` (ou só descreva a tarefa — a rule Cursor já puxa este arquivo).
 
+**Só no teste (01/12):** **SISTAPP-PEDIDO-MANUAL** · **v27.26.120** — botão Pedido no SistApp (busca + carrinho + Zap). Sem migrate. Ainda não na loja.
+
 **Loja (30/11c):** catálogo **HOME-ORDEM + AUDITORIA + FOTO-A11Y** no ar · **v27.26.119** @ `4fc4e8c6`. Migrate **0160** no build. Render `dep-dc6rnq942hec73dpe1v0` **Live**. Volta: `git push origin 00d27d31:producao`.
 
 **Loja (30/11b):** **CATALOGO-VITRINE** no ar · **v27.26.116** @ `00d27d31`. Sem migrate. Vitrine do celular: esgotado, lista 24, tamanhos no card. Volta: `git push origin 8ec8f28f:producao`.
