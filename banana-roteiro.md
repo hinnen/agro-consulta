@@ -4,9 +4,9 @@
 
 **Renan:** anexe `@banana-roteiro` (ou só descreva a tarefa — a rule Cursor já puxa este arquivo).
 
-**Pronto envio (01/12e):** **DELIVERY-EMB-PESO** · **v27.26.127** @ `e7aa4e5e` — Outros tamanhos: peso do cadastro (não «1 kg» velho). Sem migrate. Base loja `c5939617`. Cutover `scripts/cutover_loja_checklist_0112e_delivery_emb_peso.sh`. Loja só com frase+senha.
+**Loja (01/12e):** **DELIVERY-EMB-PESO** no ar · **v27.26.127** @ `e7aa4e5e`. Sem migrate. Outros tamanhos: peso do cadastro (não «1 kg» velho). Volta: `git push origin c5939617:producao`.
 
-**Loja (01/12d):** **LOTE Pedido UX + Delivery busca** no ar · **v27.26.126** @ `c5939617`. Sem migrate. Render `dep-dc7e745g1s2s73bibri0` **Live**. Volta: `git push origin 7f24d5b3:producao`.
+**Loja (01/12d):** **LOTE Pedido UX + Delivery busca** (base) · **v27.26.126** @ `c5939617`. Sem migrate. Volta do pacote 01/12e: `c5939617`.
 
 **Loja (01/12):** **SISTAPP-PEDIDO-MANUAL** (base do lote) · **v27.26.120** @ `7f24d5b3`. Sem migrate. Volta do lote: `7f24d5b3`.
 

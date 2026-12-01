@@ -593,7 +593,7 @@ Mesma raiz `48900774` → **mesmo certificado A1 + mesmo CSC**. Cupom segue o **
 
 **Delivery — outros tamanhos (`DELIVERY-EMB-BUSCA` · 01/12d · ✅ Live v27.26.126 @ `c5939617`):** busca do vínculo no card usa o motor PDV — nome por palavras + código GM. Antes filtrava só overlay com frase inteira.
 
-**Delivery — peso dos tamanhos (`DELIVERY-EMB-PESO` · 01/12e · 🟢 pronto envio v27.26.127):** rótulo do tamanho vem do cadastro (etiqueta/GM/nome); não herda «1 kg» velho do Delivery.
+**Delivery — peso dos tamanhos (`DELIVERY-EMB-PESO` · 01/12e · ✅ Live v27.26.127 @ `e7aa4e5e`):** rótulo do tamanho vem do cadastro (etiqueta/GM/nome); não herda «1 kg» velho do Delivery.
 
 **Fantasmas Mongo â†’ Postgres (`agro_pg`, 2026-06-24):**
 
@@ -1720,24 +1720,21 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 🟢 CHECKLIST ÚNICO — **01/12e** · **DELIVERY-EMB-PESO** · pronto para envio à produção · **v27.26.127**
+### ✅ CHECKLIST ÚNICO — **01/12e** · **DELIVERY-EMB-PESO** · ✅ no ar · **v27.26.127** @ `e7aa4e5e`
 
 | # | Pacote | Status | Migrate | Prova |
 | - | ------ | ------ | ------- | ----- |
-| 1 | **DELIVERY-EMB-PESO** | 🟢 pronto envio | **NÃO** | VERIFY **36/36** · unit **6/6** · GM0023-15 → **15 kg** |
+| 1 | **DELIVERY-EMB-PESO** | ✅ Live | **NÃO** | VERIFY **36/36** · unit **6/6** · push `producao` `e7aa4e5e` |
 
 Na aba Delivery, **Outros tamanhos**: o rótulo de peso vem do cadastro (etiqueta → código GM → nome). O «1 kg» antigo do Delivery deixa de ganhar. Ave sem peso fica vazio. Não mexe em PDV, caixa nem venda.
 
 | Campo | Valor |
 | ----- | ----- |
-| **Versão** | **v27.26.127** |
-| **Base loja** | `c5939617` (`v27.26.126`) |
-| **Commit pronto** | `e7aa4e5e` · tag `prep-0112e-delivery-emb-peso-v2726127` |
-| **Cutover** | `scripts/cutover_loja_checklist_0112e_delivery_emb_peso.sh` |
-| **Preflight** | `scripts/preflight_loja_checklist_0112e_delivery_emb_peso.sh` |
-| **Volta** | `git push origin c5939617:producao` · `docs/ROLLBACK-CHECKLIST-0112e-delivery-emb-peso.md` |
+| **Loja git** | `producao` @ **`e7aa4e5e`** · em cima de **v27.26.126** @ `c5939617` |
+| **Entra** | Cadastro → Delivery → Outros tamanhos: peso do cadastro |
 | **Não mexe** | PDV · caixa · venda |
-| **Smoke seu** | Ctrl+F5 · Cadastro → Delivery → Outros tamanhos · GM0023-15 = **15 kg** |
+| **Volta** | `git push origin c5939617:producao` · `docs/ROLLBACK-CHECKLIST-0112e-delivery-emb-peso.md` |
+| **Smoke seu** | Ctrl+F5 · buscar GM0023-15 · deve mostrar **15 kg** |
 
 ### ✅ CHECKLIST ÚNICO — **01/12d** · **LOTE Pedido UX + Delivery busca** · ✅ no ar · **v27.26.126** @ `c5939617`
 
