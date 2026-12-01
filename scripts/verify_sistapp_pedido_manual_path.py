@@ -151,6 +151,14 @@ def main() -> int:
         check("cutover_senha", "99738595" in cut and "--exec" in cut)
         check("cutover_base_loja", "4fc4e8c6" in cut or 'PROD_ESPERADO="4fc4e8c6"' in cut)
         check("cutover_nao_merge_teste", "Não é merge" in cut or "Nao e merge" in cut or "não é merge" in cut.lower())
+        check("cutover_reusa_pronto", "commit pronto reutilizado" in cut or "READY_SHA" in cut)
+
+    preflight_p = ROOT / "scripts/preflight_loja_checklist_0112_sistapp_pedido_manual.sh"
+    ready_sha_p = ROOT / "scripts/prep_ready_0112_sistapp_pedido.sha"
+    # Arquivos de PREP ficam só no teste (não vão no patch da loja).
+    if preflight_p.is_file() or ready_sha_p.is_file():
+        check("preflight_existe", preflight_p.is_file())
+        check("ready_sha_existe", ready_sha_p.is_file() and ready_sha_p.read_text(encoding="utf-8").strip())
 
     check("deploy_doc", deploy_doc.is_file())
     check("rollback_doc", rollback_doc.is_file())
