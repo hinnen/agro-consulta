@@ -593,6 +593,8 @@ Mesma raiz `48900774` → **mesmo certificado A1 + mesmo CSC**. Cupom segue o **
 
 **Delivery — outros tamanhos (`DELIVERY-EMB-BUSCA` · 01/12d · ✅ Live v27.26.126 @ `c5939617`):** busca do vínculo no card usa o motor PDV — nome por palavras + código GM. Antes filtrava só overlay com frase inteira.
 
+**Delivery — peso dos tamanhos (`DELIVERY-EMB-PESO` · 01/12e · 🟡 só no teste v27.26.127):** rótulo do tamanho vem do cadastro (etiqueta/GM/nome); não herda «1 kg» velho do Delivery.
+
 **Fantasmas Mongo â†’ Postgres (`agro_pg`, 2026-06-24):**
 
 | O quÃª | Detalhe |
@@ -1717,6 +1719,20 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 | 1 | **AJUSTE-QTD-BIP** | 🟢 Pronto | **NÃO** | alterar **6→5** depois soma **7** · −10/+10 só no item da vez |
 
 ## CHECKPOINT DE ATUALIZAÇÃO
+
+### 🟡 CHECKLIST ÚNICO — **01/12e** · **DELIVERY-EMB-PESO** · só no teste · **v27.26.127**
+
+| # | Pacote | Status | Migrate | Prova |
+| - | ------ | ------ | ------- | ----- |
+| 1 | **DELIVERY-EMB-PESO** | 🟡 só no teste | **NÃO** | unit **6/6** · GM0023-15 → **15 kg** (não 1 kg) |
+
+Na aba Delivery, **Outros tamanhos**: o rótulo de peso passa a vir do cadastro (etiqueta → código GM → nome). O «1 kg» antigo do Delivery deixa de ganhar. Ave sem peso fica vazio (não inventa 1 kg). Campo Peso/embalagem do card também prioriza o cadastro. Não mexe em PDV, caixa nem venda.
+
+| Campo | Valor |
+| ----- | ----- |
+| **Git `teste`** | **v27.26.127** (após push) |
+| **Onde** | Cadastro → aba Delivery → Outros tamanhos |
+| **Ctrl+F5** | Buscar GM0023-15 · deve mostrar **15 kg** |
 
 ### ✅ CHECKLIST ÚNICO — **01/12d** · **LOTE Pedido UX + Delivery busca** · ✅ no ar · **v27.26.126** @ `c5939617`
 

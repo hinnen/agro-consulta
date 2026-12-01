@@ -4,6 +4,8 @@
 
 **Renan:** anexe `@banana-roteiro` (ou só descreva a tarefa — a rule Cursor já puxa este arquivo).
 
+**Só no teste agora (01/12e):** **DELIVERY-EMB-PESO** · **v27.26.127** — Outros tamanhos: peso vem do cadastro (etiqueta/GM/nome), não do «1 kg» velho do Delivery. Sem migrate. Ainda não na loja.
+
 **Loja (01/12d):** **LOTE Pedido UX + Delivery busca** no ar · **v27.26.126** @ `c5939617`. Sem migrate. Render `dep-dc7e745g1s2s73bibri0` **Live**. Volta: `git push origin 7f24d5b3:producao`.
 
 **Loja (01/12):** **SISTAPP-PEDIDO-MANUAL** (base do lote) · **v27.26.120** @ `7f24d5b3`. Sem migrate. Volta do lote: `7f24d5b3`.
