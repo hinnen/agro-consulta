@@ -1724,7 +1724,7 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 | Campo | Valor |
 | ----- | ----- |
-| **Git `teste`** | **v27.26.121** |
+| **Git `teste`** | **v27.26.121** @ `24aea6df` |
 | **Base loja** | **v27.26.120** @ `7f24d5b3` |
 | **Commit pronto** | `d020155b` · tag `prep-0112b-sistapp-pedido-ux-v2726121` — **não** é a loja |
 | **Entra** | Tela Pedido aproveita a altura do celular (busca grande, lista no meio, Zap embaixo) |
