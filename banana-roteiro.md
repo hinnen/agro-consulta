@@ -4,7 +4,7 @@
 
 **Renan:** anexe `@banana-roteiro` (ou só descreva a tarefa — a rule Cursor já puxa este arquivo).
 
-**Só no teste agora (01/12e):** **DELIVERY-EMB-PESO** · **v27.26.127** — Outros tamanhos: peso vem do cadastro (etiqueta/GM/nome), não do «1 kg» velho do Delivery. Sem migrate. Ainda não na loja.
+**Pronto envio (01/12e):** **DELIVERY-EMB-PESO** · **v27.26.127** @ `e7aa4e5e` — Outros tamanhos: peso do cadastro (não «1 kg» velho). Sem migrate. Base loja `c5939617`. Cutover `scripts/cutover_loja_checklist_0112e_delivery_emb_peso.sh`. Loja só com frase+senha.
 
 **Loja (01/12d):** **LOTE Pedido UX + Delivery busca** no ar · **v27.26.126** @ `c5939617`. Sem migrate. Render `dep-dc7e745g1s2s73bibri0` **Live**. Volta: `git push origin 7f24d5b3:producao`.
 

@@ -1,0 +1,428 @@
+diff --git a/VERSION b/VERSION
+index 4d1ce7cd..d25ea814 100644
+--- a/VERSION
++++ b/VERSION
+@@ -1 +1 @@
+-27.26.126
+\ No newline at end of file
++27.26.127
+\ No newline at end of file
+diff --git a/produtos/catalogo_delivery_util.py b/produtos/catalogo_delivery_util.py
+index d081c9ce..9c7042ca 100644
+--- a/produtos/catalogo_delivery_util.py
++++ b/produtos/catalogo_delivery_util.py
+@@ -1,6 +1,7 @@
+ """Catálogo delivery GM Agro — produtos marcados no cadastro → vitrine pública."""
+ from __future__ import annotations
+ 
++import re
+ from decimal import Decimal, InvalidOperation
+ from typing import Any
+ 
+@@ -342,6 +343,95 @@ def rotulo_embalagem_padrao(
+     return (un or "UN")[:40]
+ 
+ 
++_RE_PESO_KG_NOME = re.compile(
++    r"(?i)(?<![0-9.,])(\d+(?:[.,]\d+)?)\s*k\s*g\b"
++)
++_RE_PESO_SO_NUM = re.compile(r"^\d+(?:[.,]\d+)?$")
++_RE_GM_COD = re.compile(r"(?i)^GM[0-9]+[-_]?(.+)$")
++
++
++def _fmt_peso_kg_num(raw: str) -> str:
++    n = (raw or "").strip().replace(",", ".")
++    if not n:
++        return ""
++    try:
++        f = float(n)
++    except ValueError:
++        return ""
++    if abs(f - round(f)) < 0.001:
++        return f"{int(round(f))} kg"
++    return f"{f:g} kg"
++
++
++def peso_texto_de_etiqueta(peso_etiqueta: str = "") -> str:
++    """«15» / «15kg» / «15 KG» → «15 kg». Vazio se não houver peso."""
++    t = str(peso_etiqueta or "").strip()
++    if not t:
++        return ""
++    if _RE_PESO_SO_NUM.fullmatch(t):
++        return _fmt_peso_kg_num(t)
++    m = _RE_PESO_KG_NOME.search(t)
++    if m:
++        return _fmt_peso_kg_num(m.group(1))
++    return t[:40]
++
++
++def peso_texto_de_nome(nome: str = "") -> str:
++    m = _RE_PESO_KG_NOME.search(str(nome or ""))
++    if not m:
++        return ""
++    return _fmt_peso_kg_num(m.group(1))
++
++
++def peso_texto_de_codigo_gm(codigo: str = "") -> str:
++    """GM0023-15 / GM0023-15S → «15 kg». Só lê código GM; não inventa peso."""
++    cod = str(codigo or "").strip()
++    if not cod:
++        return ""
++    m = _RE_GM_COD.match(cod)
++    if not m:
++        return ""
++    suf = (m.group(1) or "").strip()
++    if not suf:
++        return ""
++    from produtos.catalogo_nome_util import _sufixo_gm_para_nome
++
++    out = (_sufixo_gm_para_nome(suf) or "").strip()
++    if not out:
++        return ""
++    # «15kg» → «15 kg»
++    m2 = _RE_PESO_KG_NOME.fullmatch(out) or _RE_PESO_KG_NOME.search(out)
++    if m2:
++        return _fmt_peso_kg_num(m2.group(1))
++    if _RE_PESO_SO_NUM.fullmatch(out):
++        return _fmt_peso_kg_num(out)
++    # Sufixo não-numérico (ex. texto) — não usar como peso de embalagem
++    return ""
++
++
++def inferir_peso_texto_vinculo(
++    *,
++    peso_etiqueta: str = "",
++    nome: str = "",
++    codigo_gm: str = "",
++    delivery_peso: str = "",
++) -> str:
++    """Peso do tamanho: cadastro (etiqueta → nome → GM) vence o Delivery velho.
++
++    Evita o bug de gravar «1 kg» em tudo quando o Delivery.peso_texto está
++    errado/atrasado e o cadastro já tem 15 kg (nome, etiqueta ou GM-15).
++    """
++    # Etiqueta e GM são sinais fortes; nome pode trazer «1Kg» velho/errado.
++    for cand in (
++        peso_texto_de_etiqueta(peso_etiqueta),
++        peso_texto_de_codigo_gm(codigo_gm),
++        peso_texto_de_nome(nome),
++    ):
++        if cand:
++            return cand[:40]
++    return str(delivery_peso or "").strip()[:40]
++
++
+ def _comprimir_imagem_base64_delivery(b64: str, mime: str) -> tuple[str, str]:
+     """Reencoda JPEG compacto para caber no JSON do overlay (e no PDV)."""
+     import base64
+@@ -637,15 +727,23 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
+         ov = overlays_by_pid.get(pid)
+         pg = produtos_pg.get(pid)
+         d_ov = delivery_de_extras(ov.cadastro_extras if ov else {})
++        nome_cad = (
++            (ov.nome if ov else "") or (pg.nome if pg else "") or ""
++        ).strip()
+         nome = (
+             (d_ov.get("titulo") or "")
+-            or (ov.nome if ov else "")
+-            or (pg.nome if pg else "")
++            or nome_cad
+             or "Produto"
+         ).strip()
+         unidade = (
+             (ov.unidade if ov else "") or (pg.unidade if pg else "") or "UN"
+         ).strip() or "UN"
++        codigo = (
++            (ov.codigo_nfe if ov else "")
++            or (getattr(pg, "codigo_nfe", "") if pg else "")
++            or ""
++        ).strip()
++        peso_etiq = (ov.peso_etiqueta if ov else "") or ""
+         preco = ov.preco_venda if ov is not None else None
+         if preco is None and pg is not None:
+             preco = pg.preco_venda
+@@ -659,7 +757,12 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
+             "nome": nome,
+             "preco": round(preco_f, 2),
+             "unidade": unidade,
+-            "peso_texto": (d_ov.get("peso_texto") or "").strip(),
++            "peso_texto": inferir_peso_texto_vinculo(
++                peso_etiqueta=peso_etiq,
++                nome=nome_cad or nome,
++                codigo_gm=codigo,
++                delivery_peso=(d_ov.get("peso_texto") or "").strip(),
++            ),
+             "saldo_total": round(centro + vila, 3),
+             "saldo_centro": round(centro, 3),
+             "saldo_vila": round(vila, 3),
+@@ -890,19 +993,20 @@ def listar_produtos_delivery_para_vinculo(*, q: str = "", limite: int = 40) -> l
+     for pid, doc in ordered:
+         ov = ov_by_id.get(pid)
+         d = delivery_de_extras(ov.cadastro_extras) if ov is not None else {}
+-        titulo = (d.get("titulo") or "").strip()
+-        nome = (
+-            titulo
+-            or str(doc.get("Nome") or "").strip()
++        nome_cad = (
++            str(doc.get("Nome") or "").strip()
+             or (ov.nome if ov is not None else "")
+-            or pid
+-        )
++            or ""
++        ).strip()
++        # Busca de vínculo: nome do cadastro (não o título da vitrine, que pode estar velho).
++        nome = nome_cad or (d.get("titulo") or "").strip() or pid
+         codigo = str(
+             doc.get("CodigoNFe")
+             or doc.get("Codigo")
+             or (ov.codigo_nfe if ov is not None else "")
+             or ""
+         ).strip()
++        peso_etiq = str(getattr(ov, "peso_etiqueta", "") or "").strip() if ov is not None else ""
+         preco_raw = doc.get("ValorVenda")
+         if preco_raw in (None, "") and ov is not None:
+             preco_raw = ov.preco_venda
+@@ -913,13 +1017,19 @@ def listar_produtos_delivery_para_vinculo(*, q: str = "", limite: int = 40) -> l
+         unidade = str(doc.get("Unidade") or "").strip()
+         if not unidade and ov is not None:
+             unidade = (ov.unidade or "").strip()
++        peso_txt = inferir_peso_texto_vinculo(
++            peso_etiqueta=peso_etiq,
++            nome=nome_cad or nome,
++            codigo_gm=codigo,
++            delivery_peso=(d.get("peso_texto") or "").strip(),
++        )
+         out.append(
+             {
+                 "id": pid,
+                 "nome": nome,
+                 "codigo": codigo,
+                 "preco": round(preco_f, 2),
+-                "peso_texto": (d.get("peso_texto") or "").strip(),
++                "peso_texto": peso_txt,
+                 "unidade": unidade or "UN",
+             }
+         )
+diff --git a/produtos/templates/produtos/_modal_editar_produto_cadastro_erp.inc.html b/produtos/templates/produtos/_modal_editar_produto_cadastro_erp.inc.html
+index 7df3b600..622ffff1 100644
+--- a/produtos/templates/produtos/_modal_editar_produto_cadastro_erp.inc.html
++++ b/produtos/templates/produtos/_modal_editar_produto_cadastro_erp.inc.html
+@@ -3409,7 +3409,7 @@
+                 if (deliveryEmbalagensLista().length >= 5) return;
+                 deliveryEmbalagensLista().push({
+                   produto_id: it.id,
+-                  rotulo: it.peso_texto || '',
++                  rotulo: (it.peso_texto || it.rotulo || '').trim(),
+                   nome: it.nome || it.id
+                 });
+                 busca.value = '';
+@@ -3602,7 +3602,18 @@
+     setChk('edit-delivery-ativo', !!del.ativo);
+     setVal('edit-delivery-titulo', del.titulo || '');
+     setVal('edit-delivery-desc', del.descricao || '');
+-    setVal('edit-delivery-peso', del.peso_texto || '');
++    (function () {
++      var peDel = String(del.peso_texto || '').trim();
++      var et = String(produto.peso_etiqueta || '').trim();
++      var peCad = '';
++      if (et) {
++        peCad = (/^\d+([.,]\d+)?$/.test(et) ? (et.replace(',', '.') + ' kg') : et);
++      } else {
++        var m = String(produto.nome || '').match(/(\d+(?:[.,]\d+)?)\s*k\s*g\b/i);
++        if (m) peCad = m[1].replace(',', '.') + ' kg';
++      }
++      setVal('edit-delivery-peso', peCad || peDel);
++    })();
+     setVal('edit-delivery-ordem', del.ordem != null ? String(del.ordem) : '0');
+     setChk('edit-delivery-destaque', !!del.destaque);
+     var regraEl = document.getElementById('edit-delivery-estoque-regra');
+@@ -5328,7 +5339,18 @@
+     setChk('edit-delivery-ativo', !!del.ativo);
+     setVal('edit-delivery-titulo', del.titulo || '');
+     setVal('edit-delivery-desc', del.descricao || '');
+-    setVal('edit-delivery-peso', del.peso_texto || '');
++    (function () {
++      var peDel = String(del.peso_texto || '').trim();
++      var et = String(snap.peso_etiqueta || '').trim();
++      var peCad = '';
++      if (et) {
++        peCad = (/^\d+([.,]\d+)?$/.test(et) ? (et.replace(',', '.') + ' kg') : et);
++      } else {
++        var m = String(snap.nome || '').match(/(\d+(?:[.,]\d+)?)\s*k\s*g\b/i);
++        if (m) peCad = m[1].replace(',', '.') + ' kg';
++      }
++      setVal('edit-delivery-peso', peCad || peDel);
++    })();
+     setVal('edit-delivery-ordem', del.ordem != null ? String(del.ordem) : '0');
+     setChk('edit-delivery-destaque', !!del.destaque);
+     var regraEl = document.getElementById('edit-delivery-estoque-regra');
+diff --git a/produtos/tests_delivery_embalagens_busca.py b/produtos/tests_delivery_embalagens_busca.py
+index cd9cce8b..68c4daef 100644
+--- a/produtos/tests_delivery_embalagens_busca.py
++++ b/produtos/tests_delivery_embalagens_busca.py
+@@ -1,4 +1,4 @@
+-"""DELIVERY-EMB-BUSCA — outros tamanhos usam o motor padrão (nome + GM)."""
++"""DELIVERY-EMB-BUSCA — outros tamanhos: motor PDV + peso do cadastro (não 1kg fantasma)."""
+ from __future__ import annotations
+ 
+ from unittest.mock import MagicMock, patch
+@@ -6,6 +6,65 @@ from unittest.mock import MagicMock, patch
+ from django.test import SimpleTestCase
+ 
+ 
++class DeliveryPesoVinculoTests(SimpleTestCase):
++    def test_etiqueta_e_nome_e_gm(self):
++        from produtos.catalogo_delivery_util import (
++            inferir_peso_texto_vinculo,
++            peso_texto_de_codigo_gm,
++            peso_texto_de_etiqueta,
++            peso_texto_de_nome,
++        )
++
++        self.assertEqual(peso_texto_de_etiqueta("15"), "15 kg")
++        self.assertEqual(peso_texto_de_etiqueta("15kg"), "15 kg")
++        self.assertEqual(peso_texto_de_nome("Racao Origens 15kg adulto"), "15 kg")
++        self.assertEqual(peso_texto_de_codigo_gm("GM0023-15"), "15 kg")
++        self.assertEqual(peso_texto_de_codigo_gm("GM0023-15S"), "15 kg")
++        self.assertEqual(peso_texto_de_codigo_gm("GM0023-1"), "1 kg")
++        self.assertEqual(peso_texto_de_codigo_gm("AVE-X"), "")
++
++        # Delivery diz 1kg, cadastro diz 15 → cadastro vence
++        self.assertEqual(
++            inferir_peso_texto_vinculo(
++                peso_etiqueta="15",
++                nome="Racao 15kg",
++                codigo_gm="GM0023-15",
++                delivery_peso="1kg",
++            ),
++            "15 kg",
++        )
++        # Sem cadastro de peso → usa Delivery
++        self.assertEqual(
++            inferir_peso_texto_vinculo(
++                peso_etiqueta="",
++                nome="Ave canário",
++                codigo_gm="AVE99",
++                delivery_peso="Pacote",
++            ),
++            "Pacote",
++        )
++        # Ave sem peso em lugar nenhum → vazio (não inventa 1 kg)
++        self.assertEqual(
++            inferir_peso_texto_vinculo(
++                peso_etiqueta="",
++                nome="Ave canário",
++                codigo_gm="AVE99",
++                delivery_peso="",
++            ),
++            "",
++        )
++        # Só GM-15
++        self.assertEqual(
++            inferir_peso_texto_vinculo(
++                peso_etiqueta="",
++                nome="Origens Adulto Carne E Frango 1Kg",
++                codigo_gm="GM0023-15",
++                delivery_peso="1kg",
++            ),
++            "15 kg",
++        )
++
++
+ class DeliveryEmbalagensBuscaTests(SimpleTestCase):
+     def test_q_curto_vazio(self):
+         from produtos.catalogo_delivery_util import listar_produtos_delivery_para_vinculo
+@@ -35,8 +94,6 @@ class DeliveryEmbalagensBuscaTests(SimpleTestCase):
+             {"Id": "", "Nome": "lixo", "ValorVenda": 1},
+             {"Id": "none", "Nome": "lixo2", "ValorVenda": 2},
+         ]
+-        qs = MagicMock()
+-        qs.filter.return_value = []
+         with (
+             patch(
+                 "produtos.busca_produtos_mongo.buscar_produtos_motor_pdv",
+@@ -56,26 +113,69 @@ class DeliveryEmbalagensBuscaTests(SimpleTestCase):
+         self.assertEqual(out[0]["id"], "pid-10")
+         self.assertEqual(out[0]["codigo"], "GM100-10")
+         self.assertEqual(out[0]["nome"], "Racao Estimacao Ouro 10kg")
++        self.assertEqual(out[0]["peso_texto"], "10 kg")
+         self.assertEqual(out[0]["preco"], 89.9)
+         self.assertEqual(out[0]["unidade"], "UN")
+         self.assertEqual(out[1]["id"], "pid-15")
+         self.assertEqual(out[1]["codigo"], "GM100-15")
++        self.assertEqual(out[1]["peso_texto"], "15 kg")
++
++    def test_cadastro_vence_delivery_1kg_errado(self):
++        from produtos.catalogo_delivery_util import listar_produtos_delivery_para_vinculo
++
++        fake = [
++            {
++                "Id": "pid-a",
++                "CodigoNFe": "GM0023-15",
++                "Nome": "Racao origens adulto raças pequenas Carne Cereais 15kg",
++                "ValorVenda": 169.9,
++            }
++        ]
++        ov = MagicMock()
++        ov.produto_externo_id = "pid-a"
++        ov.nome = "Racao origens adulto raças pequenas Carne Cereais 15kg"
++        ov.codigo_nfe = "GM0023-15"
++        ov.peso_etiqueta = "15"
++        ov.preco_venda = 169.9
++        ov.unidade = "UN"
++        ov.cadastro_extras = {
++            "delivery": {
++                "titulo": "Origens Adulto Raças Pequenas Carne E Frango 1Kg",
++                "peso_texto": "1kg",
++            }
++        }
++        with (
++            patch(
++                "produtos.busca_produtos_mongo.buscar_produtos_motor_pdv",
++                return_value=fake,
++            ),
++            patch(
++                "produtos.catalogo_delivery_util.ProdutoGestaoOverlayAgro.objects"
++            ) as objects,
++        ):
++            objects.filter.return_value = [ov]
++            out = listar_produtos_delivery_para_vinculo(q="gm0023", limite=10)
++        self.assertEqual(len(out), 1)
++        self.assertIn("15kg", out[0]["nome"])
++        self.assertEqual(out[0]["peso_texto"], "15 kg")
++        self.assertEqual(out[0]["codigo"], "GM0023-15")
+ 
+-    def test_enriquece_titulo_e_peso_do_overlay(self):
++    def test_titulo_vitrine_nao_substitui_nome_cadastro(self):
+         from produtos.catalogo_delivery_util import listar_produtos_delivery_para_vinculo
+ 
+         fake = [
+             {
+                 "Id": "pid-a",
+                 "CodigoNFe": "GM9-1",
+-                "Nome": "Nome cadastro",
++                "Nome": "Nome cadastro 1kg",
+                 "ValorVenda": 10,
+             }
+         ]
+         ov = MagicMock()
+         ov.produto_externo_id = "pid-a"
+-        ov.nome = "Nome cadastro"
++        ov.nome = "Nome cadastro 1kg"
+         ov.codigo_nfe = "GM9-1"
++        ov.peso_etiqueta = ""
+         ov.preco_venda = 10
+         ov.unidade = "UN"
+         ov.cadastro_extras = {
+@@ -96,9 +196,8 @@ class DeliveryEmbalagensBuscaTests(SimpleTestCase):
+             objects.filter.return_value = [ov]
+             out = listar_produtos_delivery_para_vinculo(q="GM9-1", limite=10)
+         self.assertEqual(len(out), 1)
+-        self.assertEqual(out[0]["nome"], "Estimacao Ouro | Premium")
+-        self.assertEqual(out[0]["peso_texto"], "15 kg")
+-        self.assertEqual(out[0]["codigo"], "GM9-1")
++        self.assertEqual(out[0]["nome"], "Nome cadastro 1kg")
++        self.assertEqual(out[0]["peso_texto"], "1 kg")
+ 
+     def test_motor_vazio_retorna_vazio(self):
+         from produtos.catalogo_delivery_util import listar_produtos_delivery_para_vinculo
