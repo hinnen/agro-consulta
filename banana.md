@@ -1724,7 +1724,7 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 | Campo | Valor |
 | ----- | ----- |
-| **Git `teste`** | **v27.26.121** |
+| **Git `teste`** | **v27.26.121** @ `0075a3d8` |
 | **Entra** | Tela Pedido aproveita a altura do celular (busca grande, lista no meio, Zap embaixo no carrinho) |
 | **Não mexe** | PDV · caixa · venda · regras do pedido |
 | **Loja** | Ainda **não** — Live segue **v27.26.120** |
