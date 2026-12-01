@@ -591,7 +591,7 @@ Mesma raiz `48900774` → **mesmo certificado A1 + mesmo CSC**. Cupom segue o **
 
 **Foto produto (06/08 · FOTO-PDV · v14.68):** aba Gerais usa o mesmo anexar foto da aba Delivery (uma foto só) · já aparece no PDV (fluxo Delivery desde v11.45). Removido campo URL que não gravava no Agro.
 
-**Delivery — outros tamanhos (`DELIVERY-EMB-BUSCA` · 01/12 · 🟢 pronto envio v27.26.122):** busca do vínculo no card usa o motor PDV — nome por palavras + código GM. Antes filtrava só overlay com frase inteira.
+**Delivery — outros tamanhos (`DELIVERY-EMB-BUSCA` · 01/12 · no lote 01/12d 🟢 v27.26.126):** busca do vínculo no card usa o motor PDV — nome por palavras + código GM. Antes filtrava só overlay com frase inteira.
 
 **Fantasmas Mongo â†’ Postgres (`agro_pg`, 2026-06-24):**
 
@@ -667,7 +667,7 @@ Env opcional: `AGRO_NOVO_PRODUTO_COD_MIN` (piso da sequÃªncia; padrÃ£o **401
 
 ### 4.9 Compras
 
-- **Pedido manual SistApp (01/12 · `SISTAPP-PEDIDO-MANUAL` · ✅ Live v27.26.120 @ `7f24d5b3` · UX+Bipar+Zap 🟢 pronto envio v27.26.125):** `/vendas/lojas/pedido/` — busca · **Bipar** · painel de qtd (sem add auto) · Zap no padrão `· 09 - nome` (qtd sempre na frente) · carrinho. Layout 100dvh. Não substitui `/compras/` do PC.
+- **Pedido manual SistApp (01/12 · `SISTAPP-PEDIDO-MANUAL` · ✅ Live v27.26.120 @ `7f24d5b3` · UX+Bipar+Zap no lote 01/12d 🟢 v27.26.126):** `/vendas/lojas/pedido/` — busca · **Bipar** · painel de qtd (sem add auto) · Zap no padrão `· 09 - nome` (qtd sempre na frente) · carrinho. Layout 100dvh. Não substitui `/compras/` do PC.
 - `/compras/` â€” sugestÃ£o, horizonte em dias, mÃ©tricas avanÃ§adas em `<details>`.
 - **UI etapa 1 (18/07 Â· v9.95):** painel resumo (horizonte + descontar estoque + KPIs) Â· busca em destaque Â· detalhe expandido em blocos â€” **sÃ³ visual**, regras/cÃ¡lculos iguais.
 - **Fontes (Renan 08/07):** mÃ©dia/grÃ¡fico/sugestÃ£o = **vendas PDV Agro**; Ãºltima compra/chips/planilha = **sÃ³ Entrada NF Agro** (ERP cortado). RÃ³tulos na tela alinhados.
@@ -1729,7 +1729,7 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 | Campo | Valor |
 | ----- | ----- |
-| **Git `teste`** | **v27.26.126** (tip após push deste prep) |
+| **Git `teste`** | **v27.26.126** @ `9eca988f` |
 | **Base loja** | **v27.26.120** @ `7f24d5b3` |
 | **Commit pronto** | `c5939617` · tag `prep-0112d-lote-pedido-ux-delivery-v2726126` — **não** é a loja |
 | **Entra** | Pedido: altura + Bipar + painel qtd + Zap `· 09 - nome` · Delivery: Outros tamanhos = motor PDV |
