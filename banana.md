@@ -1724,7 +1724,7 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 | Campo | Valor |
 | ----- | ----- |
-| **Git `teste`** | **v27.26.120** |
+| **Git `teste`** | **v27.26.120** @ `d5a5fa52` |
 | **Base loja** | **v27.26.119** @ `4fc4e8c6` |
 | **Entra** | Botão **Pedido** no SistApp · busca caprichada · qtd + custo opcional · carrinho · Zap com campos · **1 produto por linha** |
 | **Corte** | `./scripts/cutover_loja_checklist_0112_sistapp_pedido_manual.sh` · patch `scripts/prep_patch_checklist_0112_sistapp_pedido_manual.patch` · `docs/DEPLOY-PREP-CHECKLIST-0112-sistapp-pedido.md` |
