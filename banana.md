@@ -591,7 +591,7 @@ Mesma raiz `48900774` → **mesmo certificado A1 + mesmo CSC**. Cupom segue o **
 
 **Foto produto (06/08 · FOTO-PDV · v14.68):** aba Gerais usa o mesmo anexar foto da aba Delivery (uma foto só) · já aparece no PDV (fluxo Delivery desde v11.45). Removido campo URL que não gravava no Agro.
 
-**Delivery — outros tamanhos (`DELIVERY-EMB-BUSCA` · 01/12 · 🟡 só no teste v27.26.122):** busca do vínculo no card usa `/api/buscar` (motor PDV) — nome por palavras + código GM. Antes filtrava só overlay com frase inteira.
+**Delivery — outros tamanhos (`DELIVERY-EMB-BUSCA` · 01/12 · 🟢 pronto envio v27.26.122):** busca do vínculo no card usa o motor PDV — nome por palavras + código GM. Antes filtrava só overlay com frase inteira.
 
 **Fantasmas Mongo â†’ Postgres (`agro_pg`, 2026-06-24):**
 
@@ -1718,20 +1718,23 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 🟡 CHECKLIST ÚNICO — **01/12c** · **DELIVERY-EMB-BUSCA** · só no teste · **v27.26.122**
+### 🟢 CHECKLIST ÚNICO — **01/12c** · **DELIVERY-EMB-BUSCA** · pronto para envio à produção · alvo **v27.26.122**
 
 | # | Pacote | Status | Migrate | Prova |
 | - | ------ | ------ | ------- | ----- |
-| 1 | **DELIVERY-EMB-BUSCA** | 🟡 só no teste | **NÃO** | `tests_delivery_embalagens_busca` **4/4** |
+| 1 | **DELIVERY-EMB-BUSCA** | 🟢 pronto para envio | **NÃO** | VERIFY_OK **38/38** · unit **4/4** · preflight · commit pronto `a3bcd8f2` |
 
-A busca de **Outros tamanhos neste card** (aba Delivery do cadastro) usa o **mesmo motor** do PDV/cadastro: nome por palavras e **código GM**. Antes era um filtro fraco só no overlay (`icontains` da frase inteira). Placeholder e lista mostram o GM. Não mexe em PDV, caixa nem venda.
+Busca **Outros tamanhos** (aba Delivery) = motor do PDV (nome + GM). Não mexe em PDV, caixa nem venda.
 
 | Campo | Valor |
 | ----- | ----- |
-| **Git `teste`** | **v27.26.122** @ `42e52ec8` |
-| **Onde** | Cadastro → aba **11. Delivery** → Outros tamanhos |
-| **Não mexe** | PDV · caixa · venda · vitrine do celular (só a busca do vínculo) |
-| **Ctrl+F5** | Abrir produto · Delivery · digitar nome ou GM |
+| **Git `teste`** | **v27.26.122** |
+| **Base loja** | **v27.26.120** @ `7f24d5b3` |
+| **Commit pronto** | `a3bcd8f2` · tag `prep-0112c-delivery-emb-busca-v2726122` — **não** é a loja |
+| **Corte** | `./scripts/preflight_loja_checklist_0112c_delivery_emb_busca.sh` · na senha: `cutover_…_delivery_emb_busca.sh --exec` |
+| **Não mexe** | PDV · caixa · venda · vitrine |
+| **Obs.** | Se o **SISTAPP-PEDIDO-UX** (v121) subir antes, remontar este corte na nova ponta |
+| **Loja** | Ainda **não** no ar — falta frase + senha |
 
 ### 🟢 CHECKLIST ÚNICO — **01/12b** · **SISTAPP-PEDIDO-UX** · pronto para envio à produção · alvo **v27.26.121**
 

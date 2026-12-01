@@ -4,7 +4,7 @@
 
 **Renan:** anexe `@banana-roteiro` (ou só descreva a tarefa — a rule Cursor já puxa este arquivo).
 
-**Só no teste agora (01/12c):** **DELIVERY-EMB-BUSCA** · **v27.26.122** — busca «Outros tamanhos» da aba Delivery = motor do PDV (nome + GM). Sem migrate. Ainda não na loja.
+**Pronto envio (01/12c):** **DELIVERY-EMB-BUSCA** · alvo **v27.26.122** · base loja `7f24d5b3` · commit pronto `a3bcd8f2` · tag `prep-0112c-delivery-emb-busca-v2726122`. Sem migrate. Corte: `cutover_loja_checklist_0112c_delivery_emb_busca.sh`. Ainda não na loja.
 
 **Loja (01/12):** **SISTAPP-PEDIDO-MANUAL** no ar · **v27.26.120** @ `7f24d5b3`. Sem migrate. Render `dep-dc7cv1avcj2c73d50nq0` **Live**. Volta: `git push origin 4fc4e8c6:producao`.
 
