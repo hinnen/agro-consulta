@@ -1724,9 +1724,9 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 | Campo | Valor |
 | ----- | ----- |
-| **Git `teste`** | **v27.26.120** |
+| **Git `teste`** | **v27.26.120** @ `6b8d702a` |
 | **Base loja** | **v27.26.119** @ `4fc4e8c6` (conferir de novo na hora do `--exec`) |
-| **Commit pronto** | tag `prep-0112-sistapp-pedido-v2726120` · `scripts/prep_ready_0112_sistapp_pedido.sha` — **não** é a loja |
+| **Commit pronto** | `7f24d5b3` · tag `prep-0112-sistapp-pedido-v2726120` — **não** é a loja |
 | **Entra** | Botão **Pedido** no SistApp · busca caprichada · qtd + custo · carrinho · Zap · **1 produto por linha** |
 | **Corte** | preflight `./scripts/preflight_loja_checklist_0112_sistapp_pedido_manual.sh` · na senha: `cutover_…_pedido_manual.sh --exec` |
 | **Não mexe** | PDV · caixa · venda · Compras do PC · API enrich só com `?compras=1` |
