@@ -6,6 +6,8 @@
 
 **Loja (01/12):** **SISTAPP-PEDIDO-MANUAL** no ar · **v27.26.120** @ `7f24d5b3`. Sem migrate. Render `dep-dc7cv1avcj2c73d50nq0` **Live**. Volta: `git push origin 4fc4e8c6:producao`.
 
+**Só no teste (01/12b):** **SISTAPP-PEDIDO-UX** · **v27.26.121** — tela Pedido usa melhor a altura do celular. Loja ainda **v27.26.120**.
+
 **Loja (30/11c):** catálogo **HOME-ORDEM + AUDITORIA + FOTO-A11Y** · **v27.26.119** @ `4fc4e8c6` (base do corte 01/12). Migrate **0160** no build. Volta: `git push origin 00d27d31:producao`.
 
 **Loja (30/11b):** **CATALOGO-VITRINE** no ar · **v27.26.116** @ `00d27d31`. Sem migrate. Vitrine do celular: esgotado, lista 24, tamanhos no card. Volta: `git push origin 8ec8f28f:producao`.

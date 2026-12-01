@@ -665,7 +665,7 @@ Env opcional: `AGRO_NOVO_PRODUTO_COD_MIN` (piso da sequÃªncia; padrÃ£o **401
 
 ### 4.9 Compras
 
-- **Pedido manual SistApp (01/12 · `SISTAPP-PEDIDO-MANUAL` · ✅ Live v27.26.120 @ `7f24d5b3`):** `/vendas/lojas/pedido/` — botão no hub · busca `/api/buscar/?compras=1` (cód. forn. manual + auto NF + custos) · carrinho no celular · envio Zap com campos escolhíveis (1 linha/produto). Não substitui `/compras/` do PC.
+- **Pedido manual SistApp (01/12 · `SISTAPP-PEDIDO-MANUAL` · ✅ Live v27.26.120 @ `7f24d5b3` · UX tela 🟡 só no teste v27.26.121):** `/vendas/lojas/pedido/` — botão no hub · busca `/api/buscar/?compras=1` · carrinho · Zap. Layout celular: altura 100dvh, busca/botões maiores, lista preenche a tela. Não substitui `/compras/` do PC.
 - `/compras/` â€” sugestÃ£o, horizonte em dias, mÃ©tricas avanÃ§adas em `<details>`.
 - **UI etapa 1 (18/07 Â· v9.95):** painel resumo (horizonte + descontar estoque + KPIs) Â· busca em destaque Â· detalhe expandido em blocos â€” **sÃ³ visual**, regras/cÃ¡lculos iguais.
 - **Fontes (Renan 08/07):** mÃ©dia/grÃ¡fico/sugestÃ£o = **vendas PDV Agro**; Ãºltima compra/chips/planilha = **sÃ³ Entrada NF Agro** (ERP cortado). RÃ³tulos na tela alinhados.
@@ -1715,6 +1715,19 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 | 1 | **AJUSTE-QTD-BIP** | 🟢 Pronto | **NÃO** | alterar **6→5** depois soma **7** · −10/+10 só no item da vez |
 
 ## CHECKPOINT DE ATUALIZAÇÃO
+
+### 🟡 CHECKLIST ÚNICO — **01/12b** · **SISTAPP-PEDIDO-UX** · só no teste · **v27.26.121**
+
+| # | Pacote | Status | Migrate | Prova |
+| - | ------ | ------ | ------- | ----- |
+| 1 | **SISTAPP-PEDIDO-UX** | 🟡 só no teste | **NÃO** | shell 100dvh/svh · busca/botões maiores · lista/carrinho preenchem altura · rodapé Zap fixo · VERIFY_OK · smoke mobile |
+
+| Campo | Valor |
+| ----- | ----- |
+| **Git `teste`** | **v27.26.121** |
+| **Entra** | Tela Pedido aproveita a altura do celular (busca grande, lista no meio, Zap embaixo no carrinho) |
+| **Não mexe** | PDV · caixa · venda · regras do pedido |
+| **Loja** | Ainda **não** — Live segue **v27.26.120** |
 
 ### ✅ CHECKLIST ÚNICO — **01/12** · **SISTAPP-PEDIDO-MANUAL** · ✅ no ar · **v27.26.120** @ `7f24d5b3`
 

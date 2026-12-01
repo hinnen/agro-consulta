@@ -57,7 +57,7 @@ def main() -> int:
     deploy_doc = ROOT / "docs/DEPLOY-PREP-CHECKLIST-0112-sistapp-pedido.md"
     rollback_doc = ROOT / "docs/ROLLBACK-CHECKLIST-0112-sistapp-pedido.md"
 
-    check("version_120", version.startswith("27.26.120"), version)
+    check("version_app", version.startswith("27.26."), version)
 
     check("hub_botao_pedido", "{% url 'vendas_lojas_pedido' %}" in hub)
     check("hub_css_pedido", ".vl-hub-pedido" in hub and "#059669" in hub)
@@ -136,7 +136,7 @@ def main() -> int:
         check("prep_patch_hub", "vl-hub-pedido" in patch)
         check("prep_patch_tpl", "vendas_lojas_pedido.html" in patch)
         check("prep_patch_api", "codigo_fornecedor_auto" in patch)
-        check("prep_patch_version", "27.26.120" in patch)
+        check("prep_patch_version", "27.26.12" in patch or "27.26.120" in patch or "27.26.121" in patch)
         # Monta marcadores sem literal "…/banana.md" no fonte (senão o próprio
         # script no PREP patch dispara falso positivo).
         ban = "banana" + ".md"

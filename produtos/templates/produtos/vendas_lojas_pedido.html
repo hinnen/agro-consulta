@@ -22,105 +22,190 @@
       --safe-b: env(safe-area-inset-bottom, 0px);
       --safe-l: env(safe-area-inset-left, 0px);
       --safe-r: env(safe-area-inset-right, 0px);
+      /* Escala com a largura do celular (sem zoom do Chrome). */
+      --fs: clamp(0.95rem, 2.6vw + 0.55rem, 1.15rem);
+      --pad-x: clamp(0.7rem, 3.2vw, 1.1rem);
+      --touch: clamp(2.85rem, 7.5vw, 3.4rem);
+      --radius: clamp(0.85rem, 2.5vw, 1.15rem);
     }
     * { box-sizing: border-box; }
     html, body {
-      margin: 0; min-height: 100dvh; background: var(--bg); color: var(--ink);
+      margin: 0; height: 100%; background: var(--bg); color: var(--ink);
       font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
       -webkit-text-size-adjust: 100%;
+      font-size: var(--fs);
+      overflow: hidden;
+    }
+    body {
+      min-height: 100dvh;
+      min-height: 100svh;
+    }
+    /* Modo descanso usa classes Tailwind; nesta tela não há CDN — ancora o overlay. */
+    #sspin-root {
+      position: fixed !important;
+      inset: 0 !important;
+      width: 100% !important;
+      height: 100% !important;
+      max-height: 100dvh !important;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: rgba(2, 6, 23, 0.94);
+      color: #f1f5f9;
+      padding: 1rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s;
+      overflow: auto;
     }
     .shell {
-      min-height: 100dvh; max-width: 28rem; margin: 0 auto;
-      padding: max(0.7rem, var(--safe-t)) max(0.85rem, var(--safe-r)) max(0.85rem, var(--safe-b)) max(0.85rem, var(--safe-l));
-      display: flex; flex-direction: column; gap: 0.55rem;
+      height: 100dvh; height: 100svh; max-width: 40rem; margin: 0 auto;
+      padding:
+        max(0.55rem, var(--safe-t))
+        max(var(--pad-x), var(--safe-r))
+        max(0.55rem, var(--safe-b))
+        max(var(--pad-x), var(--safe-l));
+      display: flex; flex-direction: column; gap: 0.45rem;
+      overflow: hidden;
     }
-    .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem; }
-    .kicker { margin: 0; font-size: 0.7rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); }
-    .title { margin: 0.1rem 0 0; font-size: clamp(1.35rem, 5vw + 0.3rem, 1.8rem); font-weight: 900; letter-spacing: -0.04em; }
-    .ops { display: flex; flex-wrap: wrap; gap: 0.35rem; justify-content: flex-end; }
+    @media (max-width: 40rem), (display-mode: standalone) {
+      .shell { max-width: 100%; }
+    }
+    .top {
+      display: flex; justify-content: space-between; align-items: center; gap: 0.55rem;
+      flex: 0 0 auto;
+    }
+    .kicker {
+      margin: 0; font-size: 0.68em; font-weight: 800; letter-spacing: 0.14em;
+      text-transform: uppercase; color: var(--accent); line-height: 1.1;
+    }
+    .title {
+      margin: 0.05rem 0 0; font-size: clamp(1.45rem, 5.5vw + 0.35rem, 2rem);
+      font-weight: 900; letter-spacing: -0.04em; line-height: 1.05;
+    }
+    .ops { display: flex; flex-wrap: nowrap; gap: 0.4rem; justify-content: flex-end; align-items: center; }
     .btn {
-      display: inline-flex; align-items: center; justify-content: center; min-height: 2.5rem; padding: 0 0.8rem;
-      border-radius: 0.8rem; border: 2px solid var(--line); background: #fff; color: var(--ink);
-      font-weight: 800; font-size: 0.72rem; text-decoration: none; text-transform: uppercase; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+      min-height: var(--touch); padding: 0 clamp(0.75rem, 2.5vw, 1.05rem);
+      border-radius: calc(var(--radius) - 0.1rem); border: 2px solid var(--line); background: #fff; color: var(--ink);
+      font-weight: 800; font-size: 0.78em; text-decoration: none; text-transform: uppercase; cursor: pointer;
+      white-space: nowrap;
     }
     .btn-accent { background: linear-gradient(145deg, var(--accent-2), var(--accent)); border-color: transparent; color: #fff; }
     .btn-orange { background: linear-gradient(145deg, #f97316, var(--orange)); border-color: transparent; color: #fff; }
     .btn-ghost { background: #fff; }
     .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .who { margin: 0; font-size: 0.8rem; font-weight: 700; color: var(--muted); }
+    .who { margin: 0.15rem 0 0; font-size: 0.82em; font-weight: 700; color: var(--muted); line-height: 1.2; }
     .who strong { color: var(--ink); }
-    .busca-row { display: flex; gap: 0.4rem; }
+    .busca-row { display: flex; gap: 0.4rem; flex: 0 0 auto; }
     #busca {
-      flex: 1; min-height: 3.05rem; border: 2px solid var(--line); border-radius: 1rem; padding: 0 0.9rem;
-      font-size: 1rem; font-weight: 700; outline: none; background: #fff;
+      flex: 1; min-height: calc(var(--touch) + 0.35rem);
+      border: 2px solid #86efac; border-radius: var(--radius);
+      padding: 0 clamp(0.85rem, 3vw, 1.1rem);
+      font-size: 1.05em; font-weight: 700; outline: none; background: #fff;
+      width: 100%;
     }
-    #busca:focus { border-color: var(--accent); }
+    #busca:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(4, 120, 87, 0.15); }
     #lista, #carrinho-lista {
-      flex: 1; overflow: auto; display: flex; flex-direction: column; gap: 0.45rem; min-height: 0;
+      flex: 1 1 auto; overflow: auto; display: flex; flex-direction: column; gap: 0.55rem; min-height: 0;
       -webkit-overflow-scrolling: touch;
     }
+    #lista > .hint:only-child,
+    #carrinho-lista > .hint:only-child {
+      margin-top: auto;
+      margin-bottom: auto;
+    }
     .card-p, .card-c {
-      display: block; width: 100%; text-align: left; border: 2px solid var(--line); border-radius: 1rem;
-      background: #fff; padding: 0.8rem 0.9rem; cursor: pointer;
+      display: block; width: 100%; text-align: left; border: 2px solid var(--line);
+      border-radius: var(--radius); background: #fff;
+      padding: clamp(0.75rem, 2.4vw, 1rem) clamp(0.8rem, 2.8vw, 1.05rem);
+      cursor: pointer; flex: 0 0 auto;
     }
     .card-p:active, .card-c:active { transform: scale(0.99); }
-    .card-p strong, .card-c strong { display: block; font-size: 0.95rem; font-weight: 900; line-height: 1.25; }
-    .meta { display: block; margin-top: 0.28rem; font-size: 0.76rem; font-weight: 700; color: var(--muted); line-height: 1.35; }
-    .precos { display: flex; gap: 0.7rem; margin-top: 0.35rem; flex-wrap: wrap; }
-    .precos span { font-size: 0.78rem; font-weight: 800; }
+    .card-p strong, .card-c strong {
+      display: block; font-size: 1.02em; font-weight: 900; line-height: 1.25;
+    }
+    .meta { display: block; margin-top: 0.3rem; font-size: 0.82em; font-weight: 700; color: var(--muted); line-height: 1.35; }
+    .precos { display: flex; gap: 0.85rem; margin-top: 0.4rem; flex-wrap: wrap; }
+    .precos span { font-size: 0.88em; font-weight: 800; }
     .precos .custo { color: #b45309; }
     .precos .venda { color: var(--accent); }
-    .hint { margin: 0; font-size: 0.8rem; font-weight: 700; color: var(--muted); text-align: center; padding: 1rem 0.5rem; }
-    .foot {
-      display: flex; gap: 0.45rem; align-items: center; padding-top: 0.2rem;
+    .hint {
+      margin: 0 auto; max-width: 18rem;
+      font-size: 1em; font-weight: 700; color: var(--muted); text-align: center;
+      padding: 1.25rem 1rem; line-height: 1.4;
     }
-    .foot .tot { flex: 1; font-size: 0.85rem; font-weight: 800; color: var(--ink); }
-    .foot .tot small { display: block; color: var(--muted); font-size: 0.72rem; font-weight: 700; }
-    .panel { display: none; flex-direction: column; gap: 0.55rem; flex: 1; min-height: 0; }
+    .foot {
+      display: flex; gap: 0.55rem; align-items: center;
+      flex: 0 0 auto;
+      padding: 0.55rem 0 0.15rem;
+      border-top: 2px solid var(--line);
+      background: var(--bg);
+    }
+    .foot .tot { flex: 1; font-size: 1.15em; font-weight: 900; color: var(--ink); line-height: 1.15; }
+    .foot .tot small { display: block; color: var(--muted); font-size: 0.72em; font-weight: 700; margin-top: 0.15rem; }
+    .foot #btn-enviar-zap { min-width: 44%; min-height: calc(var(--touch) + 0.15rem); font-size: 0.85em; }
+    .panel { display: none; flex-direction: column; gap: 0.45rem; flex: 1 1 auto; min-height: 0; }
     .panel.on { display: flex; }
+    .cart-nav { display: flex; justify-content: space-between; gap: 0.45rem; flex: 0 0 auto; }
+    .cart-nav .btn { flex: 1; }
     .overlay {
       position: fixed; inset: 0; z-index: 60; background: rgba(15, 23, 42, 0.55);
       display: none; align-items: flex-end; justify-content: center;
-      padding: max(0.75rem, var(--safe-b)) max(0.75rem, var(--safe-r)) max(0.75rem, var(--safe-b)) max(0.75rem, var(--safe-l));
+      padding: max(0.75rem, var(--safe-b)) max(var(--pad-x), var(--safe-r)) max(0.75rem, var(--safe-b)) max(var(--pad-x), var(--safe-l));
     }
     .overlay.on { display: flex; }
     .sheet {
-      width: 100%; max-width: 28rem; background: #fff; border-radius: 1.25rem 1.25rem 1rem 1rem;
-      padding: 1rem 1rem 1.1rem; box-shadow: 0 -12px 40px rgba(15, 23, 42, 0.25);
-      max-height: min(88dvh, 40rem); overflow: auto;
+      width: 100%; max-width: 40rem; background: #fff; border-radius: 1.25rem 1.25rem 1rem 1rem;
+      padding: 1.05rem 1.05rem 1.15rem; box-shadow: 0 -12px 40px rgba(15, 23, 42, 0.25);
+      max-height: min(90dvh, 42rem); overflow: auto;
     }
-    .sheet h2 { margin: 0 0 0.35rem; font-size: 1.05rem; font-weight: 900; letter-spacing: -0.02em; }
-    .sheet .sub { margin: 0 0 0.85rem; font-size: 0.8rem; font-weight: 700; color: var(--muted); line-height: 1.35; }
-    .field { margin: 0 0 0.7rem; }
-    .field label { display: block; font-size: 0.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin-bottom: 0.3rem; }
+    .sheet h2 { margin: 0 0 0.35rem; font-size: 1.2em; font-weight: 900; letter-spacing: -0.02em; }
+    .sheet .sub { margin: 0 0 0.9rem; font-size: 0.9em; font-weight: 700; color: var(--muted); line-height: 1.35; }
+    .field { margin: 0 0 0.75rem; }
+    .field label {
+      display: block; font-size: 0.72em; font-weight: 800; text-transform: uppercase;
+      letter-spacing: 0.04em; color: var(--muted); margin-bottom: 0.35rem;
+    }
     .field input {
-      width: 100%; min-height: 3rem; border: 2px solid var(--line); border-radius: 0.9rem;
-      padding: 0 0.9rem; font-size: 1.05rem; font-weight: 800; outline: none;
+      width: 100%; min-height: var(--touch); border: 2px solid var(--line); border-radius: calc(var(--radius) - 0.05rem);
+      padding: 0 0.95rem; font-size: 1.1em; font-weight: 800; outline: none;
     }
     .field input:focus { border-color: var(--accent); }
-    .sheet-acts { display: flex; gap: 0.45rem; margin-top: 0.35rem; }
-    .sheet-acts .btn { flex: 1; min-height: 3rem; font-size: 0.8rem; }
-    .chk-list { display: flex; flex-direction: column; gap: 0.45rem; margin: 0.2rem 0 0.9rem; }
+    .sheet-acts { display: flex; gap: 0.5rem; margin-top: 0.4rem; }
+    .sheet-acts .btn { flex: 1; min-height: calc(var(--touch) + 0.15rem); font-size: 0.88em; }
+    .chk-list { display: flex; flex-direction: column; gap: 0.5rem; margin: 0.2rem 0 0.95rem; }
     .chk {
-      display: flex; align-items: center; gap: 0.65rem; min-height: 2.8rem;
-      padding: 0.45rem 0.7rem; border: 2px solid var(--line); border-radius: 0.85rem; background: #fff;
-      font-weight: 800; font-size: 0.88rem; cursor: pointer;
+      display: flex; align-items: center; gap: 0.7rem; min-height: var(--touch);
+      padding: 0.5rem 0.8rem; border: 2px solid var(--line); border-radius: calc(var(--radius) - 0.1rem); background: #fff;
+      font-weight: 800; font-size: 0.95em; cursor: pointer;
     }
-    .chk input { width: 1.2rem; height: 1.2rem; accent-color: var(--accent); }
-    .line-acts { display: flex; gap: 0.35rem; margin-top: 0.55rem; }
-    .line-acts .btn { flex: 1; min-height: 2.35rem; font-size: 0.68rem; }
-    .line-tot { margin-top: 0.35rem; font-size: 0.86rem; font-weight: 900; color: var(--ink); }
-    .qty-row { display: flex; align-items: center; gap: 0.4rem; }
+    .chk input { width: 1.35rem; height: 1.35rem; accent-color: var(--accent); flex: 0 0 auto; }
+    .line-acts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.4rem; margin-top: 0.65rem; }
+    .line-acts .btn { min-height: var(--touch); font-size: 0.72em; padding: 0 0.25rem; }
+    .line-tot { margin-top: 0.4rem; font-size: 0.98em; font-weight: 900; color: var(--ink); }
+    .qty-row { display: flex; align-items: center; gap: 0.45rem; }
     .qty-row button {
-      width: 2.6rem; height: 2.6rem; border-radius: 0.75rem; border: 2px solid var(--line);
-      background: #f1f5f9; font-size: 1.2rem; font-weight: 900; cursor: pointer;
+      width: var(--touch); height: var(--touch); border-radius: calc(var(--radius) - 0.15rem);
+      border: 2px solid var(--line); background: #f1f5f9; font-size: 1.35em; font-weight: 900; cursor: pointer;
+      flex: 0 0 auto;
     }
     .qty-row input {
-      flex: 1; min-height: 2.6rem; text-align: center; border: 2px solid var(--line);
-      border-radius: 0.75rem; font-size: 1.05rem; font-weight: 900;
+      flex: 1; min-height: var(--touch); text-align: center; border: 2px solid var(--line);
+      border-radius: calc(var(--radius) - 0.15rem); font-size: 1.15em; font-weight: 900;
     }
-    .status { margin: 0; min-height: 1.1rem; font-size: 0.76rem; font-weight: 800; color: var(--accent); text-align: center; }
+    .status {
+      margin: 0; min-height: 1.15rem; font-size: 0.82em; font-weight: 800;
+      color: var(--accent); text-align: center; flex: 0 0 auto;
+    }
     .status.err { color: #b91c1c; }
+    /* Telas baixas: ainda mais compacto no topo, lista ganha altura. */
+    @media (max-height: 700px) {
+      .title { font-size: clamp(1.25rem, 4.5vw + 0.25rem, 1.55rem); }
+      .kicker { display: none; }
+      .who { font-size: 0.75em; }
+    }
   </style>
 </head>
 <body>
@@ -147,7 +232,7 @@
     </div>
 
     <div id="panel-carrinho" class="panel">
-      <div class="ops" style="justify-content:space-between;">
+      <div class="cart-nav">
         <button type="button" class="btn btn-ghost" id="btn-voltar-busca">← Buscar</button>
         <button type="button" class="btn" id="btn-limpar">Limpar</button>
       </div>
