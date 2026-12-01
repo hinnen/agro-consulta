@@ -1730,7 +1730,7 @@ Na aba Delivery, **Outros tamanhos**: o rótulo de peso passa a vir do cadastro 
 
 | Campo | Valor |
 | ----- | ----- |
-| **Git `teste`** | **v27.26.127** (após push) |
+| **Git `teste`** | **v27.26.127** @ `732686ef` |
 | **Onde** | Cadastro → aba Delivery → Outros tamanhos |
 | **Ctrl+F5** | Buscar GM0023-15 · deve mostrar **15 kg** |
 
