@@ -1722,18 +1722,18 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 | # | Pacote | Status | Migrate | Prova |
 | - | ------ | ------ | ------- | ----- |
-| 1 | **DELIVERY-EMB-BUSCA** | 🟢 pronto para envio | **NÃO** | VERIFY_OK **38/38** · unit **4/4** · preflight · commit pronto `a3bcd8f2` |
+| 1 | **DELIVERY-EMB-BUSCA** | 🟢 pronto para envio | **NÃO** | VERIFY_OK **39/39** · unit **4/4** · preflight · commit pronto `a3bcd8f2` |
 
 Busca **Outros tamanhos** (aba Delivery) = motor do PDV (nome + GM). Não mexe em PDV, caixa nem venda.
 
 | Campo | Valor |
 | ----- | ----- |
-| **Git `teste`** | **v27.26.122** @ `91e8ecb0` |
+| **Git `teste`** | tip atual · pacote alvo **v27.26.122** |
 | **Base loja** | **v27.26.120** @ `7f24d5b3` |
 | **Commit pronto** | `a3bcd8f2` · tag `prep-0112c-delivery-emb-busca-v2726122` — **não** é a loja |
 | **Corte** | `./scripts/preflight_loja_checklist_0112c_delivery_emb_busca.sh` · na senha: `cutover_…_delivery_emb_busca.sh --exec` |
 | **Não mexe** | PDV · caixa · venda · vitrine |
-| **Obs.** | Se o **SISTAPP-PEDIDO-UX** (v121) subir antes, remontar este corte na nova ponta |
+| **Obs.** | Se o **SISTAPP-PEDIDO-UX** (v123) subir antes, remontar este corte na nova ponta |
 | **Loja** | Ainda **não** no ar — falta frase + senha |
 
 ### 🟢 CHECKLIST ÚNICO — **01/12b** · **SISTAPP-PEDIDO-UX** · pronto para envio à produção · alvo **v27.26.123**

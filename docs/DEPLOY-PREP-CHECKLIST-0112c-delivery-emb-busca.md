@@ -23,7 +23,7 @@ AGRO_LOJA_FRASE='pode subir para producao' AGRO_LOJA_SENHA='99738595' \
   ./scripts/cutover_loja_checklist_0112c_delivery_emb_busca.sh --exec
 ```
 
-**Obs.:** se o pacote **SISTAPP-PEDIDO-UX** (v27.26.121) subir antes, a ponta da loja muda — remontar este corte em cima da nova ponta antes do `--exec`.
+**Obs.:** se o pacote **SISTAPP-PEDIDO-UX** (v27.26.123) subir antes, a ponta da loja muda — remontar este corte em cima da nova ponta antes do `--exec`.
 
 ## Depois
 

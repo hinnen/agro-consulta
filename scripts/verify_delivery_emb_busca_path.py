@@ -26,8 +26,34 @@ def check(name: str, ok: bool, detail: str = "") -> None:
 def main() -> int:
     print("== DELIVERY-EMB-BUSCA (path detalhado) ==")
     os.chdir(ROOT)
-    version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
-    check("version_122", version.startswith("27.26.122"), version)
+    # Tip do teste pode estar à frente (ex. Pedido UX 123). O pacote pronto é v122.
+    cutover_p0 = ROOT / "scripts/cutover_loja_checklist_0112c_delivery_emb_busca.sh"
+    cut0 = cutover_p0.read_text(encoding="utf-8") if cutover_p0.is_file() else ""
+    ready_sha_p = ROOT / "scripts/prep_ready_0112c_delivery_emb_busca.sha"
+    ready_sha = (
+        ready_sha_p.read_text(encoding="utf-8").strip() if ready_sha_p.is_file() else ""
+    )
+    ver_pacote = ""
+    if ready_sha:
+        rver = subprocess.run(
+            ["git", "show", f"{ready_sha}:VERSION"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+        )
+        if rver.returncode == 0:
+            ver_pacote = (rver.stdout or "").strip()
+    check(
+        "version_pacote_122",
+        ver_pacote.startswith("27.26.122") or 'VER="27.26.122"' in cut0,
+        ver_pacote or "sem SHA",
+    )
+    tip_ver = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+    check(
+        "tip_teste_nao_atrasa_pacote",
+        tip_ver >= "27.26.122",
+        tip_ver,
+    )
 
     util = ROOT / "produtos/catalogo_delivery_util.py"
     tpl = ROOT / "produtos/templates/produtos/_modal_editar_produto_cadastro_erp.inc.html"
