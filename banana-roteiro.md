@@ -4,7 +4,7 @@
 
 **Renan:** anexe `@banana-roteiro` (ou só descreva a tarefa — a rule Cursor já puxa este arquivo).
 
-**Loja (01/12d):** **LOTE Pedido UX + Delivery busca** no ar · **v27.26.126** @ `c5939617`. Sem migrate. Volta: `git push origin 7f24d5b3:producao`.
+**Loja (01/12d):** **LOTE Pedido UX + Delivery busca** no ar · **v27.26.126** @ `c5939617`. Sem migrate. Render `dep-dc7e745g1s2s73bibri0` **Live**. Volta: `git push origin 7f24d5b3:producao`.
 
 **Loja (01/12):** **SISTAPP-PEDIDO-MANUAL** (base do lote) · **v27.26.120** @ `7f24d5b3`. Sem migrate. Volta do lote: `7f24d5b3`.
 

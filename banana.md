@@ -1728,6 +1728,7 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 | Campo | Valor |
 | ----- | ----- |
 | **Loja git** | `producao` @ **`c5939617`** · em cima de **v27.26.120** @ `7f24d5b3` |
+| **Render** | `dep-dc7e745g1s2s73bibri0` **Live** |
 | **Entra** | Pedido: altura + Bipar + painel qtd + Zap `· 09 - nome` · Delivery: Outros tamanhos = motor PDV |
 | **Não mexe** | PDV · caixa · venda |
 | **Volta** | `git push origin 7f24d5b3:producao` · `docs/ROLLBACK-CHECKLIST-0112d-lote-pedido-ux-delivery.md` |
