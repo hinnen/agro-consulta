@@ -1728,7 +1728,7 @@ A busca de **Outros tamanhos neste card** (aba Delivery do cadastro) usa o **mes
 
 | Campo | Valor |
 | ----- | ----- |
-| **Git `teste`** | **v27.26.122** (após push) |
+| **Git `teste`** | **v27.26.122** @ `42e52ec8` |
 | **Onde** | Cadastro → aba **11. Delivery** → Outros tamanhos |
 | **Não mexe** | PDV · caixa · venda · vitrine do celular (só a busca do vínculo) |
 | **Ctrl+F5** | Abrir produto · Delivery · digitar nome ou GM |
