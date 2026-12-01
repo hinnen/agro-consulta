@@ -1731,6 +1731,7 @@ Na aba Delivery, **Outros tamanhos**: o rótulo de peso vem do cadastro (etiquet
 | Campo | Valor |
 | ----- | ----- |
 | **Loja git** | `producao` @ **`e7aa4e5e`** · em cima de **v27.26.126** @ `c5939617` |
+| **Render** | `dep-dc7frfrm8hqs73dg58l0` **Live** |
 | **Entra** | Cadastro → Delivery → Outros tamanhos: peso do cadastro |
 | **Não mexe** | PDV · caixa · venda |
 | **Volta** | `git push origin c5939617:producao` · `docs/ROLLBACK-CHECKLIST-0112e-delivery-emb-peso.md` |

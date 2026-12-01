@@ -4,7 +4,7 @@
 
 **Renan:** anexe `@banana-roteiro` (ou só descreva a tarefa — a rule Cursor já puxa este arquivo).
 
-**Loja (01/12e):** **DELIVERY-EMB-PESO** no ar · **v27.26.127** @ `e7aa4e5e`. Sem migrate. Outros tamanhos: peso do cadastro (não «1 kg» velho). Volta: `git push origin c5939617:producao`.
+**Loja (01/12e):** **DELIVERY-EMB-PESO** no ar · **v27.26.127** @ `e7aa4e5e`. Sem migrate. Render `dep-dc7frfrm8hqs73dg58l0` **Live**. Outros tamanhos: peso do cadastro (não «1 kg» velho). Volta: `git push origin c5939617:producao`.
 
 **Loja (01/12d):** **LOTE Pedido UX + Delivery busca** (base) · **v27.26.126** @ `c5939617`. Sem migrate. Volta do pacote 01/12e: `c5939617`.
 
