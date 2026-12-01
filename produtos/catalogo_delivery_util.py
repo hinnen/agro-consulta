@@ -1,6 +1,7 @@
 """Catálogo delivery GM Agro — produtos marcados no cadastro → vitrine pública."""
 from __future__ import annotations
 
+import re
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
@@ -342,6 +343,95 @@ def rotulo_embalagem_padrao(
     return (un or "UN")[:40]
 
 
+_RE_PESO_KG_NOME = re.compile(
+    r"(?i)(?<![0-9.,])(\d+(?:[.,]\d+)?)\s*k\s*g\b"
+)
+_RE_PESO_SO_NUM = re.compile(r"^\d+(?:[.,]\d+)?$")
+_RE_GM_COD = re.compile(r"(?i)^GM[0-9]+[-_]?(.+)$")
+
+
+def _fmt_peso_kg_num(raw: str) -> str:
+    n = (raw or "").strip().replace(",", ".")
+    if not n:
+        return ""
+    try:
+        f = float(n)
+    except ValueError:
+        return ""
+    if abs(f - round(f)) < 0.001:
+        return f"{int(round(f))} kg"
+    return f"{f:g} kg"
+
+
+def peso_texto_de_etiqueta(peso_etiqueta: str = "") -> str:
+    """«15» / «15kg» / «15 KG» → «15 kg». Vazio se não houver peso."""
+    t = str(peso_etiqueta or "").strip()
+    if not t:
+        return ""
+    if _RE_PESO_SO_NUM.fullmatch(t):
+        return _fmt_peso_kg_num(t)
+    m = _RE_PESO_KG_NOME.search(t)
+    if m:
+        return _fmt_peso_kg_num(m.group(1))
+    return t[:40]
+
+
+def peso_texto_de_nome(nome: str = "") -> str:
+    m = _RE_PESO_KG_NOME.search(str(nome or ""))
+    if not m:
+        return ""
+    return _fmt_peso_kg_num(m.group(1))
+
+
+def peso_texto_de_codigo_gm(codigo: str = "") -> str:
+    """GM0023-15 / GM0023-15S → «15 kg». Só lê código GM; não inventa peso."""
+    cod = str(codigo or "").strip()
+    if not cod:
+        return ""
+    m = _RE_GM_COD.match(cod)
+    if not m:
+        return ""
+    suf = (m.group(1) or "").strip()
+    if not suf:
+        return ""
+    from produtos.catalogo_nome_util import _sufixo_gm_para_nome
+
+    out = (_sufixo_gm_para_nome(suf) or "").strip()
+    if not out:
+        return ""
+    # «15kg» → «15 kg»
+    m2 = _RE_PESO_KG_NOME.fullmatch(out) or _RE_PESO_KG_NOME.search(out)
+    if m2:
+        return _fmt_peso_kg_num(m2.group(1))
+    if _RE_PESO_SO_NUM.fullmatch(out):
+        return _fmt_peso_kg_num(out)
+    # Sufixo não-numérico (ex. texto) — não usar como peso de embalagem
+    return ""
+
+
+def inferir_peso_texto_vinculo(
+    *,
+    peso_etiqueta: str = "",
+    nome: str = "",
+    codigo_gm: str = "",
+    delivery_peso: str = "",
+) -> str:
+    """Peso do tamanho: cadastro (etiqueta → nome → GM) vence o Delivery velho.
+
+    Evita o bug de gravar «1 kg» em tudo quando o Delivery.peso_texto está
+    errado/atrasado e o cadastro já tem 15 kg (nome, etiqueta ou GM-15).
+    """
+    # Etiqueta e GM são sinais fortes; nome pode trazer «1Kg» velho/errado.
+    for cand in (
+        peso_texto_de_etiqueta(peso_etiqueta),
+        peso_texto_de_codigo_gm(codigo_gm),
+        peso_texto_de_nome(nome),
+    ):
+        if cand:
+            return cand[:40]
+    return str(delivery_peso or "").strip()[:40]
+
+
 def _comprimir_imagem_base64_delivery(b64: str, mime: str) -> tuple[str, str]:
     """Reencoda JPEG compacto para caber no JSON do overlay (e no PDV)."""
     import base64
@@ -637,15 +727,23 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
         ov = overlays_by_pid.get(pid)
         pg = produtos_pg.get(pid)
         d_ov = delivery_de_extras(ov.cadastro_extras if ov else {})
+        nome_cad = (
+            (ov.nome if ov else "") or (pg.nome if pg else "") or ""
+        ).strip()
         nome = (
             (d_ov.get("titulo") or "")
-            or (ov.nome if ov else "")
-            or (pg.nome if pg else "")
+            or nome_cad
             or "Produto"
         ).strip()
         unidade = (
             (ov.unidade if ov else "") or (pg.unidade if pg else "") or "UN"
         ).strip() or "UN"
+        codigo = (
+            (ov.codigo_nfe if ov else "")
+            or (getattr(pg, "codigo_nfe", "") if pg else "")
+            or ""
+        ).strip()
+        peso_etiq = (ov.peso_etiqueta if ov else "") or ""
         preco = ov.preco_venda if ov is not None else None
         if preco is None and pg is not None:
             preco = pg.preco_venda
@@ -659,7 +757,12 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
             "nome": nome,
             "preco": round(preco_f, 2),
             "unidade": unidade,
-            "peso_texto": (d_ov.get("peso_texto") or "").strip(),
+            "peso_texto": inferir_peso_texto_vinculo(
+                peso_etiqueta=peso_etiq,
+                nome=nome_cad or nome,
+                codigo_gm=codigo,
+                delivery_peso=(d_ov.get("peso_texto") or "").strip(),
+            ),
             "saldo_total": round(centro + vila, 3),
             "saldo_centro": round(centro, 3),
             "saldo_vila": round(vila, 3),
@@ -890,19 +993,20 @@ def listar_produtos_delivery_para_vinculo(*, q: str = "", limite: int = 40) -> l
     for pid, doc in ordered:
         ov = ov_by_id.get(pid)
         d = delivery_de_extras(ov.cadastro_extras) if ov is not None else {}
-        titulo = (d.get("titulo") or "").strip()
-        nome = (
-            titulo
-            or str(doc.get("Nome") or "").strip()
+        nome_cad = (
+            str(doc.get("Nome") or "").strip()
             or (ov.nome if ov is not None else "")
-            or pid
-        )
+            or ""
+        ).strip()
+        # Busca de vínculo: nome do cadastro (não o título da vitrine, que pode estar velho).
+        nome = nome_cad or (d.get("titulo") or "").strip() or pid
         codigo = str(
             doc.get("CodigoNFe")
             or doc.get("Codigo")
             or (ov.codigo_nfe if ov is not None else "")
             or ""
         ).strip()
+        peso_etiq = str(getattr(ov, "peso_etiqueta", "") or "").strip() if ov is not None else ""
         preco_raw = doc.get("ValorVenda")
         if preco_raw in (None, "") and ov is not None:
             preco_raw = ov.preco_venda
@@ -913,13 +1017,19 @@ def listar_produtos_delivery_para_vinculo(*, q: str = "", limite: int = 40) -> l
         unidade = str(doc.get("Unidade") or "").strip()
         if not unidade and ov is not None:
             unidade = (ov.unidade or "").strip()
+        peso_txt = inferir_peso_texto_vinculo(
+            peso_etiqueta=peso_etiq,
+            nome=nome_cad or nome,
+            codigo_gm=codigo,
+            delivery_peso=(d.get("peso_texto") or "").strip(),
+        )
         out.append(
             {
                 "id": pid,
                 "nome": nome,
                 "codigo": codigo,
                 "preco": round(preco_f, 2),
-                "peso_texto": (d.get("peso_texto") or "").strip(),
+                "peso_texto": peso_txt,
                 "unidade": unidade or "UN",
             }
         )

@@ -3409,7 +3409,7 @@
                 if (deliveryEmbalagensLista().length >= 5) return;
                 deliveryEmbalagensLista().push({
                   produto_id: it.id,
-                  rotulo: it.peso_texto || '',
+                  rotulo: (it.peso_texto || it.rotulo || '').trim(),
                   nome: it.nome || it.id
                 });
                 busca.value = '';
@@ -3602,7 +3602,18 @@
     setChk('edit-delivery-ativo', !!del.ativo);
     setVal('edit-delivery-titulo', del.titulo || '');
     setVal('edit-delivery-desc', del.descricao || '');
-    setVal('edit-delivery-peso', del.peso_texto || '');
+    (function () {
+      var peDel = String(del.peso_texto || '').trim();
+      var et = String(produto.peso_etiqueta || '').trim();
+      var peCad = '';
+      if (et) {
+        peCad = (/^\d+([.,]\d+)?$/.test(et) ? (et.replace(',', '.') + ' kg') : et);
+      } else {
+        var m = String(produto.nome || '').match(/(\d+(?:[.,]\d+)?)\s*k\s*g\b/i);
+        if (m) peCad = m[1].replace(',', '.') + ' kg';
+      }
+      setVal('edit-delivery-peso', peCad || peDel);
+    })();
     setVal('edit-delivery-ordem', del.ordem != null ? String(del.ordem) : '0');
     setChk('edit-delivery-destaque', !!del.destaque);
     var regraEl = document.getElementById('edit-delivery-estoque-regra');
@@ -5328,7 +5339,18 @@
     setChk('edit-delivery-ativo', !!del.ativo);
     setVal('edit-delivery-titulo', del.titulo || '');
     setVal('edit-delivery-desc', del.descricao || '');
-    setVal('edit-delivery-peso', del.peso_texto || '');
+    (function () {
+      var peDel = String(del.peso_texto || '').trim();
+      var et = String(snap.peso_etiqueta || '').trim();
+      var peCad = '';
+      if (et) {
+        peCad = (/^\d+([.,]\d+)?$/.test(et) ? (et.replace(',', '.') + ' kg') : et);
+      } else {
+        var m = String(snap.nome || '').match(/(\d+(?:[.,]\d+)?)\s*k\s*g\b/i);
+        if (m) peCad = m[1].replace(',', '.') + ' kg';
+      }
+      setVal('edit-delivery-peso', peCad || peDel);
+    })();
     setVal('edit-delivery-ordem', del.ordem != null ? String(del.ordem) : '0');
     setChk('edit-delivery-destaque', !!del.destaque);
     var regraEl = document.getElementById('edit-delivery-estoque-regra');
