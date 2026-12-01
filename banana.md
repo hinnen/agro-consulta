@@ -591,6 +591,8 @@ Mesma raiz `48900774` → **mesmo certificado A1 + mesmo CSC**. Cupom segue o **
 
 **Foto produto (06/08 · FOTO-PDV · v14.68):** aba Gerais usa o mesmo anexar foto da aba Delivery (uma foto só) · já aparece no PDV (fluxo Delivery desde v11.45). Removido campo URL que não gravava no Agro.
 
+**Delivery — outros tamanhos (`DELIVERY-EMB-BUSCA` · 01/12 · 🟡 só no teste v27.26.122):** busca do vínculo no card usa `/api/buscar` (motor PDV) — nome por palavras + código GM. Antes filtrava só overlay com frase inteira.
+
 **Fantasmas Mongo â†’ Postgres (`agro_pg`, 2026-06-24):**
 
 | O quÃª | Detalhe |
@@ -1715,6 +1717,21 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 | 1 | **AJUSTE-QTD-BIP** | 🟢 Pronto | **NÃO** | alterar **6→5** depois soma **7** · −10/+10 só no item da vez |
 
 ## CHECKPOINT DE ATUALIZAÇÃO
+
+### 🟡 CHECKLIST ÚNICO — **01/12c** · **DELIVERY-EMB-BUSCA** · só no teste · **v27.26.122**
+
+| # | Pacote | Status | Migrate | Prova |
+| - | ------ | ------ | ------- | ----- |
+| 1 | **DELIVERY-EMB-BUSCA** | 🟡 só no teste | **NÃO** | `tests_delivery_embalagens_busca` **4/4** |
+
+A busca de **Outros tamanhos neste card** (aba Delivery do cadastro) usa o **mesmo motor** do PDV/cadastro: nome por palavras e **código GM**. Antes era um filtro fraco só no overlay (`icontains` da frase inteira). Placeholder e lista mostram o GM. Não mexe em PDV, caixa nem venda.
+
+| Campo | Valor |
+| ----- | ----- |
+| **Git `teste`** | **v27.26.122** (após push) |
+| **Onde** | Cadastro → aba **11. Delivery** → Outros tamanhos |
+| **Não mexe** | PDV · caixa · venda · vitrine do celular (só a busca do vínculo) |
+| **Ctrl+F5** | Abrir produto · Delivery · digitar nome ou GM |
 
 ### 🟢 CHECKLIST ÚNICO — **01/12b** · **SISTAPP-PEDIDO-UX** · pronto para envio à produção · alvo **v27.26.121**
 
