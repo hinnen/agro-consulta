@@ -8,7 +8,7 @@
 
 **Loja (01/12):** **SISTAPP-PEDIDO-MANUAL** no ar · **v27.26.120** @ `7f24d5b3`. Sem migrate. Render `dep-dc7cv1avcj2c73d50nq0` **Live**. Volta: `git push origin 4fc4e8c6:producao`.
 
-**Pronto envio (01/12b):** **SISTAPP-PEDIDO-UX** · alvo **v27.26.125** · base `7f24d5b3` · commit pronto `bc07410c` · tag `prep-0112b-sistapp-pedido-ux-v2726125` · altura + **Bipar** + painel qtd estável + Zap `· 09 - nome`. Sem migrate. Corte: `cutover_loja_checklist_0112b_sistapp_pedido_ux.sh`. Ainda não na loja.
+**Pronto envio (01/12b):** **SISTAPP-PEDIDO-UX** · alvo **v27.26.125** · base `7f24d5b3` · commit pronto `bc07410c` · tag `prep-0112b-sistapp-pedido-ux-v2726125` · VERIFY **62/62** · PIN 9999 · altura + **Bipar** + painel qtd + Zap `· 09 - nome`. Sem migrate. Corte: `cutover_loja_checklist_0112b_sistapp_pedido_ux.sh`. Ainda não na loja.
 
 **Loja (30/11c):** catálogo **HOME-ORDEM + AUDITORIA + FOTO-A11Y** · **v27.26.119** @ `4fc4e8c6` (base do corte 01/12). Migrate **0160** no build. Volta: `git push origin 00d27d31:producao`.
 

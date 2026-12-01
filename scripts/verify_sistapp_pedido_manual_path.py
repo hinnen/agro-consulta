@@ -28,20 +28,34 @@ def read(rel: str) -> str:
     return (ROOT / rel).read_text(encoding="utf-8")
 
 
+def fmt_qtd_zap(q) -> str:
+    try:
+        v = float(q)
+    except (TypeError, ValueError):
+        return str(q or "")
+    if abs(v - round(v)) < 1e-9:
+        i = int(round(abs(v)))
+        s = str(i)
+        if 0 <= i < 10:
+            s = "0" + s
+        return ("-" if v < 0 else "") + s
+    return str(v).replace(".", ",")
+
+
 def montar_zap(cart: list[dict], opts: dict) -> str:
+    """Espelha o padrão da loja: · NN - resto (qtd sempre na frente)."""
     linhas: list[str] = []
     for it in cart:
-        parts: list[str] = []
-        if opts.get("qtd"):
-            parts.append(str(it["qtd"]))
+        rest: list[str] = []
         if opts.get("codMan") and it.get("codigo_fornecedor_manual"):
-            parts.append(str(it["codigo_fornecedor_manual"]))
+            rest.append(str(it["codigo_fornecedor_manual"]))
         if opts.get("codAuto") and it.get("codigo_fornecedor_auto"):
-            parts.append(str(it["codigo_fornecedor_auto"]))
+            rest.append(str(it["codigo_fornecedor_auto"]))
         if opts.get("nome") and it.get("nome"):
-            parts.append(str(it["nome"]))
-        if parts:
-            linhas.append(" ".join(parts))
+            rest.append(str(it["nome"]))
+        if not rest:
+            continue
+        linhas.append(f"· {fmt_qtd_zap(it['qtd'])} - " + " ".join(rest))
     return "\n".join(linhas)
 
 
@@ -108,10 +122,11 @@ def main() -> int:
         },
     ]
     txt = montar_zap(cart, {"qtd": True, "codMan": True, "codAuto": False, "nome": True})
-    check("zap_fmt_padrao", txt == "2 r0151 RACAO A\n1 OSSO B", repr(txt))
+    check("zap_fmt_padrao", txt == "· 02 - r0151 RACAO A\n· 01 - OSSO B", repr(txt))
     txt2 = montar_zap(cart, {"qtd": True, "codMan": False, "codAuto": True, "nome": False})
-    check("zap_fmt_auto", txt2 == "2 nf99\n1 auto2", repr(txt2))
+    check("zap_fmt_auto", txt2 == "· 02 - nf99\n· 01 - auto2", repr(txt2))
     check("zap_uma_linha_por_produto", txt.count("\n") == 1)
+    check("tpl_zap_qtd_primeiro", "fmtQtdZap" in tpl and '"· " + fmtQtdZap' in tpl)
 
     # JS syntax
     m = re.search(r"<script>\s*(.*?)\s*</script>", tpl, re.S)

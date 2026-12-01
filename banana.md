@@ -1740,14 +1740,14 @@ Busca **Outros tamanhos** (aba Delivery) = motor do PDV (nome + GM). Não mexe e
 
 | # | Pacote | Status | Migrate | Prova |
 | - | ------ | ------ | ------- | ----- |
-| 1 | **SISTAPP-PEDIDO-UX** | 🟢 pronto para envio | **NÃO** | VERIFY_OK **42/42** · preflight · Zap `· 09 - nome` bateu com o print · commit pronto `bc07410c` |
+| 1 | **SISTAPP-PEDIDO-UX** | 🟢 pronto para envio | **NÃO** | VERIFY_OK **62/62** · manual **45/45** · PIN **9999**=Renan · HTTP Pedido 200 · Zap print · preflight · commit pronto `bc07410c` |
 
 | Campo | Valor |
 | ----- | ----- |
-| **Git `teste`** | **v27.26.125** @ `2af2fd92` |
+| **Git `teste`** | **v27.26.125** (tip após push da prova) |
 | **Base loja** | **v27.26.120** @ `7f24d5b3` |
 | **Commit pronto** | `bc07410c` · tag `prep-0112b-sistapp-pedido-ux-v2726125` — **não** é a loja |
-| **Entra** | Pedido: altura + **Bipar** + painel qtd estável + lista Zap começa com quantidade (`· 09 - …`) |
+| **Entra** | Pedido: altura + **Bipar** + painel qtd estável + lista Zap `· 09 - nome` |
 | **Corte** | `./scripts/preflight_loja_checklist_0112b_sistapp_pedido_ux.sh` · na senha: `cutover_…_pedido_ux.sh --exec` |
 | **Não mexe** | PDV · caixa · venda · regras do pedido · API |
 | **Loja** | Ainda **não** no ar — falta frase + senha |
