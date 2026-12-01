@@ -1,0 +1,859 @@
+diff --git a/VERSION b/VERSION
+index a8bbcec4..a4726dd5 100644
+--- a/VERSION
++++ b/VERSION
+@@ -1 +1 @@
+-27.26.119
+\ No newline at end of file
++27.26.120
+\ No newline at end of file
+diff --git a/produtos/templates/produtos/vendas_lojas_hub.html b/produtos/templates/produtos/vendas_lojas_hub.html
+index 6c79f430..61279902 100644
+--- a/produtos/templates/produtos/vendas_lojas_hub.html
++++ b/produtos/templates/produtos/vendas_lojas_hub.html
+@@ -112,6 +112,9 @@
+     .vl-hub-catalogo {
+       background: linear-gradient(145deg, #d97706 0%, #b45309 100%);
+     }
++    .vl-hub-pedido {
++      background: linear-gradient(145deg, #059669 0%, #047857 100%);
++    }
+     .vl-hub-tarefas {
+       background: linear-gradient(145deg, #0f766e 0%, #115e59 100%);
+     }
+@@ -144,7 +147,7 @@
+     {% include "produtos/includes/vendas_lojas_pwa_install.html" with vl_pwa_variant="hub" %}
+     <p class="vl-kicker">GM Agro</p>
+     <h1 class="vl-title">O que você quer?</h1>
+-    <p class="vl-sub">SistApp — Vendas, Zap, Catálogo, Fotos, Etiquetas, Ajuste ou Tarefas.</p>
++    <p class="vl-sub">SistApp — Vendas, Zap, Catálogo, Pedido, Fotos, Etiquetas, Ajuste ou Tarefas.</p>
+     {% if operador %}
+     <p class="vl-user">
+       <span>Olá, <strong>{{ operador }}</strong></span>
+@@ -164,6 +167,10 @@
+         <strong>Catálogo</strong>
+         <span>Vitrine delivery · pedido no celular</span>
+       </a>
++      <a class="vl-hub-pedido" href="{% url 'vendas_lojas_pedido' %}">
++        <strong>Pedido</strong>
++        <span>Montar lista e enviar no Zap</span>
++      </a>
+       <a class="vl-hub-fotos" href="{% url 'fotos_produto_app' %}">
+         <strong>Fotos</strong>
+         <span>Buscar ou bipar e tirar foto do produto</span>
+diff --git a/produtos/templates/produtos/vendas_lojas_pedido.html b/produtos/templates/produtos/vendas_lojas_pedido.html
+new file mode 100644
+index 00000000..31e99e66
+--- /dev/null
++++ b/produtos/templates/produtos/vendas_lojas_pedido.html
+@@ -0,0 +1,559 @@
++<!DOCTYPE html>
++<html lang="pt-br">
++<head>
++  <meta charset="UTF-8">
++  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
++  <meta name="theme-color" content="#047857">
++  <meta name="apple-mobile-web-app-capable" content="yes">
++  <meta name="mobile-web-app-capable" content="yes">
++  <meta name="apple-mobile-web-app-title" content="SistApp">
++  <title>Pedido | SistApp</title>
++  {% include "produtos/includes/vendas_lojas_pwa_head.html" with vl_theme_color="#047857" %}
++  <style>
++    :root {
++      --ink: #0f172a;
++      --muted: #64748b;
++      --line: #e2e8f0;
++      --bg: #f8fafc;
++      --accent: #047857;
++      --accent-2: #059669;
++      --orange: #ea580c;
++      --safe-t: env(safe-area-inset-top, 0px);
++      --safe-b: env(safe-area-inset-bottom, 0px);
++      --safe-l: env(safe-area-inset-left, 0px);
++      --safe-r: env(safe-area-inset-right, 0px);
++    }
++    * { box-sizing: border-box; }
++    html, body {
++      margin: 0; min-height: 100dvh; background: var(--bg); color: var(--ink);
++      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
++      -webkit-text-size-adjust: 100%;
++    }
++    .shell {
++      min-height: 100dvh; max-width: 28rem; margin: 0 auto;
++      padding: max(0.7rem, var(--safe-t)) max(0.85rem, var(--safe-r)) max(0.85rem, var(--safe-b)) max(0.85rem, var(--safe-l));
++      display: flex; flex-direction: column; gap: 0.55rem;
++    }
++    .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem; }
++    .kicker { margin: 0; font-size: 0.7rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); }
++    .title { margin: 0.1rem 0 0; font-size: clamp(1.35rem, 5vw + 0.3rem, 1.8rem); font-weight: 900; letter-spacing: -0.04em; }
++    .ops { display: flex; flex-wrap: wrap; gap: 0.35rem; justify-content: flex-end; }
++    .btn {
++      display: inline-flex; align-items: center; justify-content: center; min-height: 2.5rem; padding: 0 0.8rem;
++      border-radius: 0.8rem; border: 2px solid var(--line); background: #fff; color: var(--ink);
++      font-weight: 800; font-size: 0.72rem; text-decoration: none; text-transform: uppercase; cursor: pointer;
++    }
++    .btn-accent { background: linear-gradient(145deg, var(--accent-2), var(--accent)); border-color: transparent; color: #fff; }
++    .btn-orange { background: linear-gradient(145deg, #f97316, var(--orange)); border-color: transparent; color: #fff; }
++    .btn-ghost { background: #fff; }
++    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
++    .who { margin: 0; font-size: 0.8rem; font-weight: 700; color: var(--muted); }
++    .who strong { color: var(--ink); }
++    .busca-row { display: flex; gap: 0.4rem; }
++    #busca {
++      flex: 1; min-height: 3.05rem; border: 2px solid var(--line); border-radius: 1rem; padding: 0 0.9rem;
++      font-size: 1rem; font-weight: 700; outline: none; background: #fff;
++    }
++    #busca:focus { border-color: var(--accent); }
++    #lista, #carrinho-lista {
++      flex: 1; overflow: auto; display: flex; flex-direction: column; gap: 0.45rem; min-height: 0;
++      -webkit-overflow-scrolling: touch;
++    }
++    .card-p, .card-c {
++      display: block; width: 100%; text-align: left; border: 2px solid var(--line); border-radius: 1rem;
++      background: #fff; padding: 0.8rem 0.9rem; cursor: pointer;
++    }
++    .card-p:active, .card-c:active { transform: scale(0.99); }
++    .card-p strong, .card-c strong { display: block; font-size: 0.95rem; font-weight: 900; line-height: 1.25; }
++    .meta { display: block; margin-top: 0.28rem; font-size: 0.76rem; font-weight: 700; color: var(--muted); line-height: 1.35; }
++    .precos { display: flex; gap: 0.7rem; margin-top: 0.35rem; flex-wrap: wrap; }
++    .precos span { font-size: 0.78rem; font-weight: 800; }
++    .precos .custo { color: #b45309; }
++    .precos .venda { color: var(--accent); }
++    .hint { margin: 0; font-size: 0.8rem; font-weight: 700; color: var(--muted); text-align: center; padding: 1rem 0.5rem; }
++    .foot {
++      display: flex; gap: 0.45rem; align-items: center; padding-top: 0.2rem;
++    }
++    .foot .tot { flex: 1; font-size: 0.85rem; font-weight: 800; color: var(--ink); }
++    .foot .tot small { display: block; color: var(--muted); font-size: 0.72rem; font-weight: 700; }
++    .panel { display: none; flex-direction: column; gap: 0.55rem; flex: 1; min-height: 0; }
++    .panel.on { display: flex; }
++    .overlay {
++      position: fixed; inset: 0; z-index: 60; background: rgba(15, 23, 42, 0.55);
++      display: none; align-items: flex-end; justify-content: center;
++      padding: max(0.75rem, var(--safe-b)) max(0.75rem, var(--safe-r)) max(0.75rem, var(--safe-b)) max(0.75rem, var(--safe-l));
++    }
++    .overlay.on { display: flex; }
++    .sheet {
++      width: 100%; max-width: 28rem; background: #fff; border-radius: 1.25rem 1.25rem 1rem 1rem;
++      padding: 1rem 1rem 1.1rem; box-shadow: 0 -12px 40px rgba(15, 23, 42, 0.25);
++      max-height: min(88dvh, 40rem); overflow: auto;
++    }
++    .sheet h2 { margin: 0 0 0.35rem; font-size: 1.05rem; font-weight: 900; letter-spacing: -0.02em; }
++    .sheet .sub { margin: 0 0 0.85rem; font-size: 0.8rem; font-weight: 700; color: var(--muted); line-height: 1.35; }
++    .field { margin: 0 0 0.7rem; }
++    .field label { display: block; font-size: 0.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin-bottom: 0.3rem; }
++    .field input {
++      width: 100%; min-height: 3rem; border: 2px solid var(--line); border-radius: 0.9rem;
++      padding: 0 0.9rem; font-size: 1.05rem; font-weight: 800; outline: none;
++    }
++    .field input:focus { border-color: var(--accent); }
++    .sheet-acts { display: flex; gap: 0.45rem; margin-top: 0.35rem; }
++    .sheet-acts .btn { flex: 1; min-height: 3rem; font-size: 0.8rem; }
++    .chk-list { display: flex; flex-direction: column; gap: 0.45rem; margin: 0.2rem 0 0.9rem; }
++    .chk {
++      display: flex; align-items: center; gap: 0.65rem; min-height: 2.8rem;
++      padding: 0.45rem 0.7rem; border: 2px solid var(--line); border-radius: 0.85rem; background: #fff;
++      font-weight: 800; font-size: 0.88rem; cursor: pointer;
++    }
++    .chk input { width: 1.2rem; height: 1.2rem; accent-color: var(--accent); }
++    .line-acts { display: flex; gap: 0.35rem; margin-top: 0.55rem; }
++    .line-acts .btn { flex: 1; min-height: 2.35rem; font-size: 0.68rem; }
++    .line-tot { margin-top: 0.35rem; font-size: 0.86rem; font-weight: 900; color: var(--ink); }
++    .qty-row { display: flex; align-items: center; gap: 0.4rem; }
++    .qty-row button {
++      width: 2.6rem; height: 2.6rem; border-radius: 0.75rem; border: 2px solid var(--line);
++      background: #f1f5f9; font-size: 1.2rem; font-weight: 900; cursor: pointer;
++    }
++    .qty-row input {
++      flex: 1; min-height: 2.6rem; text-align: center; border: 2px solid var(--line);
++      border-radius: 0.75rem; font-size: 1.05rem; font-weight: 900;
++    }
++    .status { margin: 0; min-height: 1.1rem; font-size: 0.76rem; font-weight: 800; color: var(--accent); text-align: center; }
++    .status.err { color: #b91c1c; }
++  </style>
++</head>
++<body>
++  <div class="shell">
++    <div class="top">
++      <div>
++        <p class="kicker">SistApp</p>
++        <h1 class="title">Pedido</h1>
++        <p class="who">Olá, <strong>{{ operador|default:"operador" }}</strong></p>
++      </div>
++      <div class="ops">
++        <a class="btn btn-ghost" href="{{ url_hub }}">Início</a>
++        <button type="button" class="btn btn-orange" id="btn-ver-carrinho">Carrinho&nbsp;<span id="badge-qtd">0</span></button>
++      </div>
++    </div>
++
++    <div id="panel-busca" class="panel on">
++      <div class="busca-row">
++        <input id="busca" type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false"
++               placeholder="Nome, cód. fornecedor, GM…">
++      </div>
++      <p class="status" id="status-busca"></p>
++      <div id="lista"><p class="hint">Busque o produto e toque para adicionar.</p></div>
++    </div>
++
++    <div id="panel-carrinho" class="panel">
++      <div class="ops" style="justify-content:space-between;">
++        <button type="button" class="btn btn-ghost" id="btn-voltar-busca">← Buscar</button>
++        <button type="button" class="btn" id="btn-limpar">Limpar</button>
++      </div>
++      <div id="carrinho-lista"><p class="hint">Carrinho vazio.</p></div>
++      <div class="foot">
++        <div class="tot">
++          <span id="tot-geral">R$ 0,00</span>
++          <small id="tot-itens">0 item(ns)</small>
++        </div>
++        <button type="button" class="btn btn-accent" id="btn-enviar-zap">Enviar Zap</button>
++      </div>
++    </div>
++  </div>
++
++  <div class="overlay" id="ov-add" aria-hidden="true">
++    <div class="sheet" role="dialog" aria-labelledby="add-titulo">
++      <h2 id="add-titulo">Adicionar</h2>
++      <p class="sub" id="add-nome"></p>
++      <div class="field">
++        <label for="add-qtd">Quantidade</label>
++        <div class="qty-row">
++          <button type="button" id="add-menos" aria-label="Menos">−</button>
++          <input id="add-qtd" type="text" inputmode="decimal" value="1">
++          <button type="button" id="add-mais" aria-label="Mais">+</button>
++        </div>
++      </div>
++      <div class="field">
++        <label for="add-custo">Novo custo (opcional)</label>
++        <input id="add-custo" type="text" inputmode="decimal" placeholder="Deixe vazio p/ manter o atual">
++      </div>
++      <p class="meta" id="add-custo-atual"></p>
++      <div class="sheet-acts">
++        <button type="button" class="btn btn-ghost" id="add-cancelar">Cancelar</button>
++        <button type="button" class="btn btn-accent" id="add-ok">Adicionar</button>
++      </div>
++    </div>
++  </div>
++
++  <div class="overlay" id="ov-zap" aria-hidden="true">
++    <div class="sheet" role="dialog" aria-labelledby="zap-titulo">
++      <h2 id="zap-titulo">O que vai na lista?</h2>
++      <p class="sub">Marque o que entra em cada linha do WhatsApp.</p>
++      <div class="chk-list">
++        <label class="chk"><input type="checkbox" id="zap-qtd" checked> Quantidade</label>
++        <label class="chk"><input type="checkbox" id="zap-cod-man" checked> Código fornecedor</label>
++        <label class="chk"><input type="checkbox" id="zap-cod-auto"> Código fornecedor automático</label>
++        <label class="chk"><input type="checkbox" id="zap-nome" checked> Nome do produto</label>
++      </div>
++      <div class="sheet-acts">
++        <button type="button" class="btn btn-ghost" id="zap-cancelar">Voltar</button>
++        <button type="button" class="btn btn-accent" id="zap-ok">Abrir WhatsApp</button>
++      </div>
++    </div>
++  </div>
++
++  <script>
++  (function () {
++    var URL_BUSCAR = "{{ url_buscar }}";
++    var LS_CART = "agro_pedido_manual_v1";
++    var LS_ZAP = "agro_pedido_zap_campos_v1";
++    var cart = [];
++    var pendente = null;
++    var debounce = null;
++    var abortCtrl = null;
++
++    var elBusca = document.getElementById("busca");
++    var elLista = document.getElementById("lista");
++    var elStatus = document.getElementById("status-busca");
++    var elCartLista = document.getElementById("carrinho-lista");
++    var elBadge = document.getElementById("badge-qtd");
++    var elTot = document.getElementById("tot-geral");
++    var elTotItens = document.getElementById("tot-itens");
++    var panelBusca = document.getElementById("panel-busca");
++    var panelCart = document.getElementById("panel-carrinho");
++    var ovAdd = document.getElementById("ov-add");
++    var ovZap = document.getElementById("ov-zap");
++
++    function money(n) {
++      var v = Number(n) || 0;
++      return v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
++    }
++    function parseNum(s) {
++      var t = String(s || "").trim().replace(/\s/g, "").replace(",", ".");
++      if (!t) return null;
++      var n = Number(t);
++      return isFinite(n) ? n : null;
++    }
++    function esc(s) {
++      return String(s || "")
++        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
++        .replace(/"/g, "&quot;");
++    }
++    function custoDe(p) {
++      var fin = Number(p.preco_custo_final);
++      if (isFinite(fin) && fin > 0) return fin;
++      var base = Number(p.preco_custo);
++      return isFinite(base) && base > 0 ? base : 0;
++    }
++    function setStatus(msg, err) {
++      elStatus.textContent = msg || "";
++      elStatus.className = "status" + (err ? " err" : "");
++    }
++    function loadCart() {
++      try {
++        var raw = sessionStorage.getItem(LS_CART);
++        var j = raw ? JSON.parse(raw) : [];
++        cart = Array.isArray(j) ? j : [];
++      } catch (_) { cart = []; }
++    }
++    function saveCart() {
++      try { sessionStorage.setItem(LS_CART, JSON.stringify(cart)); } catch (_) {}
++      renderCart();
++    }
++    function showBusca() {
++      panelBusca.classList.add("on");
++      panelCart.classList.remove("on");
++      setTimeout(function () { try { elBusca.focus(); } catch (_) {} }, 50);
++    }
++    function showCart() {
++      panelCart.classList.add("on");
++      panelBusca.classList.remove("on");
++      renderCart();
++    }
++    function openAdd(p) {
++      pendente = p;
++      document.getElementById("add-nome").textContent = p.nome || "Produto";
++      document.getElementById("add-qtd").value = "1";
++      document.getElementById("add-custo").value = "";
++      document.getElementById("add-custo-atual").textContent =
++        "Custo atual: " + money(custoDe(p)) + " · Venda: " + money(p.preco_venda || 0);
++      ovAdd.classList.add("on");
++      ovAdd.setAttribute("aria-hidden", "false");
++      setTimeout(function () {
++        try { document.getElementById("add-qtd").focus(); document.getElementById("add-qtd").select(); } catch (_) {}
++      }, 80);
++    }
++    function closeAdd() {
++      ovAdd.classList.remove("on");
++      ovAdd.setAttribute("aria-hidden", "true");
++      pendente = null;
++    }
++    function openZap() {
++      if (!cart.length) {
++        setStatus("Carrinho vazio.", true);
++        return;
++      }
++      try {
++        var pref = JSON.parse(localStorage.getItem(LS_ZAP) || "{}");
++        if (pref && typeof pref === "object") {
++          if ("qtd" in pref) document.getElementById("zap-qtd").checked = !!pref.qtd;
++          if ("codMan" in pref) document.getElementById("zap-cod-man").checked = !!pref.codMan;
++          if ("codAuto" in pref) document.getElementById("zap-cod-auto").checked = !!pref.codAuto;
++          if ("nome" in pref) document.getElementById("zap-nome").checked = !!pref.nome;
++        }
++      } catch (_) {}
++      ovZap.classList.add("on");
++      ovZap.setAttribute("aria-hidden", "false");
++    }
++    function closeZap() {
++      ovZap.classList.remove("on");
++      ovZap.setAttribute("aria-hidden", "true");
++    }
++    function confirmarAdd() {
++      if (!pendente) return;
++      var qtd = parseNum(document.getElementById("add-qtd").value);
++      if (qtd == null || qtd <= 0) {
++        alert("Informe a quantidade.");
++        return;
++      }
++      var custoNovo = parseNum(document.getElementById("add-custo").value);
++      var custo = (custoNovo != null && custoNovo >= 0) ? custoNovo : custoDe(pendente);
++      var id = String(pendente.id || "");
++      var achou = null;
++      for (var i = 0; i < cart.length; i++) {
++        if (String(cart[i].id) === id && Number(cart[i].custo) === Number(custo)) {
++          achou = cart[i];
++          break;
++        }
++      }
++      if (achou) {
++        achou.qtd = Number(achou.qtd || 0) + qtd;
++      } else {
++        cart.push({
++          id: id,
++          nome: String(pendente.nome || "").trim(),
++          codigo_fornecedor_manual: String(pendente.codigo_fornecedor_manual || "").trim(),
++          codigo_fornecedor_auto: String(pendente.codigo_fornecedor_auto || "").trim(),
++          qtd: qtd,
++          custo: custo,
++          preco_venda: Number(pendente.preco_venda) || 0
++        });
++      }
++      saveCart();
++      closeAdd();
++      setStatus("Adicionado · " + cart.length + " no carrinho");
++      elBusca.value = "";
++      elLista.innerHTML = '<p class="hint">Busque o próximo produto.</p>';
++      try { elBusca.focus(); } catch (_) {}
++    }
++    function renderLista(rows) {
++      if (!rows || !rows.length) {
++        elLista.innerHTML = '<p class="hint">Nenhum produto encontrado.</p>';
++        return;
++      }
++      var html = "";
++      rows.forEach(function (p) {
++        var man = String(p.codigo_fornecedor_manual || "").trim();
++        var auto = String(p.codigo_fornecedor_auto || "").trim();
++        var metaParts = [];
++        if (man) metaParts.push("Forn. " + man);
++        if (auto) metaParts.push("Auto " + auto);
++        if (p.codigo_nfe || p.codigo) metaParts.push("GM " + (p.codigo_nfe || p.codigo));
++        html += '<button type="button" class="card-p" data-id="' + esc(p.id) + '">' +
++          "<strong>" + esc(p.nome || "") + "</strong>" +
++          '<span class="meta">' + esc(metaParts.join(" · ") || "Sem código de fornecedor") + "</span>" +
++          '<div class="precos"><span class="custo">Custo ' + money(custoDe(p)) + '</span>' +
++          '<span class="venda">Venda ' + money(p.preco_venda || 0) + "</span></div></button>";
++      });
++      elLista.innerHTML = html;
++      elLista.querySelectorAll(".card-p").forEach(function (btn) {
++        btn.addEventListener("click", function () {
++          var id = btn.getAttribute("data-id");
++          var p = null;
++          for (var i = 0; i < rows.length; i++) {
++            if (String(rows[i].id) === String(id)) { p = rows[i]; break; }
++          }
++          if (p) openAdd(p);
++        });
++      });
++    }
++    function renderCart() {
++      var nItens = cart.length;
++      var nQtd = 0;
++      var tot = 0;
++      cart.forEach(function (it) {
++        var q = Number(it.qtd) || 0;
++        var c = Number(it.custo) || 0;
++        nQtd += q;
++        tot += q * c;
++      });
++      elBadge.textContent = String(nItens);
++      elTot.textContent = money(tot);
++      elTotItens.textContent = nItens + " item(ns) · qtd " + String(nQtd).replace(".", ",");
++      if (!cart.length) {
++        elCartLista.innerHTML = '<p class="hint">Carrinho vazio.</p>';
++        return;
++      }
++      var html = "";
++      cart.forEach(function (it, idx) {
++        var man = String(it.codigo_fornecedor_manual || "").trim();
++        var auto = String(it.codigo_fornecedor_auto || "").trim();
++        var meta = [];
++        if (man) meta.push("Forn. " + man);
++        if (auto) meta.push("Auto " + auto);
++        var line = (Number(it.qtd) || 0) * (Number(it.custo) || 0);
++        html += '<div class="card-c" data-i="' + idx + '">' +
++          "<strong>" + esc(it.nome) + "</strong>" +
++          '<span class="meta">' + esc(meta.join(" · ") || "—") + "</span>" +
++          '<div class="line-tot">' + esc(String(it.qtd)) + " × " + money(it.custo) + " = " + money(line) + "</div>" +
++          '<div class="line-acts">' +
++          '<button type="button" class="btn" data-act="menos">−</button>' +
++          '<button type="button" class="btn" data-act="mais">+</button>' +
++          '<button type="button" class="btn" data-act="edit">Qtd/custo</button>' +
++          '<button type="button" class="btn" data-act="del">Tirar</button>' +
++          "</div></div>";
++      });
++      elCartLista.innerHTML = html;
++      elCartLista.querySelectorAll(".card-c").forEach(function (card) {
++        var idx = parseInt(card.getAttribute("data-i") || "-1", 10);
++        card.querySelectorAll("button[data-act]").forEach(function (b) {
++          b.addEventListener("click", function (ev) {
++            ev.preventDefault();
++            var act = b.getAttribute("data-act");
++            var it = cart[idx];
++            if (!it) return;
++            if (act === "menos") {
++              it.qtd = Math.max(0.001, (Number(it.qtd) || 0) - 1);
++              saveCart();
++            } else if (act === "mais") {
++              it.qtd = (Number(it.qtd) || 0) + 1;
++              saveCart();
++            } else if (act === "del") {
++              cart.splice(idx, 1);
++              saveCart();
++            } else if (act === "edit") {
++              var nq = prompt("Quantidade", String(it.qtd));
++              if (nq == null) return;
++              var q = parseNum(nq);
++              if (q == null || q <= 0) { alert("Quantidade inválida."); return; }
++              var nc = prompt("Custo unitário", String(it.custo));
++              if (nc == null) return;
++              var c = parseNum(nc);
++              if (c == null || c < 0) { alert("Custo inválido."); return; }
++              it.qtd = q;
++              it.custo = c;
++              saveCart();
++            }
++          });
++        });
++      });
++    }
++    function montarTextoZap() {
++      var opts = {
++        qtd: document.getElementById("zap-qtd").checked,
++        codMan: document.getElementById("zap-cod-man").checked,
++        codAuto: document.getElementById("zap-cod-auto").checked,
++        nome: document.getElementById("zap-nome").checked
++      };
++      try { localStorage.setItem(LS_ZAP, JSON.stringify(opts)); } catch (_) {}
++      if (!opts.qtd && !opts.codMan && !opts.codAuto && !opts.nome) {
++        alert("Marque pelo menos um campo.");
++        return "";
++      }
++      var linhas = [];
++      cart.forEach(function (it) {
++        var parts = [];
++        if (opts.qtd) parts.push(String(it.qtd));
++        if (opts.codMan && it.codigo_fornecedor_manual) parts.push(String(it.codigo_fornecedor_manual));
++        if (opts.codAuto && it.codigo_fornecedor_auto) parts.push(String(it.codigo_fornecedor_auto));
++        if (opts.nome && it.nome) parts.push(String(it.nome));
++        if (parts.length) linhas.push(parts.join(" "));
++      });
++      return linhas.join("\n");
++    }
++    async function buscar(termo) {
++      var t = String(termo || "").trim();
++      if (t.length < 2) {
++        elLista.innerHTML = '<p class="hint">Digite pelo menos 2 letras ou um código.</p>';
++        setStatus("");
++        return;
++      }
++      if (abortCtrl) { try { abortCtrl.abort(); } catch (_) {} }
++      abortCtrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
++      setStatus("Buscando…");
++      try {
++        var url = URL_BUSCAR + "?compras=1&q=" + encodeURIComponent(t) + "&limit=40";
++        var res = await fetch(url, {
++          credentials: "same-origin",
++          signal: abortCtrl ? abortCtrl.signal : undefined,
++          headers: { "X-Requested-With": "XMLHttpRequest" }
++        });
++        if (res.status === 401) {
++          location.href = "{{ url_pin }}?next=" + encodeURIComponent(location.pathname);
++          return;
++        }
++        var j = await res.json().catch(function () { return {}; });
++        var rows = (j && j.produtos) || [];
++        setStatus(rows.length ? (rows.length + " resultado(s)") : "Nada encontrado");
++        renderLista(rows);
++      } catch (e) {
++        if (e && e.name === "AbortError") return;
++        setStatus("Falha na busca.", true);
++        elLista.innerHTML = '<p class="hint">Não deu para buscar agora.</p>';
++      }
++    }
++
++    elBusca.addEventListener("input", function () {
++      clearTimeout(debounce);
++      debounce = setTimeout(function () { buscar(elBusca.value); }, 220);
++    });
++    elBusca.addEventListener("keydown", function (e) {
++      if (e.key === "Enter") {
++        e.preventDefault();
++        clearTimeout(debounce);
++        buscar(elBusca.value);
++      }
++    });
++    document.getElementById("btn-ver-carrinho").addEventListener("click", showCart);
++    document.getElementById("btn-voltar-busca").addEventListener("click", showBusca);
++    document.getElementById("btn-limpar").addEventListener("click", function () {
++      if (!cart.length) return;
++      if (!confirm("Limpar o carrinho?")) return;
++      cart = [];
++      saveCart();
++    });
++    document.getElementById("btn-enviar-zap").addEventListener("click", openZap);
++    document.getElementById("add-cancelar").addEventListener("click", closeAdd);
++    document.getElementById("add-ok").addEventListener("click", confirmarAdd);
++    document.getElementById("add-menos").addEventListener("click", function () {
++      var n = parseNum(document.getElementById("add-qtd").value) || 1;
++      document.getElementById("add-qtd").value = String(Math.max(1, n - 1));
++    });
++    document.getElementById("add-mais").addEventListener("click", function () {
++      var n = parseNum(document.getElementById("add-qtd").value) || 0;
++      document.getElementById("add-qtd").value = String(n + 1);
++    });
++    document.getElementById("zap-cancelar").addEventListener("click", closeZap);
++    document.getElementById("zap-ok").addEventListener("click", function () {
++      var txt = montarTextoZap();
++      if (!txt) return;
++      closeZap();
++      var url = "https://wa.me/?text=" + encodeURIComponent(txt);
++      if (window.agroShell && typeof window.agroShell.openExternal === "function") {
++        window.agroShell.openExternal(url);
++      } else {
++        window.open(url, "_blank", "noopener,noreferrer");
++      }
++    });
++    ovAdd.addEventListener("click", function (e) { if (e.target === ovAdd) closeAdd(); });
++    ovZap.addEventListener("click", function (e) { if (e.target === ovZap) closeZap(); });
++
++    loadCart();
++    renderCart();
++    showBusca();
++  })();
++  </script>
++  {% include "produtos/_screensaver_pin.html" %}
++</body>
++</html>
+diff --git a/produtos/urls.py b/produtos/urls.py
+index 23b5cba0..0282fd32 100644
+--- a/produtos/urls.py
++++ b/produtos/urls.py
+@@ -789,6 +789,11 @@ urlpatterns = [
+         views.vendas_lojas_catalogo,
+         name='vendas_lojas_catalogo',
+     ),
++    path(
++        'vendas/lojas/pedido/',
++        views.vendas_lojas_pedido,
++        name='vendas_lojas_pedido',
++    ),
+     path(
+         'vendas/lojas/zap-api/<path:rest>',
+         views_atendimento_whatsapp.vendas_lojas_zap_api,
+diff --git a/produtos/views.py b/produtos/views.py
+index 6164058c..fa5cde98 100644
+--- a/produtos/views.py
++++ b/produtos/views.py
+@@ -11777,6 +11777,28 @@ def vendas_lojas_catalogo(request):
+     )
+ 
+ 
++
++@never_cache
++@require_GET
++@exigir_hub_operador_html
++def vendas_lojas_pedido(request):
++    """Pedido manual no celular: busca + carrinho + enviar lista no WhatsApp."""
++    from django.urls import reverse
++
++    return render(
++        request,
++        "produtos/vendas_lojas_pedido.html",
++        {
++            "operador": hub_operador_da_sessao(request),
++            "url_hub": reverse("vendas_lojas_hub"),
++            "url_buscar": reverse("api_buscar_mobile"),
++            "url_sair": reverse("vendas_lojas_logout"),
++            "url_pin": reverse("vendas_lojas_pin"),
++        },
++    )
++
++
++
+ def _contexto_ajuste_mobile(request):
+     from produtos.contagem_ciclica_admin_util import request_pode_ver_painel_ciclica_admin
+     from produtos.pdv_deposito_util import bootstrap_deposito, rotulo_deposito
+@@ -24932,6 +24954,28 @@ def api_buscar_produtos(request):
+                 m_lm = _margem_percentual_produto_pv(p, float(pv_m))
+                 if m_lm is not None:
+                     row["margem_percentual"] = m_lm
++                # Pedido manual / Compras: códigos do fornecedor no autocomplete.
++                try:
++                    from produtos.mongo_index_codigos import (
++                        _c_prods_nf_de_cadastro_extras,
++                        texto_codigos_fornecedor_manual,
++                    )
++
++                    _ov_cf = overlay_pdv_map.get(pid)
++                    _ce_cf = (
++                        _ov_cf.cadastro_extras
++                        if _ov_cf and isinstance(getattr(_ov_cf, "cadastro_extras", None), dict)
++                        else {}
++                    )
++                    row["codigo_fornecedor_manual"] = texto_codigos_fornecedor_manual(
++                        _ce_cf.get("codigo_fornecedor_manual")
++                    )
++                    row["codigo_fornecedor_auto"] = ", ".join(
++                        _c_prods_nf_de_cadastro_extras(_ce_cf)
++                    )
++                except Exception:
++                    row.setdefault("codigo_fornecedor_manual", "")
++                    row.setdefault("codigo_fornecedor_auto", "")
+             res.append(row)
+ 
+         if wizard_mode and not compras:
+diff --git a/scripts/verify_sistapp_pedido_manual_path.py b/scripts/verify_sistapp_pedido_manual_path.py
+new file mode 100644
+index 00000000..ee53b37d
+--- /dev/null
++++ b/scripts/verify_sistapp_pedido_manual_path.py
+@@ -0,0 +1,167 @@
++"""Prova detalhada — SISTAPP-PEDIDO-MANUAL (hub + tela + busca + Zap + PREP).
++
++  python3 scripts/verify_sistapp_pedido_manual_path.py
++"""
++from __future__ import annotations
++
++import re
++import subprocess
++import sys
++from pathlib import Path
++
++ROOT = Path(__file__).resolve().parents[1]
++fails: list[str] = []
++oks = 0
++
++
++def check(name: str, cond: bool, detail: str = "") -> None:
++    global oks
++    if cond:
++        oks += 1
++        print(f"  OK  {name}" + (f" -- {detail}" if detail else ""))
++    else:
++        fails.append(name)
++        print(f"  FAIL {name}" + (f" -- {detail}" if detail else ""))
++
++
++def read(rel: str) -> str:
++    return (ROOT / rel).read_text(encoding="utf-8")
++
++
++def montar_zap(cart: list[dict], opts: dict) -> str:
++    linhas: list[str] = []
++    for it in cart:
++        parts: list[str] = []
++        if opts.get("qtd"):
++            parts.append(str(it["qtd"]))
++        if opts.get("codMan") and it.get("codigo_fornecedor_manual"):
++            parts.append(str(it["codigo_fornecedor_manual"]))
++        if opts.get("codAuto") and it.get("codigo_fornecedor_auto"):
++            parts.append(str(it["codigo_fornecedor_auto"]))
++        if opts.get("nome") and it.get("nome"):
++            parts.append(str(it["nome"]))
++        if parts:
++            linhas.append(" ".join(parts))
++    return "\n".join(linhas)
++
++
++def main() -> int:
++    print("== SISTAPP-PEDIDO-MANUAL (path detalhado) ==")
++    hub = read("produtos/templates/produtos/vendas_lojas_hub.html")
++    tpl = read("produtos/templates/produtos/vendas_lojas_pedido.html")
++    urls = read("produtos/urls.py")
++    views = read("produtos/views.py")
++    version = read("VERSION").strip()
++    patch_p = ROOT / "scripts/prep_patch_checklist_0112_sistapp_pedido_manual.patch"
++    cutover_p = ROOT / "scripts/cutover_loja_checklist_0112_sistapp_pedido_manual.sh"
++    deploy_doc = ROOT / "docs/DEPLOY-PREP-CHECKLIST-0112-sistapp-pedido.md"
++    rollback_doc = ROOT / "docs/ROLLBACK-CHECKLIST-0112-sistapp-pedido.md"
++
++    check("version_120", version.startswith("27.26.120"), version)
++
++    check("hub_botao_pedido", "{% url 'vendas_lojas_pedido' %}" in hub)
++    check("hub_css_pedido", ".vl-hub-pedido" in hub and "#059669" in hub)
++    check("hub_texto_pedido", ">Pedido<" in hub and "Montar lista" in hub)
++
++    i_cat = hub.find('class="vl-hub-catalogo"')
++    i_ped = hub.find('class="vl-hub-pedido"')
++    i_fotos = hub.find('class="vl-hub-fotos"')
++    i_tarefas = hub.rfind('class="vl-hub-tarefas"')
++    check("hub_ordem_catalogo_pedido_fotos", 0 <= i_cat < i_ped < i_fotos)
++    check("hub_tarefas_depois_pedido", i_tarefas > i_ped)
++
++    check("url_rota", "vendas/lojas/pedido/" in urls and "name='vendas_lojas_pedido'" in urls)
++    check("view_fn", "def vendas_lojas_pedido(request):" in views)
++    view_body = views.split("def vendas_lojas_pedido")[1].split("\ndef ")[0]
++    check("view_template", "vendas_lojas_pedido.html" in view_body)
++    check("view_exige_pin", "@exigir_hub_operador_html" in views.split("def vendas_lojas_pedido")[0][-500:])
++    check("view_url_buscar", "api_buscar_mobile" in view_body)
++
++    check("tpl_busca", 'id="busca"' in tpl and "URL_BUSCAR" in tpl)
++    check("tpl_compras_api", "compras=1" in tpl)
++    check("tpl_add_qtd_custo", 'id="add-qtd"' in tpl and 'id="add-custo"' in tpl)
++    check("tpl_carrinho", 'id="panel-carrinho"' in tpl and 'id="tot-geral"' in tpl)
++    check("tpl_zap_opcoes", 'id="zap-qtd"' in tpl and 'id="zap-cod-man"' in tpl)
++    check("tpl_zap_auto", 'id="zap-cod-auto"' in tpl and 'id="zap-nome"' in tpl)
++    check("tpl_zap_linha", 'linhas.join("\\n")' in tpl or "linhas.join('\\n')" in tpl)
++    check("tpl_wa_me", "wa.me/?text=" in tpl)
++    check("tpl_autocomplete_campos", "codigo_fornecedor_manual" in tpl and "preco_venda" in tpl)
++    check("tpl_badge_espaco", "Carrinho&nbsp;" in tpl or "Carrinho <span" in tpl)
++
++    busca = views.split("def api_buscar_produtos")[1].split("\ndef api_buscar_produtos_v2")[0]
++    check("api_cod_manual", "codigo_fornecedor_manual" in busca and "texto_codigos_fornecedor_manual" in busca)
++    check("api_cod_auto", "codigo_fornecedor_auto" in busca and "_c_prods_nf_de_cadastro_extras" in busca)
++    check("api_enrich_so_compras", "if compras:" in busca and "codigo_fornecedor_manual" in busca)
++
++    cart = [
++        {
++            "qtd": 2,
++            "codigo_fornecedor_manual": "r0151",
++            "codigo_fornecedor_auto": "nf99",
++            "nome": "RACAO A",
++        },
++        {
++            "qtd": 1,
++            "codigo_fornecedor_manual": "",
++            "codigo_fornecedor_auto": "auto2",
++            "nome": "OSSO B",
++        },
++    ]
++    txt = montar_zap(cart, {"qtd": True, "codMan": True, "codAuto": False, "nome": True})
++    check("zap_fmt_padrao", txt == "2 r0151 RACAO A\n1 OSSO B", repr(txt))
++    txt2 = montar_zap(cart, {"qtd": True, "codMan": False, "codAuto": True, "nome": False})
++    check("zap_fmt_auto", txt2 == "2 nf99\n1 auto2", repr(txt2))
++    check("zap_uma_linha_por_produto", txt.count("\n") == 1)
++
++    # JS syntax
++    m = re.search(r"<script>\s*(.*?)\s*</script>", tpl, re.S)
++    check("tpl_tem_script", bool(m))
++    if m:
++        js_path = Path("/tmp/sistapp_pedido_check.js")
++        js_path.write_text(m.group(1), encoding="utf-8")
++        try:
++            r = subprocess.run(
++                ["node", "--check", str(js_path)],
++                capture_output=True,
++                text=True,
++                timeout=20,
++            )
++            check("js_syntax", r.returncode == 0, (r.stderr or "")[:120])
++        except Exception as e:
++            check("js_syntax", False, str(e))
++
++    check("prep_patch_existe", patch_p.is_file())
++    if patch_p.is_file():
++        patch = patch_p.read_text(encoding="utf-8", errors="replace")
++        check("prep_patch_hub", "vl-hub-pedido" in patch)
++        check("prep_patch_tpl", "vendas_lojas_pedido.html" in patch)
++        check("prep_patch_api", "codigo_fornecedor_auto" in patch)
++        check("prep_patch_version", "27.26.120" in patch)
++        # Monta marcadores sem literal "…/banana.md" no fonte (senão o próprio
++        # script no PREP patch dispara falso positivo).
++        ban = "banana" + ".md"
++        check(
++            "prep_patch_sem_banana",
++            f"diff --git a/{ban}" not in patch and f"+++ b/{ban}" not in patch,
++        )
++
++    check("cutover_existe", cutover_p.is_file())
++    if cutover_p.is_file():
++        cut = cutover_p.read_text(encoding="utf-8")
++        check("cutover_senha", "99738595" in cut and "--exec" in cut)
++        check("cutover_base_loja", "4fc4e8c6" in cut or 'PROD_ESPERADO="4fc4e8c6"' in cut)
++        check("cutover_nao_merge_teste", "Não é merge" in cut or "Nao e merge" in cut or "não é merge" in cut.lower())
++
++    check("deploy_doc", deploy_doc.is_file())
++    check("rollback_doc", rollback_doc.is_file())
++
++    print()
++    if fails:
++        print(f"VERIFY_FAIL {len(fails)}/{oks + len(fails)}: " + ", ".join(fails))
++        return 1
++    print(f"VERIFY_OK {oks}/{oks}")
++    return 0
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
