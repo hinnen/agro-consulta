@@ -1,13 +1,13 @@
 diff --git a/VERSION b/VERSION
-index a4726dd5..a8f8a11d 100644
+index a4726dd5..1d5ea2ab 100644
 --- a/VERSION
 +++ b/VERSION
 @@ -1 +1 @@
 -27.26.120
 \ No newline at end of file
-+27.26.124
++27.26.125
 diff --git a/produtos/templates/produtos/vendas_lojas_pedido.html b/produtos/templates/produtos/vendas_lojas_pedido.html
-index 31e99e66..a10add5c 100644
+index 31e99e66..d4cbb976 100644
 --- a/produtos/templates/produtos/vendas_lojas_pedido.html
 +++ b/produtos/templates/produtos/vendas_lojas_pedido.html
 @@ -2,13 +2,15 @@
@@ -318,6 +318,18 @@ index 31e99e66..a10add5c 100644
          <button type="button" class="btn btn-ghost" id="btn-voltar-busca">← Buscar</button>
          <button type="button" class="btn" id="btn-limpar">Limpar</button>
        </div>
+@@ -189,9 +302,9 @@
+   <div class="overlay" id="ov-zap" aria-hidden="true">
+     <div class="sheet" role="dialog" aria-labelledby="zap-titulo">
+       <h2 id="zap-titulo">O que vai na lista?</h2>
+-      <p class="sub">Marque o que entra em cada linha do WhatsApp.</p>
++      <p class="sub">Cada linha: · quantidade - … (ex. · 09 - nome). Quantidade sempre na frente.</p>
+       <div class="chk-list">
+-        <label class="chk"><input type="checkbox" id="zap-qtd" checked> Quantidade</label>
++        <label class="chk"><input type="checkbox" id="zap-qtd" checked disabled> Quantidade (sempre)</label>
+         <label class="chk"><input type="checkbox" id="zap-cod-man" checked> Código fornecedor</label>
+         <label class="chk"><input type="checkbox" id="zap-cod-auto"> Código fornecedor automático</label>
+         <label class="chk"><input type="checkbox" id="zap-nome" checked> Nome do produto</label>
 @@ -203,6 +316,14 @@
      </div>
    </div>
@@ -376,7 +388,53 @@ index 31e99e66..a10add5c 100644
      }
      function closeAdd() {
        ovAdd.classList.remove("on");
-@@ -472,12 +608,14 @@
+@@ -449,6 +585,17 @@
+         });
+       });
+     }
++    function fmtQtdZap(q) {
++      var v = Number(q);
++      if (!isFinite(v)) return String(q == null ? "" : q);
++      if (Math.abs(v - Math.round(v)) < 1e-9) {
++        var i = Math.round(Math.abs(v));
++        var s = String(i);
++        if (i >= 0 && i < 10) s = "0" + s;
++        return (v < 0 ? "-" : "") + s;
++      }
++      return String(v).replace(".", ",");
++    }
+     function montarTextoZap() {
+       var opts = {
+         qtd: document.getElementById("zap-qtd").checked,
+@@ -456,28 +603,34 @@
+         codAuto: document.getElementById("zap-cod-auto").checked,
+         nome: document.getElementById("zap-nome").checked
+       };
++      // Lista do Zap: sempre começa com a quantidade (padrão loja).
++      opts.qtd = true;
++      document.getElementById("zap-qtd").checked = true;
+       try { localStorage.setItem(LS_ZAP, JSON.stringify(opts)); } catch (_) {}
+-      if (!opts.qtd && !opts.codMan && !opts.codAuto && !opts.nome) {
+-        alert("Marque pelo menos um campo.");
++      if (!opts.codMan && !opts.codAuto && !opts.nome) {
++        alert("Marque pelo menos nome ou um código (a quantidade já vai na frente).");
+         return "";
+       }
+       var linhas = [];
+       cart.forEach(function (it) {
+-        var parts = [];
+-        if (opts.qtd) parts.push(String(it.qtd));
+-        if (opts.codMan && it.codigo_fornecedor_manual) parts.push(String(it.codigo_fornecedor_manual));
+-        if (opts.codAuto && it.codigo_fornecedor_auto) parts.push(String(it.codigo_fornecedor_auto));
+-        if (opts.nome && it.nome) parts.push(String(it.nome));
+-        if (parts.length) linhas.push(parts.join(" "));
++        var rest = [];
++        if (opts.codMan && it.codigo_fornecedor_manual) rest.push(String(it.codigo_fornecedor_manual));
++        if (opts.codAuto && it.codigo_fornecedor_auto) rest.push(String(it.codigo_fornecedor_auto));
++        if (opts.nome && it.nome) rest.push(String(it.nome));
++        if (!rest.length) return;
++        // Ex.: · 09 - Ração Magnus …
++        linhas.push("· " + fmtQtdZap(it.qtd) + " - " + rest.join(" "));
        });
        return linhas.join("\n");
      }
@@ -394,7 +452,7 @@ index 31e99e66..a10add5c 100644
        }
        if (abortCtrl) { try { abortCtrl.abort(); } catch (_) {} }
        abortCtrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
-@@ -491,17 +629,115 @@
+@@ -491,17 +644,115 @@
          });
          if (res.status === 401) {
            location.href = "{{ url_pin }}?next=" + encodeURIComponent(location.pathname);
@@ -436,7 +494,7 @@ index 31e99e66..a10add5c 100644
 +      if (!inst) {
 +        limparReaderBox();
 +        return Promise.resolve();
-       }
++      }
 +      return inst
 +        .stop()
 +        .catch(function () {})
@@ -466,7 +524,7 @@ index 31e99e66..a10add5c 100644
 +      } else if (rows.length > 1) {
 +        setStatus(rows.length + " produtos — toque no certo.");
 +        await pararScan();
-+      }
+       }
 +      // 1 produto: openAdd já; câmera fica aberta p/ próximo bip (fecha no modal se quiser)
 +    }
 +    async function iniciarScan() {
@@ -512,7 +570,7 @@ index 31e99e66..a10add5c 100644
      }
  
      elBusca.addEventListener("input", function () {
-@@ -515,7 +751,16 @@
+@@ -515,7 +766,16 @@
          buscar(elBusca.value);
        }
      });
@@ -530,7 +588,7 @@ index 31e99e66..a10add5c 100644
      document.getElementById("btn-voltar-busca").addEventListener("click", showBusca);
      document.getElementById("btn-limpar").addEventListener("click", function () {
        if (!cart.length) return;
-@@ -527,10 +772,12 @@
+@@ -527,10 +787,12 @@
      document.getElementById("add-cancelar").addEventListener("click", closeAdd);
      document.getElementById("add-ok").addEventListener("click", confirmarAdd);
      document.getElementById("add-menos").addEventListener("click", function () {

@@ -302,9 +302,9 @@
   <div class="overlay" id="ov-zap" aria-hidden="true">
     <div class="sheet" role="dialog" aria-labelledby="zap-titulo">
       <h2 id="zap-titulo">O que vai na lista?</h2>
-      <p class="sub">Marque o que entra em cada linha do WhatsApp.</p>
+      <p class="sub">Cada linha: · quantidade - … (ex. · 09 - nome). Quantidade sempre na frente.</p>
       <div class="chk-list">
-        <label class="chk"><input type="checkbox" id="zap-qtd" checked> Quantidade</label>
+        <label class="chk"><input type="checkbox" id="zap-qtd" checked disabled> Quantidade (sempre)</label>
         <label class="chk"><input type="checkbox" id="zap-cod-man" checked> Código fornecedor</label>
         <label class="chk"><input type="checkbox" id="zap-cod-auto"> Código fornecedor automático</label>
         <label class="chk"><input type="checkbox" id="zap-nome" checked> Nome do produto</label>
@@ -585,6 +585,17 @@
         });
       });
     }
+    function fmtQtdZap(q) {
+      var v = Number(q);
+      if (!isFinite(v)) return String(q == null ? "" : q);
+      if (Math.abs(v - Math.round(v)) < 1e-9) {
+        var i = Math.round(Math.abs(v));
+        var s = String(i);
+        if (i >= 0 && i < 10) s = "0" + s;
+        return (v < 0 ? "-" : "") + s;
+      }
+      return String(v).replace(".", ",");
+    }
     function montarTextoZap() {
       var opts = {
         qtd: document.getElementById("zap-qtd").checked,
@@ -592,19 +603,23 @@
         codAuto: document.getElementById("zap-cod-auto").checked,
         nome: document.getElementById("zap-nome").checked
       };
+      // Lista do Zap: sempre começa com a quantidade (padrão loja).
+      opts.qtd = true;
+      document.getElementById("zap-qtd").checked = true;
       try { localStorage.setItem(LS_ZAP, JSON.stringify(opts)); } catch (_) {}
-      if (!opts.qtd && !opts.codMan && !opts.codAuto && !opts.nome) {
-        alert("Marque pelo menos um campo.");
+      if (!opts.codMan && !opts.codAuto && !opts.nome) {
+        alert("Marque pelo menos nome ou um código (a quantidade já vai na frente).");
         return "";
       }
       var linhas = [];
       cart.forEach(function (it) {
-        var parts = [];
-        if (opts.qtd) parts.push(String(it.qtd));
-        if (opts.codMan && it.codigo_fornecedor_manual) parts.push(String(it.codigo_fornecedor_manual));
-        if (opts.codAuto && it.codigo_fornecedor_auto) parts.push(String(it.codigo_fornecedor_auto));
-        if (opts.nome && it.nome) parts.push(String(it.nome));
-        if (parts.length) linhas.push(parts.join(" "));
+        var rest = [];
+        if (opts.codMan && it.codigo_fornecedor_manual) rest.push(String(it.codigo_fornecedor_manual));
+        if (opts.codAuto && it.codigo_fornecedor_auto) rest.push(String(it.codigo_fornecedor_auto));
+        if (opts.nome && it.nome) rest.push(String(it.nome));
+        if (!rest.length) return;
+        // Ex.: · 09 - Ração Magnus …
+        linhas.push("· " + fmtQtdZap(it.qtd) + " - " + rest.join(" "));
       });
       return linhas.join("\n");
     }

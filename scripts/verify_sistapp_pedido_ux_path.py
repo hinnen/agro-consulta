@@ -25,7 +25,7 @@ def check(name: str, ok: bool, detail: str = "") -> None:
 def main() -> int:
     print("== SISTAPP-PEDIDO-UX (path detalhado) ==")
     version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
-    check("version_124", version.startswith("27.26.124"), version)
+    check("version_125", version.startswith("27.26.125"), version)
 
     tpl = ROOT / "produtos/templates/produtos/vendas_lojas_pedido.html"
     check("tpl_existe", tpl.is_file())
@@ -45,6 +45,8 @@ def main() -> int:
     check("busca_grande", "min-height: calc(var(--touch)" in t or "#busca" in t)
     check("func_busca", "compras=1" in t)
     check("func_wa", "wa.me" in t)
+    check("zap_qtd_primeiro", "fmtQtdZap" in t and '"· " + fmtQtdZap' in t)
+    check("zap_padrao_loja", "Quantidade (sempre)" in t and "sempre na frente" in t)
     check("func_carrinho", "badge-qtd" in t and "LS_CART" in t)
     check("bip_btn", 'id="btn-bip"' in t and "btn-scan" in t)
     check("bip_scripts", "html5-qrcode.min.js" in t and "sistapp_camera_escolha.js" in t)
@@ -80,7 +82,7 @@ def main() -> int:
     if patch_p.is_file():
         patch = patch_p.read_text(encoding="utf-8", errors="replace")
         check("prep_patch_tpl", "vendas_lojas_pedido.html" in patch)
-        check("prep_patch_version", "27.26.124" in patch)
+        check("prep_patch_version", "27.26.125" in patch)
         check("prep_patch_so_ux", "diff --git a/produtos/views.py" not in patch)
         ban = "banana" + ".md"
         check(
