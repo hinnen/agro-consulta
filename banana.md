@@ -665,7 +665,7 @@ Env opcional: `AGRO_NOVO_PRODUTO_COD_MIN` (piso da sequÃªncia; padrÃ£o **401
 
 ### 4.9 Compras
 
-- **Pedido manual SistApp (01/12 · `SISTAPP-PEDIDO-MANUAL` · 🟢 PREP máximo v27.26.120):** `/vendas/lojas/pedido/` — botão no hub · busca `/api/buscar/?compras=1` (cód. forn. manual + auto NF + custos) · carrinho no celular · envio Zap com campos escolhíveis (1 linha/produto). Não substitui `/compras/` do PC. Aguarda frase+senha.
+- **Pedido manual SistApp (01/12 · `SISTAPP-PEDIDO-MANUAL` · ✅ Live v27.26.120 @ `7f24d5b3`):** `/vendas/lojas/pedido/` — botão no hub · busca `/api/buscar/?compras=1` (cód. forn. manual + auto NF + custos) · carrinho no celular · envio Zap com campos escolhíveis (1 linha/produto). Não substitui `/compras/` do PC.
 - `/compras/` â€” sugestÃ£o, horizonte em dias, mÃ©tricas avanÃ§adas em `<details>`.
 - **UI etapa 1 (18/07 Â· v9.95):** painel resumo (horizonte + descontar estoque + KPIs) Â· busca em destaque Â· detalhe expandido em blocos â€” **sÃ³ visual**, regras/cÃ¡lculos iguais.
 - **Fontes (Renan 08/07):** mÃ©dia/grÃ¡fico/sugestÃ£o = **vendas PDV Agro**; Ãºltima compra/chips/planilha = **sÃ³ Entrada NF Agro** (ERP cortado). RÃ³tulos na tela alinhados.
@@ -1716,22 +1716,20 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 🟢 CHECKLIST ÚNICO — **01/12** · **SISTAPP-PEDIDO-MANUAL** · PREP máximo · pronto para envio · alvo **v27.26.120**
+### ✅ CHECKLIST ÚNICO — **01/12** · **SISTAPP-PEDIDO-MANUAL** · ✅ no ar · **v27.26.120** @ `7f24d5b3`
 
 | # | Pacote | Status | Migrate | Prova |
 | - | ------ | ------ | ------- | ----- |
-| 1 | **SISTAPP-PEDIDO-MANUAL** | 🟢 PREP máximo · aguarda senha | **NÃO** | VERIFY_OK 41/41 · PIN 9999 · preflight · commit pronto tag `prep-0112-sistapp-pedido-v2726120` · dry-run reusa SHA |
+| 1 | **SISTAPP-PEDIDO-MANUAL** | ✅ Live | **NÃO** | healthz ok · PIN 9999 · hub botão Pedido · `/vendas/lojas/pedido/` 200 (carrinho/`compras=1`/wa.me) · Render Live |
 
 | Campo | Valor |
 | ----- | ----- |
-| **Git `teste`** | **v27.26.120** @ `6b8d702a` |
-| **Base loja** | **v27.26.119** @ `4fc4e8c6` (conferir de novo na hora do `--exec`) |
-| **Commit pronto** | `7f24d5b3` · tag `prep-0112-sistapp-pedido-v2726120` — **não** é a loja |
-| **Entra** | Botão **Pedido** no SistApp · busca caprichada · qtd + custo · carrinho · Zap · **1 produto por linha** |
-| **Corte** | preflight `./scripts/preflight_loja_checklist_0112_sistapp_pedido_manual.sh` · na senha: `cutover_…_pedido_manual.sh --exec` |
-| **Não mexe** | PDV · caixa · venda · Compras do PC · API enrich só com `?compras=1` |
-| **Próximo chat** | Pausar vendas → frase + senha → `--exec` → Live → Ctrl+F5 SistApp (Pedido) |
-| **Loja** | Ainda **não** no ar — **sem senha nesta preparação** |
+| **Loja git** | `producao` @ **`7f24d5b3`** · em cima de **v27.26.119** @ `4fc4e8c6` |
+| **Render** | `dep-dc7cv1avcj2c73d50nq0` **Live** |
+| **Entra** | Botão **Pedido** no SistApp · busca · qtd/custo · carrinho · Zap · **1 produto por linha** |
+| **Não mexe** | PDV · caixa · venda · Compras do PC |
+| **Volta** | `git push origin 4fc4e8c6:producao` · `docs/ROLLBACK-CHECKLIST-0112-sistapp-pedido.md` |
+| **Smoke seu** | Ctrl+F5 no SistApp · Pedido → buscar → carrinho → Zap |
 
 ### ✅ CHECKLIST ÚNICO — **30/11c** · no ar · **v27.26.119** @ `4fc4e8c6` · catálogo HOME-ORDEM+AUDITORIA+FOTO-A11Y
 

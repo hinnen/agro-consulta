@@ -4,9 +4,9 @@
 
 **Renan:** anexe `@banana-roteiro` (ou só descreva a tarefa — a rule Cursor já puxa este arquivo).
 
-**Pronto envio (01/12):** **SISTAPP-PEDIDO-MANUAL** · PREP máximo · alvo **v27.26.120** · base `4fc4e8c6` · commit pronto tag `prep-0112-sistapp-pedido-v2726120`. Sem migrate. Preflight + cutover `--exec` só com frase+senha. Ainda não na loja.
+**Loja (01/12):** **SISTAPP-PEDIDO-MANUAL** no ar · **v27.26.120** @ `7f24d5b3`. Sem migrate. Render `dep-dc7cv1avcj2c73d50nq0` **Live**. Volta: `git push origin 4fc4e8c6:producao`.
 
-**Loja (30/11c):** catálogo **HOME-ORDEM + AUDITORIA + FOTO-A11Y** no ar · **v27.26.119** @ `4fc4e8c6`. Migrate **0160** no build. Render `dep-dc6rnq942hec73dpe1v0` **Live**. Volta: `git push origin 00d27d31:producao`.
+**Loja (30/11c):** catálogo **HOME-ORDEM + AUDITORIA + FOTO-A11Y** · **v27.26.119** @ `4fc4e8c6` (base do corte 01/12). Migrate **0160** no build. Volta: `git push origin 00d27d31:producao`.
 
 **Loja (30/11b):** **CATALOGO-VITRINE** no ar · **v27.26.116** @ `00d27d31`. Sem migrate. Vitrine do celular: esgotado, lista 24, tamanhos no card. Volta: `git push origin 8ec8f28f:producao`.
 
