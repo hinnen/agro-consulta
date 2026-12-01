@@ -667,7 +667,7 @@ Env opcional: `AGRO_NOVO_PRODUTO_COD_MIN` (piso da sequÃªncia; padrÃ£o **401
 
 ### 4.9 Compras
 
-- **Pedido manual SistApp (01/12 · `SISTAPP-PEDIDO-MANUAL` · ✅ Live v27.26.120 @ `7f24d5b3` · UX 🟢 pronto envio v27.26.121):** `/vendas/lojas/pedido/` — botão no hub · busca `/api/buscar/?compras=1` · carrinho · Zap. Layout celular: altura 100dvh, busca/botões maiores, lista preenche a tela. Não substitui `/compras/` do PC.
+- **Pedido manual SistApp (01/12 · `SISTAPP-PEDIDO-MANUAL` · ✅ Live v27.26.120 @ `7f24d5b3` · UX+Bipar 🟢 pronto envio v27.26.123):** `/vendas/lojas/pedido/` — busca · **Bipar** (câmera das Etiquetas) · carrinho · Zap. Layout 100dvh. Não substitui `/compras/` do PC.
 - `/compras/` â€” sugestÃ£o, horizonte em dias, mÃ©tricas avanÃ§adas em `<details>`.
 - **UI etapa 1 (18/07 Â· v9.95):** painel resumo (horizonte + descontar estoque + KPIs) Â· busca em destaque Â· detalhe expandido em blocos â€” **sÃ³ visual**, regras/cÃ¡lculos iguais.
 - **Fontes (Renan 08/07):** mÃ©dia/grÃ¡fico/sugestÃ£o = **vendas PDV Agro**; Ãºltima compra/chips/planilha = **sÃ³ Entrada NF Agro** (ERP cortado). RÃ³tulos na tela alinhados.
@@ -1736,18 +1736,18 @@ Busca **Outros tamanhos** (aba Delivery) = motor do PDV (nome + GM). Não mexe e
 | **Obs.** | Se o **SISTAPP-PEDIDO-UX** (v121) subir antes, remontar este corte na nova ponta |
 | **Loja** | Ainda **não** no ar — falta frase + senha |
 
-### 🟢 CHECKLIST ÚNICO — **01/12b** · **SISTAPP-PEDIDO-UX** · pronto para envio à produção · alvo **v27.26.121**
+### 🟢 CHECKLIST ÚNICO — **01/12b** · **SISTAPP-PEDIDO-UX** · pronto para envio à produção · alvo **v27.26.123**
 
 | # | Pacote | Status | Migrate | Prova |
 | - | ------ | ------ | ------- | ----- |
-| 1 | **SISTAPP-PEDIDO-UX** | 🟢 pronto para envio | **NÃO** | VERIFY_OK 32/32 · PIN 9999 · preflight · commit pronto `d020155b` · só HTML/CSS+VERSION |
+| 1 | **SISTAPP-PEDIDO-UX** | 🟢 pronto para envio | **NÃO** | VERIFY_OK 36/36 · PIN 9999 · Bipar na busca · preflight · commit pronto `ce6603d8` |
 
 | Campo | Valor |
 | ----- | ----- |
-| **Git `teste`** | **v27.26.121** @ `24aea6df` |
+| **Git `teste`** | **v27.26.123** |
 | **Base loja** | **v27.26.120** @ `7f24d5b3` |
-| **Commit pronto** | `d020155b` · tag `prep-0112b-sistapp-pedido-ux-v2726121` — **não** é a loja |
-| **Entra** | Tela Pedido aproveita a altura do celular (busca grande, lista no meio, Zap embaixo) |
+| **Commit pronto** | `ce6603d8` · tag `prep-0112b-sistapp-pedido-ux-v2726123` — **não** é a loja |
+| **Entra** | Pedido: altura do celular + botão **Bipar** (câmera de trás, igual Etiquetas) |
 | **Corte** | `./scripts/preflight_loja_checklist_0112b_sistapp_pedido_ux.sh` · na senha: `cutover_…_pedido_ux.sh --exec` |
 | **Não mexe** | PDV · caixa · venda · regras do pedido · API |
 | **Loja** | Ainda **não** no ar — falta frase + senha |

@@ -9,6 +9,8 @@
   <meta name="apple-mobile-web-app-title" content="SistApp">
   <title>Pedido | SistApp</title>
   {% include "produtos/includes/vendas_lojas_pwa_head.html" with vl_theme_color="#047857" %}
+  <script src="/static/produtos/js/html5-qrcode.min.js?v=2.3.8"></script>
+  <script src="/static/produtos/js/sistapp_camera_escolha.js?v=4"></script>
   <style>
     :root {
       --ink: #0f172a;
@@ -200,6 +202,25 @@
       color: var(--accent); text-align: center; flex: 0 0 auto;
     }
     .status.err { color: #b91c1c; }
+    .btn-scan {
+      background: #0f172a; border-color: #0f172a; color: #fff;
+      min-width: 5.2rem; flex: 0 0 auto;
+    }
+    body.scan-open { overflow: hidden; }
+    #reader { position: fixed; inset: 0; z-index: 80; background: #000; display: none; }
+    #reader.on { display: block; }
+    #reader-box { position: absolute; inset: 0; }
+    .scan-bar {
+      position: absolute; top: 0; left: 0; right: 0; z-index: 2;
+      padding: max(0.55rem, var(--safe-t)) 0.75rem 0.75rem;
+      display: flex; justify-content: space-between; align-items: center; gap: 0.5rem;
+      background: linear-gradient(180deg, rgba(0,0,0,.72), transparent);
+      color: #fff; font-size: 0.85em; font-weight: 800;
+    }
+    .scan-bar .btn {
+      color: #fff; background: rgba(255,255,255,.18); border-color: rgba(255,255,255,.35);
+      min-height: 2.6rem;
+    }
     /* Telas baixas: ainda mais compacto no topo, lista ganha altura. */
     @media (max-height: 700px) {
       .title { font-size: clamp(1.25rem, 4.5vw + 0.25rem, 1.55rem); }
@@ -226,9 +247,10 @@
       <div class="busca-row">
         <input id="busca" type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false"
                placeholder="Nome, cód. fornecedor, GM…">
+        <button type="button" class="btn btn-scan" id="btn-bip" aria-label="Bipar código de barras com a câmera">Bipar</button>
       </div>
       <p class="status" id="status-busca"></p>
-      <div id="lista"><p class="hint">Busque o produto e toque para adicionar.</p></div>
+      <div id="lista"><p class="hint">Busque o produto, toque para adicionar ou use Bipar.</p></div>
     </div>
 
     <div id="panel-carrinho" class="panel">
@@ -288,6 +310,14 @@
     </div>
   </div>
 
+  <div id="reader" aria-hidden="true">
+    <div id="reader-box"></div>
+    <div class="scan-bar">
+      <span>Câmera de trás</span>
+      <button type="button" class="btn" id="btn-fecha-bip" aria-label="Fechar câmera">Fechar</button>
+    </div>
+  </div>
+
   <script>
   (function () {
     var URL_BUSCAR = "{{ url_buscar }}";
@@ -297,6 +327,11 @@
     var pendente = null;
     var debounce = null;
     var abortCtrl = null;
+    var scanner = null;
+    var scanningActive = false;
+    var lastBipCodigo = "";
+    var lastBipAt = 0;
+    var lastRows = [];
 
     var elBusca = document.getElementById("busca");
     var elLista = document.getElementById("lista");
@@ -357,6 +392,7 @@
       renderCart();
     }
     function openAdd(p) {
+      try { pararScan(); } catch (_) {}
       pendente = p;
       document.getElementById("add-nome").textContent = p.nome || "Produto";
       document.getElementById("add-qtd").value = "1";
@@ -557,12 +593,14 @@
       });
       return linhas.join("\n");
     }
-    async function buscar(termo) {
+    async function buscar(termo, opts) {
+      opts = opts || {};
       var t = String(termo || "").trim();
       if (t.length < 2) {
-        elLista.innerHTML = '<p class="hint">Digite pelo menos 2 letras ou um código.</p>';
+        lastRows = [];
+        elLista.innerHTML = '<p class="hint">Digite pelo menos 2 letras, um código ou use Bipar.</p>';
         setStatus("");
-        return;
+        return [];
       }
       if (abortCtrl) { try { abortCtrl.abort(); } catch (_) {} }
       abortCtrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
@@ -576,17 +614,115 @@
         });
         if (res.status === 401) {
           location.href = "{{ url_pin }}?next=" + encodeURIComponent(location.pathname);
-          return;
+          return [];
         }
         var j = await res.json().catch(function () { return {}; });
         var rows = (j && j.produtos) || [];
+        lastRows = rows;
         setStatus(rows.length ? (rows.length + " resultado(s)") : "Nada encontrado");
         renderLista(rows);
+        if (opts.abrirSeUm && rows.length === 1) {
+          openAdd(rows[0]);
+        }
+        return rows;
       } catch (e) {
-        if (e && e.name === "AbortError") return;
+        if (e && e.name === "AbortError") return [];
         setStatus("Falha na busca.", true);
         elLista.innerHTML = '<p class="hint">Não deu para buscar agora.</p>';
+        lastRows = [];
+        return [];
       }
+    }
+    function limparReaderBox() {
+      var box = document.getElementById("reader-box");
+      if (box) box.innerHTML = "";
+    }
+    function pararScan() {
+      scanningActive = false;
+      document.body.classList.remove("scan-open");
+      var reader = document.getElementById("reader");
+      if (reader) {
+        reader.classList.remove("on");
+        reader.setAttribute("aria-hidden", "true");
+      }
+      var inst = scanner;
+      scanner = null;
+      if (!inst) {
+        limparReaderBox();
+        return Promise.resolve();
+      }
+      return inst
+        .stop()
+        .catch(function () {})
+        .then(function () {
+          try { inst.clear(); } catch (_) {}
+          limparReaderBox();
+        });
+    }
+    function qrBoxSize() {
+      var w = window.innerWidth || 320;
+      var boxW = Math.min(280, Math.max(200, w - 48));
+      return { width: boxW, height: Math.round(boxW * 0.55) };
+    }
+    async function processarBipScan(decoded) {
+      var cod = String(decoded || "").trim();
+      if (!cod) return;
+      var agora = Date.now();
+      if (cod === lastBipCodigo && agora - lastBipAt < 1800) return;
+      lastBipCodigo = cod;
+      lastBipAt = agora;
+      showBusca();
+      elBusca.value = cod;
+      setStatus("Bipou " + cod + " — buscando…");
+      var rows = await buscar(cod, { abrirSeUm: true });
+      if (!rows.length) {
+        setStatus("Código sem cadastro — busque pelo nome ou bipe outro.", true);
+      } else if (rows.length > 1) {
+        setStatus(rows.length + " produtos — toque no certo.");
+        await pararScan();
+      }
+      // 1 produto: openAdd já; câmera fica aberta p/ próximo bip (fecha no modal se quiser)
+    }
+    async function iniciarScan() {
+      if (!window.Html5Qrcode) {
+        setStatus("Leitor indisponível neste aparelho.", true);
+        return;
+      }
+      if (ovAdd.classList.contains("on") || ovZap.classList.contains("on")) {
+        closeAdd();
+        closeZap();
+      }
+      showBusca();
+      await pararScan();
+      await new Promise(function (r) { setTimeout(r, 180); });
+      limparReaderBox();
+      document.body.classList.add("scan-open");
+      var reader = document.getElementById("reader");
+      reader.classList.add("on");
+      reader.setAttribute("aria-hidden", "false");
+      scanner = new Html5Qrcode("reader-box");
+      scanningActive = true;
+      setStatus("Bipe o código — câmera de trás.");
+      var cfg = { fps: 10, qrbox: qrBoxSize() };
+      var pedido = window.SistAppCamera ? SistAppCamera.aplicar(cfg) : cfg;
+      var alvo = window.SistAppCamera ? SistAppCamera.restricoes() : { facingMode: { ideal: "environment" } };
+      return scanner
+        .start(
+          alvo,
+          pedido,
+          function (decoded) {
+            if (!scanningActive) return;
+            processarBipScan(decoded);
+          },
+          function () {}
+        )
+        .then(function () {
+          if (window.SistAppCamera) SistAppCamera.afiar(document.getElementById("reader-box"));
+        })
+        .catch(function () {
+          setStatus("Não abriu a câmera — veja a permissão do navegador.", true);
+          pararScan();
+        });
     }
 
     elBusca.addEventListener("input", function () {
@@ -600,7 +736,16 @@
         buscar(elBusca.value);
       }
     });
-    document.getElementById("btn-ver-carrinho").addEventListener("click", showCart);
+    document.getElementById("btn-bip").addEventListener("click", function () {
+      iniciarScan();
+    });
+    document.getElementById("btn-fecha-bip").addEventListener("click", function () {
+      pararScan();
+    });
+    document.getElementById("btn-ver-carrinho").addEventListener("click", function () {
+      pararScan();
+      showCart();
+    });
     document.getElementById("btn-voltar-busca").addEventListener("click", showBusca);
     document.getElementById("btn-limpar").addEventListener("click", function () {
       if (!cart.length) return;

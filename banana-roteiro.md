@@ -8,7 +8,7 @@
 
 **Loja (01/12):** **SISTAPP-PEDIDO-MANUAL** no ar · **v27.26.120** @ `7f24d5b3`. Sem migrate. Render `dep-dc7cv1avcj2c73d50nq0` **Live**. Volta: `git push origin 4fc4e8c6:producao`.
 
-**Pronto envio (01/12b):** **SISTAPP-PEDIDO-UX** · alvo **v27.26.121** · base loja `7f24d5b3` · commit pronto tag `prep-0112b-sistapp-pedido-ux-v2726121`. Sem migrate. Corte: `cutover_loja_checklist_0112b_sistapp_pedido_ux.sh`. Ainda não na loja.
+**Pronto envio (01/12b):** **SISTAPP-PEDIDO-UX** · alvo **v27.26.123** · base `7f24d5b3` · tag `prep-0112b-sistapp-pedido-ux-v2726123` · altura do celular + **Bipar** câmera. Sem migrate. Corte: `cutover_loja_checklist_0112b_sistapp_pedido_ux.sh`. Ainda não na loja.
 
 **Loja (30/11c):** catálogo **HOME-ORDEM + AUDITORIA + FOTO-A11Y** · **v27.26.119** @ `4fc4e8c6` (base do corte 01/12). Migrate **0160** no build. Volta: `git push origin 00d27d31:producao`.
 
