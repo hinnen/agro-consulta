@@ -1744,7 +1744,7 @@ Busca **Outros tamanhos** (aba Delivery) = motor do PDV (nome + GM). Não mexe e
 
 | Campo | Valor |
 | ----- | ----- |
-| **Git `teste`** | **v27.26.125** (tip após push deste pacote) |
+| **Git `teste`** | **v27.26.125** @ `2af2fd92` |
 | **Base loja** | **v27.26.120** @ `7f24d5b3` |
 | **Commit pronto** | `bc07410c` · tag `prep-0112b-sistapp-pedido-ux-v2726125` — **não** é a loja |
 | **Entra** | Pedido: altura + **Bipar** + painel qtd estável + lista Zap começa com quantidade (`· 09 - …`) |
