@@ -1728,7 +1728,7 @@ Busca **Outros tamanhos** (aba Delivery) = motor do PDV (nome + GM). Não mexe e
 
 | Campo | Valor |
 | ----- | ----- |
-| **Git `teste`** | **v27.26.122** |
+| **Git `teste`** | **v27.26.122** @ `91e8ecb0` |
 | **Base loja** | **v27.26.120** @ `7f24d5b3` |
 | **Commit pronto** | `a3bcd8f2` · tag `prep-0112c-delivery-emb-busca-v2726122` — **não** é a loja |
 | **Corte** | `./scripts/preflight_loja_checklist_0112c_delivery_emb_busca.sh` · na senha: `cutover_…_delivery_emb_busca.sh --exec` |
