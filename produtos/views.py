@@ -11777,6 +11777,28 @@ def vendas_lojas_catalogo(request):
     )
 
 
+
+@never_cache
+@require_GET
+@exigir_hub_operador_html
+def vendas_lojas_pedido(request):
+    """Pedido manual no celular: busca + carrinho + enviar lista no WhatsApp."""
+    from django.urls import reverse
+
+    return render(
+        request,
+        "produtos/vendas_lojas_pedido.html",
+        {
+            "operador": hub_operador_da_sessao(request),
+            "url_hub": reverse("vendas_lojas_hub"),
+            "url_buscar": reverse("api_buscar_mobile"),
+            "url_sair": reverse("vendas_lojas_logout"),
+            "url_pin": reverse("vendas_lojas_pin"),
+        },
+    )
+
+
+
 def _contexto_ajuste_mobile(request):
     from produtos.contagem_ciclica_admin_util import request_pode_ver_painel_ciclica_admin
     from produtos.pdv_deposito_util import bootstrap_deposito, rotulo_deposito
@@ -24932,6 +24954,28 @@ def api_buscar_produtos(request):
                 m_lm = _margem_percentual_produto_pv(p, float(pv_m))
                 if m_lm is not None:
                     row["margem_percentual"] = m_lm
+                # Pedido manual / Compras: códigos do fornecedor no autocomplete.
+                try:
+                    from produtos.mongo_index_codigos import (
+                        _c_prods_nf_de_cadastro_extras,
+                        texto_codigos_fornecedor_manual,
+                    )
+
+                    _ov_cf = overlay_pdv_map.get(pid)
+                    _ce_cf = (
+                        _ov_cf.cadastro_extras
+                        if _ov_cf and isinstance(getattr(_ov_cf, "cadastro_extras", None), dict)
+                        else {}
+                    )
+                    row["codigo_fornecedor_manual"] = texto_codigos_fornecedor_manual(
+                        _ce_cf.get("codigo_fornecedor_manual")
+                    )
+                    row["codigo_fornecedor_auto"] = ", ".join(
+                        _c_prods_nf_de_cadastro_extras(_ce_cf)
+                    )
+                except Exception:
+                    row.setdefault("codigo_fornecedor_manual", "")
+                    row.setdefault("codigo_fornecedor_auto", "")
             res.append(row)
 
         if wizard_mode and not compras:
