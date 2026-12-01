@@ -852,49 +852,77 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
 
 
 def listar_produtos_delivery_para_vinculo(*, q: str = "", limite: int = 40) -> list[dict]:
-    """Busca cadastros pelo nome para entrar como tamanho do mesmo card."""
+    """Busca outros tamanhos com o mesmo motor do PDV/cadastro (nome + código GM)."""
     termo = (q or "").strip()
     if len(termo) < 2:
         return []
-    from django.db.models import Q
+    lim = max(1, min(int(limite or 40), 80))
+    from produtos.busca_produtos_mongo import buscar_produtos_motor_pdv
 
-    overlays = list(
-        ProdutoGestaoOverlayAgro.objects.filter(
-            Q(nome__icontains=termo)
-            | Q(marca__icontains=termo)
-            | Q(produto_externo_id__icontains=termo)
-        )[: max(1, min(int(limite or 40), 80))]
-    )
-    out: list[dict] = []
-    termo_l = termo.lower()
-    for ov in overlays:
-        d = delivery_de_extras(ov.cadastro_extras)
-        pid = str(ov.produto_externo_id)
-        nome = (d.get("titulo") or ov.nome or "").strip() or pid
-        marca = (ov.marca or "").strip()
-        if (
-            termo_l not in nome.lower()
-            and termo_l not in pid.lower()
-            and termo_l not in marca.lower()
-        ):
+    try:
+        docs = buscar_produtos_motor_pdv(termo, limit=max(lim * 2, 40))
+    except Exception:
+        docs = []
+    if not docs:
+        return []
+
+    ordered: list[tuple[str, dict]] = []
+    seen: set[str] = set()
+    for doc in docs:
+        pid = str(doc.get("Id") or doc.get("_id") or "").strip()
+        if not pid or pid.lower() == "none" or pid in seen:
             continue
-        preco = ov.preco_venda
+        seen.add(pid)
+        ordered.append((pid, doc))
+        if len(ordered) >= lim:
+            break
+    if not ordered:
+        return []
+
+    ov_by_id: dict[str, ProdutoGestaoOverlayAgro] = {
+        str(ov.produto_externo_id): ov
+        for ov in ProdutoGestaoOverlayAgro.objects.filter(
+            produto_externo_id__in=[pid for pid, _ in ordered]
+        )
+    }
+
+    out: list[dict] = []
+    for pid, doc in ordered:
+        ov = ov_by_id.get(pid)
+        d = delivery_de_extras(ov.cadastro_extras) if ov is not None else {}
+        titulo = (d.get("titulo") or "").strip()
+        nome = (
+            titulo
+            or str(doc.get("Nome") or "").strip()
+            or (ov.nome if ov is not None else "")
+            or pid
+        )
+        codigo = str(
+            doc.get("CodigoNFe")
+            or doc.get("Codigo")
+            or (ov.codigo_nfe if ov is not None else "")
+            or ""
+        ).strip()
+        preco_raw = doc.get("ValorVenda")
+        if preco_raw in (None, "") and ov is not None:
+            preco_raw = ov.preco_venda
         try:
-            preco_f = float(preco or 0)
+            preco_f = float(preco_raw or 0)
         except (TypeError, ValueError):
             preco_f = 0.0
+        unidade = str(doc.get("Unidade") or "").strip()
+        if not unidade and ov is not None:
+            unidade = (ov.unidade or "").strip()
         out.append(
             {
                 "id": pid,
                 "nome": nome,
+                "codigo": codigo,
                 "preco": round(preco_f, 2),
                 "peso_texto": (d.get("peso_texto") or "").strip(),
-                "unidade": (ov.unidade or "UN").strip() or "UN",
+                "unidade": unidade or "UN",
             }
         )
-        if len(out) >= max(1, min(int(limite or 40), 80)):
-            break
-    out.sort(key=lambda x: x["nome"].lower())
     return out
 
 
