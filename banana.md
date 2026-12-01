@@ -667,7 +667,7 @@ Env opcional: `AGRO_NOVO_PRODUTO_COD_MIN` (piso da sequÃªncia; padrÃ£o **401
 
 ### 4.9 Compras
 
-- **Pedido manual SistApp (01/12 · `SISTAPP-PEDIDO-MANUAL` · ✅ Live v27.26.120 @ `7f24d5b3` · UX+Bipar 🟢 pronto envio v27.26.123):** `/vendas/lojas/pedido/` — busca · **Bipar** (câmera das Etiquetas) · carrinho · Zap. Layout 100dvh. Não substitui `/compras/` do PC.
+- **Pedido manual SistApp (01/12 · `SISTAPP-PEDIDO-MANUAL` · ✅ Live v27.26.120 @ `7f24d5b3` · UX+Bipar+qtd 🟢 pronto envio v27.26.124):** `/vendas/lojas/pedido/` — busca · **Bipar** (câmera das Etiquetas) · bip/toque abre **painel de quantidade** (não adiciona sozinho) · painel abre com teclado fechado · carrinho · Zap. Layout 100dvh. Não substitui `/compras/` do PC.
 - `/compras/` â€” sugestÃ£o, horizonte em dias, mÃ©tricas avanÃ§adas em `<details>`.
 - **UI etapa 1 (18/07 Â· v9.95):** painel resumo (horizonte + descontar estoque + KPIs) Â· busca em destaque Â· detalhe expandido em blocos â€” **sÃ³ visual**, regras/cÃ¡lculos iguais.
 - **Fontes (Renan 08/07):** mÃ©dia/grÃ¡fico/sugestÃ£o = **vendas PDV Agro**; Ãºltima compra/chips/planilha = **sÃ³ Entrada NF Agro** (ERP cortado). RÃ³tulos na tela alinhados.
@@ -1733,21 +1733,21 @@ Busca **Outros tamanhos** (aba Delivery) = motor do PDV (nome + GM). Não mexe e
 | **Commit pronto** | `a3bcd8f2` · tag `prep-0112c-delivery-emb-busca-v2726122` — **não** é a loja |
 | **Corte** | `./scripts/preflight_loja_checklist_0112c_delivery_emb_busca.sh` · na senha: `cutover_…_delivery_emb_busca.sh --exec` |
 | **Não mexe** | PDV · caixa · venda · vitrine |
-| **Obs.** | Se o **SISTAPP-PEDIDO-UX** (v123) subir antes, remontar este corte na nova ponta |
+| **Obs.** | Se o **SISTAPP-PEDIDO-UX** (v124) subir antes, remontar este corte na nova ponta |
 | **Loja** | Ainda **não** no ar — falta frase + senha |
 
-### 🟢 CHECKLIST ÚNICO — **01/12b** · **SISTAPP-PEDIDO-UX** · pronto para envio à produção · alvo **v27.26.123**
+### 🟢 CHECKLIST ÚNICO — **01/12b** · **SISTAPP-PEDIDO-UX** · pronto para envio à produção · alvo **v27.26.124**
 
 | # | Pacote | Status | Migrate | Prova |
 | - | ------ | ------ | ------- | ----- |
-| 1 | **SISTAPP-PEDIDO-UX** | 🟢 pronto para envio | **NÃO** | VERIFY_OK 36/36 · PIN 9999 · Bipar na busca · preflight · commit pronto `ce6603d8` |
+| 1 | **SISTAPP-PEDIDO-UX** | 🟢 pronto para envio | **NÃO** | VERIFY_OK **40/40** · preflight · bip/toque → painel qtd · sem autofoco · commit pronto `6c87f05b` |
 
 | Campo | Valor |
 | ----- | ----- |
-| **Git `teste`** | **v27.26.123** @ `8c0004a3` |
+| **Git `teste`** | **v27.26.124** (tip `teste` após push deste pacote) |
 | **Base loja** | **v27.26.120** @ `7f24d5b3` |
-| **Commit pronto** | `ce6603d8` · tag `prep-0112b-sistapp-pedido-ux-v2726123` — **não** é a loja |
-| **Entra** | Pedido: altura do celular + botão **Bipar** (câmera de trás, igual Etiquetas) |
+| **Commit pronto** | `6c87f05b` · tag `prep-0112b-sistapp-pedido-ux-v2726124` — **não** é a loja |
+| **Entra** | Pedido: altura do celular + **Bipar** + bip/toque abre **quantidade** (sem add automático) + painel estável com teclado |
 | **Corte** | `./scripts/preflight_loja_checklist_0112b_sistapp_pedido_ux.sh` · na senha: `cutover_…_pedido_ux.sh --exec` |
 | **Não mexe** | PDV · caixa · venda · regras do pedido · API |
 | **Loja** | Ainda **não** no ar — falta frase + senha |

@@ -2,7 +2,7 @@
 <html lang="pt-br">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=overlays-content">
   <meta name="theme-color" content="#047857">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
@@ -155,13 +155,19 @@
     .overlay {
       position: fixed; inset: 0; z-index: 60; background: rgba(15, 23, 42, 0.55);
       display: none; align-items: flex-end; justify-content: center;
+      width: 100%;
+      /* svh = viewport “pequeno” estável: teclado sobe por cima e o sheet não pula. */
+      height: 100%;
+      height: 100svh;
+      max-height: 100svh;
       padding: max(0.75rem, var(--safe-b)) max(var(--pad-x), var(--safe-r)) max(0.75rem, var(--safe-b)) max(var(--pad-x), var(--safe-l));
     }
     .overlay.on { display: flex; }
     .sheet {
       width: 100%; max-width: 40rem; background: #fff; border-radius: 1.25rem 1.25rem 1rem 1rem;
       padding: 1.05rem 1.05rem 1.15rem; box-shadow: 0 -12px 40px rgba(15, 23, 42, 0.25);
-      max-height: min(90dvh, 42rem); overflow: auto;
+      max-height: min(88svh, 42rem); overflow: auto;
+      margin: 0; flex: 0 0 auto; transform: translateZ(0);
     }
     .sheet h2 { margin: 0 0 0.35rem; font-size: 1.2em; font-weight: 900; letter-spacing: -0.02em; }
     .sheet .sub { margin: 0 0 0.9rem; font-size: 0.9em; font-weight: 700; color: var(--muted); line-height: 1.35; }
@@ -391,8 +397,20 @@
       panelBusca.classList.remove("on");
       renderCart();
     }
+    function esconderTeclado() {
+      try {
+        if (document.activeElement && typeof document.activeElement.blur === "function") {
+          document.activeElement.blur();
+        }
+      } catch (_) {}
+      try { elBusca.blur(); } catch (_) {}
+      try { document.getElementById("add-qtd").blur(); } catch (_) {}
+      try { document.getElementById("add-custo").blur(); } catch (_) {}
+    }
     function openAdd(p) {
       try { pararScan(); } catch (_) {}
+      // Sempre painel de qtd (nunca add automático). Teclado fechado pra ± não pular o sheet.
+      esconderTeclado();
       pendente = p;
       document.getElementById("add-nome").textContent = p.nome || "Produto";
       document.getElementById("add-qtd").value = "1";
@@ -401,9 +419,6 @@
         "Custo atual: " + money(custoDe(p)) + " · Venda: " + money(p.preco_venda || 0);
       ovAdd.classList.add("on");
       ovAdd.setAttribute("aria-hidden", "false");
-      setTimeout(function () {
-        try { document.getElementById("add-qtd").focus(); document.getElementById("add-qtd").select(); } catch (_) {}
-      }, 80);
     }
     function closeAdd() {
       ovAdd.classList.remove("on");
@@ -757,10 +772,12 @@
     document.getElementById("add-cancelar").addEventListener("click", closeAdd);
     document.getElementById("add-ok").addEventListener("click", confirmarAdd);
     document.getElementById("add-menos").addEventListener("click", function () {
+      esconderTeclado();
       var n = parseNum(document.getElementById("add-qtd").value) || 1;
       document.getElementById("add-qtd").value = String(Math.max(1, n - 1));
     });
     document.getElementById("add-mais").addEventListener("click", function () {
+      esconderTeclado();
       var n = parseNum(document.getElementById("add-qtd").value) || 0;
       document.getElementById("add-qtd").value = String(n + 1);
     });

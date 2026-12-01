@@ -25,7 +25,7 @@ def check(name: str, ok: bool, detail: str = "") -> None:
 def main() -> int:
     print("== SISTAPP-PEDIDO-UX (path detalhado) ==")
     version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
-    check("version_123", version.startswith("27.26.123"), version)
+    check("version_124", version.startswith("27.26.124"), version)
 
     tpl = ROOT / "produtos/templates/produtos/vendas_lojas_pedido.html"
     check("tpl_existe", tpl.is_file())
@@ -50,6 +50,10 @@ def main() -> int:
     check("bip_scripts", "html5-qrcode.min.js" in t and "sistapp_camera_escolha.js" in t)
     check("bip_reader", 'id="reader"' in t and 'id="reader-box"' in t)
     check("bip_fn", "iniciarScan" in t and "Html5Qrcode" in t and "SistAppCamera" in t)
+    check("bip_abre_qtd", "abrirSeUm" in t and "openAdd" in t)
+    check("viewport_overlay_kb", "interactive-widget=overlays-content" in t)
+    check("qtd_sem_autofoco", "esconderTeclado" in t and 'add-qtd").focus()' not in t)
+    check("overlay_svh", "max-height: 100svh" in t and "88svh" in t)
 
     # JS syntax of inline script
     m = re.search(r"<script>\s*([\s\S]*?)\s*</script>\s*(?:{%|\Z)", t)
@@ -76,7 +80,7 @@ def main() -> int:
     if patch_p.is_file():
         patch = patch_p.read_text(encoding="utf-8", errors="replace")
         check("prep_patch_tpl", "vendas_lojas_pedido.html" in patch)
-        check("prep_patch_version", "27.26.123" in patch)
+        check("prep_patch_version", "27.26.124" in patch)
         check("prep_patch_so_ux", "diff --git a/produtos/views.py" not in patch)
         ban = "banana" + ".md"
         check(

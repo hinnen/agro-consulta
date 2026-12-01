@@ -1,17 +1,24 @@
 diff --git a/VERSION b/VERSION
-index a4726dd5..46815285 100644
+index a4726dd5..a8f8a11d 100644
 --- a/VERSION
 +++ b/VERSION
 @@ -1 +1 @@
 -27.26.120
 \ No newline at end of file
-+27.26.123
-\ No newline at end of file
++27.26.124
 diff --git a/produtos/templates/produtos/vendas_lojas_pedido.html b/produtos/templates/produtos/vendas_lojas_pedido.html
-index 31e99e66..56dca68a 100644
+index 31e99e66..a10add5c 100644
 --- a/produtos/templates/produtos/vendas_lojas_pedido.html
 +++ b/produtos/templates/produtos/vendas_lojas_pedido.html
-@@ -9,6 +9,8 @@
+@@ -2,13 +2,15 @@
+ <html lang="pt-br">
+ <head>
+   <meta charset="UTF-8">
+-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
++  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=overlays-content">
+   <meta name="theme-color" content="#047857">
+   <meta name="apple-mobile-web-app-capable" content="yes">
+   <meta name="mobile-web-app-capable" content="yes">
    <meta name="apple-mobile-web-app-title" content="SistApp">
    <title>Pedido | SistApp</title>
    {% include "produtos/includes/vendas_lojas_pwa_head.html" with vl_theme_color="#047857" %}
@@ -20,7 +27,7 @@ index 31e99e66..56dca68a 100644
    <style>
      :root {
        --ink: #0f172a;
-@@ -22,105 +24,209 @@
+@@ -22,105 +24,215 @@
        --safe-b: env(safe-area-inset-bottom, 0px);
        --safe-l: env(safe-area-inset-left, 0px);
        --safe-r: env(safe-area-inset-right, 0px);
@@ -186,6 +193,11 @@ index 31e99e66..56dca68a 100644
        position: fixed; inset: 0; z-index: 60; background: rgba(15, 23, 42, 0.55);
        display: none; align-items: flex-end; justify-content: center;
 -      padding: max(0.75rem, var(--safe-b)) max(0.75rem, var(--safe-r)) max(0.75rem, var(--safe-b)) max(0.75rem, var(--safe-l));
++      width: 100%;
++      /* svh = viewport “pequeno” estável: teclado sobe por cima e o sheet não pula. */
++      height: 100%;
++      height: 100svh;
++      max-height: 100svh;
 +      padding: max(0.75rem, var(--safe-b)) max(var(--pad-x), var(--safe-r)) max(0.75rem, var(--safe-b)) max(var(--pad-x), var(--safe-l));
      }
      .overlay.on { display: flex; }
@@ -200,7 +212,8 @@ index 31e99e66..56dca68a 100644
 -    .field label { display: block; font-size: 0.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin-bottom: 0.3rem; }
 +      width: 100%; max-width: 40rem; background: #fff; border-radius: 1.25rem 1.25rem 1rem 1rem;
 +      padding: 1.05rem 1.05rem 1.15rem; box-shadow: 0 -12px 40px rgba(15, 23, 42, 0.25);
-+      max-height: min(90dvh, 42rem); overflow: auto;
++      max-height: min(88svh, 42rem); overflow: auto;
++      margin: 0; flex: 0 0 auto; transform: translateZ(0);
 +    }
 +    .sheet h2 { margin: 0 0 0.35rem; font-size: 1.2em; font-weight: 900; letter-spacing: -0.02em; }
 +    .sheet .sub { margin: 0 0 0.9rem; font-size: 0.9em; font-weight: 700; color: var(--muted); line-height: 1.35; }
@@ -288,7 +301,7 @@ index 31e99e66..56dca68a 100644
    </style>
  </head>
  <body>
-@@ -141,13 +247,14 @@
+@@ -141,13 +253,14 @@
        <div class="busca-row">
          <input id="busca" type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false"
                 placeholder="Nome, cód. fornecedor, GM…">
@@ -305,7 +318,7 @@ index 31e99e66..56dca68a 100644
          <button type="button" class="btn btn-ghost" id="btn-voltar-busca">← Buscar</button>
          <button type="button" class="btn" id="btn-limpar">Limpar</button>
        </div>
-@@ -203,6 +310,14 @@
+@@ -203,6 +316,14 @@
      </div>
    </div>
  
@@ -320,7 +333,7 @@ index 31e99e66..56dca68a 100644
    <script>
    (function () {
      var URL_BUSCAR = "{{ url_buscar }}";
-@@ -212,6 +327,11 @@
+@@ -212,6 +333,11 @@
      var pendente = null;
      var debounce = null;
      var abortCtrl = null;
@@ -332,15 +345,38 @@ index 31e99e66..56dca68a 100644
  
      var elBusca = document.getElementById("busca");
      var elLista = document.getElementById("lista");
-@@ -272,6 +392,7 @@
+@@ -271,7 +397,20 @@
+       panelBusca.classList.remove("on");
        renderCart();
      }
++    function esconderTeclado() {
++      try {
++        if (document.activeElement && typeof document.activeElement.blur === "function") {
++          document.activeElement.blur();
++        }
++      } catch (_) {}
++      try { elBusca.blur(); } catch (_) {}
++      try { document.getElementById("add-qtd").blur(); } catch (_) {}
++      try { document.getElementById("add-custo").blur(); } catch (_) {}
++    }
      function openAdd(p) {
 +      try { pararScan(); } catch (_) {}
++      // Sempre painel de qtd (nunca add automático). Teclado fechado pra ± não pular o sheet.
++      esconderTeclado();
        pendente = p;
        document.getElementById("add-nome").textContent = p.nome || "Produto";
        document.getElementById("add-qtd").value = "1";
-@@ -472,12 +593,14 @@
+@@ -280,9 +419,6 @@
+         "Custo atual: " + money(custoDe(p)) + " · Venda: " + money(p.preco_venda || 0);
+       ovAdd.classList.add("on");
+       ovAdd.setAttribute("aria-hidden", "false");
+-      setTimeout(function () {
+-        try { document.getElementById("add-qtd").focus(); document.getElementById("add-qtd").select(); } catch (_) {}
+-      }, 80);
+     }
+     function closeAdd() {
+       ovAdd.classList.remove("on");
+@@ -472,12 +608,14 @@
        });
        return linhas.join("\n");
      }
@@ -358,7 +394,7 @@ index 31e99e66..56dca68a 100644
        }
        if (abortCtrl) { try { abortCtrl.abort(); } catch (_) {} }
        abortCtrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
-@@ -491,18 +614,116 @@
+@@ -491,17 +629,115 @@
          });
          if (res.status === 401) {
            location.href = "{{ url_pin }}?next=" + encodeURIComponent(location.pathname);
@@ -381,8 +417,8 @@ index 31e99e66..56dca68a 100644
          elLista.innerHTML = '<p class="hint">Não deu para buscar agora.</p>';
 +        lastRows = [];
 +        return [];
-       }
-     }
++      }
++    }
 +    function limparReaderBox() {
 +      var box = document.getElementById("reader-box");
 +      if (box) box.innerHTML = "";
@@ -400,7 +436,7 @@ index 31e99e66..56dca68a 100644
 +      if (!inst) {
 +        limparReaderBox();
 +        return Promise.resolve();
-+      }
+       }
 +      return inst
 +        .stop()
 +        .catch(function () {})
@@ -473,11 +509,10 @@ index 31e99e66..56dca68a 100644
 +          setStatus("Não abriu a câmera — veja a permissão do navegador.", true);
 +          pararScan();
 +        });
-+    }
+     }
  
      elBusca.addEventListener("input", function () {
-       clearTimeout(debounce);
-@@ -515,7 +736,16 @@
+@@ -515,7 +751,16 @@
          buscar(elBusca.value);
        }
      });
@@ -495,3 +530,16 @@ index 31e99e66..56dca68a 100644
      document.getElementById("btn-voltar-busca").addEventListener("click", showBusca);
      document.getElementById("btn-limpar").addEventListener("click", function () {
        if (!cart.length) return;
+@@ -527,10 +772,12 @@
+     document.getElementById("add-cancelar").addEventListener("click", closeAdd);
+     document.getElementById("add-ok").addEventListener("click", confirmarAdd);
+     document.getElementById("add-menos").addEventListener("click", function () {
++      esconderTeclado();
+       var n = parseNum(document.getElementById("add-qtd").value) || 1;
+       document.getElementById("add-qtd").value = String(Math.max(1, n - 1));
+     });
+     document.getElementById("add-mais").addEventListener("click", function () {
++      esconderTeclado();
+       var n = parseNum(document.getElementById("add-qtd").value) || 0;
+       document.getElementById("add-qtd").value = String(n + 1);
+     });
