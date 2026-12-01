@@ -595,6 +595,8 @@ Mesma raiz `48900774` → **mesmo certificado A1 + mesmo CSC**. Cupom segue o **
 
 **Delivery — peso dos tamanhos (`DELIVERY-EMB-PESO` · 01/12e · ✅ Live v27.26.127 @ `e7aa4e5e`):** rótulo do tamanho vem do cadastro (etiqueta/GM/nome); não herda «1 kg» velho do Delivery.
 
+**Delivery — inativo some da vitrine (`DELIVERY-INATIVO` · 01/12f · 🟡 só no teste v27.26.128):** cadastro inativo não aparece no Delivery, mesmo com Delivery ainda ligado.
+
 **Fantasmas Mongo â†’ Postgres (`agro_pg`, 2026-06-24):**
 
 | O quÃª | Detalhe |
@@ -1719,6 +1721,20 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 | 1 | **AJUSTE-QTD-BIP** | 🟢 Pronto | **NÃO** | alterar **6→5** depois soma **7** · −10/+10 só no item da vez |
 
 ## CHECKPOINT DE ATUALIZAÇÃO
+
+### 🟡 CHECKLIST ÚNICO — **01/12f** · **DELIVERY-INATIVO** · só no teste · **v27.26.128**
+
+| # | Pacote | Status | Migrate | Prova |
+| - | ------ | ------ | ------- | ----- |
+| 1 | **DELIVERY-INATIVO** | 🟡 só no teste | **NÃO** | unit **5/5** + emb **6/6** · inativo some da vitrine |
+
+Produto marcado inativo no cadastro deixa de aparecer no Delivery (antes o «Delivery ligado» antigo ainda mostrava o card). Ao salvar inativo, o Delivery também desliga. Não mexe em PDV, caixa nem venda.
+
+| Campo | Valor |
+| ----- | ----- |
+| **Git `teste`** | **v27.26.128** |
+| **Onde** | Catálogo Delivery · Cadastro inativo |
+| **Ctrl+F5** | Buscar «origens adulto raças p» · card sem foto GM0023-10 inativo **não** deve aparecer |
 
 ### ✅ CHECKLIST ÚNICO — **01/12e** · **DELIVERY-EMB-PESO** · ✅ no ar · **v27.26.127** @ `e7aa4e5e`
 
