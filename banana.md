@@ -591,7 +591,7 @@ Mesma raiz `48900774` → **mesmo certificado A1 + mesmo CSC**. Cupom segue o **
 
 **Foto produto (06/08 · FOTO-PDV · v14.68):** aba Gerais usa o mesmo anexar foto da aba Delivery (uma foto só) · já aparece no PDV (fluxo Delivery desde v11.45). Removido campo URL que não gravava no Agro.
 
-**Delivery — outros tamanhos (`DELIVERY-EMB-BUSCA` · 01/12 · no lote 01/12d 🟢 v27.26.126):** busca do vínculo no card usa o motor PDV — nome por palavras + código GM. Antes filtrava só overlay com frase inteira.
+**Delivery — outros tamanhos (`DELIVERY-EMB-BUSCA` · 01/12d · ✅ Live v27.26.126 @ `c5939617`):** busca do vínculo no card usa o motor PDV — nome por palavras + código GM. Antes filtrava só overlay com frase inteira.
 
 **Fantasmas Mongo â†’ Postgres (`agro_pg`, 2026-06-24):**
 
@@ -667,7 +667,7 @@ Env opcional: `AGRO_NOVO_PRODUTO_COD_MIN` (piso da sequÃªncia; padrÃ£o **401
 
 ### 4.9 Compras
 
-- **Pedido manual SistApp (01/12 · `SISTAPP-PEDIDO-MANUAL` · ✅ Live v27.26.120 @ `7f24d5b3` · UX+Bipar+Zap no lote 01/12d 🟢 v27.26.126):** `/vendas/lojas/pedido/` — busca · **Bipar** · painel de qtd (sem add auto) · Zap no padrão `· 09 - nome` (qtd sempre na frente) · carrinho. Layout 100dvh. Não substitui `/compras/` do PC.
+- **Pedido manual SistApp (01/12 · `SISTAPP-PEDIDO-MANUAL` · base Live · UX+Bipar+Zap ✅ Live v27.26.126 @ `c5939617`):** `/vendas/lojas/pedido/` — busca · **Bipar** · painel de qtd (sem add auto) · Zap no padrão `· 09 - nome` (qtd sempre na frente) · carrinho. Layout 100dvh. Não substitui `/compras/` do PC.
 - `/compras/` â€” sugestÃ£o, horizonte em dias, mÃ©tricas avanÃ§adas em `<details>`.
 - **UI etapa 1 (18/07 Â· v9.95):** painel resumo (horizonte + descontar estoque + KPIs) Â· busca em destaque Â· detalhe expandido em blocos â€” **sÃ³ visual**, regras/cÃ¡lculos iguais.
 - **Fontes (Renan 08/07):** mÃ©dia/grÃ¡fico/sugestÃ£o = **vendas PDV Agro**; Ãºltima compra/chips/planilha = **sÃ³ Entrada NF Agro** (ERP cortado). RÃ³tulos na tela alinhados.
@@ -1718,32 +1718,20 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 🟢 CHECKLIST ÚNICO — **01/12d** · **LOTE Pedido UX + Delivery busca** · pronto para envio à produção · alvo **v27.26.126**
+### ✅ CHECKLIST ÚNICO — **01/12d** · **LOTE Pedido UX + Delivery busca** · ✅ no ar · **v27.26.126** @ `c5939617`
 
 | # | Pacote | Status | Migrate | Prova |
 | - | ------ | ------ | ------- | ----- |
-| 1 | **SISTAPP-PEDIDO-UX** | 🟢 pronto para envio | **NÃO** | VERIFY **62/62** · PIN 9999 · HTTP 200 · Zap print |
-| 2 | **DELIVERY-EMB-BUSCA** | 🟢 pronto para envio | **NÃO** | VERIFY **39/39** · unit **4/4** |
-
-**Um push só** (pausa curta). Junta 01/12b + 01/12c. Sem migrate. Não mexe em PDV · caixa · venda.
+| 1 | **SISTAPP-PEDIDO-UX** | ✅ Live | **NÃO** | VERIFY **62/62** · PIN 9999 · push `producao` `c5939617` |
+| 2 | **DELIVERY-EMB-BUSCA** | ✅ Live | **NÃO** | VERIFY **39/39** · unit **4/4** · mesmo push |
 
 | Campo | Valor |
 | ----- | ----- |
-| **Git `teste`** | **v27.26.126** @ `9eca988f` |
-| **Base loja** | **v27.26.120** @ `7f24d5b3` |
-| **Commit pronto** | `c5939617` · tag `prep-0112d-lote-pedido-ux-delivery-v2726126` — **não** é a loja |
+| **Loja git** | `producao` @ **`c5939617`** · em cima de **v27.26.120** @ `7f24d5b3` |
 | **Entra** | Pedido: altura + Bipar + painel qtd + Zap `· 09 - nome` · Delivery: Outros tamanhos = motor PDV |
-| **Corte** | `./scripts/preflight_loja_checklist_0112d_lote_pedido_ux_delivery.sh` · na senha: `cutover_…_0112d_lote_….sh --exec` |
-| **Volta** | `git push origin 7f24d5b3:producao` |
-| **Loja** | Ainda **não** no ar — falta frase + senha no próximo chat |
-
-### 📦 incluído no lote 01/12d — **01/12c** · DELIVERY-EMB-BUSCA (não subir sozinho)
-
-Commit avulso `a3bcd8f2` · tag `prep-0112c-…-v2726122` — **usar o lote 01/12d**.
-
-### 📦 incluído no lote 01/12d — **01/12b** · SISTAPP-PEDIDO-UX (não subir sozinho)
-
-Commit avulso `bc07410c` · tag `prep-0112b-…-v2726125` — **usar o lote 01/12d**.
+| **Não mexe** | PDV · caixa · venda |
+| **Volta** | `git push origin 7f24d5b3:producao` · `docs/ROLLBACK-CHECKLIST-0112d-lote-pedido-ux-delivery.md` |
+| **Smoke seu** | Ctrl+F5 · SistApp Pedido · cadastro → Delivery → Outros tamanhos |
 
 ### ✅ CHECKLIST ÚNICO — **01/12** · **SISTAPP-PEDIDO-MANUAL** · ✅ no ar · **v27.26.120** @ `7f24d5b3`
 

@@ -4,11 +4,9 @@
 
 **Renan:** anexe `@banana-roteiro` (ou só descreva a tarefa — a rule Cursor já puxa este arquivo).
 
-**Pronto envio (01/12d):** **LOTE Pedido UX + Delivery busca** · alvo **v27.26.126** · base `7f24d5b3` · commit pronto `c5939617` · tag `prep-0112d-lote-pedido-ux-delivery-v2726126`. Sem migrate. **Um push.** Corte: `cutover_loja_checklist_0112d_lote_pedido_ux_delivery.sh`. Ainda não na loja.
+**Loja (01/12d):** **LOTE Pedido UX + Delivery busca** no ar · **v27.26.126** @ `c5939617`. Sem migrate. Volta: `git push origin 7f24d5b3:producao`.
 
-**Loja (01/12):** **SISTAPP-PEDIDO-MANUAL** no ar · **v27.26.120** @ `7f24d5b3`. Sem migrate. Render `dep-dc7cv1avcj2c73d50nq0` **Live**. Volta: `git push origin 4fc4e8c6:producao`.
-
-**Incluídos no lote 01/12d (não subir sozinhos):** 01/12b Pedido UX (`bc07410c`) · 01/12c Delivery busca (`a3bcd8f2`).
+**Loja (01/12):** **SISTAPP-PEDIDO-MANUAL** (base do lote) · **v27.26.120** @ `7f24d5b3`. Sem migrate. Volta do lote: `7f24d5b3`.
 
 **Loja (30/11c):** catálogo **HOME-ORDEM + AUDITORIA + FOTO-A11Y** · **v27.26.119** @ `4fc4e8c6` (base do corte 01/12). Migrate **0160** no build. Volta: `git push origin 00d27d31:producao`.
 
