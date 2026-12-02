@@ -4,9 +4,9 @@
 
 **Renan:** anexe `@banana-roteiro` (ou só descreva a tarefa — a rule Cursor já puxa este arquivo).
 
-**Pronto envio (02/12d):** lote único **SEFAZ + RH + Delivery/NF-EAN** · **v27.26.134** @ `6fc403f5` — base loja `e7aa4e5e`. Migrate **0161**. Cutover `scripts/cutover_loja_checklist_0212d_lote_sefaz_rh_delivery.sh`. **PREFLIGHT_OK**. Um push. Loja só com frase+senha. (02/12 · 02/12b · 02/12c dobrados neste.) Também no teste (só doc): **AGENTS-AT-CLOUD** · **v27.26.129**.
+**Loja (02/12d):** lote **SEFAZ + RH + Delivery/NF-EAN** no ar · **v27.26.134** @ `6fc403f5`. Migrate **0161** no build. Render `dep-dc88033rjlhs73eemldg` **Live**. Ciência/XML · holerite 1 folha · Delivery inativo · NF F11 EAN. Volta: `git push origin e7aa4e5e:producao`. Também no teste (só doc): **AGENTS-AT-CLOUD** · **v27.26.129**.
 
-**Loja (01/12e):** **DELIVERY-EMB-PESO** no ar · **v27.26.127** @ `e7aa4e5e` (base do corte 02/12). Sem migrate. Render `dep-dc7frfrm8hqs73dg58l0` **Live**. Outros tamanhos: peso do cadastro (não «1 kg» velho). Volta: `git push origin c5939617:producao`.
+**Loja (01/12e):** **DELIVERY-EMB-PESO** (base) · **v27.26.127** @ `e7aa4e5e`. Sem migrate. Volta do corte 02/12d: `e7aa4e5e`.
 
 **Loja (01/12d):** **LOTE Pedido UX + Delivery busca** (base) · **v27.26.126** @ `c5939617`. Sem migrate. Volta do pacote 01/12e: `c5939617`.
 

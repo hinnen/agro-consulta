@@ -1724,33 +1724,27 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 🟢 CHECKLIST ÚNICO — **02/12d** · lote **SEFAZ + RH + Delivery/NF-EAN** · pronto para envio à produção · **v27.26.134**
+### ✅ CHECKLIST ÚNICO — **02/12d** · lote **SEFAZ + RH + Delivery/NF-EAN** · ✅ no ar · **v27.26.134** @ `6fc403f5`
 
 | # | Pacote | Status | Migrate | Prova |
 | - | ------ | ------ | ------- | ----- |
-| 1 | **SEFAZ-SSL-ROOT-YR** | 🟢 pronto envio | **NÃO** | path **22/22** |
-| 2 | **RH-HOLERITE-UMA-FOLHA** | 🟢 pronto envio | **NÃO** | VERIFY **6/6** |
-| 3 | **DELIVERY-INATIVO** | 🟢 pronto envio | **NÃO** | VERIFY **34/34** |
-| 4 | **NF-EAN-SEC-CFG** | 🟢 pronto envio | **SIM** `0161` | arquivos + migrate no pós |
+| 1 | **SEFAZ-SSL-ROOT-YR** | ✅ Live | **NÃO** | path **22/22** · push `producao` `6fc403f5` |
+| 2 | **RH-HOLERITE-UMA-FOLHA** | ✅ Live | **NÃO** | VERIFY **6/6** |
+| 3 | **DELIVERY-INATIVO** | ✅ Live | **NÃO** | VERIFY **34/34** |
+| 4 | **NF-EAN-SEC-CFG** | ✅ Live | **SIM** `0161` (build) | migrate no deploy |
 
-**Um só push** (pausa mínima). Junta o que estava pronto em 02/12 · 02/12b · 02/12c.  
-**Entra:** Ciência/XML SEFAZ · holerite 1 folha · Delivery inativo some · NF F11 EAN opcional/caixa (Off).  
-**Não mexe:** PDV · caixa · venda · estoque do balcão.
+**Enviado** com frase+senha. Render `dep-dc88033rjlhs73eemldg` **Live**. `/healthz` ok.  
+**Entra:** Ciência/XML SEFAZ · holerite 1 folha · Delivery inativo some · NF F11 EAN (Off).  
+**Não mexe:** PDV · caixa · venda.
 
 | Campo | Valor |
 | ----- | ----- |
-| **Versão** | **v27.26.134** |
-| **Base loja** | `e7aa4e5e` (`v27.26.127`) |
-| **Commit pronto** | `6fc403f5` · tag `prep-0212d-lote-sefaz-rh-delivery-v2726134` |
-| **Cutover** | `scripts/cutover_loja_checklist_0212d_lote_sefaz_rh_delivery.sh` |
-| **Preflight** | `scripts/preflight_loja_checklist_0212d_lote_sefaz_rh_delivery.sh` · **PREFLIGHT_OK** |
-| **Pós-deploy** | `scripts/post_deploy_checklist_0212d_lote_sefaz_rh_delivery.sh` (migrate **0161**) |
+| **Loja git** | `producao` @ **`6fc403f5`** · em cima de **v27.26.127** @ `e7aa4e5e` |
+| **Render** | `dep-dc88033rjlhs73eemldg` **Live** |
 | **Volta** | `git push origin e7aa4e5e:producao` · `docs/ROLLBACK-CHECKLIST-0212d-lote-sefaz-rh-delivery.md` |
-| **Doc** | `docs/DEPLOY-PREP-CHECKLIST-0212d-lote-sefaz-rh-delivery.md` |
-| **Na senha** | Pausar vendas → cutover `--exec` + frase + senha → Shell pós-deploy → Ctrl+F5 → liberar |
-| **Próximo chat** | Só frase + senha; cutover já dry-ok |
+| **Smoke seu** | Ctrl+F5 · SEFAZ Ciência · RH Imprimir (margens Nenhuma) · Delivery · NF F11 |
 
-### ~~CHECKLIST 02/12b SEFAZ~~ · ~~02/12c RH~~ · ~~02/12 Delivery/NF~~ → **dobrados no 02/12d**
+### ~~CHECKLIST 02/12b SEFAZ~~ · ~~02/12c RH~~ · ~~02/12 Delivery/NF~~ → **enviados no 02/12d**
 
 ### 🟡 só no teste — **02/12** · **AGENTS-AT-CLOUD** · **v27.26.129** (fora do corte loja)
 
