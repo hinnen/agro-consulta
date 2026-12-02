@@ -1,0 +1,181 @@
+diff --git a/VERSION b/VERSION
+index d25ea814..36964336 100644
+--- a/VERSION
++++ b/VERSION
+@@ -1 +1 @@
+-27.26.127
+\ No newline at end of file
++27.26.131
+\ No newline at end of file
+diff --git a/produtos/certs/icpbrasil/ISRG-Root-YR.pem b/produtos/certs/icpbrasil/ISRG-Root-YR.pem
+new file mode 100644
+index 00000000..dd143779
+--- /dev/null
++++ b/produtos/certs/icpbrasil/ISRG-Root-YR.pem
+@@ -0,0 +1,34 @@
++-----BEGIN CERTIFICATE-----
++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
++-----END CERTIFICATE-----
+diff --git a/produtos/sefaz_ssl_util.py b/produtos/sefaz_ssl_util.py
+index 2d46e78d..c61defab 100644
+--- a/produtos/sefaz_ssl_util.py
++++ b/produtos/sefaz_ssl_util.py
+@@ -1,8 +1,13 @@
+ """
+ CA bundle para HTTPS com webservices SEFAZ (NFe/NFC-e, distDFe).
+ 
+-Servidores da SEFAZ usam certificados ICP-Brasil (ex.: AC SOLUTI SSL EV G4),
+-que não entram no bundle Mozilla/certifi. Mesclamos certifi + cadeia v10 em disco.
++Histórico:
++- SEFAZ/SP e partes do AN usavam ICP-Brasil (ex.: AC SOLUTI SSL EV G4),
++  fora do Mozilla/certifi → mantemos cadeia v10 em disco.
++- Ambiente Nacional (`www.nfe.fazenda.gov.br`) passou a Let's Encrypt YR2
++  (out/2026), que encadeia em **Root YR** (ISRG) e depois ISRG Root X1.
++  O servidor envia só folha+YR2; sem Root YR no trust store o Python falha
++  com CERTIFICATE_VERIFY_FAILED / unable to get local issuer certificate.
+ """
+ 
+ from __future__ import annotations
+@@ -15,26 +20,28 @@ from pathlib import Path
+ import certifi
+ 
+ _CERTS_DIR = Path(__file__).resolve().parent / "certs" / "icpbrasil"
+-_ICP_PEM_FILES = (
++# Extras além do Mozilla/certifi (ICP + intermediário Let's Encrypt Root YR).
++_EXTRA_PEM_FILES = (
+     "AC-SOLUTI-SSL-EV-G4.pem",
+     "ICP-Brasilv10.pem",
++    "ISRG-Root-YR.pem",
+ )
+ 
+ 
+ @lru_cache(maxsize=1)
+ def sefaz_ca_bundle_path() -> str:
+-    icp_pem = ""
+-    for name in _ICP_PEM_FILES:
++    extra_pem = ""
++    for name in _EXTRA_PEM_FILES:
+         path = _CERTS_DIR / name
+         if not path.is_file():
+-            raise FileNotFoundError(f"Certificado ICP-Brasil ausente: {path}")
+-        icp_pem += path.read_text(encoding="ascii")
+-        if not icp_pem.endswith("\n"):
+-            icp_pem += "\n"
++            raise FileNotFoundError(f"Certificado CA SEFAZ ausente: {path}")
++        extra_pem += path.read_text(encoding="ascii")
++        if not extra_pem.endswith("\n"):
++            extra_pem += "\n"
+ 
+     fd, out_path = tempfile.mkstemp(prefix="agro_sefaz_ca_", suffix=".pem")
+     try:
+-        os.write(fd, (certifi.contents() + icp_pem).encode("ascii"))
++        os.write(fd, (certifi.contents() + extra_pem).encode("ascii"))
+     finally:
+         os.close(fd)
+     return out_path
+diff --git a/produtos/tests_sefaz_ssl.py b/produtos/tests_sefaz_ssl.py
+new file mode 100644
+index 00000000..f202db1f
+--- /dev/null
++++ b/produtos/tests_sefaz_ssl.py
+@@ -0,0 +1,69 @@
++"""CA bundle SEFAZ — Root YR (Let's Encrypt) + ICP-Brasil."""
++
++from __future__ import annotations
++
++import socket
++from pathlib import Path
++
++import requests
++from cryptography import x509
++from cryptography.hazmat.backends import default_backend
++from django.test import SimpleTestCase
++
++from produtos import sefaz_ssl_util
++from produtos.sefaz_ssl_util import sefaz_ca_bundle_path, sefaz_requests_verify
++
++_CERTS = Path(__file__).resolve().parent / "certs" / "icpbrasil"
++_AN_HOST = "www.nfe.fazenda.gov.br"
++_AN_URL = f"https://{_AN_HOST}/NFeRecepcaoEvento4/NFeRecepcaoEvento4.asmx"
++
++
++def _an_host_reachable() -> bool:
++    try:
++        with socket.create_connection((_AN_HOST, 443), timeout=8):
++            return True
++    except OSError:
++        return False
++
++
++class SefazSslBundleTests(SimpleTestCase):
++    def setUp(self):
++        sefaz_ssl_util.sefaz_ca_bundle_path.cache_clear()
++
++    def tearDown(self):
++        sefaz_ssl_util.sefaz_ca_bundle_path.cache_clear()
++
++    def test_extras_pem_presentes_e_root_yr_valido(self):
++        for name in sefaz_ssl_util._EXTRA_PEM_FILES:
++            path = _CERTS / name
++            self.assertTrue(path.is_file(), f"faltando {path}")
++
++        root = x509.load_pem_x509_certificate(
++            (_CERTS / "ISRG-Root-YR.pem").read_bytes(),
++            default_backend(),
++        )
++        self.assertIn("Root YR", root.subject.rfc4514_string())
++        self.assertIn("ISRG Root X1", root.issuer.rfc4514_string())
++
++    def test_bundle_inclui_root_yr(self):
++        path = sefaz_ca_bundle_path()
++        text = Path(path).read_text(encoding="ascii")
++        self.assertIn("BEGIN CERTIFICATE", text)
++        yr = (_CERTS / "ISRG-Root-YR.pem").read_text(encoding="ascii")
++        body = yr.split("BEGIN CERTIFICATE-----", 1)[1].split("-----END", 1)[0]
++        self.assertIn(body.strip()[:64], text)
++
++    def test_ambiente_nacional_tls_aceita_bundle(self):
++        """403/405 sem mTLS = TLS ok; CERTIFICATE_VERIFY_FAILED = regressão."""
++        if not _an_host_reachable():
++            self.skipTest("rede indisponível — skip prova live Ambiente Nacional")
++        try:
++            response = requests.get(
++                _AN_URL,
++                verify=sefaz_requests_verify(),
++                timeout=30,
++            )
++        except requests.exceptions.SSLError as exc:
++            self.fail(f"TLS ainda falha no Ambiente Nacional: {exc}")
++        self.assertGreater(response.status_code, 0)
++        self.assertLess(response.status_code, 500)

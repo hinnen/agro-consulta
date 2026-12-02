@@ -4,9 +4,9 @@
 
 **Renan:** anexe `@banana-roteiro` (ou só descreva a tarefa — a rule Cursor já puxa este arquivo).
 
-**Pronto envio (02/12c):** **RH-HOLERITE-UMA-FOLHA** · **v27.26.132** @ `abf03cc3` — duas vias numa folha. Sem migrate. Cutover `scripts/cutover_loja_checklist_0212c_rh_holerite_uma_folha.sh`. Loja só com frase+senha.
+**Pronto envio (02/12b):** **SEFAZ-SSL-ROOT-YR** · **v27.26.131** @ `df932bff` — base loja `e7aa4e5e`. Sem migrate. Cutover `scripts/cutover_loja_checklist_0212b_sefaz_ssl_root_yr.sh`. Ciência/XML SEFAZ. Loja só com frase+senha.
 
-**Só no teste (02/12b):** **SEFAZ-SSL-ROOT-YR** · **v27.26.131** — Ciência/XML na SEFAZ (Root YR). Sem migrate. Reiniciar Django no PC.
+**Pronto envio (02/12c):** **RH-HOLERITE-UMA-FOLHA** · **v27.26.132** @ `abf03cc3` — duas vias numa folha. Sem migrate. Cutover `scripts/cutover_loja_checklist_0212c_rh_holerite_uma_folha.sh`. Loja só com frase+senha.
 
 **Pronto envio (02/12):** lote **DELIVERY-INATIVO + NF-EAN-SEC-CFG** · **v27.26.130** @ `ea4c1aff` — base loja `e7aa4e5e`. Migrate **0161**. Cutover `scripts/cutover_loja_checklist_0212_lote_nf_ean_delivery.sh`. Loja só com frase+senha. Também no teste (só doc): **AGENTS-AT-CLOUD** · **v27.26.129**.
 

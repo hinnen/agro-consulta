@@ -1724,6 +1724,27 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### 🟢 CHECKLIST ÚNICO — **02/12b** · **SEFAZ-SSL-ROOT-YR** · pronto para envio à produção · **v27.26.131**
+
+| # | Pacote | Status | Migrate | Prova |
+| - | ------ | ------ | ------- | ----- |
+| 1 | **SEFAZ-SSL-ROOT-YR** | 🟢 pronto envio | **NÃO** | path **22/22** · unit **4/4** · PREFLIGHT_OK |
+
+**O quê:** destrava **Dar ciência e buscar XML** (Ambiente Nacional / Let's Encrypt Root YR).  
+**Não mexe:** PDV · caixa · venda · estoque.
+
+| Campo | Valor |
+| ----- | ----- |
+| **Versão** | **v27.26.131** |
+| **Base loja** | `e7aa4e5e` (`v27.26.127`) |
+| **Commit pronto** | `df932bff` · tag `prep-0212b-sefaz-ssl-root-yr-v2726131` |
+| **Cutover** | `scripts/cutover_loja_checklist_0212b_sefaz_ssl_root_yr.sh` |
+| **Preflight** | `scripts/preflight_loja_checklist_0212b_sefaz_ssl_root_yr.sh` · **PREFLIGHT_OK** |
+| **Pós-deploy** | `scripts/post_deploy_checklist_0212b_sefaz_ssl_root_yr.sh` |
+| **Volta** | `git push origin e7aa4e5e:producao` · `docs/ROLLBACK-CHECKLIST-0212b-sefaz-ssl-root-yr.md` |
+| **Na senha** | cutover `--exec` + frase + senha → Shell pós-deploy → Ctrl+F5 → Ciência |
+| **Nota** | Se subir **antes** do lote 02/12 Delivery+NF-EAN, aquele cutover precisa nova base |
+
 ### 🟢 CHECKLIST ÚNICO — **02/12c** · **RH-HOLERITE-UMA-FOLHA** · pronto para envio à produção · **v27.26.132**
 
 | # | Pacote | Status | Migrate | Prova |
@@ -1753,16 +1774,6 @@ Imprimir holerite: via funcionário + via empresa na **mesma** folha A4. Não me
 | **Entra** | Holerite: duas vias numa folha só |
 | **Migrate** | **NÃO** |
 | **Prova** | VERIFY **6/6** · PREFLIGHT_OK · PDF 1 página |
-
-### 🟡 só no teste — **02/12** · **SEFAZ-SSL-ROOT-YR** · **v27.26.131**
-
-| # | Pacote | Status | Migrate | Prova |
-| - | ------ | ------ | ------- | ----- |
-| 1 | **SEFAZ-SSL-ROOT-YR** | 🟡 só no teste | **NÃO** | unit `tests_sefaz_ssl` · TLS AN ok |
-
-**O quê:** «Dar ciência e buscar XML» quebrava com erro de certificado (`CERTIFICATE_VERIFY_FAILED` / `unable to get local issuer`). A Receita (Ambiente Nacional) mudou o cadeado HTTPS para Let's Encrypt; faltava o intermediário **Root YR** no SisVale.  
-**Não mexe:** PDV · caixa · venda · estoque. Só a conversa HTTPS com a SEFAZ.  
-**Smoke seu (PC local):** reiniciar o Django → SEFAZ → **Dar ciência e buscar XML** → **Carregar na grade**.
 
 ### 🟢 CHECKLIST ÚNICO — **02/12** · lote **DELIVERY-INATIVO + NF-EAN-SEC-CFG** · pronto para envio · **v27.26.130**
 
