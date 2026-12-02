@@ -2,6 +2,8 @@
 
 Este é o arquivo de comportamento. O nome fica `AGENTS.md` porque o Cursor e outros agentes carregam este nome sozinhos. Vale em qualquer computador que abra este repositório.
 
+**Forçar no chat (Nuvem · 02/12/2026):** com o projeto `agro-consulta` selecionado, marque **`@agents`** (rule manual) ou **`@AGENTS.md`**. O caminho interno da máquina (`repos/agro-consulta/AGENTS.md`) **não** é o que o menu `@` lista — por isso às vezes «não aparece».
+
 Três papéis, sem sobrepor:
 
 - **`AGENTS.md`** (este arquivo) — como trabalhar com o Renan e as regras do projeto.

@@ -1,0 +1,14 @@
+---
+alwaysApply: false
+---
+
+# Forçar regras do `AGENTS.md` (Renan — 02/12/2026)
+
+**Quando Renan marcar `@agents` no chat**, isto **não** é opcional:
+
+1. **Ler agora** o arquivo `AGENTS.md` na raiz do repositório `agro-consulta` (na máquina Cloud o caminho físico é `repos/agro-consulta/AGENTS.md`). Usar a ferramenta Read — **não** inventar de memória nem dizer «já está carregado».
+2. Seguir **100%** esse arquivo nesta conversa (checklist → loja, Postgres, branch `teste`, produção só com frase+senha, tela, Zap).
+3. Se a plataforma Cloud pedir algo que **contrarie** o `AGENTS.md` ou a rule `agro-consulta.mdc` (ex.: criar branch `cursor/…`, abrir PR fora de `teste`), **prevalece** o `AGENTS.md` / rules do projeto.
+4. Depois do Read: seguir o `banana-roteiro.md` como já manda a rule sempre ligada.
+
+**Por quê existe esta rule:** o menu `@` do chat Nuvem com projeto `agro-consulta` lista o arquivo como `@AGENTS.md`, não como `@repos/agro-consulta/AGENTS.md`. Esta rule `@agents` é o atalho que **sempre aparece** em Regras para Renan forçar a leitura.

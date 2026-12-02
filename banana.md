@@ -10,7 +10,7 @@
 | **Loja GM Agro** (PDV, caixa, CPâ€¦)    | Descreva a tarefa (roteiro auto) ou **`@banana-roteiro`** |
 | **FOOD** (delivery em branco)         | Anexe **`@FOOD`** + `FOOD.md`                         |
 | VisÃ£o produto SisVale / multi-cliente | `SISTVALE.md`                                         |
-| Detalhe fino de UX / RH / LanÃ§amentos | Some `@AGENTS.md` (Â§5â€“11, Â§9, Â§10)                    |
+| Forçar regras do AGENTS no chat       | Marque **`@agents`** (sempre na lista Regras) ou **`@AGENTS.md`**. Não use `@repos/agro-consulta/…` — o menu não lista esse caminho. |
 | Registrar onde paramos (GM)           | AutomÃ¡tico no fim da sessÃ£o; ou *"atualize a banana"* |
 | DecisÃ£o permanente no changelog       | *"atualize o AGENTS"* (raro; sÃ³ quando vocÃª pedir)    |
 
@@ -1261,7 +1261,7 @@ Rotas: `backup-completo.xlsx` Â· `backup-abertos.zip` Â· `congelamento-statu
 
 ## 6. Como trabalhar com o assistente (Renan â†” Cursor)
 
-1. **Anexar contexto:** na maioria dos chats sÃ³ descrever a tarefa (roteiro carrega sozinho). `@banana-roteiro` se quiser forÃ§ar. `@AGENTS.md` opcional (UX Â§11, RH Â§9, LanÃ§amentos Â§10).
+1. **Anexar contexto:** na maioria dos chats sÃ³ descrever a tarefa (roteiro carrega sozinho). `@banana-roteiro` se quiser forÃ§ar. Para **forçar** as regras do AGENTS: **`@agents`** (rule manual — sempre aparece) ou **`@AGENTS.md`**. Não procurar `@repos/agro-consulta/AGENTS.md` no menu (caminho interno da Cloud; o seletor não lista assim).
 2. **Dois arquivos, papÃ©is diferentes:** banana = memÃ³ria viva (WIP, pendÃªncias, checkpoint). AGENTS = manual estÃ¡vel (nÃ£o duplicar aqui).
 3. **Registro de alteraÃ§Ãµes:** **sempre** atualizar `banana.md` ao entregar mudanÃ§a no sistema (fix, feature, deploy) â€” CHECKPOINT + Â§ do mÃ³dulo; commits e versÃ£o para rollback/contexto. Ver regra no topo (*Registro no banana*). Renan pode pedir *"atualize a banana"* tambÃ©m. AGENTS Â§7 **sÃ³** se Renan pedir.
 4. **Escopo:** pedir arquivos ou mÃ³dulo; assistente nÃ£o amplia sem autorizaÃ§Ã£o.
@@ -1721,6 +1721,14 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 | 1 | **AJUSTE-QTD-BIP** | 🟢 Pronto | **NÃO** | alterar **6→5** depois soma **7** · −10/+10 só no item da vez |
 
 ## CHECKPOINT DE ATUALIZAÇÃO
+
+### 🟡 só no teste — **02/12** · **AGENTS-AT-CLOUD** · **v27.26.129**
+
+| # | Pacote | Status | Migrate |
+| - | ------ | ------ | ------- |
+| 1 | **AGENTS-AT-CLOUD** | 🟡 só no teste | **NÃO** |
+
+Atalho `@agents` (rule manual) para Renan forçar o `AGENTS.md` no chat Nuvem. O menu `@` com projeto `agro-consulta` **não** lista `repos/agro-consulta/AGENTS.md` (caminho interno da máquina). Usar `@agents` ou `@AGENTS.md`. Não mexe em PDV, caixa nem venda.
 
 ### 🟢 CHECKLIST ÚNICO — **01/12f** · **DELIVERY-INATIVO** · pronto para envio à produção · **v27.26.128**
 
