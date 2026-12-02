@@ -4,6 +4,8 @@
 
 **Renan:** anexe `@banana-roteiro` (ou só descreva a tarefa — a rule Cursor já puxa este arquivo).
 
+**Só no teste (02/12b):** **SEFAZ-SSL-ROOT-YR** · **v27.26.131** — Ciência/XML na SEFAZ (Root YR). Sem migrate. Reiniciar Django no PC.
+
 **Pronto envio (02/12):** lote **DELIVERY-INATIVO + NF-EAN-SEC-CFG** · **v27.26.130** @ `ea4c1aff` — base loja `e7aa4e5e`. Migrate **0161**. Cutover `scripts/cutover_loja_checklist_0212_lote_nf_ean_delivery.sh`. Loja só com frase+senha. Também no teste (só doc): **AGENTS-AT-CLOUD** · **v27.26.129**.
 
 **Loja (01/12e):** **DELIVERY-EMB-PESO** no ar · **v27.26.127** @ `e7aa4e5e` (base do corte 02/12). Sem migrate. Render `dep-dc7frfrm8hqs73dg58l0` **Live**. Outros tamanhos: peso do cadastro (não «1 kg» velho). Volta: `git push origin c5939617:producao`.

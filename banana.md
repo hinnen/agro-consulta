@@ -544,7 +544,7 @@ Mesma raiz `48900774` → **mesmo certificado A1 + mesmo CSC**. Cupom segue o **
 
 **Não confundir** com CNPJ `03230457000180` (empresa **Agro Mais Vila Elias** no financeiro/entrada NF) — isso **não** é o CNPJ fiscal da filial GM.
 
-**HistÃ³rico de dor SEFAZ (jÃ¡ resolvido no cÃ³digo):** QR no XML antes da assinatura, SHA1 QR v2 SP, retry nÃºmero duplicado 539/204, CA bundle ICP-Brasil no Render, SOAP 4.00 sem `nfeCabecMsg` errado.
+**HistÃ³rico de dor SEFAZ (jÃ¡ resolvido no cÃ³digo):** QR no XML antes da assinatura, SHA1 QR v2 SP, retry nÃºmero duplicado 539/204, CA bundle ICP-Brasil no Render, SOAP 4.00 sem `nfeCabecMsg` errado, **Root YR** (Let's Encrypt AN · 02/12 · `SEFAZ-SSL-ROOT-YR`).
 
 ### 4.4 Vendas
 
@@ -630,6 +630,7 @@ Env opcional: `AGRO_NOVO_PRODUTO_COD_MIN` (piso da sequÃªncia; padrÃ£o **401
 - **Nº NF vazio (`NF-SEM-NUMERO` · 07/10):** ao confirmar fornecedor (ou no save/PIN/CP), gera código interno **`SEM-DDMM-XXXX`** — pesquisável no Contas a pagar; não parece NF real. «não tem» digitado continua válido.
 - **Dist DF-e (31/07):** certificado `NFE_DIST_DFE_*` **ou** `NFC_E_*`. Cursor PG só avança em **137/138**. Caixa de entrada PG (~80): Buscar grava · Pendentes antigas primeiro · Concluídas. Recuperar por chave se precisar. **XML** se nota antiga. **Buscar notas novas (22/10):** consulta **Centro + Vila fiscal** (`NFC_E_CNPJ` + `NFC_E_VILA_CNPJ`) — lista unificada com etiqueta da loja; override `NFE_DIST_DFE_CNPJS`.
 - **Só resumo / Ciência (05/08):** evento oficial **210210** no Ambiente Nacional; grava protocolo no PG, não repete e tenta baixar o XML completo para Carregar na grade.
+- **SSL Ciência AN (`SEFAZ-SSL-ROOT-YR` · 02/12):** `www.nfe.fazenda.gov.br` passou a Let's Encrypt **YR2** (cadeia Root YR → ISRG X1). Sem Root YR no bundle → `CERTIFICATE_VERIFY_FAILED` ao **Dar ciência e buscar XML**. Fix: `produtos/certs/icpbrasil/ISRG-Root-YR.pem` + `sefaz_ssl_util`. ICP-Brasil (SP/NFC-e) permanece.
 - **XML vs Aguarde 1h (12/08):** Buscar lista (distNSU) continua com 1h após 137; **Buscar XML / chave** só trava no **656**. Após Buscar, sistema tenta Ciência+XML sozinho nas «Só resumo» — fica pronto para **Carregar na grade** (manual, uma nota por vez).
 - **UI aba SEFAZ (04/08):** tela limpa (ações + lista); textos longos no **«?»** (contexto `sefaz` + bloco no modal). Status compacto (Pronto / Local off / Cursor).
 - PrÃ©-visualizaÃ§Ã£o XML: modal drag-and-drop, nÃ£o fecha ao clicar fora; Â«Confirmar na gradeÂ» aplica de fato.
@@ -1722,6 +1723,16 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 | 1 | **AJUSTE-QTD-BIP** | 🟢 Pronto | **NÃO** | alterar **6→5** depois soma **7** · −10/+10 só no item da vez |
 
 ## CHECKPOINT DE ATUALIZAÇÃO
+
+### 🟡 só no teste — **02/12** · **SEFAZ-SSL-ROOT-YR** · **v27.26.131**
+
+| # | Pacote | Status | Migrate | Prova |
+| - | ------ | ------ | ------- | ----- |
+| 1 | **SEFAZ-SSL-ROOT-YR** | 🟡 só no teste | **NÃO** | unit `tests_sefaz_ssl` · TLS AN ok |
+
+**O quê:** «Dar ciência e buscar XML» quebrava com erro de certificado (`CERTIFICATE_VERIFY_FAILED` / `unable to get local issuer`). A Receita (Ambiente Nacional) mudou o cadeado HTTPS para Let's Encrypt; faltava o intermediário **Root YR** no SisVale.  
+**Não mexe:** PDV · caixa · venda · estoque. Só a conversa HTTPS com a SEFAZ.  
+**Smoke seu (PC local):** reiniciar o Django → SEFAZ → **Dar ciência e buscar XML** → **Carregar na grade**.
 
 ### 🟢 CHECKLIST ÚNICO — **02/12** · lote **DELIVERY-INATIVO + NF-EAN-SEC-CFG** · pronto para envio · **v27.26.130**
 
