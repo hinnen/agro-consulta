@@ -132,7 +132,10 @@ PG_BACKUP_CATEGORIES: tuple[PgBackupCategory, ...] = (
         slug="entrada_nf",
         label="Entrada NF (rascunhos)",
         warning="Substitui rascunhos de entrada de nota salvos no Postgres.",
-        models=("produtos.EntradaNotaRascunhoAgro",),
+        models=(
+            "produtos.EntradaNotaRascunhoAgro",
+            "produtos.EntradaNfeConfigAgro",
+        ),
     ),
     PgBackupCategory(
         slug="nfe_saida",

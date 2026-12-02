@@ -661,6 +661,22 @@ def _saldo_centros_do_mapa(info: dict | None) -> tuple[float, float]:
     return centro, vila
 
 
+def cadastro_permite_vitrine_delivery(
+    *,
+    ov: ProdutoGestaoOverlayAgro | None = None,
+    pg: Produto | None = None,
+) -> bool:
+    """Inativo no cadastro não entra na vitrine, mesmo com delivery.ativo ligado."""
+    if ov is not None and ov.ativo_exibicao is False:
+        return False
+    if pg is not None:
+        if bool(getattr(pg, "cadastro_inativo", False)):
+            return False
+        if getattr(pg, "ativo", True) is False:
+            return False
+    return True
+
+
 def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict]:
     """Produtos com delivery.ativo no overlay; aplica regra de estoque + famílias de embalagem."""
     # Sem teto silencioso: só overlays com bloco delivery (legado permanece filtrado em Python).
@@ -669,7 +685,7 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
             cadastro_extras__has_key="delivery"
         )
     )
-    ativos: list[tuple[ProdutoGestaoOverlayAgro, dict]] = []
+    candidatos: list[tuple[ProdutoGestaoOverlayAgro, dict]] = []
     emb_ids_extra: set[str] = set()
     forcar_por_id: dict[str, bool] = {}
     for ov in overlays:
@@ -678,13 +694,13 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
         forcar_por_id[str(ov.produto_externo_id)] = bool(d.get("permitir_estoque_negativo"))
         if not d.get("ativo"):
             continue
-        ativos.append((ov, d))
+        candidatos.append((ov, d))
         for emb in d.get("embalagens") or []:
             pid_e = str(emb.get("produto_id") or "").strip()
             if pid_e:
                 emb_ids_extra.add(pid_e)
 
-    if not ativos:
+    if not candidatos:
         return []
 
     cats = {
@@ -697,13 +713,13 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
         )
     }
 
-    pids_ativos = [str(ov.produto_externo_id) for ov, _ in ativos]
-    pids_all = list({*pids_ativos, *emb_ids_extra})
+    pids_cand = [str(ov.produto_externo_id) for ov, _ in candidatos]
+    pids_all = list({*pids_cand, *emb_ids_extra})
     overlays_by_pid = {
         str(ov.produto_externo_id): ov
-        for ov, _ in ativos
+        for ov, _ in candidatos
     }
-    # Overlays dos irmãos que não estão em ativos
+    # Overlays dos irmãos que não estão em candidatos
     missing = [p for p in emb_ids_extra if p not in overlays_by_pid]
     if missing:
         for ov in ProdutoGestaoOverlayAgro.objects.filter(produto_externo_id__in=missing):
@@ -713,6 +729,15 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
         str(p.produto_externo_id): p
         for p in Produto.objects.filter(produto_externo_id__in=pids_all)
     }
+    ativos: list[tuple[ProdutoGestaoOverlayAgro, dict]] = []
+    for ov, d in candidatos:
+        pid = str(ov.produto_externo_id)
+        if not cadastro_permite_vitrine_delivery(ov=ov, pg=produtos_pg.get(pid)):
+            continue
+        ativos.append((ov, d))
+
+    if not ativos:
+        return []
     try:
         saldos = mapa_saldos_operacionais_agro(pids_all)
     except Exception:
@@ -809,6 +834,12 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
         for e in emb_raw:
             eid = str(e.get("produto_id") or "").strip()
             if not eid or eid in seen_e:
+                continue
+            # Tamanho vinculado inativo no cadastro não aparece no card.
+            if eid != pid and not cadastro_permite_vitrine_delivery(
+                ov=overlays_by_pid.get(eid),
+                pg=produtos_pg.get(eid),
+            ):
                 continue
             seen_e.add(eid)
             m = _meta_produto(eid)

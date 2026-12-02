@@ -1,11 +1,22 @@
 /**
- * Modal Configuração — F11 · efeitos leves PDV / Gestão.
+ * Modal Configuração — F11 · efeitos leves PDV / Gestão + Entrada NF.
  */
 (function (global) {
   'use strict';
 
   var ROOT_ID = 'agro-perf-config-modal';
   var STYLE_ID = 'agro-perf-config-styles';
+  var URL_ENTRADA_NFE_CFG = '/api/entrada-nota/config/';
+  var nfSecBusy = false;
+
+  function csrfToken() {
+    try {
+      var m = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
+      return m ? decodeURIComponent(m[1]) : '';
+    } catch (_) {
+      return '';
+    }
+  }
 
   function ensureStyles() {
     if (document.getElementById(STYLE_ID)) return;
@@ -28,6 +39,7 @@
       '.agro-perf-config-row small{display:block;font-size:.7rem;font-weight:600;color:#64748b;margin-top:.2rem}' +
       '.agro-perf-config-toggle{min-width:3.4rem;min-height:2.4rem;border-radius:.75rem;border:2px solid #cbd5e1;background:#f8fafc;font-size:.72rem;font-weight:900;text-transform:uppercase;cursor:pointer}' +
       '.agro-perf-config-toggle[aria-pressed="true"]{border-color:#059669;background:#ecfdf5;color:#047857}' +
+      '.agro-perf-config-toggle:disabled{opacity:.55;cursor:wait}' +
       '.agro-perf-config-links{margin-top:.85rem;padding-top:.85rem;border-top:2px solid #f1f5f9;display:flex;flex-direction:column;gap:.5rem}' +
       '.agro-perf-config-link{display:flex;align-items:center;justify-content:space-between;gap:.5rem;min-height:2.75rem;padding:.55rem .75rem;border-radius:.75rem;border:2px solid #a7f3d0;background:#ecfdf5;color:#065f46;font-size:.78rem;font-weight:900;text-transform:uppercase;text-decoration:none}' +
       '.agro-perf-config-link:hover{background:#d1fae5;border-color:#34d399}' +
@@ -50,7 +62,7 @@
       '<div class="agro-perf-config-backdrop" data-agro-perf-config-dismiss></div>' +
       '<div class="agro-perf-config-panel">' +
       '<h2 id="agro-perf-config-title" class="agro-perf-config-title">Configuração</h2>' +
-      '<p class="agro-perf-config-sub">Deixe o PC mais leve sem atrapalhar venda. Atalho <kbd>F11</kbd>.</p>' +
+      '<p class="agro-perf-config-sub">Atalho <kbd>F11</kbd>. Animações ficam neste PC; a chave da Entrada NF vale em todos os PCs.</p>' +
       '<div class="agro-perf-config-row" id="agro-perf-config-row-pdv">' +
       '<label for="agro-perf-config-pdv">Menos animações no <strong>PDV</strong><small>Pulsos decorativos no balcão</small></label>' +
       '<button type="button" id="agro-perf-config-pdv" class="agro-perf-config-toggle" aria-pressed="false">Off</button>' +
@@ -59,12 +71,13 @@
       '<label for="agro-perf-config-gestao">Menos animações na <strong>Gestão</strong><small>BI, cards pulsando, etc.</small></label>' +
       '<button type="button" id="agro-perf-config-gestao" class="agro-perf-config-toggle" aria-pressed="false">Off</button>' +
       '</div>' +
+      '<div class="agro-perf-config-row" id="agro-perf-config-row-nf-sec">' +
+      '<label for="agro-perf-config-nf-sec">Entrada NF · confiar barras <strong>opcional</strong> e da <strong>caixa</strong><small>Na etapa 3, se a nota bater nesses códigos do cadastro, já marca Ok (sem bip). Vale em todos os PCs.</small></label>' +
+      '<button type="button" id="agro-perf-config-nf-sec" class="agro-perf-config-toggle" aria-pressed="false">Off</button>' +
+      '</div>' +
       '<div class="agro-perf-config-links">' +
       '<a class="agro-perf-config-link" href="/configuracao/planos-conta/">' +
       '<span>Planos de contas<small>Cadastrar / editar planos SisVale</small></span><span aria-hidden="true">›</span>' +
-      '</a>' +
-      '<a class="agro-perf-config-link" href="/configuracao/fiscal-nfe/">' +
-      '<span>Fiscal / NF-e<small>Parâmetros e questionário do contador</small></span><span aria-hidden="true">›</span>' +
       '</a>' +
       '</div>' +
       '<button type="button" id="agro-perf-config-close">Fechar</button>' +
@@ -80,7 +93,17 @@
     root.querySelector('#agro-perf-config-gestao').addEventListener('click', function () {
       toggleScope('gestao', this);
     });
+    root.querySelector('#agro-perf-config-nf-sec').addEventListener('click', function () {
+      toggleNfSecundario(this);
+    });
     return root;
+  }
+
+  function paintNfSecBtn(on) {
+    var btn = document.getElementById('agro-perf-config-nf-sec');
+    if (!btn) return;
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    btn.textContent = on ? 'On' : 'Off';
   }
 
   function syncToggles(highlight) {
@@ -104,6 +127,72 @@
     if (gesRow) gesRow.style.opacity = highlight === 'pdv' ? '0.55' : '1';
   }
 
+  function loadNfSecundario() {
+    var btn = document.getElementById('agro-perf-config-nf-sec');
+    if (!btn) return;
+    btn.disabled = true;
+    fetch(URL_ENTRADA_NFE_CFG, { credentials: 'same-origin' })
+      .then(function (r) {
+        return r.json().then(function (j) {
+          return { okHttp: r.ok, j: j || {} };
+        });
+      })
+      .then(function (pack) {
+        var on = !!(pack.okHttp && pack.j.ok && pack.j.confiar_ean_opcional_caixa);
+        paintNfSecBtn(on);
+        try {
+          global.__AGRO_ENTRADA_NFE_CONFIAR_EAN_SEC__ = on;
+        } catch (_) {}
+      })
+      .catch(function () {
+        paintNfSecBtn(false);
+      })
+      .finally(function () {
+        if (btn) btn.disabled = false;
+      });
+  }
+
+  function toggleNfSecundario(btn) {
+    if (!btn || nfSecBusy) return;
+    var next = btn.getAttribute('aria-pressed') !== 'true';
+    nfSecBusy = true;
+    btn.disabled = true;
+    fetch(URL_ENTRADA_NFE_CFG, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': csrfToken(),
+      },
+      body: JSON.stringify({ confiar_ean_opcional_caixa: next }),
+    })
+      .then(function (r) {
+        return r.json().then(function (j) {
+          return { okHttp: r.ok, j: j || {} };
+        });
+      })
+      .then(function (pack) {
+        if (!pack.okHttp || !pack.j.ok) {
+          throw new Error((pack.j && pack.j.erro) || 'falha');
+        }
+        var on = !!pack.j.confiar_ean_opcional_caixa;
+        paintNfSecBtn(on);
+        try {
+          global.__AGRO_ENTRADA_NFE_CONFIAR_EAN_SEC__ = on;
+        } catch (_) {}
+      })
+      .catch(function () {
+        paintNfSecBtn(!next);
+        try {
+          alert('Não deu para gravar a chave da Entrada NF. Tente de novo.');
+        } catch (_) {}
+      })
+      .finally(function () {
+        nfSecBusy = false;
+        btn.disabled = false;
+      });
+  }
+
   function toggleScope(scope, btn) {
     var fx = global.agroPerfFx;
     if (!fx) return;
@@ -116,6 +205,7 @@
   function open(highlightScope) {
     var root = ensureRoot();
     syncToggles(highlightScope || '');
+    loadNfSecundario();
     root.removeAttribute('hidden');
     document.documentElement.classList.add('agro-perf-config-open');
     try {
