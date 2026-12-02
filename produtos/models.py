@@ -1390,6 +1390,33 @@ class EntradaNfeVinculoAgro(models.Model):
         return f"{self.tipo}:{self.chave} · {cnpj} → {self.produto_externo_id}"
 
 
+class EntradaNfeConfigAgro(models.Model):
+    """Config única da Entrada NF (Postgres, multi-PC).
+
+    ``confiar_ean_opcional_caixa``: quando ligado, casar a nota pelo barras
+    opcional ou pelo EAN da caixa já libera Ok na etapa 3 (como o EAN principal).
+    Desligado = só EAN principal / bip do leitor liberam Ok sozinho.
+    """
+
+    confiar_ean_opcional_caixa = models.BooleanField(
+        default=False,
+        help_text=(
+            "Se verdadeiro, EAN opcional e EAN da caixa (embalagem NF) "
+            "contam como conferência de barras na etapa 3."
+        ),
+    )
+    atualizado_em = models.DateTimeField(auto_now=True)
+    atualizado_por = models.CharField(max_length=120, blank=True, default="")
+
+    class Meta:
+        verbose_name = "Entrada NF · config"
+        verbose_name_plural = "Entrada NF · config"
+
+    def __str__(self):
+        estado = "on" if self.confiar_ean_opcional_caixa else "off"
+        return f"Entrada NF · confiar opcional/caixa={estado}"
+
+
 class PdvMercadoPagoPointOrder(models.Model):
     """Pedido Point criado a partir do PDV; após pagamento no terminal, dispara Pedidos/Salvar."""
 

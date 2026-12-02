@@ -69,22 +69,20 @@ def via_por_termo(raw: str, via_padrao: str, p: dict | None = None) -> str:
     return via_padrao or "lookup"
 
 
-def match_tipo_confere_barras(mt: str) -> bool:
-    t = str(mt or "").strip().lower()
-    if not t:
-        return False
-    if t in ("ean", "ean_nfe", "ean_pg", "ean_overlay", "codigo_barras"):
-        return True
-    return t.startswith("ean")
+def match_tipo_confere_barras(mt: str, *, confiar_secundario: bool = False) -> bool:
+    """Espelha JS/util: principal sempre; opcional/caixa só com config."""
+    from produtos.nfe_entrada_util import match_tipo_confere_barras_etapa3
+
+    return match_tipo_confere_barras_etapa3(mt, confiar_secundario=confiar_secundario)
 
 
-def bip_conf_inicial(d: dict) -> str:
+def bip_conf_inicial(d: dict, *, confiar_secundario: bool = False) -> str:
     via_cat = str(d.get("catalogo_via") or "").strip()
     mt = str(d.get("match_tipo") or "").strip().lower()
     bc = str(d.get("bip_conf") if d.get("bip_conf") is not None else "").strip().lower()
     if bc in ("pendente", "pending"):
         bc = ""
-    if not bc and (via_cat == "scan" or match_tipo_confere_barras(mt)):
+    if not bc and (via_cat == "scan" or match_tipo_confere_barras(mt, confiar_secundario=confiar_secundario)):
         bc = "ok"
     if bc in ("ok", "similar", "divergente", "dispensado"):
         return bc
@@ -146,9 +144,13 @@ def main() -> None:
     check("via_traco_sem_produto", via_por_termo("7896-1947-00818", "modal") == "modal")
 
     print("== Match tipo -> Ok / PEND ==")
-    for mt in ("ean", "ean_nfe", "ean_pg", "ean_overlay", "ean_embalagem"):
-        check(f"mt_ok_{mt}", match_tipo_confere_barras(mt))
+    for mt in ("ean", "ean_nfe", "ean_pg", "ean_overlay"):
+        check(f"mt_ok_{mt}", match_tipo_confere_barras(mt, confiar_secundario=False))
     check("mt_ok_codigo_barras", match_tipo_confere_barras("codigo_barras"))
+    check("mt_ean_emb_off", not match_tipo_confere_barras("ean_embalagem", confiar_secundario=False))
+    check("mt_ean_emb_on", match_tipo_confere_barras("ean_embalagem", confiar_secundario=True))
+    check("mt_opc_off", not match_tipo_confere_barras("ean_overlay_opcional", confiar_secundario=False))
+    check("mt_opc_on", match_tipo_confere_barras("ean_overlay_opcional", confiar_secundario=True))
     for mt in ("", "codigo", "codigo_pg", "codigo_overlay", "vinculo_c_prod", "xml_vinculo_pre", "compras", "pg"):
         check(f"mt_nao_{mt or 'vazio'}", not match_tipo_confere_barras(mt))
 
@@ -157,6 +159,11 @@ def main() -> None:
     check("init_scan_pendente", bip_conf_inicial({"catalogo_via": "scan", "bip_conf": "pendente"}) == "ok")
     check("init_ean_pg_pendente", bip_conf_inicial({"match_tipo": "ean_pg", "bip_conf": "pendente"}) == "ok")
     check("init_ean_overlay", bip_conf_inicial({"match_tipo": "ean_overlay"}) == "ok")
+    check("init_ean_emb_off", bip_conf_inicial({"match_tipo": "ean_embalagem"}) == "")
+    check(
+        "init_ean_emb_on",
+        bip_conf_inicial({"match_tipo": "ean_embalagem"}, confiar_secundario=True) == "ok",
+    )
     check("init_modal_pendente", bip_conf_inicial({"catalogo_via": "modal", "bip_conf": "pendente"}) == "")
     check("init_lookup", bip_conf_inicial({"catalogo_via": "lookup"}) == "")
     check("init_codigo_pg", bip_conf_inicial({"match_tipo": "codigo_pg"}) == "")
@@ -164,6 +171,14 @@ def main() -> None:
     check("init_xml_pre", bip_conf_inicial({"match_tipo": "xml_vinculo_pre"}) == "")
     check("init_preserva_similar", bip_conf_inicial({"catalogo_via": "lookup", "match_tipo": "ean", "bip_conf": "similar"}) == "similar")
     check("init_preserva_disp", bip_conf_inicial({"bip_conf": "dispensado", "match_tipo": "codigo_pg"}) == "dispensado")
+
+    print("== Markers config opcional/caixa ==")
+    check("util_ean_emb_fn", "def _produto_pg_por_ean_embalagem" in util)
+    check("util_mtipo_emb", 'mtipo = "ean_embalagem"' in util)
+    check("util_cfg_model_helper", "def obter_entrada_nfe_config" in util)
+    check("html_cfg_url", "api_entrada_nota_config" in html or "URL_ENTRADA_NFE_CFG" in html)
+    check("html_flag_var", "entradaNfeConfiarEanOpcionalCaixa" in html)
+    check("html_sec_gate", "ean_overlay_opcional" in html and "entradaNfeConfiarEanOpcionalCaixa" in html)
 
     print("== Runtime casar_produtos_postgres (ean_pg / codigo_pg) ==")
     from produtos.models import Produto, ProdutoGestaoOverlayAgro

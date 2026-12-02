@@ -3082,6 +3082,13 @@ def _api_produtos_gestao_overlay_salvar_core(request):
             ex["delivery"] = d_del
         else:
             ex.pop("delivery", None)
+    # Cadastro inativo: desliga Delivery para não ficar card fantasma na vitrine.
+    if ov.ativo_exibicao is False:
+        prev_del = ex.get("delivery") if isinstance(ex.get("delivery"), dict) else None
+        if prev_del is not None and prev_del.get("ativo"):
+            d_off = dict(prev_del)
+            d_off["ativo"] = False
+            ex["delivery"] = d_off
     if "precos_por_forma" in payload:
         ppf = normalizar_precos_por_forma_payload(payload.get("precos_por_forma"))
         if ppf:
@@ -16751,6 +16758,13 @@ def entrada_nota_view(request):
     empresas_entrada_nfe = listar_empresas_estoque_entrada_nfe()
     _client, _db = _entrada_nfe_conexao()
     empresas_fin_entrada_nfe = listar_empresas_financeiro_entrada_nfe(_db)
+    confiar_ean_sec = False
+    try:
+        from produtos.nfe_entrada_util import entrada_nfe_confiar_ean_opcional_caixa
+
+        confiar_ean_sec = entrada_nfe_confiar_ean_opcional_caixa()
+    except Exception:
+        confiar_ean_sec = False
     return render(
         request,
         "produtos/entrada_nota.html",
@@ -16758,6 +16772,7 @@ def entrada_nota_view(request):
             "empresas_entrada_nfe": empresas_entrada_nfe,
             "empresas_fin_entrada_nfe": empresas_fin_entrada_nfe,
             "entrada_embed": _entrada_nfe_request_embed(request),
+            "entrada_nfe_confiar_ean_opcional_caixa": confiar_ean_sec,
         },
     )
 
@@ -18651,6 +18666,53 @@ def _entrada_nfe_hits_mapa_codigos(
         if ok:
             hits.append({"produto_id": pid, "nome": str(item.get("nome") or "")[:300]})
     return hits
+
+
+@login_required(login_url="/entrar/")
+@require_http_methods(["GET", "POST"])
+def api_entrada_nota_config(request):
+    """Config Entrada NF (Postgres): confiar EAN opcional/caixa na etapa 3."""
+    from produtos.nfe_entrada_util import (
+        entrada_nfe_confiar_ean_opcional_caixa,
+        obter_entrada_nfe_config,
+        salvar_entrada_nfe_confiar_ean_opcional_caixa,
+    )
+
+    if request.method == "GET":
+        cfg = obter_entrada_nfe_config()
+        return JsonResponse(
+            {
+                "ok": True,
+                "confiar_ean_opcional_caixa": entrada_nfe_confiar_ean_opcional_caixa(cfg),
+                "atualizado_em": cfg.atualizado_em.isoformat() if cfg.atualizado_em else "",
+                "atualizado_por": cfg.atualizado_por or "",
+            }
+        )
+    try:
+        payload = json.loads(request.body.decode("utf-8") or "{}")
+    except Exception:
+        payload = {}
+    if not payload and request.POST:
+        payload = {
+            "confiar_ean_opcional_caixa": request.POST.get("confiar_ean_opcional_caixa"),
+            "operador": request.POST.get("operador"),
+        }
+    raw = payload.get("confiar_ean_opcional_caixa")
+    if raw is None:
+        return JsonResponse({"ok": False, "erro": "Informe confiar_ean_opcional_caixa"}, status=400)
+    ligado = raw in (True, "true", "True", "1", 1, "on", "yes", "sim")
+    op = str(payload.get("operador") or "").strip()
+    if getattr(request, "user", None) and request.user.is_authenticated and not op:
+        op = (request.user.get_username() or "")[:120]
+    cfg = salvar_entrada_nfe_confiar_ean_opcional_caixa(ligado, operador=op)
+    return JsonResponse(
+        {
+            "ok": True,
+            "confiar_ean_opcional_caixa": bool(cfg.confiar_ean_opcional_caixa),
+            "atualizado_em": cfg.atualizado_em.isoformat() if cfg.atualizado_em else "",
+            "atualizado_por": cfg.atualizado_por or "",
+        }
+    )
 
 
 @login_required(login_url="/entrar/")

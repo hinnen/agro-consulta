@@ -59,6 +59,62 @@ ENTRADA_NFE_STATUS_ENCERRADA = "encerrada"
 ENTRADA_NFE_STATUS_DESCARTADA = "descartada"
 ENTRADA_NFE_STATUS_RASCUNHO_LEGACY = "rascunho"
 
+# Match types que só liberam Ok na etapa 3 com a config «confiar opcional/caixa».
+ENTRADA_NFE_MATCH_TIPOS_EAN_SECUNDARIO = frozenset(
+    {
+        "ean_overlay_opcional",
+        "ean_embalagem",
+        "ean_embalagem_nf",
+        "ean_caixa",
+    }
+)
+
+
+def obter_entrada_nfe_config():
+    """Singleton da config Entrada NF (cria se não existir)."""
+    from produtos.models import EntradaNfeConfigAgro
+
+    cfg = EntradaNfeConfigAgro.objects.order_by("pk").first()
+    if cfg is not None:
+        return cfg
+    return EntradaNfeConfigAgro.objects.create(confiar_ean_opcional_caixa=False)
+
+
+def entrada_nfe_confiar_ean_opcional_caixa(cfg=None) -> bool:
+    """True = opcional/caixa liberam Ok na etapa 3."""
+    row = cfg if cfg is not None else obter_entrada_nfe_config()
+    return bool(getattr(row, "confiar_ean_opcional_caixa", False))
+
+
+def salvar_entrada_nfe_confiar_ean_opcional_caixa(
+    ligado: bool,
+    *,
+    operador: str = "",
+):
+    cfg = obter_entrada_nfe_config()
+    cfg.confiar_ean_opcional_caixa = bool(ligado)
+    cfg.atualizado_por = (operador or "")[:120]
+    cfg.save(update_fields=["confiar_ean_opcional_caixa", "atualizado_por", "atualizado_em"])
+    return cfg
+
+
+def match_tipo_confere_barras_etapa3(match_tipo: str, *, confiar_secundario: bool | None = None) -> bool:
+    """Espelha a regra da UI: EAN principal sempre; opcional/caixa só com config."""
+    t = str(match_tipo or "").strip().lower()
+    if not t:
+        return False
+    if confiar_secundario is None:
+        confiar_secundario = entrada_nfe_confiar_ean_opcional_caixa()
+    if t in ("ean", "ean_nfe", "ean_pg", "ean_overlay", "codigo_barras"):
+        return True
+    if t in ENTRADA_NFE_MATCH_TIPOS_EAN_SECUNDARIO:
+        return bool(confiar_secundario)
+    if "opcional" in t or "embalagem" in t or "caixa" in t:
+        return bool(confiar_secundario) if t.startswith("ean") else False
+    if t.startswith("ean"):
+        return True
+    return False
+
 ENTRADA_NFE_STATUS_CONGELADOS = frozenset(
     {ENTRADA_NFE_STATUS_ENCERRADA, ENTRADA_NFE_STATUS_DESCARTADA, ENTRADA_NFE_STATUS_ESTOQUE_APLICADO}
 )
@@ -1613,6 +1669,37 @@ def _produto_pg_por_ean_opcional(ean_dig: str):
     return Produto.objects.filter(produto_externo_id=pids[0]).order_by("pk").first()
 
 
+def _produto_pg_por_ean_embalagem(ean_dig: str):
+    """Resolve EAN da caixa/embalagem NF (cadastro_extras) quando aponta para um único produto."""
+    from django.db.models import Q
+
+    from produtos.models import Produto, ProdutoGestaoOverlayAgro
+    from produtos.mongo_index_codigos import _eans_embalagem_nf_de_cadastro_extras
+
+    ean = re.sub(r"\D", "", str(ean_dig or ""))
+    if len(ean) < 8:
+        return None
+    pids: list[str] = []
+    seen: set[str] = set()
+    qs = ProdutoGestaoOverlayAgro.objects.filter(
+        Q(cadastro_extras__entrada_nfe_ean_embalagem=ean)
+        | Q(cadastro_extras__ean_embalagem_nf=ean)
+    ).only("produto_externo_id", "cadastro_extras")
+    for ov in qs:
+        pid = str(ov.produto_externo_id or "").strip()
+        if not pid or pid in seen:
+            continue
+        if ean not in _eans_embalagem_nf_de_cadastro_extras(ov.cadastro_extras):
+            continue
+        seen.add(pid)
+        pids.append(pid)
+        if len(pids) > 1:
+            return None
+    if len(pids) != 1:
+        return None
+    return Produto.objects.filter(produto_externo_id=pids[0]).order_by("pk").first()
+
+
 def casar_produtos_postgres(
     itens: list[dict],
     *,
@@ -1665,6 +1752,10 @@ def casar_produtos_postgres(
                     p = _produto_pg_por_ean_opcional(ean_dig)
                     if p:
                         mtipo = "ean_overlay_opcional"
+                if not p:
+                    p = _produto_pg_por_ean_embalagem(ean_dig)
+                    if p:
+                        mtipo = "ean_embalagem"
             if not p and cprod:
                 p = (
                     Produto.objects.filter(
