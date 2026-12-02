@@ -1724,6 +1724,14 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### 🟡 só no teste — **02/12c** · **RH-HOLERITE-UMA-FOLHA** · **v27.26.132**
+
+| # | Pacote | Status | Migrate | Prova |
+| - | ------ | ------ | ------- | ----- |
+| 1 | **RH-HOLERITE-UMA-FOLHA** | 🟡 só no teste | **NÃO** | VERIFY **6/6** · PDF Chrome **1 página** |
+
+Imprimir holerite: via funcionário em cima + via empresa embaixo **na mesma folha A4** (antes saía 2 folhas). Não mexe em PDV, caixa nem venda. Smoke no PC: RH → fechamento → Imprimir folha → na impressão do Chrome usar margens **Nenhuma** · deve mostrar **1 folha**.
+
 ### 🟡 só no teste — **02/12** · **SEFAZ-SSL-ROOT-YR** · **v27.26.131**
 
 | # | Pacote | Status | Migrate | Prova |
