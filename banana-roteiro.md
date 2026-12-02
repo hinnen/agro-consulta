@@ -4,11 +4,7 @@
 
 **Renan:** anexe `@banana-roteiro` (ou só descreva a tarefa — a rule Cursor já puxa este arquivo).
 
-**Pronto envio (02/12b):** **SEFAZ-SSL-ROOT-YR** · **v27.26.131** @ `df932bff` — base loja `e7aa4e5e`. Sem migrate. Cutover `scripts/cutover_loja_checklist_0212b_sefaz_ssl_root_yr.sh`. Ciência/XML SEFAZ. Loja só com frase+senha.
-
-**Pronto envio (02/12c):** **RH-HOLERITE-UMA-FOLHA** · **v27.26.132** @ `abf03cc3` — duas vias numa folha. Sem migrate. Cutover `scripts/cutover_loja_checklist_0212c_rh_holerite_uma_folha.sh`. Loja só com frase+senha.
-
-**Pronto envio (02/12):** lote **DELIVERY-INATIVO + NF-EAN-SEC-CFG** · **v27.26.130** @ `ea4c1aff` — base loja `e7aa4e5e`. Migrate **0161**. Cutover `scripts/cutover_loja_checklist_0212_lote_nf_ean_delivery.sh`. Loja só com frase+senha. Também no teste (só doc): **AGENTS-AT-CLOUD** · **v27.26.129**.
+**Pronto envio (02/12d):** lote único **SEFAZ + RH + Delivery/NF-EAN** · **v27.26.134** @ `6fc403f5` — base loja `e7aa4e5e`. Migrate **0161**. Cutover `scripts/cutover_loja_checklist_0212d_lote_sefaz_rh_delivery.sh`. **PREFLIGHT_OK**. Um push. Loja só com frase+senha. (02/12 · 02/12b · 02/12c dobrados neste.) Também no teste (só doc): **AGENTS-AT-CLOUD** · **v27.26.129**.
 
 **Loja (01/12e):** **DELIVERY-EMB-PESO** no ar · **v27.26.127** @ `e7aa4e5e` (base do corte 02/12). Sem migrate. Render `dep-dc7frfrm8hqs73dg58l0` **Live**. Outros tamanhos: peso do cadastro (não «1 kg» velho). Volta: `git push origin c5939617:producao`.
 
