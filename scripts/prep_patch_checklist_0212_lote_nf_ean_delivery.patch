@@ -1,0 +1,1364 @@
+diff --git a/VERSION b/VERSION
+index d25ea814..ef2ff3e7 100644
+--- a/VERSION
++++ b/VERSION
+@@ -1 +1 @@
+-27.26.127
+\ No newline at end of file
++27.26.130
+\ No newline at end of file
+diff --git a/produtos/catalogo_delivery_util.py b/produtos/catalogo_delivery_util.py
+index 9c7042ca..b209341a 100644
+--- a/produtos/catalogo_delivery_util.py
++++ b/produtos/catalogo_delivery_util.py
+@@ -661,6 +661,22 @@ def _saldo_centros_do_mapa(info: dict | None) -> tuple[float, float]:
+     return centro, vila
+ 
+ 
++def cadastro_permite_vitrine_delivery(
++    *,
++    ov: ProdutoGestaoOverlayAgro | None = None,
++    pg: Produto | None = None,
++) -> bool:
++    """Inativo no cadastro não entra na vitrine, mesmo com delivery.ativo ligado."""
++    if ov is not None and ov.ativo_exibicao is False:
++        return False
++    if pg is not None:
++        if bool(getattr(pg, "cadastro_inativo", False)):
++            return False
++        if getattr(pg, "ativo", True) is False:
++            return False
++    return True
++
++
+ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict]:
+     """Produtos com delivery.ativo no overlay; aplica regra de estoque + famílias de embalagem."""
+     # Sem teto silencioso: só overlays com bloco delivery (legado permanece filtrado em Python).
+@@ -669,7 +685,7 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
+             cadastro_extras__has_key="delivery"
+         )
+     )
+-    ativos: list[tuple[ProdutoGestaoOverlayAgro, dict]] = []
++    candidatos: list[tuple[ProdutoGestaoOverlayAgro, dict]] = []
+     emb_ids_extra: set[str] = set()
+     forcar_por_id: dict[str, bool] = {}
+     for ov in overlays:
+@@ -678,13 +694,13 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
+         forcar_por_id[str(ov.produto_externo_id)] = bool(d.get("permitir_estoque_negativo"))
+         if not d.get("ativo"):
+             continue
+-        ativos.append((ov, d))
++        candidatos.append((ov, d))
+         for emb in d.get("embalagens") or []:
+             pid_e = str(emb.get("produto_id") or "").strip()
+             if pid_e:
+                 emb_ids_extra.add(pid_e)
+ 
+-    if not ativos:
++    if not candidatos:
+         return []
+ 
+     cats = {
+@@ -697,13 +713,13 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
+         )
+     }
+ 
+-    pids_ativos = [str(ov.produto_externo_id) for ov, _ in ativos]
+-    pids_all = list({*pids_ativos, *emb_ids_extra})
++    pids_cand = [str(ov.produto_externo_id) for ov, _ in candidatos]
++    pids_all = list({*pids_cand, *emb_ids_extra})
+     overlays_by_pid = {
+         str(ov.produto_externo_id): ov
+-        for ov, _ in ativos
++        for ov, _ in candidatos
+     }
+-    # Overlays dos irmãos que não estão em ativos
++    # Overlays dos irmãos que não estão em candidatos
+     missing = [p for p in emb_ids_extra if p not in overlays_by_pid]
+     if missing:
+         for ov in ProdutoGestaoOverlayAgro.objects.filter(produto_externo_id__in=missing):
+@@ -713,6 +729,15 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
+         str(p.produto_externo_id): p
+         for p in Produto.objects.filter(produto_externo_id__in=pids_all)
+     }
++    ativos: list[tuple[ProdutoGestaoOverlayAgro, dict]] = []
++    for ov, d in candidatos:
++        pid = str(ov.produto_externo_id)
++        if not cadastro_permite_vitrine_delivery(ov=ov, pg=produtos_pg.get(pid)):
++            continue
++        ativos.append((ov, d))
++
++    if not ativos:
++        return []
+     try:
+         saldos = mapa_saldos_operacionais_agro(pids_all)
+     except Exception:
+@@ -810,6 +835,12 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
+             eid = str(e.get("produto_id") or "").strip()
+             if not eid or eid in seen_e:
+                 continue
++            # Tamanho vinculado inativo no cadastro não aparece no card.
++            if eid != pid and not cadastro_permite_vitrine_delivery(
++                ov=overlays_by_pid.get(eid),
++                pg=produtos_pg.get(eid),
++            ):
++                continue
+             seen_e.add(eid)
+             m = _meta_produto(eid)
+             rotulo = rotulo_embalagem_padrao(
+diff --git a/produtos/migrations/0161_entrada_nfe_config_agro.py b/produtos/migrations/0161_entrada_nfe_config_agro.py
+new file mode 100644
+index 00000000..08b7db32
+--- /dev/null
++++ b/produtos/migrations/0161_entrada_nfe_config_agro.py
+@@ -0,0 +1,44 @@
++from django.db import migrations, models
++
++
++class Migration(migrations.Migration):
++
++    dependencies = [
++        ("produtos", "0160_catalogo_home_primeiro"),
++    ]
++
++    operations = [
++        migrations.CreateModel(
++            name="EntradaNfeConfigAgro",
++            fields=[
++                (
++                    "id",
++                    models.BigAutoField(
++                        auto_created=True,
++                        primary_key=True,
++                        serialize=False,
++                        verbose_name="ID",
++                    ),
++                ),
++                (
++                    "confiar_ean_opcional_caixa",
++                    models.BooleanField(
++                        default=False,
++                        help_text=(
++                            "Se verdadeiro, EAN opcional e EAN da caixa (embalagem NF) "
++                            "contam como conferência de barras na etapa 3."
++                        ),
++                    ),
++                ),
++                ("atualizado_em", models.DateTimeField(auto_now=True)),
++                (
++                    "atualizado_por",
++                    models.CharField(blank=True, default="", max_length=120),
++                ),
++            ],
++            options={
++                "verbose_name": "Entrada NF · config",
++                "verbose_name_plural": "Entrada NF · config",
++            },
++        ),
++    ]
+diff --git a/produtos/models.py b/produtos/models.py
+index 773ff432..f200e698 100644
+--- a/produtos/models.py
++++ b/produtos/models.py
+@@ -1390,6 +1390,33 @@ class EntradaNfeVinculoAgro(models.Model):
+         return f"{self.tipo}:{self.chave} · {cnpj} → {self.produto_externo_id}"
+ 
+ 
++class EntradaNfeConfigAgro(models.Model):
++    """Config única da Entrada NF (Postgres, multi-PC).
++
++    ``confiar_ean_opcional_caixa``: quando ligado, casar a nota pelo barras
++    opcional ou pelo EAN da caixa já libera Ok na etapa 3 (como o EAN principal).
++    Desligado = só EAN principal / bip do leitor liberam Ok sozinho.
++    """
++
++    confiar_ean_opcional_caixa = models.BooleanField(
++        default=False,
++        help_text=(
++            "Se verdadeiro, EAN opcional e EAN da caixa (embalagem NF) "
++            "contam como conferência de barras na etapa 3."
++        ),
++    )
++    atualizado_em = models.DateTimeField(auto_now=True)
++    atualizado_por = models.CharField(max_length=120, blank=True, default="")
++
++    class Meta:
++        verbose_name = "Entrada NF · config"
++        verbose_name_plural = "Entrada NF · config"
++
++    def __str__(self):
++        estado = "on" if self.confiar_ean_opcional_caixa else "off"
++        return f"Entrada NF · confiar opcional/caixa={estado}"
++
++
+ class PdvMercadoPagoPointOrder(models.Model):
+     """Pedido Point criado a partir do PDV; após pagamento no terminal, dispara Pedidos/Salvar."""
+ 
+diff --git a/produtos/nfe_entrada_util.py b/produtos/nfe_entrada_util.py
+index 5aa8dc7b..6c5b0e94 100644
+--- a/produtos/nfe_entrada_util.py
++++ b/produtos/nfe_entrada_util.py
+@@ -59,6 +59,62 @@ ENTRADA_NFE_STATUS_ENCERRADA = "encerrada"
+ ENTRADA_NFE_STATUS_DESCARTADA = "descartada"
+ ENTRADA_NFE_STATUS_RASCUNHO_LEGACY = "rascunho"
+ 
++# Match types que só liberam Ok na etapa 3 com a config «confiar opcional/caixa».
++ENTRADA_NFE_MATCH_TIPOS_EAN_SECUNDARIO = frozenset(
++    {
++        "ean_overlay_opcional",
++        "ean_embalagem",
++        "ean_embalagem_nf",
++        "ean_caixa",
++    }
++)
++
++
++def obter_entrada_nfe_config():
++    """Singleton da config Entrada NF (cria se não existir)."""
++    from produtos.models import EntradaNfeConfigAgro
++
++    cfg = EntradaNfeConfigAgro.objects.order_by("pk").first()
++    if cfg is not None:
++        return cfg
++    return EntradaNfeConfigAgro.objects.create(confiar_ean_opcional_caixa=False)
++
++
++def entrada_nfe_confiar_ean_opcional_caixa(cfg=None) -> bool:
++    """True = opcional/caixa liberam Ok na etapa 3."""
++    row = cfg if cfg is not None else obter_entrada_nfe_config()
++    return bool(getattr(row, "confiar_ean_opcional_caixa", False))
++
++
++def salvar_entrada_nfe_confiar_ean_opcional_caixa(
++    ligado: bool,
++    *,
++    operador: str = "",
++):
++    cfg = obter_entrada_nfe_config()
++    cfg.confiar_ean_opcional_caixa = bool(ligado)
++    cfg.atualizado_por = (operador or "")[:120]
++    cfg.save(update_fields=["confiar_ean_opcional_caixa", "atualizado_por", "atualizado_em"])
++    return cfg
++
++
++def match_tipo_confere_barras_etapa3(match_tipo: str, *, confiar_secundario: bool | None = None) -> bool:
++    """Espelha a regra da UI: EAN principal sempre; opcional/caixa só com config."""
++    t = str(match_tipo or "").strip().lower()
++    if not t:
++        return False
++    if confiar_secundario is None:
++        confiar_secundario = entrada_nfe_confiar_ean_opcional_caixa()
++    if t in ("ean", "ean_nfe", "ean_pg", "ean_overlay", "codigo_barras"):
++        return True
++    if t in ENTRADA_NFE_MATCH_TIPOS_EAN_SECUNDARIO:
++        return bool(confiar_secundario)
++    if "opcional" in t or "embalagem" in t or "caixa" in t:
++        return bool(confiar_secundario) if t.startswith("ean") else False
++    if t.startswith("ean"):
++        return True
++    return False
++
+ ENTRADA_NFE_STATUS_CONGELADOS = frozenset(
+     {ENTRADA_NFE_STATUS_ENCERRADA, ENTRADA_NFE_STATUS_DESCARTADA, ENTRADA_NFE_STATUS_ESTOQUE_APLICADO}
+ )
+@@ -1613,6 +1669,37 @@ def _produto_pg_por_ean_opcional(ean_dig: str):
+     return Produto.objects.filter(produto_externo_id=pids[0]).order_by("pk").first()
+ 
+ 
++def _produto_pg_por_ean_embalagem(ean_dig: str):
++    """Resolve EAN da caixa/embalagem NF (cadastro_extras) quando aponta para um único produto."""
++    from django.db.models import Q
++
++    from produtos.models import Produto, ProdutoGestaoOverlayAgro
++    from produtos.mongo_index_codigos import _eans_embalagem_nf_de_cadastro_extras
++
++    ean = re.sub(r"\D", "", str(ean_dig or ""))
++    if len(ean) < 8:
++        return None
++    pids: list[str] = []
++    seen: set[str] = set()
++    qs = ProdutoGestaoOverlayAgro.objects.filter(
++        Q(cadastro_extras__entrada_nfe_ean_embalagem=ean)
++        | Q(cadastro_extras__ean_embalagem_nf=ean)
++    ).only("produto_externo_id", "cadastro_extras")
++    for ov in qs:
++        pid = str(ov.produto_externo_id or "").strip()
++        if not pid or pid in seen:
++            continue
++        if ean not in _eans_embalagem_nf_de_cadastro_extras(ov.cadastro_extras):
++            continue
++        seen.add(pid)
++        pids.append(pid)
++        if len(pids) > 1:
++            return None
++    if len(pids) != 1:
++        return None
++    return Produto.objects.filter(produto_externo_id=pids[0]).order_by("pk").first()
++
++
+ def casar_produtos_postgres(
+     itens: list[dict],
+     *,
+@@ -1665,6 +1752,10 @@ def casar_produtos_postgres(
+                     p = _produto_pg_por_ean_opcional(ean_dig)
+                     if p:
+                         mtipo = "ean_overlay_opcional"
++                if not p:
++                    p = _produto_pg_por_ean_embalagem(ean_dig)
++                    if p:
++                        mtipo = "ean_embalagem"
+             if not p and cprod:
+                 p = (
+                     Produto.objects.filter(
+diff --git a/produtos/pg_backup_registry.py b/produtos/pg_backup_registry.py
+index a804d0b9..c992a8d3 100644
+--- a/produtos/pg_backup_registry.py
++++ b/produtos/pg_backup_registry.py
+@@ -132,7 +132,10 @@ PG_BACKUP_CATEGORIES: tuple[PgBackupCategory, ...] = (
+         slug="entrada_nf",
+         label="Entrada NF (rascunhos)",
+         warning="Substitui rascunhos de entrada de nota salvos no Postgres.",
+-        models=("produtos.EntradaNotaRascunhoAgro",),
++        models=(
++            "produtos.EntradaNotaRascunhoAgro",
++            "produtos.EntradaNfeConfigAgro",
++        ),
+     ),
+     PgBackupCategory(
+         slug="nfe_saida",
+diff --git a/produtos/static/produtos/js/agro_perf_config.js b/produtos/static/produtos/js/agro_perf_config.js
+index 63485161..2af43514 100644
+--- a/produtos/static/produtos/js/agro_perf_config.js
++++ b/produtos/static/produtos/js/agro_perf_config.js
+@@ -1,11 +1,22 @@
+ /**
+- * Modal Configuração — F11 · efeitos leves PDV / Gestão.
++ * Modal Configuração — F11 · efeitos leves PDV / Gestão + Entrada NF.
+  */
+ (function (global) {
+   'use strict';
+ 
+   var ROOT_ID = 'agro-perf-config-modal';
+   var STYLE_ID = 'agro-perf-config-styles';
++  var URL_ENTRADA_NFE_CFG = '/api/entrada-nota/config/';
++  var nfSecBusy = false;
++
++  function csrfToken() {
++    try {
++      var m = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
++      return m ? decodeURIComponent(m[1]) : '';
++    } catch (_) {
++      return '';
++    }
++  }
+ 
+   function ensureStyles() {
+     if (document.getElementById(STYLE_ID)) return;
+@@ -28,6 +39,7 @@
+       '.agro-perf-config-row small{display:block;font-size:.7rem;font-weight:600;color:#64748b;margin-top:.2rem}' +
+       '.agro-perf-config-toggle{min-width:3.4rem;min-height:2.4rem;border-radius:.75rem;border:2px solid #cbd5e1;background:#f8fafc;font-size:.72rem;font-weight:900;text-transform:uppercase;cursor:pointer}' +
+       '.agro-perf-config-toggle[aria-pressed="true"]{border-color:#059669;background:#ecfdf5;color:#047857}' +
++      '.agro-perf-config-toggle:disabled{opacity:.55;cursor:wait}' +
+       '.agro-perf-config-links{margin-top:.85rem;padding-top:.85rem;border-top:2px solid #f1f5f9;display:flex;flex-direction:column;gap:.5rem}' +
+       '.agro-perf-config-link{display:flex;align-items:center;justify-content:space-between;gap:.5rem;min-height:2.75rem;padding:.55rem .75rem;border-radius:.75rem;border:2px solid #a7f3d0;background:#ecfdf5;color:#065f46;font-size:.78rem;font-weight:900;text-transform:uppercase;text-decoration:none}' +
+       '.agro-perf-config-link:hover{background:#d1fae5;border-color:#34d399}' +
+@@ -50,7 +62,7 @@
+       '<div class="agro-perf-config-backdrop" data-agro-perf-config-dismiss></div>' +
+       '<div class="agro-perf-config-panel">' +
+       '<h2 id="agro-perf-config-title" class="agro-perf-config-title">Configuração</h2>' +
+-      '<p class="agro-perf-config-sub">Deixe o PC mais leve sem atrapalhar venda. Atalho <kbd>F11</kbd>.</p>' +
++      '<p class="agro-perf-config-sub">Atalho <kbd>F11</kbd>. Animações ficam neste PC; a chave da Entrada NF vale em todos os PCs.</p>' +
+       '<div class="agro-perf-config-row" id="agro-perf-config-row-pdv">' +
+       '<label for="agro-perf-config-pdv">Menos animações no <strong>PDV</strong><small>Pulsos decorativos no balcão</small></label>' +
+       '<button type="button" id="agro-perf-config-pdv" class="agro-perf-config-toggle" aria-pressed="false">Off</button>' +
+@@ -59,13 +71,14 @@
+       '<label for="agro-perf-config-gestao">Menos animações na <strong>Gestão</strong><small>BI, cards pulsando, etc.</small></label>' +
+       '<button type="button" id="agro-perf-config-gestao" class="agro-perf-config-toggle" aria-pressed="false">Off</button>' +
+       '</div>' +
++      '<div class="agro-perf-config-row" id="agro-perf-config-row-nf-sec">' +
++      '<label for="agro-perf-config-nf-sec">Entrada NF · confiar barras <strong>opcional</strong> e da <strong>caixa</strong><small>Na etapa 3, se a nota bater nesses códigos do cadastro, já marca Ok (sem bip). Vale em todos os PCs.</small></label>' +
++      '<button type="button" id="agro-perf-config-nf-sec" class="agro-perf-config-toggle" aria-pressed="false">Off</button>' +
++      '</div>' +
+       '<div class="agro-perf-config-links">' +
+       '<a class="agro-perf-config-link" href="/configuracao/planos-conta/">' +
+       '<span>Planos de contas<small>Cadastrar / editar planos SisVale</small></span><span aria-hidden="true">›</span>' +
+       '</a>' +
+-      '<a class="agro-perf-config-link" href="/configuracao/fiscal-nfe/">' +
+-      '<span>Fiscal / NF-e<small>Parâmetros e questionário do contador</small></span><span aria-hidden="true">›</span>' +
+-      '</a>' +
+       '</div>' +
+       '<button type="button" id="agro-perf-config-close">Fechar</button>' +
+       '</div>';
+@@ -80,9 +93,19 @@
+     root.querySelector('#agro-perf-config-gestao').addEventListener('click', function () {
+       toggleScope('gestao', this);
+     });
++    root.querySelector('#agro-perf-config-nf-sec').addEventListener('click', function () {
++      toggleNfSecundario(this);
++    });
+     return root;
+   }
+ 
++  function paintNfSecBtn(on) {
++    var btn = document.getElementById('agro-perf-config-nf-sec');
++    if (!btn) return;
++    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
++    btn.textContent = on ? 'On' : 'Off';
++  }
++
+   function syncToggles(highlight) {
+     var fx = global.agroPerfFx;
+     if (!fx) return;
+@@ -104,6 +127,72 @@
+     if (gesRow) gesRow.style.opacity = highlight === 'pdv' ? '0.55' : '1';
+   }
+ 
++  function loadNfSecundario() {
++    var btn = document.getElementById('agro-perf-config-nf-sec');
++    if (!btn) return;
++    btn.disabled = true;
++    fetch(URL_ENTRADA_NFE_CFG, { credentials: 'same-origin' })
++      .then(function (r) {
++        return r.json().then(function (j) {
++          return { okHttp: r.ok, j: j || {} };
++        });
++      })
++      .then(function (pack) {
++        var on = !!(pack.okHttp && pack.j.ok && pack.j.confiar_ean_opcional_caixa);
++        paintNfSecBtn(on);
++        try {
++          global.__AGRO_ENTRADA_NFE_CONFIAR_EAN_SEC__ = on;
++        } catch (_) {}
++      })
++      .catch(function () {
++        paintNfSecBtn(false);
++      })
++      .finally(function () {
++        if (btn) btn.disabled = false;
++      });
++  }
++
++  function toggleNfSecundario(btn) {
++    if (!btn || nfSecBusy) return;
++    var next = btn.getAttribute('aria-pressed') !== 'true';
++    nfSecBusy = true;
++    btn.disabled = true;
++    fetch(URL_ENTRADA_NFE_CFG, {
++      method: 'POST',
++      credentials: 'same-origin',
++      headers: {
++        'Content-Type': 'application/json',
++        'X-CSRFToken': csrfToken(),
++      },
++      body: JSON.stringify({ confiar_ean_opcional_caixa: next }),
++    })
++      .then(function (r) {
++        return r.json().then(function (j) {
++          return { okHttp: r.ok, j: j || {} };
++        });
++      })
++      .then(function (pack) {
++        if (!pack.okHttp || !pack.j.ok) {
++          throw new Error((pack.j && pack.j.erro) || 'falha');
++        }
++        var on = !!pack.j.confiar_ean_opcional_caixa;
++        paintNfSecBtn(on);
++        try {
++          global.__AGRO_ENTRADA_NFE_CONFIAR_EAN_SEC__ = on;
++        } catch (_) {}
++      })
++      .catch(function () {
++        paintNfSecBtn(!next);
++        try {
++          alert('Não deu para gravar a chave da Entrada NF. Tente de novo.');
++        } catch (_) {}
++      })
++      .finally(function () {
++        nfSecBusy = false;
++        btn.disabled = false;
++      });
++  }
++
+   function toggleScope(scope, btn) {
+     var fx = global.agroPerfFx;
+     if (!fx) return;
+@@ -116,6 +205,7 @@
+   function open(highlightScope) {
+     var root = ensureRoot();
+     syncToggles(highlightScope || '');
++    loadNfSecundario();
+     root.removeAttribute('hidden');
+     document.documentElement.classList.add('agro-perf-config-open');
+     try {
+diff --git a/produtos/templates/produtos/entrada_nota.html b/produtos/templates/produtos/entrada_nota.html
+index 375b3edd..9395367a 100644
+--- a/produtos/templates/produtos/entrada_nota.html
++++ b/produtos/templates/produtos/entrada_nota.html
+@@ -2339,11 +2339,14 @@
+   const URL_RASC_ATUALIZAR = "{% url 'api_entrada_nota_rascunho_atualizar' %}";
+   const URL_RASC_ACAO = "{% url 'api_entrada_nota_rascunho_acao' %}";
+   const URL_CONF_COD = "{% url 'api_entrada_nota_conferir_codigo' %}";
++  const URL_ENTRADA_NFE_CFG = "{% url 'api_entrada_nota_config' %}";
+   const URL_APROVAR_WIZ = "{% url 'api_entrada_nota_aprovar_wizard' %}";
+   const URL_PREVIEW_CUSTO = "{% url 'api_entrada_nota_preview_custo' %}";
+   const URL_REABRIR_NOTA = "{% url 'api_entrada_nota_reabrir_nota' %}";
+   const URL_MARGEM_PROD = "{% url 'api_entrada_nota_produto_margem' %}";
+   const URL_OVERLAY_SALVAR = "{% url 'api_produtos_gestao_overlay_salvar' %}";
++  /** Config Postgres: confiar EAN opcional + EAN da caixa na etapa 3. */
++  let entradaNfeConfiarEanOpcionalCaixa = {% if entrada_nfe_confiar_ean_opcional_caixa %}true{% else %}false{% endif %};
+   /** Abrir Lançamentos (contas a pagar) com foco no título recém-criado. */
+   const URL_LANC_CP = "{% url 'lancamentos_contas_pagar' %}";
+   const URL_CAD_PRODUTO_NOVO = "{% url 'produtos_cadastro_erp' %}?novo=1";
+@@ -4756,16 +4759,21 @@
+       elEditorScroll?.scrollTo(0, 0);
+     } catch (_) {}
+     if (step === 3) {
+-      entradaNfeBipRebuildSelect();
+-      entradaNfeBipAplicarDraftLinhaAtual();
+-      void entradaNfeBipPrefetchCodigosCadastro();
+-      requestAnimationFrame(() => {
++      void (async () => {
++        try {
++          await entradaNfeRefreshConfiarEanSecundario();
++        } catch (_) {}
++        entradaNfeBipRebuildSelect();
++        entradaNfeBipAplicarDraftLinhaAtual();
++        void entradaNfeBipPrefetchCodigosCadastro();
+         requestAnimationFrame(() => {
+-          entradaNfeBipRebuildSelect();
+-          entradaNfeBipAplicarDraftLinhaAtual();
+-          entradaNfeBipFocusCod();
++          requestAnimationFrame(() => {
++            entradaNfeBipRebuildSelect();
++            entradaNfeBipAplicarDraftLinhaAtual();
++            entradaNfeBipFocusCod();
++          });
+         });
+-      });
++      })();
+     }
+     if (step === 4) {
+       entradaNfeLoteSemearDraftsDasLinhas();
+@@ -5473,14 +5481,35 @@
+     return viaPadrao || 'lookup';
+   }
+ 
+-  /** Casado no XML/catálogo por EAN (Mongo e Postgres). Código do fornecedor não entra. */
++  /** Casado no XML/catálogo por EAN (Mongo e Postgres). Código do fornecedor não entra.
++   *  Opcional / caixa só liberam Ok se a config do sistema estiver ligada. */
+   function entradaNfeMatchTipoConfereBarras(mt) {
+     const t = String(mt || '').trim().toLowerCase();
+     if (!t) return false;
+     if (t === 'ean' || t === 'ean_nfe' || t === 'ean_pg' || t === 'ean_overlay' || t === 'codigo_barras') return true;
++    const secundario =
++      t === 'ean_overlay_opcional'
++      || t === 'ean_embalagem'
++      || t === 'ean_embalagem_nf'
++      || t === 'ean_caixa'
++      || (t.indexOf('ean') === 0 && (t.indexOf('opcional') >= 0 || t.indexOf('embalagem') >= 0 || t.indexOf('caixa') >= 0));
++    if (secundario) return !!entradaNfeConfiarEanOpcionalCaixa;
+     return t.indexOf('ean') === 0;
+   }
+ 
++  async function entradaNfeRefreshConfiarEanSecundario() {
++    try {
++      const r = await fetch(URL_ENTRADA_NFE_CFG, { credentials: 'same-origin' });
++      const j = await r.json().catch(() => ({}));
++      if (r.ok && j && j.ok) {
++        entradaNfeConfiarEanOpcionalCaixa = !!j.confiar_ean_opcional_caixa;
++        if (typeof window !== 'undefined') {
++          window.__AGRO_ENTRADA_NFE_CONFIAR_EAN_SEC__ = entradaNfeConfiarEanOpcionalCaixa;
++        }
++      }
++    } catch (_) {}
++  }
++
+   function entradaNfeBipConfInicialDaLinha(d) {
+     const viaCat = String((d && d.catalogo_via) || '').trim();
+     const mtBip = String((d && d.match_tipo) || '').trim().toLowerCase();
+diff --git a/produtos/tests_delivery_cadastro_inativo.py b/produtos/tests_delivery_cadastro_inativo.py
+new file mode 100644
+index 00000000..0109b372
+--- /dev/null
++++ b/produtos/tests_delivery_cadastro_inativo.py
+@@ -0,0 +1,108 @@
++"""Delivery: cadastro inativo não aparece na vitrine."""
++from __future__ import annotations
++
++from decimal import Decimal
++from unittest.mock import patch
++
++from django.test import SimpleTestCase
++
++from produtos.catalogo_delivery_util import (
++    cadastro_permite_vitrine_delivery,
++    listar_itens_catalogo,
++)
++from produtos.models import Produto, ProdutoGestaoOverlayAgro
++
++
++class CadastroInativoDeliveryTests(SimpleTestCase):
++    def test_helper_bloqueia_ativo_exibicao_false(self):
++        ov = ProdutoGestaoOverlayAgro(produto_externo_id="x", ativo_exibicao=False)
++        self.assertFalse(cadastro_permite_vitrine_delivery(ov=ov, pg=None))
++
++    def test_helper_bloqueia_cadastro_inativo(self):
++        pg = Produto(
++            produto_externo_id="x",
++            nome="x",
++            ativo=True,
++            cadastro_inativo=True,
++        )
++        self.assertFalse(cadastro_permite_vitrine_delivery(ov=None, pg=pg))
++
++    def test_helper_bloqueia_ativo_false(self):
++        pg = Produto(
++            produto_externo_id="x",
++            nome="x",
++            ativo=False,
++            cadastro_inativo=False,
++        )
++        self.assertFalse(cadastro_permite_vitrine_delivery(ov=None, pg=pg))
++
++    def test_helper_permite_ativo(self):
++        ov = ProdutoGestaoOverlayAgro(produto_externo_id="x", ativo_exibicao=True)
++        pg = Produto(
++            produto_externo_id="x",
++            nome="x",
++            ativo=True,
++            cadastro_inativo=False,
++        )
++        self.assertTrue(cadastro_permite_vitrine_delivery(ov=ov, pg=pg))
++
++    def test_listar_esconde_inativo_mesmo_com_delivery_ativo(self):
++        ov = ProdutoGestaoOverlayAgro(
++            produto_externo_id="AGRO-INAT",
++            nome="Racao inativa 10kg",
++            codigo_nfe="GM0023-10",
++            preco_venda=Decimal("129.90"),
++            ativo_exibicao=False,
++            cadastro_extras={
++                "delivery": {
++                    "ativo": True,
++                    "titulo": "Origens Adulto Raças Pequenas Carne E Frango 1Kg",
++                    "peso_texto": "1kg",
++                    "categoria_id": 0,
++                    "embalagens": [],
++                }
++            },
++        )
++        pg = Produto(
++            produto_externo_id="AGRO-INAT",
++            nome="Racao inativa 10kg",
++            ativo=False,
++            cadastro_inativo=True,
++            preco_venda=Decimal("129.90"),
++        )
++
++        class _OVQS:
++            def exclude(self, *a, **k):
++                return self
++
++            def filter(self, *a, **k):
++                return [ov]
++
++        class _CatQS:
++            def filter(self, *a, **k):
++                return self
++
++            def select_related(self, *a, **k):
++                return []
++
++        class _ProdQS:
++            def filter(self, *a, **k):
++                return [pg]
++
++        with (
++            patch(
++                "produtos.catalogo_delivery_util.ProdutoGestaoOverlayAgro.objects",
++                _OVQS(),
++            ),
++            patch(
++                "produtos.catalogo_delivery_util.CatalogoDeliveryCategoria.objects",
++                _CatQS(),
++            ),
++            patch("produtos.catalogo_delivery_util.Produto.objects", _ProdQS()),
++            patch(
++                "produtos.catalogo_delivery_util.mapa_saldos_operacionais_agro",
++                return_value={},
++            ),
++        ):
++            out = listar_itens_catalogo()
++        self.assertEqual(out, [])
+diff --git a/produtos/urls.py b/produtos/urls.py
+index 0282fd32..ca14c78e 100644
+--- a/produtos/urls.py
++++ b/produtos/urls.py
+@@ -1969,6 +1969,11 @@ urlpatterns = [
+         views.api_entrada_nota_auditoria_financeiro,
+         name='api_entrada_nota_auditoria_financeiro',
+     ),
++    path(
++        'api/entrada-nota/config/',
++        views.api_entrada_nota_config,
++        name='api_entrada_nota_config',
++    ),
+     path(
+         'api/entrada-nota/conferir-codigo/',
+         views.api_entrada_nota_conferir_codigo,
+diff --git a/produtos/views.py b/produtos/views.py
+index fa5cde98..40077d2e 100644
+--- a/produtos/views.py
++++ b/produtos/views.py
+@@ -3082,6 +3082,13 @@ def _api_produtos_gestao_overlay_salvar_core(request):
+             ex["delivery"] = d_del
+         else:
+             ex.pop("delivery", None)
++    # Cadastro inativo: desliga Delivery para não ficar card fantasma na vitrine.
++    if ov.ativo_exibicao is False:
++        prev_del = ex.get("delivery") if isinstance(ex.get("delivery"), dict) else None
++        if prev_del is not None and prev_del.get("ativo"):
++            d_off = dict(prev_del)
++            d_off["ativo"] = False
++            ex["delivery"] = d_off
+     if "precos_por_forma" in payload:
+         ppf = normalizar_precos_por_forma_payload(payload.get("precos_por_forma"))
+         if ppf:
+@@ -16751,6 +16758,13 @@ def entrada_nota_view(request):
+     empresas_entrada_nfe = listar_empresas_estoque_entrada_nfe()
+     _client, _db = _entrada_nfe_conexao()
+     empresas_fin_entrada_nfe = listar_empresas_financeiro_entrada_nfe(_db)
++    confiar_ean_sec = False
++    try:
++        from produtos.nfe_entrada_util import entrada_nfe_confiar_ean_opcional_caixa
++
++        confiar_ean_sec = entrada_nfe_confiar_ean_opcional_caixa()
++    except Exception:
++        confiar_ean_sec = False
+     return render(
+         request,
+         "produtos/entrada_nota.html",
+@@ -16758,6 +16772,7 @@ def entrada_nota_view(request):
+             "empresas_entrada_nfe": empresas_entrada_nfe,
+             "empresas_fin_entrada_nfe": empresas_fin_entrada_nfe,
+             "entrada_embed": _entrada_nfe_request_embed(request),
++            "entrada_nfe_confiar_ean_opcional_caixa": confiar_ean_sec,
+         },
+     )
+ 
+@@ -18653,6 +18668,53 @@ def _entrada_nfe_hits_mapa_codigos(
+     return hits
+ 
+ 
++@login_required(login_url="/entrar/")
++@require_http_methods(["GET", "POST"])
++def api_entrada_nota_config(request):
++    """Config Entrada NF (Postgres): confiar EAN opcional/caixa na etapa 3."""
++    from produtos.nfe_entrada_util import (
++        entrada_nfe_confiar_ean_opcional_caixa,
++        obter_entrada_nfe_config,
++        salvar_entrada_nfe_confiar_ean_opcional_caixa,
++    )
++
++    if request.method == "GET":
++        cfg = obter_entrada_nfe_config()
++        return JsonResponse(
++            {
++                "ok": True,
++                "confiar_ean_opcional_caixa": entrada_nfe_confiar_ean_opcional_caixa(cfg),
++                "atualizado_em": cfg.atualizado_em.isoformat() if cfg.atualizado_em else "",
++                "atualizado_por": cfg.atualizado_por or "",
++            }
++        )
++    try:
++        payload = json.loads(request.body.decode("utf-8") or "{}")
++    except Exception:
++        payload = {}
++    if not payload and request.POST:
++        payload = {
++            "confiar_ean_opcional_caixa": request.POST.get("confiar_ean_opcional_caixa"),
++            "operador": request.POST.get("operador"),
++        }
++    raw = payload.get("confiar_ean_opcional_caixa")
++    if raw is None:
++        return JsonResponse({"ok": False, "erro": "Informe confiar_ean_opcional_caixa"}, status=400)
++    ligado = raw in (True, "true", "True", "1", 1, "on", "yes", "sim")
++    op = str(payload.get("operador") or "").strip()
++    if getattr(request, "user", None) and request.user.is_authenticated and not op:
++        op = (request.user.get_username() or "")[:120]
++    cfg = salvar_entrada_nfe_confiar_ean_opcional_caixa(ligado, operador=op)
++    return JsonResponse(
++        {
++            "ok": True,
++            "confiar_ean_opcional_caixa": bool(cfg.confiar_ean_opcional_caixa),
++            "atualizado_em": cfg.atualizado_em.isoformat() if cfg.atualizado_em else "",
++            "atualizado_por": cfg.atualizado_por or "",
++        }
++    )
++
++
+ @login_required(login_url="/entrar/")
+ @require_POST
+ def api_entrada_nota_conferir_codigo(request):
+diff --git a/scripts/verify_delivery_inativo_path.py b/scripts/verify_delivery_inativo_path.py
+new file mode 100755
+index 00000000..580de7a0
+--- /dev/null
++++ b/scripts/verify_delivery_inativo_path.py
+@@ -0,0 +1,310 @@
++#!/usr/bin/env python3
++"""Path detalhado — DELIVERY-INATIVO (cadastro inativo some da vitrine)."""
++from __future__ import annotations
++
++import os
++import subprocess
++import sys
++from decimal import Decimal
++from pathlib import Path
++from unittest.mock import patch as mock_patch
++
++ROOT = Path(__file__).resolve().parents[1]
++fails: list[str] = []
++oks = 0
++
++
++def check(name: str, ok: bool, detail: str = "") -> None:
++    global oks
++    if ok:
++        oks += 1
++        print(f"  OK  {name}" + (f" -- {detail}" if detail else ""))
++    else:
++        fails.append(name)
++        print(f"  FAIL {name}" + (f" -- {detail}" if detail else ""))
++
++
++def main() -> int:
++    print("== DELIVERY-INATIVO (path detalhado) ==")
++    os.chdir(ROOT)
++
++    cutover_p = ROOT / "scripts/cutover_loja_checklist_0112f_delivery_inativo.sh"
++    cut = cutover_p.read_text(encoding="utf-8") if cutover_p.is_file() else ""
++    ready_sha_p = ROOT / "scripts/prep_ready_0112f_delivery_inativo.sha"
++    ready_sha = ready_sha_p.read_text(encoding="utf-8").strip() if ready_sha_p.is_file() else ""
++    ver_pacote = ""
++    if ready_sha:
++        rver = subprocess.run(
++            ["git", "show", f"{ready_sha}:VERSION"],
++            cwd=ROOT,
++            capture_output=True,
++            text=True,
++        )
++        if rver.returncode == 0:
++            ver_pacote = (rver.stdout or "").strip()
++    check(
++        "version_pacote_128",
++        ver_pacote.startswith("27.26.128") or 'VER="27.26.128"' in cut,
++        ver_pacote or "sem SHA",
++    )
++    tip = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
++    check("tip_teste_ok", tip >= "27.26.128", tip)
++
++    util = ROOT / "produtos/catalogo_delivery_util.py"
++    views = ROOT / "produtos/views.py"
++    tests = ROOT / "produtos/tests_delivery_cadastro_inativo.py"
++    u = util.read_text(encoding="utf-8") if util.is_file() else ""
++    v = views.read_text(encoding="utf-8") if views.is_file() else ""
++
++    check("util_existe", util.is_file())
++    check("views_existe", views.is_file())
++    check("tests_existe", tests.is_file())
++    check("tem_helper", "def cadastro_permite_vitrine_delivery" in u)
++    check("filtra_candidatos", "cadastro_permite_vitrine_delivery(ov=ov, pg=produtos_pg.get(pid))" in u)
++    check("filtra_embalagem", "Tamanho vinculado inativo" in u)
++    check("save_desliga_delivery", "Cadastro inativo: desliga Delivery" in v)
++    check("save_ativo_false", "ov.ativo_exibicao is False" in v and 'd_off["ativo"] = False' in v)
++
++    r = subprocess.run(
++        [
++            str(ROOT / ".venv/bin/python"),
++            "manage.py",
++            "test",
++            "produtos.tests_delivery_cadastro_inativo",
++            "produtos.tests_delivery_embalagens_busca",
++            "-v0",
++        ],
++        cwd=ROOT,
++        capture_output=True,
++        text=True,
++    )
++    check(
++        "unit_tests",
++        r.returncode == 0 and "FAILED" not in (r.stderr + r.stdout),
++        (r.stderr or r.stdout)[-180:].replace("\n", " "),
++    )
++
++    sys.path.insert(0, str(ROOT))
++    os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
++    import django
++
++    django.setup()
++    from produtos.catalogo_delivery_util import (
++        cadastro_permite_vitrine_delivery,
++        listar_itens_catalogo,
++    )
++    from produtos.models import Produto, ProdutoGestaoOverlayAgro
++
++    # Caso Renan: GM0023-10 Frango inativo com Delivery ainda ligado
++    ov_in = ProdutoGestaoOverlayAgro(
++        produto_externo_id="AGROEE18B28BDDCE2A60E35ACEB0",
++        nome="Raçao origens adulto raças pequenas  Frango Cereais 10kg",
++        codigo_nfe="GM0023-10",
++        preco_venda=Decimal("129.90"),
++        ativo_exibicao=False,
++        cadastro_extras={
++            "delivery": {
++                "ativo": True,
++                "titulo": "Origens Adulto Raças Pequenas Carne E Frango 1Kg",
++                "peso_texto": "1kg",
++                "categoria_id": 0,
++                "embalagens": [],
++            }
++        },
++    )
++    pg_in = Produto(
++        produto_externo_id="AGROEE18B28BDDCE2A60E35ACEB0",
++        nome=ov_in.nome,
++        ativo=False,
++        cadastro_inativo=True,
++        preco_venda=Decimal("129.90"),
++    )
++    check(
++        "caso_renan_helper",
++        cadastro_permite_vitrine_delivery(ov=ov_in, pg=pg_in) is False,
++    )
++
++    ov_ok = ProdutoGestaoOverlayAgro(
++        produto_externo_id="AGROC0543059876A2CC31BF0B538",
++        nome="Raçao origens adulto raças pequenas Carne Cereais 1kg",
++        codigo_nfe="GM0023-1",
++        preco_venda=Decimal("12.60"),
++        ativo_exibicao=True,
++        cadastro_extras={
++            "delivery": {
++                "ativo": True,
++                "titulo": "Origens | Premium Especial | 22% | Carne E Cereais",
++                "peso_texto": "1 kg",
++                "categoria_id": 0,
++                "embalagens": [
++                    {"produto_id": "699382cb4f504f3b9b79489b", "rotulo": "15 kg"},
++                    {"produto_id": "AGROEE18B28BDDCE2A60E35ACEB0", "rotulo": "10 kg"},
++                ],
++            }
++        },
++    )
++    pg_ok = Produto(
++        produto_externo_id="AGROC0543059876A2CC31BF0B538",
++        nome=ov_ok.nome,
++        ativo=True,
++        cadastro_inativo=False,
++        preco_venda=Decimal("12.60"),
++    )
++    ov_15 = ProdutoGestaoOverlayAgro(
++        produto_externo_id="699382cb4f504f3b9b79489b",
++        nome="Raçao 15kg",
++        codigo_nfe="GM0023-15",
++        preco_venda=Decimal("169.90"),
++        ativo_exibicao=True,
++        cadastro_extras={"delivery": {"ativo": False}},
++    )
++    pg_15 = Produto(
++        produto_externo_id="699382cb4f504f3b9b79489b",
++        nome="Raçao 15kg",
++        ativo=True,
++        cadastro_inativo=False,
++        preco_venda=Decimal("169.90"),
++    )
++
++    class _OVQS:
++        def __init__(self, rows):
++            self._rows = rows
++
++        def exclude(self, *a, **k):
++            return self
++
++        def filter(self, *a, **k):
++            # missing siblings query
++            ids = None
++            if "produto_externo_id__in" in k:
++                ids = set(k["produto_externo_id__in"])
++                return [r for r in self._rows if r.produto_externo_id in ids]
++            return list(self._rows)
++
++    class _CatQS:
++        def filter(self, *a, **k):
++            return self
++
++        def select_related(self, *a, **k):
++            return []
++
++    class _ProdQS:
++        def __init__(self, rows):
++            self._rows = rows
++
++        def filter(self, *a, **k):
++            return list(self._rows)
++
++    with (
++        mock_patch(
++            "produtos.catalogo_delivery_util.ProdutoGestaoOverlayAgro.objects",
++            _OVQS([ov_in, ov_ok, ov_15]),
++        ),
++        mock_patch(
++            "produtos.catalogo_delivery_util.CatalogoDeliveryCategoria.objects",
++            _CatQS(),
++        ),
++        mock_patch(
++            "produtos.catalogo_delivery_util.Produto.objects",
++            _ProdQS([pg_in, pg_ok, pg_15]),
++        ),
++        mock_patch(
++            "produtos.catalogo_delivery_util.mapa_saldos_operacionais_agro",
++            return_value={},
++        ),
++    ):
++        out = listar_itens_catalogo()
++
++    ids = [i.get("id") for i in out]
++    check("vitrine_sem_inativo", "AGROEE18B28BDDCE2A60E35ACEB0" not in ids, str(ids))
++    check("vitrine_com_ativo", "AGROC0543059876A2CC31BF0B538" in ids, str(ids))
++    card = next((i for i in out if i.get("id") == "AGROC0543059876A2CC31BF0B538"), None)
++    emb_ids = [e.get("produto_id") for e in (card or {}).get("embalagens") or []]
++    check(
++        "emb_sem_inativo",
++        "AGROEE18B28BDDCE2A60E35ACEB0" not in emb_ids,
++        str(emb_ids),
++    )
++    check("emb_com_15", "699382cb4f504f3b9b79489b" in emb_ids, str(emb_ids))
++
++    # Snapshot loja (informativo): órfão pode já ter sumido se Delivery foi desligado na mão.
++    import json
++    import urllib.request
++
++    try:
++        with urllib.request.urlopen(
++            "https://www.sistvale.com.br/catalogo/api/vitrine/?q=origens%20adulto%20ra%C3%A7as%20p",
++            timeout=20,
++        ) as resp:
++            body = json.loads(resp.read().decode("utf-8"))
++        live_ids = [i.get("id") for i in (body.get("itens") or [])]
++        check("loja_api_vitrine_ok", bool(body.get("ok")), str(live_ids))
++        check(
++            "loja_card_bom_presente",
++            "AGROC0543059876A2CC31BF0B538" in live_ids,
++            str(live_ids),
++        )
++        # Não exige órfão: Renan pode ter desligado Delivery manualmente.
++        print(
++            "  INFO orfao_na_loja="
++            + str("AGROEE18B28BDDCE2A60E35ACEB0" in live_ids)
++        )
++    except Exception as exc:
++        check("loja_api_vitrine_ok", False, str(exc))
++        check("loja_card_bom_presente", False, str(exc))
++
++    patch_p = ROOT / "scripts/prep_patch_checklist_0112f_delivery_inativo.patch"
++    preflight_p = ROOT / "scripts/preflight_loja_checklist_0112f_delivery_inativo.sh"
++    rollback_doc = ROOT / "docs/ROLLBACK-CHECKLIST-0112f-delivery-inativo.md"
++    deploy_doc = ROOT / "docs/DEPLOY-PREP-CHECKLIST-0112f-delivery-inativo.md"
++
++    check("prep_patch_existe", patch_p.is_file())
++    if patch_p.is_file():
++        patch = patch_p.read_text(encoding="utf-8", errors="replace")
++        files = [
++            line.split(" b/", 1)[1]
++            for line in patch.splitlines()
++            if line.startswith("diff --git ")
++        ]
++        check("prep_patch_sem_banana", "diff --git a/banana.md" not in patch)
++        check("prep_patch_helper", "cadastro_permite_vitrine_delivery" in patch)
++        check("prep_patch_save", "Cadastro inativo: desliga Delivery" in patch)
++        expected = {
++            "VERSION",
++            "produtos/catalogo_delivery_util.py",
++            "produtos/tests_delivery_cadastro_inativo.py",
++            "produtos/views.py",
++        }
++        check("prep_patch_arquivos", set(files) == expected, str(files))
++
++    check("cutover_existe", cutover_p.is_file())
++    if cutover_p.is_file():
++        check("cutover_senha", "99738595" in cut and "--exec" in cut)
++        check("cutover_base_loja", "e7aa4e5e" in cut)
++        check("cutover_nao_merge", "Não é merge do teste" in cut or "Nao e merge do teste" in cut)
++        check("cutover_so_push_sha", 'push origin "$NOVO:producao"' in cut)
++        check("cutover_ver_128", "27.26.128" in cut)
++
++    check("preflight_existe", preflight_p.is_file())
++    check("rollback_doc", rollback_doc.is_file())
++    check("deploy_doc", deploy_doc.is_file())
++    check("ready_sha", bool(ready_sha))
++    if ready_sha:
++        parent = subprocess.run(
++            ["git", "rev-parse", f"{ready_sha}^"],
++            cwd=ROOT,
++            capture_output=True,
++            text=True,
++        ).stdout.strip()
++        check("ready_parent_loja", parent.startswith("e7aa4e5e"), parent[:12])
++
++    print("")
++    if fails:
++        print(f"VERIFY_FAIL {len(fails)} — " + ", ".join(fails))
++        return 1
++    print(f"VERIFY_OK {oks}")
++    return 0
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+diff --git a/scripts/verify_nf_bip_et2_path.py b/scripts/verify_nf_bip_et2_path.py
+index bdbacf48..a6d203c7 100644
+--- a/scripts/verify_nf_bip_et2_path.py
++++ b/scripts/verify_nf_bip_et2_path.py
+@@ -69,22 +69,20 @@ def via_por_termo(raw: str, via_padrao: str, p: dict | None = None) -> str:
+     return via_padrao or "lookup"
+ 
+ 
+-def match_tipo_confere_barras(mt: str) -> bool:
+-    t = str(mt or "").strip().lower()
+-    if not t:
+-        return False
+-    if t in ("ean", "ean_nfe", "ean_pg", "ean_overlay", "codigo_barras"):
+-        return True
+-    return t.startswith("ean")
++def match_tipo_confere_barras(mt: str, *, confiar_secundario: bool = False) -> bool:
++    """Espelha JS/util: principal sempre; opcional/caixa só com config."""
++    from produtos.nfe_entrada_util import match_tipo_confere_barras_etapa3
++
++    return match_tipo_confere_barras_etapa3(mt, confiar_secundario=confiar_secundario)
+ 
+ 
+-def bip_conf_inicial(d: dict) -> str:
++def bip_conf_inicial(d: dict, *, confiar_secundario: bool = False) -> str:
+     via_cat = str(d.get("catalogo_via") or "").strip()
+     mt = str(d.get("match_tipo") or "").strip().lower()
+     bc = str(d.get("bip_conf") if d.get("bip_conf") is not None else "").strip().lower()
+     if bc in ("pendente", "pending"):
+         bc = ""
+-    if not bc and (via_cat == "scan" or match_tipo_confere_barras(mt)):
++    if not bc and (via_cat == "scan" or match_tipo_confere_barras(mt, confiar_secundario=confiar_secundario)):
+         bc = "ok"
+     if bc in ("ok", "similar", "divergente", "dispensado"):
+         return bc
+@@ -146,9 +144,13 @@ def main() -> None:
+     check("via_traco_sem_produto", via_por_termo("7896-1947-00818", "modal") == "modal")
+ 
+     print("== Match tipo -> Ok / PEND ==")
+-    for mt in ("ean", "ean_nfe", "ean_pg", "ean_overlay", "ean_embalagem"):
+-        check(f"mt_ok_{mt}", match_tipo_confere_barras(mt))
++    for mt in ("ean", "ean_nfe", "ean_pg", "ean_overlay"):
++        check(f"mt_ok_{mt}", match_tipo_confere_barras(mt, confiar_secundario=False))
+     check("mt_ok_codigo_barras", match_tipo_confere_barras("codigo_barras"))
++    check("mt_ean_emb_off", not match_tipo_confere_barras("ean_embalagem", confiar_secundario=False))
++    check("mt_ean_emb_on", match_tipo_confere_barras("ean_embalagem", confiar_secundario=True))
++    check("mt_opc_off", not match_tipo_confere_barras("ean_overlay_opcional", confiar_secundario=False))
++    check("mt_opc_on", match_tipo_confere_barras("ean_overlay_opcional", confiar_secundario=True))
+     for mt in ("", "codigo", "codigo_pg", "codigo_overlay", "vinculo_c_prod", "xml_vinculo_pre", "compras", "pg"):
+         check(f"mt_nao_{mt or 'vazio'}", not match_tipo_confere_barras(mt))
+ 
+@@ -157,6 +159,11 @@ def main() -> None:
+     check("init_scan_pendente", bip_conf_inicial({"catalogo_via": "scan", "bip_conf": "pendente"}) == "ok")
+     check("init_ean_pg_pendente", bip_conf_inicial({"match_tipo": "ean_pg", "bip_conf": "pendente"}) == "ok")
+     check("init_ean_overlay", bip_conf_inicial({"match_tipo": "ean_overlay"}) == "ok")
++    check("init_ean_emb_off", bip_conf_inicial({"match_tipo": "ean_embalagem"}) == "")
++    check(
++        "init_ean_emb_on",
++        bip_conf_inicial({"match_tipo": "ean_embalagem"}, confiar_secundario=True) == "ok",
++    )
+     check("init_modal_pendente", bip_conf_inicial({"catalogo_via": "modal", "bip_conf": "pendente"}) == "")
+     check("init_lookup", bip_conf_inicial({"catalogo_via": "lookup"}) == "")
+     check("init_codigo_pg", bip_conf_inicial({"match_tipo": "codigo_pg"}) == "")
+@@ -165,6 +172,14 @@ def main() -> None:
+     check("init_preserva_similar", bip_conf_inicial({"catalogo_via": "lookup", "match_tipo": "ean", "bip_conf": "similar"}) == "similar")
+     check("init_preserva_disp", bip_conf_inicial({"bip_conf": "dispensado", "match_tipo": "codigo_pg"}) == "dispensado")
+ 
++    print("== Markers config opcional/caixa ==")
++    check("util_ean_emb_fn", "def _produto_pg_por_ean_embalagem" in util)
++    check("util_mtipo_emb", 'mtipo = "ean_embalagem"' in util)
++    check("util_cfg_model_helper", "def obter_entrada_nfe_config" in util)
++    check("html_cfg_url", "api_entrada_nota_config" in html or "URL_ENTRADA_NFE_CFG" in html)
++    check("html_flag_var", "entradaNfeConfiarEanOpcionalCaixa" in html)
++    check("html_sec_gate", "ean_overlay_opcional" in html and "entradaNfeConfiarEanOpcionalCaixa" in html)
++
+     print("== Runtime casar_produtos_postgres (ean_pg / codigo_pg) ==")
+     from produtos.models import Produto, ProdutoGestaoOverlayAgro
+     from produtos.nfe_entrada_util import casar_produtos_postgres
+diff --git a/scripts/verify_nf_ean_sec_config_path.py b/scripts/verify_nf_ean_sec_config_path.py
+new file mode 100644
+index 00000000..4c9a8952
+--- /dev/null
++++ b/scripts/verify_nf_ean_sec_config_path.py
+@@ -0,0 +1,163 @@
++#!/usr/bin/env python
++"""Prova NF-EAN-SEC-CFG — confiar EAN opcional/caixa (config + casar). VERIFY_OK / VERIFY_FAIL."""
++from __future__ import annotations
++
++import os
++import sys
++from pathlib import Path
++
++ROOT = Path(__file__).resolve().parents[1]
++os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
++if str(ROOT) not in sys.path:
++    sys.path.insert(0, str(ROOT))
++
++FAIL: list[str] = []
++OK = 0
++
++
++def check(name: str, cond: bool, detail: str = "") -> None:
++    global OK
++    if cond:
++        OK += 1
++        print(f"  OK  {name}" + (f" — {detail}" if detail else ""))
++    else:
++        FAIL.append(name + (f" — {detail}" if detail else ""))
++        print(f"  FAIL {name}" + (f" — {detail}" if detail else ""))
++
++
++def _read(rel: str) -> str:
++    return (ROOT / rel).read_text(encoding="utf-8").replace("\r\n", "\n")
++
++
++def main() -> None:
++    import django
++
++    django.setup()
++
++    html = _read("produtos/templates/produtos/entrada_nota.html")
++    util = _read("produtos/nfe_entrada_util.py")
++    views = _read("produtos/views.py")
++    urls = _read("produtos/urls.py")
++    js = _read("produtos/static/produtos/js/agro_perf_config.js")
++    models = _read("produtos/models.py")
++    mig = _read("produtos/migrations/0161_entrada_nfe_config_agro.py")
++    backup = _read("produtos/pg_backup_registry.py")
++
++    print("== Markers ==")
++    check("model", "class EntradaNfeConfigAgro" in models)
++    check("mig_0161", "EntradaNfeConfigAgro" in mig)
++    check("util_obter", "def obter_entrada_nfe_config" in util)
++    check("util_salvar", "def salvar_entrada_nfe_confiar_ean_opcional_caixa" in util)
++    check("util_match", "def match_tipo_confere_barras_etapa3" in util)
++    check("util_emb_fn", "def _produto_pg_por_ean_embalagem" in util)
++    check("util_mtipo", 'mtipo = "ean_embalagem"' in util)
++    check("api_view", "def api_entrada_nota_config" in views)
++    check("url", "api_entrada_nota_config" in urls and "api/entrada-nota/config/" in urls)
++    check("html_var", "entradaNfeConfiarEanOpcionalCaixa" in html)
++    check("html_gate_opc", "ean_overlay_opcional" in html)
++    check("html_gate_emb", "ean_embalagem" in html)
++    check("html_refresh", "function entradaNfeRefreshConfiarEanSecundario" in html)
++    check("f11_toggle", "agro-perf-config-nf-sec" in js)
++    check("f11_api", "/api/entrada-nota/config/" in js)
++    check("backup", "EntradaNfeConfigAgro" in backup)
++
++    from produtos.nfe_entrada_util import (
++        match_tipo_confere_barras_etapa3,
++        obter_entrada_nfe_config,
++        salvar_entrada_nfe_confiar_ean_opcional_caixa,
++        _produto_pg_por_ean_embalagem,
++        casar_produtos_postgres,
++    )
++    from produtos.models import Produto, ProdutoGestaoOverlayAgro, EntradaNfeConfigAgro
++
++    print("== Regra match tipo ==")
++    for mt in ("ean", "ean_nfe", "ean_pg", "ean_overlay", "codigo_barras"):
++        check(f"pri_{mt}", match_tipo_confere_barras_etapa3(mt, confiar_secundario=False))
++    for mt in ("ean_overlay_opcional", "ean_embalagem", "ean_embalagem_nf", "ean_caixa"):
++        check(f"sec_off_{mt}", not match_tipo_confere_barras_etapa3(mt, confiar_secundario=False))
++        check(f"sec_on_{mt}", match_tipo_confere_barras_etapa3(mt, confiar_secundario=True))
++    check("codigo_pg", not match_tipo_confere_barras_etapa3("codigo_pg", confiar_secundario=True))
++
++    print("== Config Postgres ==")
++    EntradaNfeConfigAgro.objects.all().delete()
++    cfg0 = obter_entrada_nfe_config()
++    check("cfg_default_off", cfg0.confiar_ean_opcional_caixa is False)
++    cfg1 = salvar_entrada_nfe_confiar_ean_opcional_caixa(True, operador="verify")
++    check("cfg_on", cfg1.confiar_ean_opcional_caixa is True, cfg1.atualizado_por)
++    cfg2 = salvar_entrada_nfe_confiar_ean_opcional_caixa(False, operador="verify")
++    check("cfg_off", cfg2.confiar_ean_opcional_caixa is False)
++
++    print("== Casar por EAN embalagem ==")
++    pid = "verify-ean-emb-cfg"
++    ean_cx = "17896061731065"
++    ean_un = "7896061731068"
++    cprod = "FORN-EMB-CFG"
++    ProdutoGestaoOverlayAgro.objects.filter(produto_externo_id=pid).delete()
++    Produto.objects.filter(produto_externo_id=pid).delete()
++    Produto.objects.filter(codigo_barras=ean_un).delete()
++    p = Produto.objects.create(
++        produto_externo_id=pid,
++        nome="Pepino verify emb",
++        codigo_barras=ean_un,
++        codigo_nfe="GM-VERIFY-EMB",
++        codigo_interno=cprod,
++    )
++    ProdutoGestaoOverlayAgro.objects.create(
++        produto_externo_id=pid,
++        codigo_barras=ean_un,
++        cadastro_extras={"entrada_nfe_ean_embalagem": ean_cx},
++    )
++    hit = _produto_pg_por_ean_embalagem(ean_cx)
++    check("emb_resolve", hit is not None and str(hit.produto_externo_id) == pid)
++    itens = [{"ean": ean_cx, "c_prod": "OUTRO-COD", "x_prod": "x"}]
++    out = casar_produtos_postgres(itens)
++    check("casar_mtipo", out and out[0].get("match_tipo") == "ean_embalagem", str(out[0].get("match_tipo")))
++    check("casar_pid", out and str(out[0].get("produto_id") or "") == pid)
++
++    print("== API ==")
++    from django.contrib.auth import get_user_model
++    from django.test import RequestFactory
++    from produtos.views import api_entrada_nota_config
++
++    User = get_user_model()
++    u, _ = User.objects.get_or_create(username="verify_nf_ean_sec", defaults={"is_staff": True})
++    rf = RequestFactory()
++    salvar_entrada_nfe_confiar_ean_opcional_caixa(False, operador="verify")
++    req = rf.get("/api/entrada-nota/config/")
++    req.user = u
++    r = api_entrada_nota_config(req)
++    import json as _json
++
++    j = _json.loads(r.content.decode("utf-8"))
++    check("api_get", r.status_code == 200 and j.get("ok") and j.get("confiar_ean_opcional_caixa") is False)
++    req2 = rf.post(
++        "/api/entrada-nota/config/",
++        data='{"confiar_ean_opcional_caixa": true}',
++        content_type="application/json",
++    )
++    req2.user = u
++    r2 = api_entrada_nota_config(req2)
++    j2 = _json.loads(r2.content.decode("utf-8"))
++    check("api_post_on", r2.status_code == 200 and j2.get("ok") and j2.get("confiar_ean_opcional_caixa") is True)
++    req3 = rf.get("/api/entrada-nota/config/")
++    req3.user = u
++    r3 = api_entrada_nota_config(req3)
++    j3 = _json.loads(r3.content.decode("utf-8"))
++    check("api_get_on", r3.status_code == 200 and j3.get("confiar_ean_opcional_caixa") is True)
++    salvar_entrada_nfe_confiar_ean_opcional_caixa(False, operador="verify")
++
++    # limpeza
++    ProdutoGestaoOverlayAgro.objects.filter(produto_externo_id=pid).delete()
++    Produto.objects.filter(pk=p.pk).delete()
++
++    print()
++    if FAIL:
++        print(f"VERIFY_FAIL {len(FAIL)}")
++        for x in FAIL:
++            print(f"  - {x}")
++        sys.exit(1)
++    print(f"VERIFY_OK {OK}")
++
++
++if __name__ == "__main__":
++    main()
