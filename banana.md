@@ -1724,13 +1724,35 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 🟡 só no teste — **02/12c** · **RH-HOLERITE-UMA-FOLHA** · **v27.26.132**
+### 🟢 CHECKLIST ÚNICO — **02/12c** · **RH-HOLERITE-UMA-FOLHA** · pronto para envio à produção · **v27.26.132**
 
 | # | Pacote | Status | Migrate | Prova |
 | - | ------ | ------ | ------- | ----- |
-| 1 | **RH-HOLERITE-UMA-FOLHA** | 🟡 só no teste | **NÃO** | VERIFY **6/6** · PDF Chrome **1 página** |
+| 1 | **RH-HOLERITE-UMA-FOLHA** | 🟢 pronto envio | **NÃO** | VERIFY **6/6** · PDF novo **1 pág.** · PDF modelo loja antiga **2 pág.** · PREFLIGHT_OK |
 
-Imprimir holerite: via funcionário em cima + via empresa embaixo **na mesma folha A4** (antes saía 2 folhas). Não mexe em PDV, caixa nem venda. Smoke no PC: RH → fechamento → Imprimir folha → na impressão do Chrome usar margens **Nenhuma** · deve mostrar **1 folha**.
+Imprimir holerite: via funcionário + via empresa na **mesma** folha A4. Não mexe em PDV, caixa, venda nem números da folha.
+
+| Campo | Valor |
+| ----- | ----- |
+| **Versão** | **v27.26.132** |
+| **Base loja** | `e7aa4e5e` (`v27.26.127`) |
+| **Commit pronto** | `abf03cc3` · tag `prep-0212c-rh-holerite-uma-folha-v2726132` |
+| **Cutover** | `scripts/cutover_loja_checklist_0212c_rh_holerite_uma_folha.sh` |
+| **Preflight** | `scripts/preflight_loja_checklist_0212c_rh_holerite_uma_folha.sh` · **PREFLIGHT_OK** |
+| **Pós-deploy** | `scripts/post_deploy_checklist_0212c_rh_holerite_uma_folha.sh` |
+| **Volta** | `git push origin e7aa4e5e:producao` · `docs/ROLLBACK-CHECKLIST-0212c-rh-holerite-uma-folha.md` |
+| **Não mexe** | PDV · caixa · venda |
+| **Na senha** | cutover `--exec` + frase + senha → Ctrl+F5 · Imprimir folha · margens **Nenhuma** · **1 folha** |
+| **Obs.** | Lote Delivery+NF (**v130**) continua pronto à parte na mesma base; se ele subir antes, regenerar este corte. |
+
+### 📦 PACOTE PRONTO — **RH-HOLERITE-UMA-FOLHA** · **v27.26.132**
+
+| Campo | Valor |
+| ----- | ----- |
+| **Status** | 🟢 **Pronto para envio à produção** (frase + senha) |
+| **Entra** | Holerite: duas vias numa folha só |
+| **Migrate** | **NÃO** |
+| **Prova** | VERIFY **6/6** · PREFLIGHT_OK · PDF 1 página |
 
 ### 🟡 só no teste — **02/12** · **SEFAZ-SSL-ROOT-YR** · **v27.26.131**
 

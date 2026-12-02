@@ -4,7 +4,7 @@
 
 **Renan:** anexe `@banana-roteiro` (ou só descreva a tarefa — a rule Cursor já puxa este arquivo).
 
-**Só no teste (02/12c):** **RH-HOLERITE-UMA-FOLHA** · **v27.26.132** — holerite (via funcionário + via empresa) numa folha só. Sem migrate.
+**Pronto envio (02/12c):** **RH-HOLERITE-UMA-FOLHA** · **v27.26.132** @ `abf03cc3` — duas vias numa folha. Sem migrate. Cutover `scripts/cutover_loja_checklist_0212c_rh_holerite_uma_folha.sh`. Loja só com frase+senha.
 
 **Só no teste (02/12b):** **SEFAZ-SSL-ROOT-YR** · **v27.26.131** — Ciência/XML na SEFAZ (Root YR). Sem migrate. Reiniciar Django no PC.
 
