@@ -652,6 +652,7 @@ Env opcional: `AGRO_NOVO_PRODUTO_COD_MIN` (piso da sequÃªncia; padrÃ£o **401
 - **Validade → tela Validade (06/08):** ao **lançar estoque**, se a linha tiver `lote_validade` (etapa 4), grava/soma `EstoqueLote` (antes só ficava no rascunho). Reabrir reduz o lote se a entrada tinha `nf_lote`/`nf_val`. Notas **já** lançadas antes do fix **não** voltam sozinhas.
 - **Etapa 3 cód. barras (12/08 · v16.06 `NF-BIP-ET3`):** bip casa com EAN da linha **e** barras do cadastro/overlay dos itens da NF; casado por EAN/bip na etapa 2 → Ok verde; prova `verify_nf_bip_et3_path.py`.
 - **Etapa 3 PEND após bip etapa 2 (17/08 · `NF-BIP-ET2` · **Live v17.09**):** leitor no **Mudar**/busca (8+ dígitos) vale como Ok; XML `ean_pg`/`ean_overlay` também. Código do fornecedor (sem bip) continua PEND. Prova `verify_nf_bip_et2_path.py`.
+- **Etapa 3 · confiar opcional/caixa (`NF-EAN-SEC-CFG` · 02/12 · 🟡 só no teste v27.26.130):** Configuração (F11) liga/desliga — se On, casar pelo barras **opcional** ou **EAN da caixa** já libera Ok na etapa 3 (como o EAN principal). Off = só principal/bip. Postgres multi-PC · migrate **0161**. Prova `verify_nf_ean_sec_config_path.py` + ET2.
 - **Etapa 3 lenta + visual (17/08 · `NF-BIP-ET3-SNAP`):** um lote de códigos do cadastro (não 1 request por item); barra Conferidos; flash + som no Ok. Prova `verify_nf_bip_et3_path.py` **83/83**.
 - **Etiqueta da nota (30/09 · `NF-ETQ-NOME-CADASTRO`):** etapa 6 imprime o nome do cadastro. Não cola `(vinculo_c_prod)` / `(ean_pg)` e não repete na gravação. Prova `verify_nf_etq_nome_cadastro.js`.
 - **Etiqueta da nota — código GM (01/10 · `NF-ETQ-CODIGO-GM`):** etapa 6 imprime **código GM** do catálogo, não `cProd` do XML. Prova **21/21**. ✅ **Live v25.81** — `banana-roteiro.md` §39.
@@ -1721,6 +1722,20 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 | 1 | **AJUSTE-QTD-BIP** | 🟢 Pronto | **NÃO** | alterar **6→5** depois soma **7** · −10/+10 só no item da vez |
 
 ## CHECKPOINT DE ATUALIZAÇÃO
+
+### 🟡 CHECKLIST ÚNICO — **02/12** · **NF-EAN-SEC-CFG** · só no teste · **v27.26.130**
+
+| # | Pacote | Status | Migrate | Prova |
+| - | ------ | ------ | ------- | ----- |
+| 1 | **NF-EAN-SEC-CFG** | 🟡 só no teste | **SIM** `0161` | VERIFY **39/39** · ET2 **79/79** |
+
+Na Configuração (F11): chave **Entrada NF · confiar barras opcional e da caixa**. Ligada = nota que bate no EAN opcional ou no EAN da caixa do cadastro já marca Ok na etapa 3. Desligada (padrão) = só EAN principal / bip. Vale em todos os PCs. Não mexe em PDV, caixa nem venda.
+
+| Campo | Valor |
+| ----- | ----- |
+| **Versão** | **v27.26.130** |
+| **Você** | Ctrl+F5 · F11 → ligar a chave · Entrada NF etapa 3 (nota com código de caixa) |
+| **Não mexe** | PDV · caixa · venda |
 
 ### 🟡 só no teste — **02/12** · **AGENTS-AT-CLOUD** · **v27.26.129**
 

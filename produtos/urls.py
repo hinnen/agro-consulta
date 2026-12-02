@@ -1970,6 +1970,11 @@ urlpatterns = [
         name='api_entrada_nota_auditoria_financeiro',
     ),
     path(
+        'api/entrada-nota/config/',
+        views.api_entrada_nota_config,
+        name='api_entrada_nota_config',
+    ),
+    path(
         'api/entrada-nota/conferir-codigo/',
         views.api_entrada_nota_conferir_codigo,
         name='api_entrada_nota_conferir_codigo',

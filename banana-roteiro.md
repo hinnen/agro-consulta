@@ -4,6 +4,8 @@
 
 **Renan:** anexe `@banana-roteiro` (ou só descreva a tarefa — a rule Cursor já puxa este arquivo).
 
+**Só no teste (02/12):** **NF-EAN-SEC-CFG** · **v27.26.130** — F11 liga/desliga confiança em barras opcional + EAN da caixa na etapa 3 da Entrada NF. Migrate **0161**. Também no teste: **AGENTS-AT-CLOUD** · **v27.26.129**.
+
 **Pronto envio (01/12f):** **DELIVERY-INATIVO** · **v27.26.128** @ `c8232401` — inativo some da vitrine Delivery. Sem migrate. Base loja `e7aa4e5e`. Cutover `scripts/cutover_loja_checklist_0112f_delivery_inativo.sh`. Loja só com frase+senha.
 
 **Loja (01/12e):** **DELIVERY-EMB-PESO** no ar · **v27.26.127** @ `e7aa4e5e`. Sem migrate. Render `dep-dc7frfrm8hqs73dg58l0` **Live**. Outros tamanhos: peso do cadastro (não «1 kg» velho). Volta: `git push origin c5939617:producao`.

@@ -2339,11 +2339,14 @@
   const URL_RASC_ATUALIZAR = "{% url 'api_entrada_nota_rascunho_atualizar' %}";
   const URL_RASC_ACAO = "{% url 'api_entrada_nota_rascunho_acao' %}";
   const URL_CONF_COD = "{% url 'api_entrada_nota_conferir_codigo' %}";
+  const URL_ENTRADA_NFE_CFG = "{% url 'api_entrada_nota_config' %}";
   const URL_APROVAR_WIZ = "{% url 'api_entrada_nota_aprovar_wizard' %}";
   const URL_PREVIEW_CUSTO = "{% url 'api_entrada_nota_preview_custo' %}";
   const URL_REABRIR_NOTA = "{% url 'api_entrada_nota_reabrir_nota' %}";
   const URL_MARGEM_PROD = "{% url 'api_entrada_nota_produto_margem' %}";
   const URL_OVERLAY_SALVAR = "{% url 'api_produtos_gestao_overlay_salvar' %}";
+  /** Config Postgres: confiar EAN opcional + EAN da caixa na etapa 3. */
+  let entradaNfeConfiarEanOpcionalCaixa = {% if entrada_nfe_confiar_ean_opcional_caixa %}true{% else %}false{% endif %};
   /** Abrir Lançamentos (contas a pagar) com foco no título recém-criado. */
   const URL_LANC_CP = "{% url 'lancamentos_contas_pagar' %}";
   const URL_CAD_PRODUTO_NOVO = "{% url 'produtos_cadastro_erp' %}?novo=1";
@@ -4756,16 +4759,21 @@
       elEditorScroll?.scrollTo(0, 0);
     } catch (_) {}
     if (step === 3) {
-      entradaNfeBipRebuildSelect();
-      entradaNfeBipAplicarDraftLinhaAtual();
-      void entradaNfeBipPrefetchCodigosCadastro();
-      requestAnimationFrame(() => {
+      void (async () => {
+        try {
+          await entradaNfeRefreshConfiarEanSecundario();
+        } catch (_) {}
+        entradaNfeBipRebuildSelect();
+        entradaNfeBipAplicarDraftLinhaAtual();
+        void entradaNfeBipPrefetchCodigosCadastro();
         requestAnimationFrame(() => {
-          entradaNfeBipRebuildSelect();
-          entradaNfeBipAplicarDraftLinhaAtual();
-          entradaNfeBipFocusCod();
+          requestAnimationFrame(() => {
+            entradaNfeBipRebuildSelect();
+            entradaNfeBipAplicarDraftLinhaAtual();
+            entradaNfeBipFocusCod();
+          });
         });
-      });
+      })();
     }
     if (step === 4) {
       entradaNfeLoteSemearDraftsDasLinhas();
@@ -5473,12 +5481,33 @@
     return viaPadrao || 'lookup';
   }
 
-  /** Casado no XML/catálogo por EAN (Mongo e Postgres). Código do fornecedor não entra. */
+  /** Casado no XML/catálogo por EAN (Mongo e Postgres). Código do fornecedor não entra.
+   *  Opcional / caixa só liberam Ok se a config do sistema estiver ligada. */
   function entradaNfeMatchTipoConfereBarras(mt) {
     const t = String(mt || '').trim().toLowerCase();
     if (!t) return false;
     if (t === 'ean' || t === 'ean_nfe' || t === 'ean_pg' || t === 'ean_overlay' || t === 'codigo_barras') return true;
+    const secundario =
+      t === 'ean_overlay_opcional'
+      || t === 'ean_embalagem'
+      || t === 'ean_embalagem_nf'
+      || t === 'ean_caixa'
+      || (t.indexOf('ean') === 0 && (t.indexOf('opcional') >= 0 || t.indexOf('embalagem') >= 0 || t.indexOf('caixa') >= 0));
+    if (secundario) return !!entradaNfeConfiarEanOpcionalCaixa;
     return t.indexOf('ean') === 0;
+  }
+
+  async function entradaNfeRefreshConfiarEanSecundario() {
+    try {
+      const r = await fetch(URL_ENTRADA_NFE_CFG, { credentials: 'same-origin' });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok && j && j.ok) {
+        entradaNfeConfiarEanOpcionalCaixa = !!j.confiar_ean_opcional_caixa;
+        if (typeof window !== 'undefined') {
+          window.__AGRO_ENTRADA_NFE_CONFIAR_EAN_SEC__ = entradaNfeConfiarEanOpcionalCaixa;
+        }
+      }
+    } catch (_) {}
   }
 
   function entradaNfeBipConfInicialDaLinha(d) {
