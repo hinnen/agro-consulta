@@ -12,6 +12,13 @@
   /* App Zap: Bot fica no Zap — sem Voltar PDV / FAB */
   #agro-pdv-fab-wrap,
   a.agro-pdv-voltar-link { display: none !important; }
+  .wa-loja-pick { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin: 0 0 .6rem; }
+  .wa-loja-pick button {
+    min-height: 2.6rem; padding: 0 .9rem; border-radius: .8rem; border: 1px solid #e2e8f0;
+    background: #f8fafc; font-weight: 800; color: #64748b; cursor: pointer;
+  }
+  .wa-loja-pick button.is-on { background: #047857; color: #fff; border-color: #047857; }
+  .wa-loja-pick .wa-hint { flex-basis: 100%; margin: .15rem 0 0; }
 </style>
 {% endblock %}
 {% block body_class %}bg-slate-100 text-slate-900 wa-skin{% endblock %}
@@ -45,6 +52,12 @@
   </nav>
   <div>
     <p id="wa-bot-msg" class="wa-toast"></p>
+    <div class="wa-loja-pick" id="wa-loja-pick">
+      <span class="wa-lab" style="margin:0">Loja</span>
+      <button type="button" data-loja="centro" class="is-on">Centro</button>
+      <button type="button" data-loja="vila">Vila Elias</button>
+      <p class="wa-hint">Horário, aviso de fora, ausência, texto do horário (H), confirmação, entrega, comprovante e lista de espera são desta loja. Ligar o Zap, tempo, menu, fiado, arquivo e nome valem para o número inteiro. Enquanto não salvar diferente, as duas ficam iguais ao que já está hoje.</p>
+    </div>
 
     <section data-panel="geral" class="wa-panel wa-card is-on">
       <label class="wa-sw"><span>Bot ligado</span><input type="checkbox" name="bot_ligado" /></label>
@@ -174,8 +187,8 @@
       <label class="wa-sw"><span>Avisar cliente ao passar Centro↔Vila</span><input type="checkbox" name="xfer_avisar_cliente" /></label>
       <p class="wa-lab" style="margin:.35rem 0 .9rem;font-weight:600;text-transform:none;letter-spacing:0">Desligue se a outra loja avisa sozinha — o cliente não recebe msg automática no Zap.</p>
       <div class="wa-row wa-row-2">
-        <div>
-          <p class="wa-lab" style="color:#047857">Loja 1</p>
+        <div data-loja-col="centro">
+          <p class="wa-lab" style="color:#047857">Centro</p>
           <label class="wa-lab">Nome</label>
           <input name="loja1_rotulo" class="wa-inp" />
           <label class="wa-lab">Palavras <button type="button" class="wa-q" title="Separadas por vírgula. Ex.: 1, centro">?</button></label>
@@ -183,8 +196,8 @@
           <label class="wa-lab">Confirmação</label>
           <textarea name="msg_ok_loja1" rows="3"></textarea>
         </div>
-        <div>
-          <p class="wa-lab" style="color:#c2410c">Loja 2</p>
+        <div data-loja-col="vila">
+          <p class="wa-lab" style="color:#c2410c">Vila Elias</p>
           <label class="wa-lab">Nome</label>
           <input name="loja2_rotulo" class="wa-inp" />
           <label class="wa-lab">Palavras</label>
@@ -244,19 +257,19 @@
       <textarea name="msg_pix_sem_chave" rows="2"></textarea>
       <label class="wa-lab">Extra menu curto (F / H / A)</label>
       <textarea name="msg_menu_curto_extra" rows="3"></textarea>
-      <label class="wa-lab">Texto horário (atalho H)</label>
+      <label class="wa-lab">Texto horário (atalho H) — desta loja</label>
       <textarea name="msg_horario_loja" rows="2"></textarea>
-      <label class="wa-lab">Comprovante de venda</label>
+      <label class="wa-lab">Comprovante de venda — desta loja</label>
       <textarea name="msg_comprovante_venda" rows="2"></textarea>
-      <label class="wa-lab">Entrega: saiu</label>
+      <label class="wa-lab">Entrega: saiu — desta loja</label>
       <textarea name="msg_entrega_saiu" rows="2"></textarea>
-      <label class="wa-lab">Entrega: a caminho</label>
+      <label class="wa-lab">Entrega: a caminho — desta loja</label>
       <textarea name="msg_entrega_caminho" rows="2"></textarea>
-      <label class="wa-lab">Entrega: chegou</label>
+      <label class="wa-lab">Entrega: chegou — desta loja</label>
       <textarea name="msg_entrega_chegou" rows="2"></textarea>
       <label class="wa-lab">Lembrete fiado</label>
       <textarea name="msg_lembrete_fiado" rows="2"></textarea>
-      <label class="wa-lab">Lista de espera (chegou)</label>
+      <label class="wa-lab">Lista de espera (chegou) — desta loja</label>
       <textarea name="msg_lista_espera" rows="2"></textarea>
     </section>
 

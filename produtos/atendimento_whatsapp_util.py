@@ -1098,9 +1098,23 @@ def processar_entrada(
             )
             if outro:
                 conv = _fundir_conversas(outro, conv)
-    from produtos.atendimento_whatsapp_bot_config import carregar_bot, cfg_flag, fora_do_horario
+    from produtos.atendimento_whatsapp_bot_config import (
+        carregar_bot,
+        cfg_da_loja,
+        cfg_flag,
+        fora_do_horario,
+    )
 
     cfg = carregar_bot()
+
+    def _cfg_loja(loja_id: str | None = None) -> dict:
+        loja = conv.loja if loja_id is None else loja_id
+        if (
+            str(loja or "") == WhatsAppConversaAgro.LOJA_PENDENTE
+            and not cfg_flag(cfg, "separar_lojas")
+        ):
+            loja = WhatsAppConversaAgro.LOJA_CENTRO
+        return cfg_da_loja(cfg, loja)
     aplicar_nome_cadastro(conv, perfil=nome, cfg=cfg)
 
     if de_mim and not historico:
@@ -1170,7 +1184,7 @@ def processar_entrada(
     ]
     if not de_mim and not historico:
         campos_base.extend(_desarquivar_por_msg_cliente(conv))
-    if not fora_do_horario(cfg) and conv.aviso_fora_em:
+    if not fora_do_horario(_cfg_loja()) and conv.aviso_fora_em:
         conv.aviso_fora_em = None
     fone = _telefone_real(conv.telefone) or tel_limpo or _telefone_real(conv.jid)
     if not fone:
@@ -1193,7 +1207,7 @@ def processar_entrada(
     def _deve_enviar_saudacao() -> bool:
         if not cfg_flag(cfg, "enviar_boas_vindas"):
             return False
-        if cfg_flag(cfg, "saudacao_so_em_horario") and fora_do_horario(cfg):
+        if cfg_flag(cfg, "saudacao_so_em_horario") and fora_do_horario(_cfg_loja()):
             return False
         extras = conv.extras if isinstance(conv.extras, dict) else {}
         hoje = timezone.localdate().isoformat()
@@ -1269,11 +1283,12 @@ def processar_entrada(
             if cmd in ("h", "horario", "horário", "endereco", "endereço"):
                 from produtos.atendimento_whatsapp_bot_config import BOT_DEFAULT as _BD
 
-                tpl = str(cfg.get("msg_horario_loja") or _BD.get("msg_horario_loja") or "")
+                cfg_h = _cfg_loja()
+                tpl = str(cfg_h.get("msg_horario_loja") or _BD.get("msg_horario_loja") or "")
                 txt_h = (
                     tpl.replace("{empresa}", str(cfg.get("nome_empresa") or ""))
-                    .replace("{ini}", str(cfg.get("horario_ini") or "08:00"))
-                    .replace("{fim}", str(cfg.get("horario_fim") or "18:00"))
+                    .replace("{ini}", str(cfg_h.get("horario_ini") or "08:00"))
+                    .replace("{fim}", str(cfg_h.get("horario_fim") or "18:00"))
                 )
                 conv.save(update_fields=campos_base)
                 if txt_h:
@@ -1302,17 +1317,18 @@ def processar_entrada(
         return msg, ""
 
     lote: list[str] = []
-    if fora_do_horario(cfg):
+    cfg_hora = _cfg_loja()
+    if fora_do_horario(cfg_hora):
         if eh_fiado and cfg_flag(cfg, "fiado_ligado"):
             conv.save(update_fields=campos_base)
             _enviar_lote_bot(conv, [montar_texto_fiado(fone, cfg)], cfg)
             return msg, ""
-        if _pode_aviso_fora(conv, cfg, texto=t, tipo_midia=tipo_n):
-            fh = str(cfg.get("msg_fora_horario") or "").strip()
+        if _pode_aviso_fora(conv, cfg_hora, texto=t, tipo_midia=tipo_n):
+            fh = str(cfg_hora.get("msg_fora_horario") or "").strip()
             if fh:
                 lote.append(fh)
                 conv.aviso_fora_em = timezone.now()
-        if not cfg_flag(cfg, "ainda_atende_fora"):
+        if not cfg_flag(cfg_hora, "ainda_atende_fora"):
             conv.save(update_fields=campos_base)
             _enviar_lote_bot(conv, lote, cfg)
             return msg, ""
@@ -1355,8 +1371,9 @@ def processar_entrada(
             conv.loja = escolha
             conv.save(update_fields=campos_base + ["loja"])
             lote.append(_ok_loja(escolha))
-            if cfg_flag(cfg, "ausencia_ligada"):
-                au = str(cfg.get("msg_ausencia") or "").strip()
+            cfg_esc = _cfg_loja(escolha)
+            if cfg_flag(cfg_esc, "ausencia_ligada"):
+                au = str(cfg_esc.get("msg_ausencia") or "").strip()
                 if au:
                     lote.append(au)
             _enviar_lote_bot(conv, lote, cfg)
@@ -1375,8 +1392,9 @@ def processar_entrada(
             conv.loja = escolha
             conv.save(update_fields=campos_base + ["loja"])
             lote.append(_ok_loja(escolha))
-            if cfg_flag(cfg, "ausencia_ligada"):
-                au = str(cfg.get("msg_ausencia") or "").strip()
+            cfg_esc = _cfg_loja(escolha)
+            if cfg_flag(cfg_esc, "ausencia_ligada"):
+                au = str(cfg_esc.get("msg_ausencia") or "").strip()
                 if au:
                     lote.append(au)
             _enviar_lote_bot(conv, lote, cfg)

@@ -54,6 +54,37 @@ class BotConfigPadraoTests(SimpleTestCase):
         self.assertEqual(m["horario_por_dia"]["1"]["ini"], "09:00")
         self.assertEqual(m["horario_por_dia"]["1"]["fim"], "17:00")
         self.assertEqual(m["horario_dias"], [1, 2, 3, 4, 5])
+        self.assertEqual(m["por_loja"], {})
+
+    def test_horario_e_texto_por_loja(self):
+        import copy
+
+        from produtos.atendimento_whatsapp_bot_config import cfg_da_loja, juntar_por_loja
+
+        cfg = copy.deepcopy(BOT_DEFAULT)
+        sab_13 = timezone.make_aware(datetime(2026, 9, 5, 13, 0, 0))
+        self.assertFalse(fora_do_horario(cfg_da_loja(cfg, "vila"), sab_13))
+        self.assertFalse(fora_do_horario(cfg_da_loja(cfg, "centro"), sab_13))
+        self.assertIs(cfg_da_loja(cfg, "pendente"), cfg)
+        vila = copy.deepcopy(cfg["horario_por_dia"])
+        vila["6"] = {"ativo": True, "ini": "08:00", "fim": "12:00"}
+        cfg["por_loja"] = {
+            "vila": {
+                "horario_por_dia": vila,
+                "msg_fora_horario": "Vila fechada.",
+                "msg_ausencia": "Vila ocupada.",
+            }
+        }
+        self.assertTrue(fora_do_horario(cfg_da_loja(cfg, "vila"), sab_13))
+        self.assertEqual(cfg_da_loja(cfg, "vila")["msg_fora_horario"], "Vila fechada.")
+        self.assertEqual(cfg_da_loja(cfg, "vila")["msg_ausencia"], "Vila ocupada.")
+        self.assertFalse(fora_do_horario(cfg_da_loja(cfg, "centro"), sab_13))
+        self.assertNotEqual(cfg_da_loja(cfg, "centro")["msg_fora_horario"], "Vila fechada.")
+        junto = juntar_por_loja(cfg["por_loja"], {"centro": {"msg_ausencia": "Centro ocupado."}})
+        self.assertIn("vila", junto)
+        self.assertEqual(junto["centro"]["msg_ausencia"], "Centro ocupado.")
+        self.assertEqual(juntar_por_loja(cfg["por_loja"], {}), {})
+        self.assertIn("vila", juntar_por_loja(cfg["por_loja"], None))
 
 
 class InterpretarLojaTests(SimpleTestCase):
