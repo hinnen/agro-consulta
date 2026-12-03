@@ -1744,6 +1744,7 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 | **O quê** | **Como chegar** = rota GPS → ficha **Gm Agro Mais** (não pin sem nome) |
 | **Não mexe** | PDV · caixa · venda · flyer · Zap |
 | **Próximo chat** | Pausar vendas → frase+senha → um `--exec` → smoke `/qr/` → liberar |
+| **Revalidado** | PREP_CHECKPOINT_OK · base loja ainda `64535d10` · diff só Maps/rota · **sem** migrate |
 
 ### ✅ CHECKLIST ÚNICO — **03/12** · **QR-PUBLICO-BANNER** · ✅ no ar · **v27.26.139** @ `64535d10`
 
