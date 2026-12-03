@@ -12,12 +12,17 @@
   /* App Zap: Bot fica no Zap — sem Voltar PDV / FAB */
   #agro-pdv-fab-wrap,
   a.agro-pdv-voltar-link { display: none !important; }
-  .wa-loja-pick { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin: 0 0 .6rem; }
+  .wa-loja-pick { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin: 0 0 .75rem; }
   .wa-loja-pick button {
-    min-height: 2.6rem; padding: 0 .9rem; border-radius: .8rem; border: 1px solid #e2e8f0;
-    background: #f8fafc; font-weight: 800; color: #64748b; cursor: pointer;
+    min-height: 3.4rem; min-width: 9.5rem; padding: 0 1.4rem; border-radius: 1rem;
+    border: 3px solid #0f172a !important; background: #fff !important; color: #0f172a !important;
+    font-size: 1.15rem; font-weight: 800; cursor: pointer; box-shadow: 0 2px 0 #0f172a;
   }
-  .wa-loja-pick button.is-on { background: #047857; color: #fff; border-color: #047857; }
+  .wa-loja-pick button.is-on {
+    background: #047857 !important; color: #fff !important; border-color: #047857 !important;
+    box-shadow: 0 2px 0 #065f46;
+  }
+  .wa-loja-pick .wa-loja-agora { flex-basis: 100%; margin: .15rem 0 0; font-weight: 800; color: #047857; }
   .wa-loja-pick .wa-hint { flex-basis: 100%; margin: .15rem 0 0; }
 </style>
 {% endblock %}
@@ -56,6 +61,7 @@
       <span class="wa-lab" style="margin:0">Loja</span>
       <button type="button" data-loja="centro" class="is-on">Centro</button>
       <button type="button" data-loja="vila">Vila Elias</button>
+      <p class="wa-loja-agora" id="wa-loja-agora">Horário e textos: Centro</p>
       <p class="wa-hint">Horário, aviso de fora, ausência, texto do horário (H), confirmação, entrega, comprovante e lista de espera são desta loja. Ligar o Zap, tempo, menu, fiado, arquivo e nome valem para o número inteiro. Enquanto não salvar diferente, as duas ficam iguais ao que já está hoje.</p>
     </div>
 

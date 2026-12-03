@@ -256,11 +256,16 @@
 
   function pintarLoja() {
     var box = $('wa-loja-pick');
+    var nome = LOJA_ATUAL === 'vila' ? 'Vila Elias' : 'Centro';
     if (box) {
       box.querySelectorAll('button[data-loja]').forEach(function (b) {
-        b.classList.toggle('is-on', b.getAttribute('data-loja') === LOJA_ATUAL);
+        var on = b.getAttribute('data-loja') === LOJA_ATUAL;
+        b.classList.toggle('is-on', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
       });
     }
+    var agora = $('wa-loja-agora');
+    if (agora) agora.textContent = 'Horário e textos: ' + nome;
     document.querySelectorAll('[data-loja-col]').forEach(function (el) {
       el.hidden = el.getAttribute('data-loja-col') !== LOJA_ATUAL;
     });
@@ -429,9 +434,7 @@
     o.loja2_id = 'vila';
     POR_LOJA[LOJA_ATUAL] = lerBlocoLoja();
     o.por_loja = {};
-    ['centro', 'vila'].forEach(function (id) {
-      if (POR_LOJA[id]) o.por_loja[id] = POR_LOJA[id];
-    });
+    o.por_loja[LOJA_ATUAL] = POR_LOJA[LOJA_ATUAL];
     if (BASE_LOJA) {
       CHAVES_LOJA_BOOL.concat(CHAVES_LOJA_VAL).forEach(function (k) {
         if (Object.prototype.hasOwnProperty.call(BASE_LOJA, k)) o[k] = BASE_LOJA[k];
@@ -586,19 +589,20 @@
   } catch (eUi) {
     aviso(false, 'Tela do Bot com falha parcial — Salvar ainda deve funcionar.');
   }
-  var pickLoja = $('wa-loja-pick');
-  if (pickLoja) {
-    pickLoja.addEventListener('click', function (ev) {
-      var b = ev.target.closest('button[data-loja]');
-      if (!b) return;
-      var id = b.getAttribute('data-loja');
-      if (!id || id === LOJA_ATUAL) return;
-      POR_LOJA[LOJA_ATUAL] = lerBlocoLoja();
-      LOJA_ATUAL = id;
-      aplicarBlocoLoja(blocoDaLoja(id) || {});
-      pintarLoja();
-    });
+  function trocarLoja(id) {
+    if (!id || id === LOJA_ATUAL) return;
+    POR_LOJA[LOJA_ATUAL] = lerBlocoLoja();
+    LOJA_ATUAL = id;
+    aplicarBlocoLoja(blocoDaLoja(id) || {});
+    pintarLoja();
   }
+  document.querySelectorAll('#wa-loja-pick button[data-loja]').forEach(function (b) {
+    b.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      trocarLoja(b.getAttribute('data-loja'));
+    });
+  });
   carregar();
   var nav = $('wa-bot-nav');
   if (nav) {

@@ -181,6 +181,8 @@ class BotConfigPadraoTests(SimpleTestCase):
         )
         self.assertIn('data-loja="centro"', html)
         self.assertIn('data-loja="vila"', html)
+        self.assertIn('id="wa-loja-agora"', html)
+        self.assertIn("Horário e textos: Centro", html)
         self.assertIn("número inteiro", html)
         self.assertIn('data-loja-col="vila"', html)
         self.assertIn('name="bot_ligado"', html)
@@ -263,6 +265,7 @@ class BotRoteamentoTests(TestCase):
         self.assertEqual(r.status_code, 200)
         self.assertContains(r, 'data-loja="centro"')
         self.assertContains(r, 'data-loja="vila"')
+        self.assertContains(r, 'id="wa-loja-agora"')
         self.assertContains(r, "número inteiro")
         self.assertContains(r, 'data-loja-col="vila"')
 
