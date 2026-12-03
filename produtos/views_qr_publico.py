@@ -12,6 +12,7 @@ from produtos.qr_publico_util import (
     gravar_imagem,
     obter_conteudo,
     resumo_admin,
+    whatsapp_loja_url,
 )
 
 
@@ -48,6 +49,7 @@ def qr_publico_pagina(request):
             "titulo": (row.titulo or "Aniversário da loja").strip(),
             "imagem_url": imagem_url,
             "versao": versao,
+            "whatsapp_url": whatsapp_loja_url(),
         },
     )
     resp["Cache-Control"] = "no-store"

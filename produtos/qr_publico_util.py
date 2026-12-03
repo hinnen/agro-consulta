@@ -5,6 +5,7 @@ import hashlib
 import io
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote
 
 from django.conf import settings
 from django.contrib.staticfiles.finders import find
@@ -17,7 +18,18 @@ IMAGEM_MAX_BYTES = 8_000_000
 IMAGEM_MAX_LADO = (2400, 3600)
 IMAGEM_JPEG_QUALITY = 90
 SEED_STATIC = "produtos/img/qr_publico_padrao.jpg"
+# Flyer v2 (Renan 03/12) — se a linha ainda tiver a seed antiga, troca sozinho.
+SEED_TAG = "seed:aniversario-v2"
+WHATSAPP_LOJA_E164 = "5513997673389"
+WHATSAPP_TEXTO_PADRAO = (
+    "Olá! Vi o aniversário da loja e gostaria de tirar uma dúvida."
+)
 _TIPOS_OK = {"image/jpeg", "image/png", "image/webp", "image/jpg"}
+
+
+def whatsapp_loja_url(texto: str = WHATSAPP_TEXTO_PADRAO) -> str:
+    msg = quote((texto or WHATSAPP_TEXTO_PADRAO).strip())
+    return f"https://wa.me/{WHATSAPP_LOJA_E164}?text={msg}"
 
 
 def _hash_bytes(blob: bytes) -> str:
@@ -64,16 +76,33 @@ def preparar_imagem(conteudo: bytes, content_type: str = "") -> tuple[bytes | No
     return out.getvalue(), "image/jpeg", ""
 
 
+def _eh_seed_antiga(row: QrPublicoConteudoAgro) -> bool:
+    """True se ainda não marcou a seed v2 (ou está sem marca) e não é redirect/html custom."""
+    if row.modo != QrPublicoConteudoAgro.MODO_IMAGEM:
+        return False
+    marca = (row.html_corpo or "").strip()
+    if marca == SEED_TAG:
+        return False
+    # Sem marca = seed antiga / vazia. Se admin subiu outra arte, marca fica vazia
+    # e atualizado_por preenchido → não sobrescreve.
+    if marca.startswith("seed:") and marca != SEED_TAG:
+        return True
+    if not marca and row.atualizado_por_id is None:
+        return True
+    return False
+
+
 def garantir_conteudo_padrao(*, forcar_seed: bool = False) -> QrPublicoConteudoAgro:
-    """Garante a linha default; se imagem vazia, carrega o flyer seed do static."""
+    """Garante a linha default; se imagem vazia ou seed antiga, carrega o flyer do static."""
     row, _ = QrPublicoConteudoAgro.objects.get_or_create(
         chave=CHAVE_PADRAO,
         defaults={
             "modo": QrPublicoConteudoAgro.MODO_IMAGEM,
             "titulo": "Aniversário da loja",
+            "html_corpo": SEED_TAG,
         },
     )
-    precisa = forcar_seed or not (row.imagem and bytes(row.imagem))
+    precisa = forcar_seed or not (row.imagem and bytes(row.imagem)) or _eh_seed_antiga(row)
     if not precisa:
         return row
     path = _caminho_seed()
@@ -87,6 +116,7 @@ def garantir_conteudo_padrao(*, forcar_seed: bool = False) -> QrPublicoConteudoA
     row.imagem = jpeg
     row.imagem_mime = mime or "image/jpeg"
     row.imagem_hash = _hash_bytes(jpeg)
+    row.html_corpo = SEED_TAG
     if not (row.titulo or "").strip():
         row.titulo = "Aniversário da loja"
     row.save(
@@ -95,6 +125,7 @@ def garantir_conteudo_padrao(*, forcar_seed: bool = False) -> QrPublicoConteudoA
             "imagem",
             "imagem_mime",
             "imagem_hash",
+            "html_corpo",
             "titulo",
             "atualizado_em",
         ]
@@ -115,7 +146,9 @@ def gravar_imagem(conteudo: bytes, content_type: str = "", usuario=None) -> tupl
     row.imagem = jpeg
     row.imagem_mime = mime or "image/jpeg"
     row.imagem_hash = _hash_bytes(jpeg)
-    update = ["modo", "imagem", "imagem_mime", "imagem_hash", "atualizado_em"]
+    # Upload manual: tira marca de seed para não sobrescrever depois.
+    row.html_corpo = ""
+    update = ["modo", "imagem", "imagem_mime", "imagem_hash", "html_corpo", "atualizado_em"]
     if usuario is not None and getattr(usuario, "is_authenticated", False):
         row.atualizado_por = usuario
         update.append("atualizado_por")

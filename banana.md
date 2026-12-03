@@ -1724,15 +1724,15 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 🟡 só no teste — **03/12** · **QR-PUBLICO-BANNER** · **v27.26.136** · URL permanente `/qr/`
+### 🟡 só no teste — **03/12** · **QR-PUBLICO-BANNER** · URL permanente `/qr/` (+ Zap)
 
 | # | Pacote | Status | Migrate | Prova |
 | - | ------ | ------ | ------- | ----- |
-| 1 | **QR-PUBLICO-BANNER** | 🟡 só no teste | **SIM** `0162` | verify **14/14** · smoke **SMOKE_OK** · mobile 390×844 ok |
+| 1 | **QR-PUBLICO-BANNER** | 🟡 só no teste | **SIM** `0162` | verify · smoke · mobile 390×844 · flyer+botão → `wa.me/5513997673389` |
 
-**O quê:** `https://www.sistvale.com.br/qr/` (QR do banner) mostra a imagem do aniversário, sem login/menu. Imagem no **Postgres** (não some no restart). Admin staff em `/qr/admin/` troca a arte sem deploy. `?v=hash` evita cache velho. Pronto para redirect/HTML no futuro, **mesma URL**.  
+**O quê:** `/qr/` mostra o flyer do aniversário (arte v2), sem login/menu. Toque no flyer **ou** no botão verde **Falar no WhatsApp da loja** abre o Zap `(13) 99767-3389`. Imagem no **Postgres**. Admin `/qr/admin/`. `?v=hash` evita cache velho. Pronto para redirect/HTML no futuro.  
 **Não mexe:** PDV · caixa · venda · cartão `/cartao/…`.  
-**Loja:** pediu publicar, mas **faltou a senha** na mesma mensagem → **não** subi produção.
+**Loja:** ainda **não** — falta frase + senha.
 
 ### ✅ CHECKLIST ÚNICO — **02/12d** · lote **SEFAZ + RH + Delivery/NF-EAN** · ✅ no ar · **v27.26.134** @ `6fc403f5`
 
