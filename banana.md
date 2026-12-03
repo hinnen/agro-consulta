@@ -1728,20 +1728,23 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 | # | Pacote | Status | Migrate | Prova |
 | - | ------ | ------ | ------- | ----- |
-| 1 | **QR-PUBLICO-BANNER** | 🟢 Pronto | **SIM** `0162` | VERIFY_OK · SMOKE_OK · `/qr/` 200 · Zap+Como chegar · PREFLIGHT_OK |
+| 1 | **QR-PUBLICO-BANNER** | 🟢 Pronto | **SIM** `0162` | VERIFY_OK · SMOKE_OK · PREFLIGHT_OK · checkpoint OK · diff só `/qr/` |
 
 | Campo | Valor |
 | ----- | ----- |
 | **Status** | 🟢 **pronto para envio à produção** (ainda **não** na loja) |
-| **Versão loja** | **v27.26.139** em cima de **v27.26.134** @ `6fc403f5` |
+| **Versão loja** | **v27.26.139** em cima de **v27.26.134** @ `6fc403f5` (base = tip `producao` agora) |
 | **Commit pronto** | `64535d10` · tag `prep-0312-qr-publico-v2726139` |
+| **Checkpoint** | `bash scripts/prep_checkpoint_checklist_0312_qr_publico.sh` |
 | **Cutover** | `bash scripts/cutover_loja_checklist_0312_qr_publico.sh --exec "manda pra loja" 99738595` |
 | **Preflight** | `bash scripts/preflight_loja_checklist_0312_qr_publico.sh` |
-| **Pós-deploy** | `bash scripts/post_deploy_checklist_0312_qr_publico.sh` (migrate **0162**) |
+| **Pós-deploy** | `bash scripts/post_deploy_checklist_0312_qr_publico.sh` (migrate **0162** no Shell) |
 | **Docs** | `docs/DEPLOY-PREP-CHECKLIST-0312-qr-publico.md` · `docs/ROLLBACK-CHECKLIST-0312-qr-publico.md` |
 | **Volta** | `git push origin 6fc403f5:producao` |
 | **O quê** | URL permanente `/qr/`: flyer aniversário · Zap loja · **Como chegar** (Maps) · admin staff · imagem no Postgres |
 | **Não mexe** | PDV · caixa · venda · cartão `/cartao/…` |
+| **Fora do corte** | **AGENTS-AT-CLOUD** (só doc no teste) |
+| **Próximo chat** | Lojas pausam vendas → frase+senha → um `--exec` → Shell pós-deploy → smoke `/qr/` → liberar |
 
 ### ✅ CHECKLIST ÚNICO — **02/12d** · lote **SEFAZ + RH + Delivery/NF-EAN** · ✅ no ar · **v27.26.134** @ `6fc403f5`
 
