@@ -52,9 +52,10 @@ def main() -> int:
         "util_maps_rota",
         "maps/dir/" in util
         and "destination=" in util
-        and "-24.702292" in util
+        and "Gm Agro Mais" in util
         and "dir_action=navigate" in util
-        and "maps_como_chegar_url" in util,
+        and "maps_como_chegar_url" in util
+        and "13FdGDm6SGBfsto19" in util,
     )
     check("cache_bust_v", "v=" in views or "?v=" in views)
     check("admin_upload", 'enctype="multipart/form-data"' in admin and 'name="imagem"' in admin)

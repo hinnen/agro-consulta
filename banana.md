@@ -1724,13 +1724,13 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 🟡 só no teste — **03/12b** · **QR-MAPS-ROTA** · botão Como chegar abre rota GPS
+### 🟡 só no teste — **03/12b** · **QR-MAPS-ROTA** · rota GPS até **Gm Agro Mais**
 
 | # | Pacote | Status | Migrate | Prova |
 | - | ------ | ------ | ------- | ----- |
-| 1 | **QR-MAPS-ROTA** | 🟡 só no teste | **NÃO** | VERIFY_OK · SMOKE_OK · `maps/dir/` + `dir_action=navigate` |
+| 1 | **QR-MAPS-ROTA** | 🟡 só no teste | **NÃO** | VERIFY_OK · SMOKE_OK · destino nomeado Gm Agro Mais · `dir_action=navigate` |
 
-**O quê:** no `/qr/`, **Como chegar** abre a **rota** da localização atual do celular até a loja (não só o pin).  
+**O quê:** no `/qr/`, **Como chegar** abre **rota** da localização atual até a ficha **Gm Agro Mais | Vila Elias** (link Renan `13FdGDm6SGBfsto19`), não um ponto sem nome.  
 **Não mexe:** PDV · caixa · venda · flyer · Zap.  
 **Loja:** ainda **não** — falta frase + senha.
 

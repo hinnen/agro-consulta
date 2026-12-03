@@ -24,13 +24,16 @@ WHATSAPP_LOJA_E164 = "5513997673389"
 WHATSAPP_TEXTO_PADRAO = (
     "Olá! Vi o aniversário da loja e gostaria de tirar uma dúvida."
 )
-# Rota GPS → loja Vila Elias (sem origin = usa localização atual do celular).
-# Coords do pin oficial (maps.app.goo.gl/rgT6f5FbAqmXE1pJ9).
-MAPS_LOJA_LAT = -24.702292
-MAPS_LOJA_LNG = -48.002901
+# Rota GPS → ficha Google da loja (mostra "Gm Agro Mais", não só um ponto).
+# Fonte: https://maps.app.goo.gl/13FdGDm6SGBfsto19
+# Sem origin = Maps usa a localização atual do celular.
+MAPS_LOJA_DESTINO = (
+    "Gm Agro Mais | Vila Elias, Rua Joaquim Mauricio Grothe, 173, "
+    "Jacupiranga - SP"
+)
 MAPS_COMO_CHEGAR_URL = (
     "https://www.google.com/maps/dir/?api=1"
-    f"&destination={MAPS_LOJA_LAT},{MAPS_LOJA_LNG}"
+    f"&destination={quote(MAPS_LOJA_DESTINO)}"
     "&travelmode=driving"
     "&dir_action=navigate"
 )

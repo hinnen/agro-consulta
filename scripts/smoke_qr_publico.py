@@ -72,7 +72,7 @@ def main() -> int:
     check(
         "pagina_maps_rota",
         "maps/dir/" in body
-        and "destination=-24.702292,-48.002901" in body
+        and "Gm%20Agro%20Mais" in body
         and "dir_action=navigate" in body
         and "Como chegar" in body,
     )

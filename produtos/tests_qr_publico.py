@@ -43,7 +43,7 @@ class QrPublicoTests(TestCase):
         self.assertIn("wa.me/5513997673389", body)
         self.assertIn("Como chegar", body)
         self.assertIn("maps/dir/", body)
-        self.assertIn("destination=-24.702292,-48.002901", body)
+        self.assertIn("Gm%20Agro%20Mais", body)
         self.assertIn("dir_action=navigate", body)
         self.assertNotIn("entrar", body.lower())
         self.assertEqual(resp["Cache-Control"], "no-store")
