@@ -10,6 +10,7 @@ from django.views.decorators.http import require_GET, require_http_methods
 from produtos.models import QrPublicoConteudoAgro
 from produtos.qr_publico_util import (
     gravar_imagem,
+    maps_como_chegar_url,
     obter_conteudo,
     resumo_admin,
     whatsapp_loja_url,
@@ -50,6 +51,7 @@ def qr_publico_pagina(request):
             "imagem_url": imagem_url,
             "versao": versao,
             "whatsapp_url": whatsapp_loja_url(),
+            "maps_url": maps_como_chegar_url(),
         },
     )
     resp["Cache-Control"] = "no-store"

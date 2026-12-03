@@ -1724,13 +1724,13 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 🟡 só no teste — **03/12** · **QR-PUBLICO-BANNER** · **v27.26.137** · `/qr/` (+ Zap)
+### 🟡 só no teste — **03/12** · **QR-PUBLICO-BANNER** · **v27.26.138** · `/qr/` (+ Zap + Como chegar)
 
 | # | Pacote | Status | Migrate | Prova |
 | - | ------ | ------ | ------- | ----- |
-| 1 | **QR-PUBLICO-BANNER** | 🟡 só no teste | **SIM** `0162` | verify · smoke · mobile 390×844 · flyer+botão → `wa.me/5513997673389` |
+| 1 | **QR-PUBLICO-BANNER** | 🟡 só no teste | **SIM** `0162` | verify · smoke · mobile 390×844 · flyer+WhatsApp+Como chegar (Maps) |
 
-**O quê:** `/qr/` mostra o flyer do aniversário (arte v2), sem login/menu. Toque no flyer **ou** no botão verde **Falar no WhatsApp da loja** abre o Zap `(13) 99767-3389`. Imagem no **Postgres**. Admin `/qr/admin/`. `?v=hash` evita cache velho. Pronto para redirect/HTML no futuro.  
+**O quê:** `/qr/` mostra o flyer do aniversário (arte v2), sem login/menu. Toque no flyer ou no botão **WhatsApp** abre o Zap `(13) 99767-3389`. Botão laranja **Como chegar** abre o Maps da loja. Imagem no **Postgres**. Admin `/qr/admin/`. `?v=hash` evita cache velho. Pronto para redirect/HTML no futuro.  
 **Não mexe:** PDV · caixa · venda · cartão `/cartao/…`.  
 **Loja:** ainda **não** — falta frase + senha.
 

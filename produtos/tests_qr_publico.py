@@ -41,7 +41,8 @@ class QrPublicoTests(TestCase):
         self.assertIn("/qr/imagem/", body)
         self.assertIn("user-scalable=yes", body)
         self.assertIn("wa.me/5513997673389", body)
-        self.assertIn("Falar no WhatsApp da loja", body)
+        self.assertIn("Como chegar", body)
+        self.assertIn("maps.app.goo.gl/rgT6f5FbAqmXE1pJ9", body)
         self.assertNotIn("entrar", body.lower())
         self.assertEqual(resp["Cache-Control"], "no-store")
 

@@ -24,12 +24,18 @@ WHATSAPP_LOJA_E164 = "5513997673389"
 WHATSAPP_TEXTO_PADRAO = (
     "Olá! Vi o aniversário da loja e gostaria de tirar uma dúvida."
 )
+# Rota Google Maps da loja Vila Elias (QR do banner).
+MAPS_COMO_CHEGAR_URL = "https://maps.app.goo.gl/rgT6f5FbAqmXE1pJ9"
 _TIPOS_OK = {"image/jpeg", "image/png", "image/webp", "image/jpg"}
 
 
 def whatsapp_loja_url(texto: str = WHATSAPP_TEXTO_PADRAO) -> str:
     msg = quote((texto or WHATSAPP_TEXTO_PADRAO).strip())
     return f"https://wa.me/{WHATSAPP_LOJA_E164}?text={msg}"
+
+
+def maps_como_chegar_url() -> str:
+    return MAPS_COMO_CHEGAR_URL
 
 
 def _hash_bytes(blob: bytes) -> str:
