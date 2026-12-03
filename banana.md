@@ -1724,15 +1724,26 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 🟡 só no teste — **03/12b** · **QR-MAPS-ROTA** · rota GPS até **Gm Agro Mais**
+### 🟢 CHECKLIST ÚNICO — **03/12b** · **QR-MAPS-ROTA** · 🟢 pronto para envio à produção · **v27.26.142**
 
 | # | Pacote | Status | Migrate | Prova |
 | - | ------ | ------ | ------- | ----- |
-| 1 | **QR-MAPS-ROTA** | 🟡 só no teste | **NÃO** | VERIFY_OK · SMOKE_OK · destino nomeado Gm Agro Mais · `dir_action=navigate` |
+| 1 | **QR-MAPS-ROTA** | 🟢 Pronto | **NÃO** | VERIFY_OK · SMOKE_OK · PREFLIGHT_OK · href rota Gm Agro Mais |
 
-**O quê:** no `/qr/`, **Como chegar** abre **rota** da localização atual até a ficha **Gm Agro Mais | Vila Elias** (link Renan `13FdGDm6SGBfsto19`), não um ponto sem nome.  
-**Não mexe:** PDV · caixa · venda · flyer · Zap.  
-**Loja:** ainda **não** — falta frase + senha.
+| Campo | Valor |
+| ----- | ----- |
+| **Status** | 🟢 **pronto para envio à produção** (ainda **não** na loja) |
+| **Versão loja** | **v27.26.142** em cima de **v27.26.139** @ `64535d10` |
+| **Commit pronto** | `6c447d71` · tag `prep-0312b-qr-maps-rota-v2726142` |
+| **Checkpoint** | `bash scripts/prep_checkpoint_checklist_0312b_qr_maps_rota.sh` |
+| **Cutover** | `bash scripts/cutover_loja_checklist_0312b_qr_maps_rota.sh --exec "manda pra loja" 99738595` |
+| **Preflight** | `bash scripts/preflight_loja_checklist_0312b_qr_maps_rota.sh` |
+| **Pós-deploy** | `bash scripts/post_deploy_checklist_0312b_qr_maps_rota.sh` (sem migrate) |
+| **Docs** | `docs/DEPLOY-PREP-CHECKLIST-0312b-qr-maps-rota.md` · `docs/ROLLBACK-CHECKLIST-0312b-qr-maps-rota.md` |
+| **Volta** | `git push origin 64535d10:producao` |
+| **O quê** | **Como chegar** = rota GPS → ficha **Gm Agro Mais** (não pin sem nome) |
+| **Não mexe** | PDV · caixa · venda · flyer · Zap |
+| **Próximo chat** | Pausar vendas → frase+senha → um `--exec` → smoke `/qr/` → liberar |
 
 ### ✅ CHECKLIST ÚNICO — **03/12** · **QR-PUBLICO-BANNER** · ✅ no ar · **v27.26.139** @ `64535d10`
 
