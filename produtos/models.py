@@ -4833,3 +4833,44 @@ class EtiquetaPrecoPromoBaseAgro(models.Model):
 
     deposito = models.CharField(max_length=16, unique=True)
     criado_em = models.DateTimeField(auto_now_add=True)
+
+
+class QrPublicoConteudoAgro(models.Model):
+    """Conteúdo da URL pública permanente /qr/ (banner impresso · Postgres · multi-PC)."""
+
+    MODO_IMAGEM = "imagem"
+    MODO_REDIRECT = "redirect"
+    MODO_HTML = "html"
+    MODO_CHOICES = (
+        (MODO_IMAGEM, "Imagem"),
+        (MODO_REDIRECT, "Redirecionamento"),
+        (MODO_HTML, "HTML (futuro)"),
+    )
+
+    chave = models.CharField(max_length=32, unique=True, default="default")
+    modo = models.CharField(
+        max_length=16,
+        choices=MODO_CHOICES,
+        default=MODO_IMAGEM,
+    )
+    titulo = models.CharField(max_length=120, blank=True, default="Aniversário da loja")
+    imagem = models.BinaryField(null=True, blank=True)
+    imagem_mime = models.CharField(max_length=40, blank=True, default="")
+    imagem_hash = models.CharField(max_length=32, blank=True, default="")
+    redirect_url = models.URLField(blank=True, default="")
+    html_corpo = models.TextField(blank=True, default="")
+    atualizado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="qr_publico_conteudos",
+    )
+    atualizado_em = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Conteúdo público /qr/"
+        verbose_name_plural = "Conteúdos públicos /qr/"
+
+    def __str__(self):
+        return f"qr:{self.chave}:{self.modo}"
