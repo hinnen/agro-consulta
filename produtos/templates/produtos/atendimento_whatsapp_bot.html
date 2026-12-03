@@ -13,6 +13,13 @@
   /* App Zap: Bot fica no Zap — sem Voltar PDV / FAB */
   #agro-pdv-fab-wrap,
   a.agro-pdv-voltar-link { display: none !important; }
+  .wa-loja-pick { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin: 0 0 .6rem; }
+  .wa-loja-pick button {
+    min-height: 2.6rem; padding: 0 .9rem; border-radius: .8rem; border: 1px solid #e2e8f0;
+    background: #f8fafc; font-weight: 800; color: #64748b; cursor: pointer;
+  }
+  .wa-loja-pick button.is-on { background: #047857; color: #fff; border-color: #047857; }
+  .wa-loja-pick .wa-hint { flex-basis: 100%; margin: .15rem 0 0; }
 </style>
 {% endblock %}
 {% block body_class %}bg-slate-100 text-slate-900 wa-skin{% endblock %}

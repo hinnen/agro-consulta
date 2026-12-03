@@ -175,6 +175,97 @@
     });
   }
 
+  var LOJA_ATUAL = 'centro';
+  var POR_LOJA = {};
+  var BASE_LOJA = null;
+  var CHAVES_LOJA_BOOL = [
+    'horario_ativo',
+    'ainda_atende_fora',
+    'aviso_fora_ligado',
+    'aviso_fora_uma_vez',
+    'aviso_fora_so_texto',
+    'ausencia_ligada',
+  ];
+  var CHAVES_LOJA_VAL = [
+    'msg_fora_horario',
+    'aviso_fora_minutos',
+    'msg_ausencia',
+    'msg_horario_loja',
+    'msg_comprovante_venda',
+    'msg_entrega_saiu',
+    'msg_entrega_caminho',
+    'msg_entrega_chegou',
+    'msg_lista_espera',
+  ];
+
+  function lerBlocoLoja() {
+    var f = form();
+    var b = { horario_por_dia: lerHorarioPorDia() };
+    CHAVES_LOJA_BOOL.forEach(function (k) {
+      var el = f && f.querySelector('[name="' + k + '"]');
+      b[k] = !!(el && el.checked);
+    });
+    CHAVES_LOJA_VAL.forEach(function (k) {
+      var el = f && f.querySelector('[name="' + k + '"]');
+      if (!el) return;
+      b[k] = el.type === 'number' ? parseInt(el.value || '0', 10) : el.value;
+    });
+    return b;
+  }
+
+  function aplicarBlocoLoja(bloco) {
+    var f = form();
+    if (!f || !bloco) return;
+    CHAVES_LOJA_BOOL.forEach(function (k) {
+      var el = f.querySelector('[name="' + k + '"]');
+      if (el && Object.prototype.hasOwnProperty.call(bloco, k)) el.checked = !!bloco[k];
+    });
+    CHAVES_LOJA_VAL.forEach(function (k) {
+      var el = f.querySelector('[name="' + k + '"]');
+      if (el && bloco[k] != null) el.value = bloco[k];
+    });
+    montarHorarioPorDia(bloco.horario_por_dia || {});
+  }
+
+  function extrairBaseLoja(bot) {
+    var b = { horario_por_dia: JSON.parse(JSON.stringify((bot && bot.horario_por_dia) || {})) };
+    CHAVES_LOJA_BOOL.concat(CHAVES_LOJA_VAL).forEach(function (k) {
+      if (bot && bot[k] != null) b[k] = bot[k];
+    });
+    if (bot && bot.horario_dias) b.horario_dias = bot.horario_dias;
+    return b;
+  }
+
+  function blocoDaLoja(id) {
+    var salvo = POR_LOJA[id];
+    if (salvo && typeof salvo === 'object' && Object.keys(salvo).length) {
+      var m = {};
+      if (BASE_LOJA) {
+        Object.keys(BASE_LOJA).forEach(function (k) {
+          m[k] = BASE_LOJA[k];
+        });
+        m.horario_por_dia = JSON.parse(JSON.stringify(BASE_LOJA.horario_por_dia || {}));
+      }
+      Object.keys(salvo).forEach(function (k) {
+        m[k] = salvo[k];
+      });
+      return m;
+    }
+    return BASE_LOJA;
+  }
+
+  function pintarLoja() {
+    var box = $('wa-loja-pick');
+    if (box) {
+      box.querySelectorAll('button[data-loja]').forEach(function (b) {
+        b.classList.toggle('is-on', b.getAttribute('data-loja') === LOJA_ATUAL);
+      });
+    }
+    document.querySelectorAll('[data-loja-col]').forEach(function (el) {
+      el.hidden = el.getAttribute('data-loja-col') !== LOJA_ATUAL;
+    });
+  }
+
   function lerHorarioPorDia() {
     var out = {};
     document.querySelectorAll('#wa-bot-horario-dias .wa-horario-dia').forEach(function (row) {
@@ -305,6 +396,18 @@
     }
     montarHorarioPorDia(bot.horario_por_dia || {});
     montarFontes(bot.nome_fontes || '');
+    BASE_LOJA = extrairBaseLoja(bot);
+    POR_LOJA = {};
+    var rawLojas = bot.por_loja;
+    if (rawLojas && typeof rawLojas === 'object') {
+      ['centro', 'vila'].forEach(function (id) {
+        if (rawLojas[id] && typeof rawLojas[id] === 'object' && Object.keys(rawLojas[id]).length) {
+          POR_LOJA[id] = JSON.parse(JSON.stringify(rawLojas[id]));
+        }
+      });
+    }
+    aplicarBlocoLoja(blocoDaLoja(LOJA_ATUAL) || {});
+    pintarLoja();
   }
 
   function coletar() {
@@ -326,6 +429,18 @@
     o.nome_fontes = lerFontes();
     o.loja1_id = 'centro';
     o.loja2_id = 'vila';
+    POR_LOJA[LOJA_ATUAL] = lerBlocoLoja();
+    o.por_loja = {};
+    ['centro', 'vila'].forEach(function (id) {
+      if (POR_LOJA[id]) o.por_loja[id] = POR_LOJA[id];
+    });
+    if (BASE_LOJA) {
+      CHAVES_LOJA_BOOL.concat(CHAVES_LOJA_VAL).forEach(function (k) {
+        if (Object.prototype.hasOwnProperty.call(BASE_LOJA, k)) o[k] = BASE_LOJA[k];
+      });
+      o.horario_por_dia = BASE_LOJA.horario_por_dia;
+      if (BASE_LOJA.horario_dias) o.horario_dias = BASE_LOJA.horario_dias;
+    }
     return o;
   }
 
@@ -498,6 +613,19 @@
     montarHorarioPorDia({});
   } catch (eUi) {
     aviso(false, 'Tela do Bot com falha parcial — Salvar ainda deve funcionar.');
+  }
+  var pickLoja = $('wa-loja-pick');
+  if (pickLoja) {
+    pickLoja.addEventListener('click', function (ev) {
+      var b = ev.target.closest('button[data-loja]');
+      if (!b) return;
+      var id = b.getAttribute('data-loja');
+      if (!id || id === LOJA_ATUAL) return;
+      POR_LOJA[LOJA_ATUAL] = lerBlocoLoja();
+      LOJA_ATUAL = id;
+      aplicarBlocoLoja(blocoDaLoja(id) || {});
+      pintarLoja();
+    });
   }
   carregar();
   var nav = $('wa-bot-nav');
