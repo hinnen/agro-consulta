@@ -133,6 +133,14 @@ def main() -> int:
     except Exception as exc:  # pragma: no cover
         check("admin_anon_bloqueado", False, str(exc))
 
+    # Smoke grava JPEG de teste — devolve o flyer seed v2.
+    seed = garantir_conteudo_padrao(forcar_seed=True)
+    check(
+        "seed_restaurado",
+        bool(seed.imagem) and (seed.html_corpo or "").startswith("seed:aniversario"),
+        f"bytes={len(bytes(seed.imagem or b''))}",
+    )
+
     print("---")
     if fails:
         print(f"SMOKE_FAIL {fails}")

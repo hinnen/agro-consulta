@@ -1724,15 +1724,24 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 🟡 só no teste — **03/12** · **QR-PUBLICO-BANNER** · **v27.26.138** · `/qr/` (+ Zap + Como chegar)
+### 🟢 CHECKLIST ÚNICO — **03/12** · **QR-PUBLICO-BANNER** · 🟢 pronto para envio à produção · **v27.26.139**
 
 | # | Pacote | Status | Migrate | Prova |
 | - | ------ | ------ | ------- | ----- |
-| 1 | **QR-PUBLICO-BANNER** | 🟡 só no teste | **SIM** `0162` | verify · smoke · mobile 390×844 · flyer+WhatsApp+Como chegar (Maps) |
+| 1 | **QR-PUBLICO-BANNER** | 🟢 Pronto | **SIM** `0162` | VERIFY_OK · SMOKE_OK · `/qr/` 200 · Zap+Como chegar · PREFLIGHT_OK |
 
-**O quê:** `/qr/` mostra o flyer do aniversário (arte v2), sem login/menu. Toque no flyer ou no botão **WhatsApp** abre o Zap `(13) 99767-3389`. Botão laranja **Como chegar** abre o Maps da loja. Imagem no **Postgres**. Admin `/qr/admin/`. `?v=hash` evita cache velho. Pronto para redirect/HTML no futuro.  
-**Não mexe:** PDV · caixa · venda · cartão `/cartao/…`.  
-**Loja:** ainda **não** — falta frase + senha.
+| Campo | Valor |
+| ----- | ----- |
+| **Status** | 🟢 **pronto para envio à produção** (ainda **não** na loja) |
+| **Versão loja** | **v27.26.139** em cima de **v27.26.134** @ `6fc403f5` |
+| **Commit pronto** | `64535d10` · tag `prep-0312-qr-publico-v2726139` |
+| **Cutover** | `bash scripts/cutover_loja_checklist_0312_qr_publico.sh --exec "manda pra loja" 99738595` |
+| **Preflight** | `bash scripts/preflight_loja_checklist_0312_qr_publico.sh` |
+| **Pós-deploy** | `bash scripts/post_deploy_checklist_0312_qr_publico.sh` (migrate **0162**) |
+| **Docs** | `docs/DEPLOY-PREP-CHECKLIST-0312-qr-publico.md` · `docs/ROLLBACK-CHECKLIST-0312-qr-publico.md` |
+| **Volta** | `git push origin 6fc403f5:producao` |
+| **O quê** | URL permanente `/qr/`: flyer aniversário · Zap loja · **Como chegar** (Maps) · admin staff · imagem no Postgres |
+| **Não mexe** | PDV · caixa · venda · cartão `/cartao/…` |
 
 ### ✅ CHECKLIST ÚNICO — **02/12d** · lote **SEFAZ + RH + Delivery/NF-EAN** · ✅ no ar · **v27.26.134** @ `6fc403f5`
 

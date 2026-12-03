@@ -4,7 +4,7 @@
 
 **Renan:** anexe `@banana-roteiro` (ou só descreva a tarefa — a rule Cursor já puxa este arquivo).
 
-**Só no teste (03/12):** **QR-PUBLICO-BANNER** — `/qr/` flyer v2 + Zap + Como chegar (Maps). Migrate **0162**. Aguarda frase+senha p/ loja.
+**Pronto p/ loja (03/12):** **QR-PUBLICO-BANNER** · **v27.26.139** · `/qr/` flyer+Zap+Como chegar · migrate **0162** · cutover `scripts/cutover_loja_checklist_0312_qr_publico.sh` · base `6fc403f5`. Ainda **não** na loja — falta frase+senha.
 
 **Loja (02/12d):** lote **SEFAZ + RH + Delivery/NF-EAN** no ar · **v27.26.134** @ `6fc403f5`. Migrate **0161** no build. Render `dep-dc88033rjlhs73eemldg` **Live**. Ciência/XML · holerite 1 folha · Delivery inativo · NF F11 EAN. Volta: `git push origin e7aa4e5e:producao`. Também no teste (só doc): **AGENTS-AT-CLOUD** · **v27.26.129**.
 
