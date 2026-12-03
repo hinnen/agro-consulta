@@ -69,7 +69,13 @@ def main() -> int:
     check("pagina_sem_chrome", "menu" not in body.lower() and "F1" not in body)
     check("pagina_img", "/qr/imagem/" in body and "user-scalable=yes" in body)
     check("pagina_whatsapp", "wa.me/5513997673389" in body and "btn-zap" in body)
-    check("pagina_maps", "rgT6f5FbAqmXE1pJ9" in body and "Como chegar" in body)
+    check(
+        "pagina_maps_rota",
+        "maps/dir/" in body
+        and "Gm%20Agro%20Mais" in body
+        and "dir_action=navigate" in body
+        and "Como chegar" in body,
+    )
     check("pagina_no_store", r.get("Cache-Control") == "no-store")
 
     req_img = rf.get("/qr/imagem/")
@@ -132,6 +138,14 @@ def main() -> int:
         check("admin_anon_bloqueado", anon.status_code in (302, 301), str(anon.status_code))
     except Exception as exc:  # pragma: no cover
         check("admin_anon_bloqueado", False, str(exc))
+
+    # Smoke grava JPEG de teste — devolve o flyer seed v2.
+    seed = garantir_conteudo_padrao(forcar_seed=True)
+    check(
+        "seed_restaurado",
+        bool(seed.imagem) and (seed.html_corpo or "").startswith("seed:aniversario"),
+        f"bytes={len(bytes(seed.imagem or b''))}",
+    )
 
     print("---")
     if fails:

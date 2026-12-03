@@ -48,7 +48,15 @@ def main() -> int:
     check("tpl_whatsapp_botao", "btn-zap" in tpl and "WhatsApp" in tpl)
     check("tpl_maps_botao", "btn-maps" in tpl and "Como chegar" in tpl and "maps_url" in tpl)
     check("util_wa_loja", "5513997673389" in util and "whatsapp_loja_url" in util)
-    check("util_maps", "rgT6f5FbAqmXE1pJ9" in util and "maps_como_chegar_url" in util)
+    check(
+        "util_maps_rota",
+        "maps/dir/" in util
+        and "destination=" in util
+        and "Gm Agro Mais" in util
+        and "dir_action=navigate" in util
+        and "maps_como_chegar_url" in util
+        and "13FdGDm6SGBfsto19" in util,
+    )
     check("cache_bust_v", "v=" in views or "?v=" in views)
     check("admin_upload", 'enctype="multipart/form-data"' in admin and 'name="imagem"' in admin)
     check("postgres_seed_util", "garantir_conteudo_padrao" in util and "BinaryField" not in util)
