@@ -529,6 +529,8 @@
     if (!p.ponte_viva) {
       pill('bad', 'Off', 'Rode whatsapp_atendimento\\iniciar.bat e deixe a janela aberta');
       if (qrBox) qrBox.classList.add('hidden');
+      var qrOff = $('wa-qr-grande');
+      if (qrOff) qrOff.classList.add('hidden');
       var btnTrocarOff = $('wa-trocar');
       if (btnTrocarOff) btnTrocarOff.classList.add('hidden');
       showTrocar = false;
@@ -536,34 +538,39 @@
       var btnTrocar = $('wa-trocar');
       showTrocar = !!p.conectada;
       if (btnTrocar) btnTrocar.classList.toggle('hidden', !showTrocar);
+      var qrGrande = $('wa-qr-grande');
+      var qrGrandeImg = $('wa-qr-grande-img');
       if (p.conectada && !(p.aviso && String(p.aviso).indexOf('Não está recebendo') >= 0)) {
         pill('ok', p.numero ? p.numero : 'Online');
         if (qrBox) qrBox.classList.add('hidden');
+        if (qrGrande) qrGrande.classList.add('hidden');
       } else {
-        if (qrBox) qrBox.classList.remove('hidden');
+        var noCelular = document.body && document.body.classList.contains('wa-cel');
         var titQr = $('wa-qr-titulo');
-        if (titQr && p.aviso) titQr.textContent = p.aviso;
+        if (titQr) titQr.textContent = 'Desconectado';
         var codeEl = $('wa-pair-code');
-        if (codeEl) {
-          if (p.pairing_code) {
-            codeEl.textContent = String(p.pairing_code)
-              .replace(/-/g, '')
-              .replace(/(.{4})/g, '$1-')
-              .replace(/-$/, '');
-            codeEl.classList.remove('hidden');
-          } else {
-            codeEl.classList.add('hidden');
-          }
+        if (codeEl) codeEl.classList.add('hidden');
+        pill('bad', 'Desconectado');
+        if (p.qr && img) {
+          img.src = p.qr;
+          img.classList.remove('hidden');
+        } else if (img) {
+          img.classList.add('hidden');
         }
-        if (p.qr) {
-          pill('warn', p.pairing_code ? 'Código' : 'QR');
-          if (img) {
-            img.src = p.qr;
-            img.classList.remove('hidden');
-          }
+        if (noCelular) {
+          if (qrBox) qrBox.classList.remove('hidden');
+          if (qrGrande) qrGrande.classList.add('hidden');
         } else {
-          if (img) img.classList.add('hidden');
-          pill('warn', p.pairing_code ? 'Código' : p.aviso || 'Ligando');
+          if (qrBox) qrBox.classList.add('hidden');
+          if (qrGrande) qrGrande.classList.remove('hidden');
+          if (qrGrandeImg) {
+            if (p.qr) {
+              qrGrandeImg.src = p.qr;
+              qrGrandeImg.classList.remove('hidden');
+            } else {
+              qrGrandeImg.classList.add('hidden');
+            }
+          }
         }
       }
     }
@@ -3622,7 +3629,7 @@
     if (abrindoConversa) return;
     var ativa = waJanelaAtiva();
     var msgsEvery = ativa ? 1 : 6;
-    var estadoEvery = ativa ? 4 : 12;
+    var estadoEvery = ultimaStatusTxt === 'Desconectado' ? 1 : ativa ? 4 : 12;
     var listaEvery = ativa ? 4 : 24;
     var statusEvery = ativa ? 24 : 48;
     if (convId && tickPoll % msgsEvery === 0) {
