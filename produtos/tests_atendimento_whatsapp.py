@@ -55,6 +55,93 @@ class BotConfigPadraoTests(SimpleTestCase):
         self.assertEqual(m["horario_por_dia"]["1"]["fim"], "17:00")
         self.assertEqual(m["horario_dias"], [1, 2, 3, 4, 5])
 
+    def test_config_antiga_continua_seg_sab_08_18(self):
+        from produtos.atendimento_whatsapp_bot_config import _merge, cfg_da_loja
+
+        antigo = {
+            "horario_ativo": True,
+            "horario_ini": "08:00",
+            "horario_fim": "18:00",
+            "horario_dias": [1, 2, 3, 4, 5, 6],
+            "msg_fora_horario": "Fora do expediente.",
+            "bot_ligado": True,
+            "atraso_resposta_seg": 2,
+        }
+        m = _merge(BOT_DEFAULT, antigo)
+        self.assertEqual(m["por_loja"], {})
+        seg_10 = timezone.make_aware(datetime(2026, 9, 7, 10, 0, 0))
+        sab_17 = timezone.make_aware(datetime(2026, 9, 5, 17, 0, 0))
+        dom = timezone.make_aware(datetime(2026, 9, 6, 10, 0, 0))
+        for loja in ("centro", "vila", "pendente"):
+            c = cfg_da_loja(m, loja)
+            self.assertFalse(fora_do_horario(c, seg_10))
+            self.assertFalse(fora_do_horario(c, sab_17))
+            self.assertTrue(fora_do_horario(c, dom))
+            self.assertEqual(c["msg_fora_horario"], "Fora do expediente.")
+
+    def test_salvar_uma_loja_nao_apaga_a_outra(self):
+        import copy
+
+        from produtos.atendimento_whatsapp_bot_config import _merge, cfg_da_loja, juntar_por_loja
+
+        vila_h = copy.deepcopy(BOT_DEFAULT["horario_por_dia"])
+        vila_h["6"] = {"ativo": True, "ini": "08:00", "fim": "12:00"}
+        primeiro = _merge(
+            BOT_DEFAULT,
+            {
+                "horario_por_dia": BOT_DEFAULT["horario_por_dia"],
+                "msg_fora_horario": "Fora geral.",
+                "bot_ligado": True,
+                "atraso_resposta_seg": 4,
+                "por_loja": {
+                    "vila": {
+                        "horario_por_dia": vila_h,
+                        "msg_fora_horario": "VILA FORA",
+                        "msg_ausencia": "VILA OCUPADA",
+                    }
+                },
+            },
+        )
+        sab = timezone.make_aware(datetime(2026, 9, 5, 13, 0, 0))
+        self.assertTrue(fora_do_horario(cfg_da_loja(primeiro, "vila"), sab))
+        self.assertFalse(fora_do_horario(cfg_da_loja(primeiro, "centro"), sab))
+        self.assertEqual(cfg_da_loja(primeiro, "vila")["msg_fora_horario"], "VILA FORA")
+        self.assertEqual(cfg_da_loja(primeiro, "centro")["msg_fora_horario"], "Fora geral.")
+        self.assertNotIn("bot_ligado", primeiro["por_loja"]["vila"])
+        segundo = _merge(
+            BOT_DEFAULT,
+            {
+                "horario_por_dia": primeiro["horario_por_dia"],
+                "msg_fora_horario": primeiro["msg_fora_horario"],
+                "bot_ligado": True,
+                "atraso_resposta_seg": 4,
+                "por_loja": juntar_por_loja(
+                    primeiro["por_loja"],
+                    {"centro": {"msg_ausencia": "CENTRO OCUPADO", "horario_ativo": True}},
+                ),
+            },
+        )
+        self.assertEqual(segundo["por_loja"]["vila"]["msg_fora_horario"], "VILA FORA")
+        self.assertEqual(segundo["por_loja"]["centro"]["msg_ausencia"], "CENTRO OCUPADO")
+        self.assertEqual(segundo["horario_por_dia"]["6"]["fim"], "18:00")
+
+    def test_html_bot_escolhe_loja(self):
+        from pathlib import Path
+
+        from django.conf import settings
+
+        html = Path(settings.BASE_DIR, "produtos/templates/produtos/_wa_bot_painel.html").read_text(
+            encoding="utf-8"
+        )
+        js = Path(settings.BASE_DIR, "produtos/static/produtos/js/atendimento_whatsapp_bot.js").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn('data-loja="centro"', html)
+        self.assertIn('data-loja="vila"', html)
+        self.assertIn("número inteiro", html)
+        self.assertIn('data-loja-col="vila"', html)
+        self.assertIn("POR_LOJA", js)
+
 
 class InterpretarLojaTests(SimpleTestCase):
     def test_centro_e_vila(self):

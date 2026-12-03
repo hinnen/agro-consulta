@@ -106,6 +106,8 @@ BOT_DEFAULT: dict = {
     "msg_ausencia": "No momento a loja está ocupada. Já já alguém responde por aqui.",
     # Transferência Centro↔Vila: avisar o cliente no Zap (desligável no Bot)
     "xfer_avisar_cliente": True,
+    # Centro/Vila: vazio = as duas usam o horário e os textos de cima (o que já está salvo).
+    "por_loja": {},
 }
 
 # Recursos extras (pacote WA-REC-OFF) — importados e mesclados; todos False.
@@ -134,6 +136,48 @@ BOOL_KEYS = (
     "ausencia_ligada",
     "xfer_avisar_cliente",
 ) + tuple(RECURSO_IDS)
+
+# O que muda o atendimento de cada loja. O resto (ligar o bot, atraso, arquivo, nome) é do número.
+LOJAS_CFG = ("centro", "vila")
+CHAVES_POR_LOJA = (
+    "horario_ativo",
+    "horario_por_dia",
+    "horario_ini",
+    "horario_fim",
+    "horario_dias",
+    "msg_fora_horario",
+    "ainda_atende_fora",
+    "aviso_fora_ligado",
+    "aviso_fora_minutos",
+    "aviso_fora_uma_vez",
+    "aviso_fora_so_texto",
+    "ausencia_ligada",
+    "msg_ausencia",
+    "msg_horario_loja",
+    "msg_comprovante_venda",
+    "msg_entrega_saiu",
+    "msg_entrega_caminho",
+    "msg_entrega_chegou",
+    "msg_lista_espera",
+)
+_BOOL_POR_LOJA = (
+    "horario_ativo",
+    "ainda_atende_fora",
+    "aviso_fora_ligado",
+    "aviso_fora_uma_vez",
+    "aviso_fora_so_texto",
+    "ausencia_ligada",
+)
+_TEXTO_POR_LOJA = (
+    "msg_fora_horario",
+    "msg_ausencia",
+    "msg_horario_loja",
+    "msg_comprovante_venda",
+    "msg_entrega_saiu",
+    "msg_entrega_caminho",
+    "msg_entrega_chegou",
+    "msg_lista_espera",
+)
 
 
 def _as_bool(v, default: bool = False) -> bool:
@@ -233,6 +277,77 @@ def _espelhar_horario_legado(limpo: dict) -> None:
         limpo["horario_fim"] = "18:00"
 
 
+def _sanear_bloco_loja(bloco: dict, fallback: dict) -> dict:
+    tmp = {k: copy.deepcopy(fallback.get(k)) for k in CHAVES_POR_LOJA}
+    for k, v in bloco.items():
+        if k in tmp:
+            tmp[k] = v
+    for k in _BOOL_POR_LOJA:
+        tmp[k] = _as_bool(tmp.get(k), bool(fallback.get(k, BOT_DEFAULT.get(k, False))))
+    tmp["horario_por_dia"] = normalizar_horario_por_dia(tmp)
+    _espelhar_horario_legado(tmp)
+    try:
+        tmp["aviso_fora_minutos"] = max(0, min(1440, int(tmp.get("aviso_fora_minutos") or 0)))
+    except (TypeError, ValueError):
+        tmp["aviso_fora_minutos"] = int(fallback.get("aviso_fora_minutos") or 60)
+    for k in _TEXTO_POR_LOJA:
+        tmp[k] = str(tmp.get(k) if tmp.get(k) is not None else "")[:2000]
+    return {k: tmp[k] for k in CHAVES_POR_LOJA}
+
+
+def _normalizar_por_loja(out: dict) -> None:
+    raw = out.get("por_loja")
+    if not isinstance(raw, dict):
+        out["por_loja"] = {}
+        return
+    limpo: dict = {}
+    for loja in LOJAS_CFG:
+        bloco = raw.get(loja)
+        if isinstance(bloco, dict) and bloco:
+            limpo[loja] = _sanear_bloco_loja(bloco, out)
+    out["por_loja"] = limpo
+
+
+def juntar_por_loja(prev, incoming):
+    """None = mantém o que já está. {} = limpa (voltar ao padrão). Loja citada troca só ela."""
+    base: dict = {}
+    if isinstance(prev, dict):
+        for loja in LOJAS_CFG:
+            bloco = prev.get(loja)
+            if isinstance(bloco, dict) and bloco:
+                base[loja] = copy.deepcopy(bloco)
+    if incoming is None:
+        return base
+    if not isinstance(incoming, dict) or not incoming:
+        return {} if isinstance(incoming, dict) else base
+    for loja in LOJAS_CFG:
+        if loja not in incoming:
+            continue
+        bloco = incoming.get(loja)
+        if isinstance(bloco, dict) and bloco:
+            base[loja] = bloco
+        else:
+            base.pop(loja, None)
+    return base
+
+
+def cfg_da_loja(cfg: dict | None, loja_id: str | None) -> dict:
+    """Horário e textos da loja. Sem bloco salvo, devolve o padrão do número (as duas iguais)."""
+    c = cfg if isinstance(cfg, dict) else {}
+    lid = str(loja_id or "").strip().lower()
+    if lid not in LOJAS_CFG:
+        return c
+    raw = c.get("por_loja")
+    bloco = raw.get(lid) if isinstance(raw, dict) else None
+    if not isinstance(bloco, dict) or not bloco:
+        return c
+    out = dict(c)
+    for k in CHAVES_POR_LOJA:
+        if k in bloco and bloco.get(k) is not None:
+            out[k] = bloco[k]
+    return out
+
+
 def _merge(base: dict, extra: dict | None) -> dict:
     out = copy.deepcopy(base)
     extra_hpd = None
@@ -256,6 +371,7 @@ def _merge(base: dict, extra: dict | None) -> dict:
             }
         )
     _espelhar_horario_legado(out)
+    _normalizar_por_loja(out)
     return out
 
 
@@ -287,7 +403,14 @@ def carregar_bot_leve(*, chave: str = CHAVE_DEFAULT, ttl_seg: float = 20.0) -> d
 def salvar_bot(dados: dict, *, chave: str = CHAVE_DEFAULT, usuario: str = "") -> dict:
     from produtos.models import WhatsAppBotConfigAgro
 
-    limpo = _merge(BOT_DEFAULT, dados if isinstance(dados, dict) else {})
+    prev_obj = WhatsAppBotConfigAgro.objects.filter(chave=(chave or CHAVE_DEFAULT)[:32]).first()
+    prev_dados = prev_obj.dados if prev_obj and isinstance(prev_obj.dados, dict) else {}
+    pacote = dict(dados) if isinstance(dados, dict) else {}
+    if "por_loja" in pacote:
+        pacote["por_loja"] = juntar_por_loja(prev_dados.get("por_loja"), pacote.get("por_loja"))
+    else:
+        pacote["por_loja"] = juntar_por_loja(prev_dados.get("por_loja"), None)
+    limpo = _merge(BOT_DEFAULT, pacote)
     try:
         limpo["atraso_resposta_seg"] = max(0, min(120, int(limpo.get("atraso_resposta_seg") or 0)))
     except (TypeError, ValueError):
