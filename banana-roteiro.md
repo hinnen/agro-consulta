@@ -4,9 +4,9 @@
 
 **Renan:** anexe `@banana-roteiro` (ou só descreva a tarefa — a rule Cursor já puxa este arquivo).
 
-**Pronto p/ loja (03/12):** **QR-PUBLICO-BANNER** · **v27.26.139** @ `64535d10` · `/qr/` flyer+Zap+Como chegar · migrate **0162** · checkpoint `prep_checkpoint_checklist_0312_qr_publico.sh` · cutover `--exec` · base `6fc403f5`. Ainda **não** na loja — falta pausa + frase+senha.
+**Loja (03/12):** **QR-PUBLICO-BANNER** no ar · **v27.26.139** @ `64535d10`. Migrate **0162** no build. Render `dep-dc8r2j8u01pc73e6623g` **Live**. `/qr/` flyer+Zap+Como chegar. Volta: `git push origin 6fc403f5:producao`.
 
-**Loja (02/12d):** lote **SEFAZ + RH + Delivery/NF-EAN** no ar · **v27.26.134** @ `6fc403f5`. Migrate **0161** no build. Render `dep-dc88033rjlhs73eemldg` **Live**. Ciência/XML · holerite 1 folha · Delivery inativo · NF F11 EAN. Volta: `git push origin e7aa4e5e:producao`. Também no teste (só doc): **AGENTS-AT-CLOUD** · **v27.26.129**.
+**Loja (02/12d):** lote **SEFAZ + RH + Delivery/NF-EAN** (base) · **v27.26.134** @ `6fc403f5`. Migrate **0161**. Volta do corte 03/12: `6fc403f5`. Também no teste (só doc): **AGENTS-AT-CLOUD** · **v27.26.129**.
 
 **Loja (01/12e):** **DELIVERY-EMB-PESO** (base) · **v27.26.127** @ `e7aa4e5e`. Sem migrate. Volta do corte 02/12d: `e7aa4e5e`.
 
