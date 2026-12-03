@@ -24,8 +24,16 @@ WHATSAPP_LOJA_E164 = "5513997673389"
 WHATSAPP_TEXTO_PADRAO = (
     "Olá! Vi o aniversário da loja e gostaria de tirar uma dúvida."
 )
-# Rota Google Maps da loja Vila Elias (QR do banner).
-MAPS_COMO_CHEGAR_URL = "https://maps.app.goo.gl/rgT6f5FbAqmXE1pJ9"
+# Rota GPS → loja Vila Elias (sem origin = usa localização atual do celular).
+# Coords do pin oficial (maps.app.goo.gl/rgT6f5FbAqmXE1pJ9).
+MAPS_LOJA_LAT = -24.702292
+MAPS_LOJA_LNG = -48.002901
+MAPS_COMO_CHEGAR_URL = (
+    "https://www.google.com/maps/dir/?api=1"
+    f"&destination={MAPS_LOJA_LAT},{MAPS_LOJA_LNG}"
+    "&travelmode=driving"
+    "&dir_action=navigate"
+)
 _TIPOS_OK = {"image/jpeg", "image/png", "image/webp", "image/jpg"}
 
 

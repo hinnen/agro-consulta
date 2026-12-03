@@ -1724,6 +1724,16 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### 🟡 só no teste — **03/12b** · **QR-MAPS-ROTA** · botão Como chegar abre rota GPS
+
+| # | Pacote | Status | Migrate | Prova |
+| - | ------ | ------ | ------- | ----- |
+| 1 | **QR-MAPS-ROTA** | 🟡 só no teste | **NÃO** | VERIFY_OK · SMOKE_OK · `maps/dir/` + `dir_action=navigate` |
+
+**O quê:** no `/qr/`, **Como chegar** abre a **rota** da localização atual do celular até a loja (não só o pin).  
+**Não mexe:** PDV · caixa · venda · flyer · Zap.  
+**Loja:** ainda **não** — falta frase + senha.
+
 ### ✅ CHECKLIST ÚNICO — **03/12** · **QR-PUBLICO-BANNER** · ✅ no ar · **v27.26.139** @ `64535d10`
 
 | # | Pacote | Status | Migrate | Prova |

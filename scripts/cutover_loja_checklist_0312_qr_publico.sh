@@ -53,7 +53,7 @@ else
   grep -q "wa.me/5513997673389" "$WT/produtos/templates/produtos/qr_publico.html" \
     || grep -q "whatsapp_url" "$WT/produtos/templates/produtos/qr_publico.html"
   grep -q "Como chegar" "$WT/produtos/templates/produtos/qr_publico.html"
-  grep -q "rgT6f5FbAqmXE1pJ9" "$WT/produtos/qr_publico_util.py"
+  grep -qE "rgT6f5FbAqmXE1pJ9|maps/dir/.*destination=" "$WT/produtos/qr_publico_util.py"
   test -f "$WT/produtos/static/produtos/img/qr_publico_padrao.jpg"
   git -C "$WT" add -A
   git -C "$WT" -c user.email="$(git config user.email)" -c user.name="$(git config user.name)" \
@@ -70,7 +70,7 @@ git cat-file -e "${NOVO}:produtos/migrations/0162_qr_publico_conteudo_agro.py"
 git grep -q "QrPublicoConteudoAgro" "$NOVO" -- produtos/models.py
 git grep -q "qr_publico_pagina" "$NOVO" -- produtos/urls.py
 git grep -q "Como chegar" "$NOVO" -- produtos/templates/produtos/qr_publico.html
-git grep -q "rgT6f5FbAqmXE1pJ9" "$NOVO" -- produtos/qr_publico_util.py
+git grep -qE "rgT6f5FbAqmXE1pJ9|maps/dir/" "$NOVO" -- produtos/qr_publico_util.py
 echo "OK: commit pronto ${NOVO:0:8} em cima de ${PROD:0:8} VERSION=$VER · migrate 0162"
 
 PY=python3

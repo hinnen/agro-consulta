@@ -69,7 +69,13 @@ def main() -> int:
     check("pagina_sem_chrome", "menu" not in body.lower() and "F1" not in body)
     check("pagina_img", "/qr/imagem/" in body and "user-scalable=yes" in body)
     check("pagina_whatsapp", "wa.me/5513997673389" in body and "btn-zap" in body)
-    check("pagina_maps", "rgT6f5FbAqmXE1pJ9" in body and "Como chegar" in body)
+    check(
+        "pagina_maps_rota",
+        "maps/dir/" in body
+        and "destination=-24.702292,-48.002901" in body
+        and "dir_action=navigate" in body
+        and "Como chegar" in body,
+    )
     check("pagina_no_store", r.get("Cache-Control") == "no-store")
 
     req_img = rf.get("/qr/imagem/")

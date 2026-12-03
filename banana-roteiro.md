@@ -4,6 +4,8 @@
 
 **Renan:** anexe `@banana-roteiro` (ou só descreva a tarefa — a rule Cursor já puxa este arquivo).
 
+**Só no teste (03/12b):** **QR-MAPS-ROTA** — botão **Como chegar** abre rota GPS → loja. Sem migrate. Aguarda frase+senha.
+
 **Loja (03/12):** **QR-PUBLICO-BANNER** no ar · **v27.26.139** @ `64535d10`. Migrate **0162** no build. Render `dep-dc8r2j8u01pc73e6623g` **Live**. `/qr/` flyer+Zap+Como chegar. Volta: `git push origin 6fc403f5:producao`.
 
 **Loja (02/12d):** lote **SEFAZ + RH + Delivery/NF-EAN** (base) · **v27.26.134** @ `6fc403f5`. Migrate **0161**. Volta do corte 03/12: `6fc403f5`. Também no teste (só doc): **AGENTS-AT-CLOUD** · **v27.26.129**.
