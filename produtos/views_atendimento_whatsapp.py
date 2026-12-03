@@ -27,6 +27,9 @@ from produtos.atendimento_whatsapp_util import (
     excluir_todas_conversas,
     ficha_contato_conversa,
     transferir_conversa,
+    entradas_de_evolution,
+    entradas_de_zapi,
+    status_de_zapi,
     gravar_agenda_zap,
     importar_agenda_vcard,
     listar_conversas,
@@ -48,6 +51,8 @@ from produtos.atendimento_whatsapp_util import (
     pedir_historico_conversa,
     pedir_trocar_whatsapp,
     processar_entrada,
+    evo_ativo,
+    zapi_ativo,
     processar_status,
     gravar_foto_perfil,
     aplicar_mapa_lid,
@@ -947,6 +952,61 @@ def _entrada_no_fundo(kwargs: dict, lids) -> None:
         logger.exception("entrada whatsapp")
     finally:
         close_old_connections()
+
+
+@csrf_exempt
+@require_POST
+def api_atendimento_whatsapp_evolution(request):
+    """Webhook da Evolution. A sessão já está aberta; isto só grava no painel."""
+    if not token_ponte_ok(request):
+        return _bridge_forbidden()
+    if not evo_ativo():
+        return JsonResponse({"ok": False, "erro": "evolution desligada"}, status=503)
+    data = _json_body(request) or {}
+    itens = entradas_de_evolution(data)
+    for kwargs in itens:
+        threading.Thread(
+            target=_entrada_no_fundo,
+            args=(kwargs, None),
+            daemon=True,
+        ).start()
+    return JsonResponse({"ok": True, "n": len(itens)})
+
+
+@csrf_exempt
+@require_POST
+def api_atendimento_whatsapp_zapi(request):
+    """Webhook da Z-API Omni. Não abre QR e não chama a Evolution."""
+    if not token_ponte_ok(request):
+        return _bridge_forbidden()
+    if not zapi_ativo():
+        return JsonResponse({"ok": False, "erro": "z-api desligada"}, status=503)
+    bruto = request.body or b""
+    try:
+        with Path(r"C:\AgroWhatsApp\Dados\zapi-ultimo.json").open("ab") as fh:
+            fh.write(b"\n")
+            fh.write(bruto[:30000])
+    except Exception:
+        logger.exception("zapi corpo")
+    data = _json_body(request) or {}
+    from produtos.models import WhatsAppMensagemAgro
+
+    for st in status_de_zapi(data):
+        if st.get("erro"):
+            WhatsAppMensagemAgro.objects.filter(wa_id=st["wa_id"]).update(
+                erro_envio=st["erro"][:180],
+                ack=0,
+            )
+        elif st.get("ack"):
+            aplicar_ack_wa(wa_id=st["wa_id"], ack=int(st["ack"]))
+    itens = entradas_de_zapi(data)
+    for kwargs in itens:
+        threading.Thread(
+            target=_entrada_no_fundo,
+            args=(kwargs, None),
+            daemon=True,
+        ).start()
+    return JsonResponse({"ok": True, "n": len(itens)})
 
 
 @csrf_exempt

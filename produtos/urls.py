@@ -1216,6 +1216,16 @@ urlpatterns = [
         name='api_atendimento_whatsapp_bridge_entrada',
     ),
     path(
+        'api/atendimento-whatsapp/evolution/',
+        views_atendimento_whatsapp.api_atendimento_whatsapp_evolution,
+        name='api_atendimento_whatsapp_evolution',
+    ),
+    path(
+        'api/atendimento-whatsapp/zapi/',
+        views_atendimento_whatsapp.api_atendimento_whatsapp_zapi,
+        name='api_atendimento_whatsapp_zapi',
+    ),
+    path(
         'api/atendimento-whatsapp/bridge/arquivo/',
         views_atendimento_whatsapp.api_atendimento_whatsapp_bridge_arquivo,
         name='api_atendimento_whatsapp_bridge_arquivo',

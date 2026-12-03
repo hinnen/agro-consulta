@@ -627,6 +627,17 @@ VENDA_ERP_FORMA_PAGAMENTO_FIADO = config(
 # WhatsApp após impressão de cupom de transferência (Vila Elias). Vazio = usa PDV_ENTREGA_WHATSAPP.
 TRANSFERENCIA_WHATSAPP = config('TRANSFERENCIA_WHATSAPP', default='').strip()
 AGRO_WA_BRIDGE_TOKEN = (config("AGRO_WA_BRIDGE_TOKEN", default="gm-agro-wa-ponte-local") or "").strip()
+# Evolution no mesmo PC. Chave só no .env.wa-servidor (não vai pro Git).
+AGRO_WA_EVO_URL = (config("AGRO_WA_EVO_URL", default="") or "").strip().rstrip("/")
+AGRO_WA_EVO_INSTANCE = (config("AGRO_WA_EVO_INSTANCE", default="") or "").strip()
+AGRO_WA_EVO_KEY = (config("AGRO_WA_EVO_KEY", default="") or "").strip()
+AGRO_WA_EVO_NUMERO = (config("AGRO_WA_EVO_NUMERO", default="") or "").strip()
+# Z-API Omni. Chave só no .env.wa-servidor (não vai pro Git).
+AGRO_WA_ZAPI_URL = (config("AGRO_WA_ZAPI_URL", default="https://api.omni.z-api.io") or "").strip().rstrip("/")
+AGRO_WA_ZAPI_CHANNEL = (config("AGRO_WA_ZAPI_CHANNEL", default="") or "").strip()
+AGRO_WA_ZAPI_SECRET = (config("AGRO_WA_ZAPI_SECRET", default="") or "").strip()
+AGRO_WA_ZAPI_TOKEN = (config("AGRO_WA_ZAPI_INSTANCE_TOKEN", default="") or "").strip()
+AGRO_WA_ZAPI_NUMERO = (config("AGRO_WA_ZAPI_NUMERO", default="") or "").strip()
 # Mesma chave no PC do Zap e na loja. Sem ela, o Zap não herda o PIN do PDV e pede de novo.
 AGRO_WA_PIN_HANDOFF_KEY = (config("AGRO_WA_PIN_HANDOFF_KEY", default="") or "").strip()
 # Serviço Render dedicado ao WhatsApp (URL HTTPS). Só no web da loja — ver docs/DEPLOY-WHATSAPP-RENDER.md
