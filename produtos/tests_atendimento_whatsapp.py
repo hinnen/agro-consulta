@@ -86,6 +86,110 @@ class BotConfigPadraoTests(SimpleTestCase):
         self.assertEqual(juntar_por_loja(cfg["por_loja"], {}), {})
         self.assertIn("vila", juntar_por_loja(cfg["por_loja"], None))
 
+    def test_config_antiga_continua_seg_sab_08_18(self):
+        from produtos.atendimento_whatsapp_bot_config import _merge, cfg_da_loja
+
+        antigo = {
+            "horario_ativo": True,
+            "horario_ini": "08:00",
+            "horario_fim": "18:00",
+            "horario_dias": [1, 2, 3, 4, 5, 6],
+            "msg_fora_horario": "Fora do expediente.",
+            "bot_ligado": True,
+            "atraso_resposta_seg": 2,
+        }
+        m = _merge(BOT_DEFAULT, antigo)
+        self.assertEqual(m["por_loja"], {})
+        self.assertTrue(m["bot_ligado"])
+        self.assertEqual(m["atraso_resposta_seg"], 2)
+        seg_10 = timezone.make_aware(datetime(2026, 9, 7, 10, 0, 0))
+        sab_17 = timezone.make_aware(datetime(2026, 9, 5, 17, 0, 0))
+        dom = timezone.make_aware(datetime(2026, 9, 6, 10, 0, 0))
+        for loja in ("centro", "vila", "pendente"):
+            c = cfg_da_loja(m, loja)
+            self.assertFalse(fora_do_horario(c, seg_10))
+            self.assertFalse(fora_do_horario(c, sab_17))
+            self.assertTrue(fora_do_horario(c, dom))
+            self.assertEqual(c["msg_fora_horario"], "Fora do expediente.")
+            self.assertEqual(c["horario_por_dia"]["1"]["ini"], "08:00")
+            self.assertEqual(c["horario_por_dia"]["1"]["fim"], "18:00")
+
+    def test_salvar_uma_loja_nao_apaga_a_outra(self):
+        import copy
+
+        from produtos.atendimento_whatsapp_bot_config import _merge, cfg_da_loja, juntar_por_loja
+
+        vila_h = copy.deepcopy(BOT_DEFAULT["horario_por_dia"])
+        vila_h["6"] = {"ativo": True, "ini": "08:00", "fim": "12:00"}
+        primeiro = _merge(
+            BOT_DEFAULT,
+            {
+                "horario_por_dia": BOT_DEFAULT["horario_por_dia"],
+                "msg_fora_horario": "Fora geral.",
+                "bot_ligado": True,
+                "atraso_resposta_seg": 4,
+                "nome_fontes": "cadastro,agenda,perfil,telefone",
+                "por_loja": {
+                    "vila": {
+                        "horario_por_dia": vila_h,
+                        "msg_fora_horario": "VILA FORA",
+                        "msg_ausencia": "VILA OCUPADA",
+                    }
+                },
+            },
+        )
+        sab = timezone.make_aware(datetime(2026, 9, 5, 13, 0, 0))
+        seg = timezone.make_aware(datetime(2026, 9, 7, 10, 0, 0))
+        self.assertTrue(fora_do_horario(cfg_da_loja(primeiro, "vila"), sab))
+        self.assertFalse(fora_do_horario(cfg_da_loja(primeiro, "centro"), sab))
+        self.assertFalse(fora_do_horario(cfg_da_loja(primeiro, "pendente"), sab))
+        self.assertFalse(fora_do_horario(cfg_da_loja(primeiro, "vila"), seg))
+        self.assertEqual(cfg_da_loja(primeiro, "vila")["msg_fora_horario"], "VILA FORA")
+        self.assertEqual(cfg_da_loja(primeiro, "centro")["msg_fora_horario"], "Fora geral.")
+        self.assertEqual(primeiro["atraso_resposta_seg"], 4)
+        self.assertTrue(primeiro["bot_ligado"])
+        self.assertNotIn("bot_ligado", primeiro["por_loja"]["vila"])
+        segundo_in = {
+            "horario_por_dia": primeiro["horario_por_dia"],
+            "msg_fora_horario": primeiro["msg_fora_horario"],
+            "bot_ligado": True,
+            "atraso_resposta_seg": 4,
+            "por_loja": juntar_por_loja(
+                primeiro["por_loja"],
+                {"centro": {"msg_ausencia": "CENTRO OCUPADO", "horario_ativo": True}},
+            ),
+        }
+        segundo = _merge(BOT_DEFAULT, segundo_in)
+        self.assertEqual(segundo["por_loja"]["vila"]["msg_fora_horario"], "VILA FORA")
+        self.assertEqual(segundo["por_loja"]["vila"]["horario_por_dia"]["6"]["fim"], "12:00")
+        self.assertEqual(segundo["por_loja"]["centro"]["msg_ausencia"], "CENTRO OCUPADO")
+        self.assertEqual(cfg_da_loja(segundo, "centro")["msg_fora_horario"], "Fora geral.")
+        self.assertEqual(segundo["horario_por_dia"]["1"]["ini"], "08:00")
+        self.assertEqual(segundo["horario_por_dia"]["6"]["fim"], "18:00")
+        self.assertEqual(segundo["atraso_resposta_seg"], 4)
+
+    def test_html_bot_escolhe_loja(self):
+        from pathlib import Path
+
+        from django.conf import settings
+
+        html = Path(settings.BASE_DIR, "produtos/templates/produtos/atendimento_whatsapp_bot.html").read_text(
+            encoding="utf-8"
+        )
+        js = Path(settings.BASE_DIR, "produtos/static/produtos/js/atendimento_whatsapp_bot.js").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn('data-loja="centro"', html)
+        self.assertIn('data-loja="vila"', html)
+        self.assertIn("número inteiro", html)
+        self.assertIn('data-loja-col="vila"', html)
+        self.assertIn('name="bot_ligado"', html)
+        self.assertIn('name="horario_ativo"', html)
+        self.assertIn("POR_LOJA", js)
+        self.assertNotIn("'bot_ligado'", js[js.find("CHAVES_LOJA_BOOL") : js.find("CHAVES_LOJA_BOOL") + 400])
+        self.assertIn("'msg_fora_horario'", js)
+        self.assertIn("'msg_ausencia'", js)
+
 
 class InterpretarLojaTests(SimpleTestCase):
     def test_centro_e_vila(self):
@@ -97,6 +201,71 @@ class InterpretarLojaTests(SimpleTestCase):
 
 
 class BotRoteamentoTests(TestCase):
+    def test_fora_do_horario_nao_mistura_centro_e_vila(self):
+        import copy
+        from unittest.mock import patch
+
+        from django.utils import timezone as dj_tz
+
+        from produtos.atendimento_whatsapp_bot_config import _merge, carregar_bot, salvar_bot
+
+        base = carregar_bot()
+        self.assertEqual(base.get("por_loja") or {}, {})
+        vila_h = copy.deepcopy(base["horario_por_dia"])
+        vila_h["6"] = {"ativo": True, "ini": "08:00", "fim": "12:00"}
+        cfg = _merge(
+            BOT_DEFAULT,
+            {
+                **{k: base[k] for k in ("bot_ligado", "separar_lojas", "aviso_fora_ligado", "ainda_atende_fora")},
+                "horario_por_dia": base["horario_por_dia"],
+                "msg_fora_horario": base["msg_fora_horario"],
+                "por_loja": {
+                    "vila": {
+                        "horario_por_dia": vila_h,
+                        "msg_fora_horario": "VILA FORA",
+                        "msg_ausencia": "VILA OCUPADA",
+                    }
+                },
+            },
+        )
+        sab = dj_tz.make_aware(datetime(2026, 9, 5, 13, 0, 0))
+        with patch("produtos.atendimento_whatsapp_bot_config.carregar_bot", return_value=cfg):
+            with patch("produtos.atendimento_whatsapp_bot_config.timezone.localtime", return_value=sab):
+                processar_entrada(jid="5513999110001@s.whatsapp.net", texto="Oi", wa_id="c1")
+                processar_entrada(jid="5513999110001@s.whatsapp.net", texto="1", wa_id="c2")
+                processar_entrada(jid="5513999110001@s.whatsapp.net", texto="tem?", wa_id="c3")
+                processar_entrada(jid="5513999110002@s.whatsapp.net", texto="Oi", wa_id="v1")
+                processar_entrada(jid="5513999110002@s.whatsapp.net", texto="2", wa_id="v2")
+                processar_entrada(jid="5513999110002@s.whatsapp.net", texto="tem?", wa_id="v3")
+        centro = WhatsAppConversaAgro.objects.get(jid="5513999110001@s.whatsapp.net")
+        vila = WhatsAppConversaAgro.objects.get(jid="5513999110002@s.whatsapp.net")
+        self.assertEqual(centro.loja, "centro")
+        self.assertEqual(vila.loja, "vila")
+        txt_c = " ".join(m.texto for m in centro.mensagens.filter(direcao="bot"))
+        txt_v = " ".join(m.texto for m in vila.mensagens.filter(direcao="bot"))
+        self.assertNotIn("VILA FORA", txt_c)
+        self.assertIn("VILA FORA", txt_v)
+        self.assertIn("VILA OCUPADA", txt_v)
+        self.assertNotIn("VILA OCUPADA", txt_c)
+        salvar_bot(cfg)
+        salvo = salvar_bot({"por_loja": {"centro": {"msg_ausencia": "CENTRO OCUPADO"}}})
+        self.assertEqual(salvo["por_loja"]["vila"]["msg_fora_horario"], "VILA FORA")
+        self.assertEqual(salvo["por_loja"]["centro"]["msg_ausencia"], "CENTRO OCUPADO")
+        self.assertTrue(salvo["bot_ligado"])
+        self.assertEqual(salvo["horario_por_dia"]["1"]["ini"], "08:00")
+        self.assertEqual(salvo["horario_por_dia"]["6"]["fim"], "18:00")
+
+    def test_tela_bot_escolhe_loja(self):
+        user = get_user_model().objects.create_user("opzap", password="x")
+        c = Client()
+        c.force_login(user)
+        r = c.get(reverse("atendimento_whatsapp_bot"))
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, 'data-loja="centro"')
+        self.assertContains(r, 'data-loja="vila"')
+        self.assertContains(r, "número inteiro")
+        self.assertContains(r, 'data-loja-col="vila"')
+
     def test_menu_depois_escolha(self):
         m, err = processar_entrada(jid="5513999999999@s.whatsapp.net", texto="Oi", nome="Ana")
         self.assertEqual(err, "")
