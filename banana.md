@@ -1724,27 +1724,22 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 🟢 CHECKLIST ÚNICO — **03/12b** · **QR-MAPS-ROTA** · 🟢 pronto para envio à produção · **v27.26.142**
+### ✅ CHECKLIST ÚNICO — **03/12b** · **QR-MAPS-ROTA** · ✅ no ar · **v27.26.142** @ `6c447d71`
 
 | # | Pacote | Status | Migrate | Prova |
 | - | ------ | ------ | ------- | ----- |
-| 1 | **QR-MAPS-ROTA** | 🟢 Pronto | **NÃO** | VERIFY_OK · SMOKE_OK · PREFLIGHT_OK · href rota Gm Agro Mais |
+| 1 | **QR-MAPS-ROTA** | ✅ Live | **NÃO** | VERIFY_OK · SMOKE_OK · `/qr/` 200 · href rota Gm Agro Mais · healthz ok |
+
+**Enviado** com frase+senha. Render `dep-dc8rqce8bjmc73cecuog` **Live**.  
+**Entra:** **Como chegar** = rota GPS → ficha **Gm Agro Mais** (não pin sem nome).  
+**Não mexe:** PDV · caixa · venda · flyer · Zap.
 
 | Campo | Valor |
 | ----- | ----- |
-| **Status** | 🟢 **pronto para envio à produção** (ainda **não** na loja) |
-| **Versão loja** | **v27.26.142** em cima de **v27.26.139** @ `64535d10` |
-| **Commit pronto** | `6c447d71` · tag `prep-0312b-qr-maps-rota-v2726142` |
-| **Checkpoint** | `bash scripts/prep_checkpoint_checklist_0312b_qr_maps_rota.sh` |
-| **Cutover** | `bash scripts/cutover_loja_checklist_0312b_qr_maps_rota.sh --exec "manda pra loja" 99738595` |
-| **Preflight** | `bash scripts/preflight_loja_checklist_0312b_qr_maps_rota.sh` |
-| **Pós-deploy** | `bash scripts/post_deploy_checklist_0312b_qr_maps_rota.sh` (sem migrate) |
-| **Docs** | `docs/DEPLOY-PREP-CHECKLIST-0312b-qr-maps-rota.md` · `docs/ROLLBACK-CHECKLIST-0312b-qr-maps-rota.md` |
-| **Volta** | `git push origin 64535d10:producao` |
-| **O quê** | **Como chegar** = rota GPS → ficha **Gm Agro Mais** (não pin sem nome) |
-| **Não mexe** | PDV · caixa · venda · flyer · Zap |
-| **Próximo chat** | Pausar vendas → frase+senha → um `--exec` → smoke `/qr/` → liberar |
-| **Revalidado** | PREP_CHECKPOINT_OK · base loja ainda `64535d10` · diff só Maps/rota · **sem** migrate |
+| **Loja git** | `producao` @ **`6c447d71`** · em cima de **v27.26.139** @ `64535d10` |
+| **Render** | `dep-dc8rqce8bjmc73cecuog` **Live** |
+| **Volta** | `git push origin 64535d10:producao` · `docs/ROLLBACK-CHECKLIST-0312b-qr-maps-rota.md` |
+| **Smoke seu** | Ctrl+F5 · `https://www.sistvale.com.br/qr/` · **Como chegar** → rota **Gm Agro Mais** |
 
 ### ✅ CHECKLIST ÚNICO — **03/12** · **QR-PUBLICO-BANNER** · ✅ no ar · **v27.26.139** @ `64535d10`
 

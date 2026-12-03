@@ -4,9 +4,9 @@
 
 **Renan:** anexe `@banana-roteiro` (ou só descreva a tarefa — a rule Cursor já puxa este arquivo).
 
-**Pronto p/ loja (03/12b):** **QR-MAPS-ROTA** · **v27.26.142** @ `6c447d71` · **Como chegar** = rota GPS → **Gm Agro Mais** · sem migrate · cutover `scripts/cutover_loja_checklist_0312b_qr_maps_rota.sh` · base `64535d10`. Ainda **não** na loja — falta pausa + frase+senha.
+**Loja (03/12b):** **QR-MAPS-ROTA** no ar · **v27.26.142** @ `6c447d71`. Sem migrate. Render `dep-dc8rqce8bjmc73cecuog` **Live**. **Como chegar** = rota GPS → **Gm Agro Mais**. Volta: `git push origin 64535d10:producao`.
 
-**Loja (03/12):** **QR-PUBLICO-BANNER** no ar · **v27.26.139** @ `64535d10`. Migrate **0162** no build. Render `dep-dc8r2j8u01pc73e6623g` **Live**. `/qr/` flyer+Zap+Como chegar. Volta: `git push origin 6fc403f5:producao`.
+**Loja (03/12):** **QR-PUBLICO-BANNER** (base) · **v27.26.139** @ `64535d10`. Migrate **0162**. Volta do corte 03/12b: `64535d10`.
 
 **Loja (02/12d):** lote **SEFAZ + RH + Delivery/NF-EAN** (base) · **v27.26.134** @ `6fc403f5`. Migrate **0161**. Volta do corte 03/12: `6fc403f5`. Também no teste (só doc): **AGENTS-AT-CLOUD** · **v27.26.129**.
 
