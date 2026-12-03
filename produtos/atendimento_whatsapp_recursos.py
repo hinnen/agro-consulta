@@ -135,7 +135,7 @@ def acao_comprovante_venda(
     nome: str = "",
     autor: str = "",
 ) -> tuple[bool, str]:
-    from produtos.atendimento_whatsapp_bot_config import carregar_bot, cfg_da_loja
+    from produtos.atendimento_whatsapp_bot_config import carregar_bot, cfg_atendimento
     from produtos.models import WhatsAppConversaAgro
 
     cfg = carregar_bot()
@@ -146,7 +146,7 @@ def acao_comprovante_venda(
         loja = WhatsAppConversaAgro.objects.get(pk=int(conversa_id)).loja
     except (WhatsAppConversaAgro.DoesNotExist, TypeError, ValueError):
         loja = ""
-    cfg_txt = cfg_da_loja(cfg, loja)
+    cfg_txt = cfg_atendimento(cfg, loja)
     tpl = str(cfg_txt.get("msg_comprovante_venda") or RECURSOS_DEFAULT["msg_comprovante_venda"])
     txt = (
         tpl.replace("{nome}", (nome or "cliente").strip() or "cliente")
@@ -164,7 +164,7 @@ def acao_entrega_status(
     nome: str = "",
     autor: str = "",
 ) -> tuple[bool, str]:
-    from produtos.atendimento_whatsapp_bot_config import carregar_bot, cfg_da_loja
+    from produtos.atendimento_whatsapp_bot_config import carregar_bot, cfg_atendimento
     from produtos.models import WhatsAppConversaAgro
 
     cfg = carregar_bot()
@@ -175,7 +175,7 @@ def acao_entrega_status(
         loja = WhatsAppConversaAgro.objects.get(pk=int(conversa_id)).loja
     except (WhatsAppConversaAgro.DoesNotExist, TypeError, ValueError):
         loja = ""
-    cfg = cfg_da_loja(cfg, loja)
+    cfg = cfg_atendimento(cfg, loja)
     st = (status or "").strip().lower()
     key = {
         "saiu": "msg_entrega_saiu",
@@ -227,9 +227,9 @@ def acao_lista_espera_avisar(
         return False, "Conversa não encontrada."
     nome = (conv.nome or "cliente").strip() or "cliente"
     prod = str(produto or "").strip() or "produto"
-    from produtos.atendimento_whatsapp_bot_config import cfg_da_loja
+    from produtos.atendimento_whatsapp_bot_config import cfg_atendimento
 
-    cfg = cfg_da_loja(cfg, conv.loja)
+    cfg = cfg_atendimento(cfg, conv.loja)
     tpl = str(cfg.get("msg_lista_espera") or RECURSOS_DEFAULT["msg_lista_espera"])
     txt = tpl.replace("{nome}", nome).replace("{produto}", prod).replace("{empresa}", _empresa(cfg))
     ok, err = enviar_texto_cliente(conversa_id, txt, autor=autor or "Loja")

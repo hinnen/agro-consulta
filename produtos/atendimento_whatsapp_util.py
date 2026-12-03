@@ -1100,7 +1100,7 @@ def processar_entrada(
                 conv = _fundir_conversas(outro, conv)
     from produtos.atendimento_whatsapp_bot_config import (
         carregar_bot,
-        cfg_da_loja,
+        cfg_atendimento,
         cfg_flag,
         fora_do_horario,
     )
@@ -1109,12 +1109,7 @@ def processar_entrada(
 
     def _cfg_loja(loja_id: str | None = None) -> dict:
         loja = conv.loja if loja_id is None else loja_id
-        if (
-            str(loja or "") == WhatsAppConversaAgro.LOJA_PENDENTE
-            and not cfg_flag(cfg, "separar_lojas")
-        ):
-            loja = WhatsAppConversaAgro.LOJA_CENTRO
-        return cfg_da_loja(cfg, loja)
+        return cfg_atendimento(cfg, loja)
     aplicar_nome_cadastro(conv, perfil=nome, cfg=cfg)
 
     if de_mim and not historico:

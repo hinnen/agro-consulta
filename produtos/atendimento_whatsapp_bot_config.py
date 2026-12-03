@@ -344,6 +344,16 @@ def cfg_da_loja(cfg: dict | None, loja_id: str | None) -> dict:
     return out
 
 
+def cfg_atendimento(cfg: dict | None, loja_id: str | None) -> dict:
+    """Pendente ou sem loja: horário e textos do número (seg–sáb 08–18, o que já existia).
+    Centro ou Vila: o bloco daquela loja."""
+    c = cfg if isinstance(cfg, dict) else {}
+    lid = str(loja_id or "").strip().lower()
+    if lid not in LOJAS_CFG:
+        return c
+    return cfg_da_loja(c, lid)
+
+
 def _merge(base: dict, extra: dict | None) -> dict:
     out = copy.deepcopy(base)
     extra_hpd = None

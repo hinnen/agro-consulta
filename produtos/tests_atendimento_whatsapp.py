@@ -192,6 +192,38 @@ class BotConfigPadraoTests(SimpleTestCase):
         self.assertIn("'msg_fora_horario'", js)
         self.assertIn("'msg_ausencia'", js)
 
+    def test_pendente_fica_no_horario_unico(self):
+        import copy
+
+        from produtos.atendimento_whatsapp_bot_config import _merge, cfg_atendimento
+
+        centro_h = copy.deepcopy(BOT_DEFAULT["horario_por_dia"])
+        for d in range(7):
+            centro_h[str(d)] = {"ativo": False, "ini": "08:00", "fim": "18:00"}
+        m = _merge(
+            BOT_DEFAULT,
+            {
+                "horario_por_dia": BOT_DEFAULT["horario_por_dia"],
+                "msg_fora_horario": "Fora geral.",
+                "msg_comprovante_venda": "CUPOM GERAL",
+                "por_loja": {
+                    "centro": {
+                        "horario_por_dia": centro_h,
+                        "msg_fora_horario": "CENTRO FORA",
+                        "msg_comprovante_venda": "CUPOM CENTRO",
+                    }
+                },
+            },
+        )
+        sab = timezone.make_aware(datetime(2026, 9, 5, 10, 0, 0))
+        pend = cfg_atendimento(m, "pendente")
+        centro = cfg_atendimento(m, "centro")
+        self.assertFalse(fora_do_horario(pend, sab))
+        self.assertEqual(pend["msg_fora_horario"], "Fora geral.")
+        self.assertEqual(pend["msg_comprovante_venda"], "CUPOM GERAL")
+        self.assertTrue(fora_do_horario(centro, sab))
+        self.assertEqual(centro["msg_comprovante_venda"], "CUPOM CENTRO")
+
 
 class InterpretarLojaTests(SimpleTestCase):
     def test_centro_e_vila(self):
