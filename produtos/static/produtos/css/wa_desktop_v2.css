@@ -634,7 +634,8 @@
     display: flex; flex-direction: column; align-items: center; justify-content: center;
     gap: 16px; background: #fff; padding: 24px; width: 100%; min-height: 0;
   }
-  html[data-wa-skin="v2"] .wa-skin .wa-chat-head:has(#wa-qr-grande:not(.hidden)) .wa-chat-empty { display: none !important; }
+  html[data-wa-skin="v2"] .wa-skin .wa-chat-head:has(#wa-qr-grande:not(.hidden)) .wa-chat-empty,
+  html[data-wa-skin="v2"] .wa-skin .wa-chat-head:has(#wa-qr-grande:not(.hidden)) .wa-chat-on { display: none !important; }
   html[data-wa-skin="v2"] .wa-skin .wa-qr-grande.hidden { display: none !important; }
   html[data-wa-skin="v2"] .wa-skin .wa-qr-grande p {
     margin: 0; font-size: 28px; line-height: 1.2; font-weight: 800; color: #0f172a; text-align: center;

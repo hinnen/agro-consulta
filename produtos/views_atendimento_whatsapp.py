@@ -981,13 +981,6 @@ def api_atendimento_whatsapp_zapi(request):
         return _bridge_forbidden()
     if not zapi_ativo():
         return JsonResponse({"ok": False, "erro": "z-api desligada"}, status=503)
-    bruto = request.body or b""
-    try:
-        with Path(r"C:\AgroWhatsApp\Dados\zapi-ultimo.json").open("ab") as fh:
-            fh.write(b"\n")
-            fh.write(bruto[:30000])
-    except Exception:
-        logger.exception("zapi corpo")
     data = _json_body(request) or {}
     from produtos.models import WhatsAppMensagemAgro
 
