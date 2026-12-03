@@ -1724,7 +1724,7 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 🟡 só no teste — **03/12** · **QR-PUBLICO-BANNER** · URL permanente `/qr/` (+ Zap)
+### 🟡 só no teste — **03/12** · **QR-PUBLICO-BANNER** · **v27.26.137** · `/qr/` (+ Zap)
 
 | # | Pacote | Status | Migrate | Prova |
 | - | ------ | ------ | ------- | ----- |
