@@ -622,6 +622,27 @@
   }
   html[data-wa-skin="v2"] .wa-skin .wa-qr #wa-pair-code { color: var(--wa2-chip-on-fg) !important; }
   html[data-wa-skin="v2"] .wa-skin .wa-qr img { background: #fff; }
+  html[data-wa-skin="v2"] .wa-skin .wa-chat-head:has(#wa-qr-grande:not(.hidden)) {
+    flex: 1 1 auto; min-height: 0; height: auto; justify-content: center;
+    background: #fff; box-shadow: none;
+  }
+  html[data-wa-skin="v2"] .wa-skin .wa-pane-chat:has(#wa-qr-grande:not(.hidden)) > :not(#wa-chat-head) {
+    display: none !important;
+  }
+  html[data-wa-skin="v2"] .wa-skin .wa-qr-grande {
+    position: relative; z-index: 5; flex: 1 1 auto;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 16px; background: #fff; padding: 24px; width: 100%; min-height: 0;
+  }
+  html[data-wa-skin="v2"] .wa-skin .wa-chat-head:has(#wa-qr-grande:not(.hidden)) .wa-chat-empty,
+  html[data-wa-skin="v2"] .wa-skin .wa-chat-head:has(#wa-qr-grande:not(.hidden)) .wa-chat-on { display: none !important; }
+  html[data-wa-skin="v2"] .wa-skin .wa-qr-grande.hidden { display: none !important; }
+  html[data-wa-skin="v2"] .wa-skin .wa-qr-grande p {
+    margin: 0; font-size: 28px; line-height: 1.2; font-weight: 800; color: #0f172a; text-align: center;
+  }
+  html[data-wa-skin="v2"] .wa-skin .wa-qr-grande img {
+    width: min(460px, 70%); height: auto; background: #fff;
+  }
 
   html[data-wa-skin="v2"] .wa-skin .wa-ficha {
     background: rgba(11, 20, 26, .72);

@@ -85,6 +85,7 @@
   .wa-cel .wa-item .wa-t { font-size: .75rem; }
   .wa-cel #wa-quick { -webkit-overflow-scrolling: touch; }
   .wa-cel #wa-quick .wa-ico { flex: 0 0 auto; min-height: 2.4rem; background: #fff; color: #075e54; border-color: #d1d5db; }
+  .wa-cel .wa-qr img { width: min(18rem, 86vw); height: auto; margin: .6rem auto 0; background: #fff; }
   .wa-cel #wa-pwa-instalar {
     display: none; min-height: 2.2rem; padding: 0 .7rem; border-radius: 999px;
     border: 1px solid rgba(255,255,255,.35); background: rgba(255,255,255,.16);
@@ -121,8 +122,8 @@
     {% csrf_token %}
     <div id="wa-app" class="flex min-h-0 flex-1 flex-col">
       <div id="wa-qr-box" class="wa-qr hidden shrink-0 mx-3 mt-2">
-        <p class="text-sm font-extrabold text-amber-950">Ligar o Zap — use o PC da ponte</p>
-        <p class="mt-1 text-xs font-semibold text-slate-600">QR e código ficam no computador. Aqui é só atender.</p>
+        <p id="wa-qr-titulo" class="text-sm font-extrabold text-amber-950">Desconectado</p>
+        <img id="wa-qr-img" class="hidden" alt="QR do WhatsApp" />
       </div>
 
       <div class="wa-tabs shrink-0">
@@ -191,7 +192,7 @@ sessionStorage.setItem("agro_wa_sistapp", "1");
 {% include "produtos/_screensaver_pin.html" %}
 {% endif %}
 <script src="{% static 'produtos/js/agro_pdv_overlay.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'1' }}"></script>
-<script src="{% static 'produtos/js/atendimento_whatsapp.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'1' }}-aviso2"></script>
+<script src="{% static 'produtos/js/atendimento_whatsapp.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'1' }}-qrzapi"></script>
 <script>
 (function () {
   if ("serviceWorker" in navigator) {

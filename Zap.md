@@ -122,6 +122,10 @@ Depois de copiar: F5 no computador. Fechar e abrir o aplicativo e o Zap de dentr
 - 29/11, na loja: a ponte não consulta o mapa LID do Baileys ao receber (isso travava a sessão). Se a sessão não abre mensagem, a tela deixa de ficar verde e não pede QR sozinha.
 - 29/11: ao reconectar, a ponte grava o buraco do tempo caída (sem QR, sem o robô responder). Teto do WhatsApp: só o que ele reenvia, no máximo 7 dias e 800 mensagens.
 - 30/11: «Over 2000 messages into the future» conta como sessão cega e tira o verde. Não pede QR. A ponte que já está ligada não pega isso até reiniciar.
+- 30/11, de manhã: o QR foi lido. A faixa de sessão cega era replay da chave velha. Sessão nova ficou. Cópia antiga em `C:\AgroWhatsApp\Dados\auth-antes-qr-20261130-085729`. Uma ponte só.
+- 30/11 ~09:20: cega de novo. Envia e não recebe (último recebido 29/11 12:19). Log atual: Bad MAC. Número ainda ligado, uma ponte. Sem QR.
+- 30/11 ~12:21: a tela do atendimento mostra o número quando a Evolution está aberta. Se a sessão cair, o QR aparece nessa tela e troca sozinho. Se a Evolution voltar com a sessão viva, liga de novo sem QR. O que ela não guardou no banco dela não volta. Robô não responde esse atraso.
+- 03/12: o atendimento da loja recebe e responde pela Z-API Omni (número 5513997673389). Com a Z-API ligada, a tela mostra o número e esconde o QR. Se cair, mostra Desconectado e o QR da Z-API no meio, grande, e troca sozinho. Evolution e Baileys não foram religadas. O webhook ainda precisa ser colado no painel da Z-API.
 - Loja (`producao` / `teste`) é outro sistema.
 
 ## 1. Todo chat de Zap

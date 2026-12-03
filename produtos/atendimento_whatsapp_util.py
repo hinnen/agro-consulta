@@ -6,8 +6,12 @@ import hashlib
 import hmac
 import json
 import re
+import threading
+import time as _tempo
 import unicodedata
 import uuid
+import urllib.error
+import urllib.request
 from datetime import datetime, time, timedelta, timezone as dt_timezone
 from pathlib import Path
 
@@ -71,6 +75,532 @@ def token_ponte_ok(request: HttpRequest) -> bool:
     if not recebido:
         return False
     return hmac.compare_digest(recebido.encode("utf-8"), esperado.encode("utf-8"))
+
+
+def evo_cfg() -> tuple[str, str, str, str]:
+    url = (getattr(settings, "AGRO_WA_EVO_URL", "") or "").strip().rstrip("/")
+    inst = (getattr(settings, "AGRO_WA_EVO_INSTANCE", "") or "").strip()
+    key = (getattr(settings, "AGRO_WA_EVO_KEY", "") or "").strip()
+    numero = (getattr(settings, "AGRO_WA_EVO_NUMERO", "") or "").strip()
+    return url, inst, key, numero
+
+
+def evo_ativo() -> bool:
+    url, inst, key, _numero = evo_cfg()
+    return bool(url and inst and key)
+
+
+def _evo_post(caminho: str, payload: dict) -> dict:
+    url, _inst, key, _numero = evo_cfg()
+    req = urllib.request.Request(
+        url + caminho,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json", "apikey": key},
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=25) as resp:
+        corpo = resp.read().decode("utf-8", errors="replace")
+    if not corpo:
+        return {}
+    data = json.loads(corpo)
+    return data if isinstance(data, dict) else {}
+
+
+def _texto_mensagem_evo(msg: dict) -> tuple[str, str, str]:
+    if not isinstance(msg, dict):
+        return "", "", ""
+    if msg.get("conversation"):
+        return str(msg.get("conversation") or ""), "", ""
+    ext = msg.get("extendedTextMessage") or {}
+    if isinstance(ext, dict) and ext.get("text"):
+        return str(ext.get("text") or ""), "", ""
+    if msg.get("imageMessage"):
+        im = msg.get("imageMessage") or {}
+        return str((im or {}).get("caption") or "[imagem]"), "image", str((im or {}).get("mimetype") or "image/jpeg")
+    if msg.get("audioMessage"):
+        return "[áudio]", "audio", "audio/ogg"
+    if msg.get("videoMessage"):
+        vm = msg.get("videoMessage") or {}
+        return str((vm or {}).get("caption") or "[vídeo]"), "video", str((vm or {}).get("mimetype") or "video/mp4")
+    if msg.get("documentMessage"):
+        dm = msg.get("documentMessage") or {}
+        return str((dm or {}).get("fileName") or "[arquivo]"), "document", str((dm or {}).get("mimetype") or "")
+    if msg.get("stickerMessage"):
+        return "[figurinha]", "sticker", "image/webp"
+    return "", "", ""
+
+
+def _midia_evolution(key: dict, msg: dict) -> str:
+    """Pede o arquivo na Evolution. Sem isso o áudio grava vazio e toca 0:00."""
+    if not evo_ativo() or not isinstance(key, dict) or not key.get("id"):
+        return ""
+    _url, inst, _key, _numero = evo_cfg()
+    try:
+        resp = _evo_post(
+            f"/chat/getBase64FromMediaMessage/{inst}",
+            {"message": {"key": key, "message": msg or {}}, "convertToMp4": False},
+        )
+    except Exception:
+        return ""
+    return str((resp or {}).get("base64") or "")
+
+
+def entradas_de_evolution(corpo: dict) -> list[dict]:
+    """Traduz o webhook da Evolution para o formato que o painel já grava."""
+    if not isinstance(corpo, dict):
+        return []
+    evento = str(corpo.get("event") or "").lower()
+    if evento and "messages" not in evento:
+        return []
+    _url, inst, _key, _numero = evo_cfg()
+    nome_inst = str(corpo.get("instance") or "")
+    if inst and nome_inst and nome_inst != inst:
+        return []
+    bruto = corpo.get("data")
+    itens = bruto if isinstance(bruto, list) else [bruto]
+    saida = []
+    for item in itens:
+        if not isinstance(item, dict):
+            continue
+        key = item.get("key") if isinstance(item.get("key"), dict) else {}
+        jid = str(key.get("remoteJid") or "")
+        if not jid or "@g.us" in jid or "status@" in jid or "@broadcast" in jid:
+            continue
+        msg = item.get("message") if isinstance(item.get("message"), dict) else {}
+        texto, tipo, mime = _texto_mensagem_evo(msg)
+        b64 = str(item.get("base64") or msg.get("base64") or "")
+        if not b64 and tipo in ("image", "audio", "video", "document", "sticker"):
+            b64 = _midia_evolution(key, msg)
+        if not texto and not b64:
+            continue
+        saida.append(
+            {
+                "jid": jid,
+                "texto": texto,
+                "nome": str(item.get("pushName") or ""),
+                "wa_id": str(key.get("id") or ""),
+                "de_mim": bool(key.get("fromMe")),
+                "ts": item.get("messageTimestamp"),
+                "tipo_midia": tipo,
+                "midia_b64": b64,
+                "mime": mime,
+                "telefone": jid.split("@")[0].split(":")[0] if jid.endswith("@s.whatsapp.net") else "",
+                "jid_lid": jid if jid.endswith("@lid") else "",
+            }
+        )
+    return saida
+
+
+def _agendar_envio_evolution(m: WhatsAppMensagemAgro) -> None:
+    espera = 0.0
+    if m.liberar_envio_em and m.liberar_envio_em > timezone.now():
+        espera = (m.liberar_envio_em - timezone.now()).total_seconds()
+    # A ponte antiga não pega esta fila enquanto a Evolution envia.
+    longe = timezone.now() + timedelta(days=1)
+    WhatsAppMensagemAgro.objects.filter(pk=m.pk, pendente_envio=True).update(liberar_envio_em=longe)
+
+    def _ir() -> None:
+        timer = threading.Timer(max(0.2, espera), _enviar_evolution_id, args=(int(m.pk),))
+        timer.daemon = True
+        timer.start()
+
+    transaction.on_commit(_ir)
+
+
+def _enviar_evolution_id(mensagem_id: int) -> None:
+    from django.db import close_old_connections
+
+    close_old_connections()
+    try:
+        m = WhatsAppMensagemAgro.objects.select_related("conversa").get(pk=int(mensagem_id))
+    except WhatsAppMensagemAgro.DoesNotExist:
+        return
+    if not m.pendente_envio or m.apagada:
+        return
+    try:
+        wa_id = _enviar_evolution_mensagem(m)
+    except Exception as exc:
+        marcar_enviadas([m.pk], erro=str(exc)[:180])
+        return
+    marcar_enviadas([m.pk], wa_id=wa_id)
+    close_old_connections()
+
+
+def _enviar_evolution_mensagem(m: WhatsAppMensagemAgro) -> str:
+    _url, inst, _key, _numero = evo_cfg()
+    destino = _jid_envio(m.conversa)
+    numero = destino.split("@")[0].split(":")[0] if destino.endswith("@s.whatsapp.net") else destino
+    tipo = (m.tipo_midia or "").strip().lower()
+    if tipo in ("image", "audio", "video", "document", "sticker") and getattr(m, "arquivo", None):
+        m.arquivo.open("rb")
+        try:
+            raw = m.arquivo.read()
+        finally:
+            m.arquivo.close()
+        mediatype = {"image": "image", "audio": "audio", "video": "video", "sticker": "image"}.get(tipo, "document")
+        resp = _evo_post(
+            f"/message/sendMedia/{inst}",
+            {
+                "number": numero,
+                "mediatype": mediatype,
+                "mimetype": _mime_saida(m) or "application/octet-stream",
+                "caption": "" if (m.texto or "") in ("[imagem]", "[áudio]", "[vídeo]", "[arquivo]", "[figurinha]") else (m.texto or ""),
+                "media": base64.b64encode(raw).decode("ascii"),
+                "fileName": "arquivo",
+            },
+        )
+    else:
+        resp = _evo_post(f"/message/sendText/{inst}", {"number": numero, "text": m.texto or ""})
+    key = resp.get("key") if isinstance(resp.get("key"), dict) else {}
+    return str(key.get("id") or resp.get("messageId") or "")
+
+
+def zapi_cfg() -> tuple[str, str, str, str, str]:
+    url = (getattr(settings, "AGRO_WA_ZAPI_URL", "") or "").strip().rstrip("/")
+    canal = (getattr(settings, "AGRO_WA_ZAPI_CHANNEL", "") or "").strip()
+    secret = (getattr(settings, "AGRO_WA_ZAPI_SECRET", "") or "").strip()
+    numero = (getattr(settings, "AGRO_WA_ZAPI_NUMERO", "") or "").strip()
+    token = (getattr(settings, "AGRO_WA_ZAPI_TOKEN", "") or "").strip()
+    return url, canal, secret, numero, token
+
+
+def zapi_ativo() -> bool:
+    url, canal, secret, _numero, token = zapi_cfg()
+    return bool(url and canal and secret and token)
+
+
+def _zapi_post(caminho: str, payload: dict) -> dict:
+    url, _canal, secret, _numero, _token = zapi_cfg()
+    req = urllib.request.Request(
+        url + caminho,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + secret,
+        },
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=25) as resp:
+        corpo = resp.read().decode("utf-8", errors="replace")
+    if not corpo:
+        return {}
+    data = json.loads(corpo)
+    return data if isinstance(data, dict) else {}
+
+
+def _telefone_zapi(valor: str) -> str:
+    digitos = "".join(c for c in str(valor or "") if c.isdigit())
+    if len(digitos) < 10 or len(digitos) > 15:
+        return ""
+    return digitos
+
+
+def entradas_de_zapi(corpo: dict) -> list[dict]:
+    """Traduz o webhook da Z-API Omni. Status e grupo não viram conversa."""
+    if not isinstance(corpo, dict):
+        return []
+    msg = corpo.get("message") if isinstance(corpo.get("message"), dict) else corpo
+    if not isinstance(msg, dict):
+        return []
+    meta = msg.get("metadata") if isinstance(msg.get("metadata"), dict) else {}
+    contents = msg.get("contents") if isinstance(msg.get("contents"), list) else []
+    tipos_status = {"MessageStatusCallback", "DeliveryCallback", "ErrorCallback"}
+    texto = ""
+    for bloco in contents:
+        if not isinstance(bloco, dict):
+            continue
+        if str(bloco.get("type") or "") in tipos_status:
+            continue
+        info = bloco.get("internal_information") if isinstance(bloco.get("internal_information"), dict) else {}
+        if info.get("group_id"):
+            return []
+        for chave in ("message", "text", "caption", "body"):
+            valor = bloco.get(chave)
+            if isinstance(valor, dict):
+                valor = valor.get("message") or valor.get("text") or ""
+            if str(valor or "").strip():
+                texto = str(valor).strip()
+                break
+        if texto:
+            break
+    if not texto:
+        bruto_txt = msg.get("text") if msg.get("text") is not None else msg.get("body")
+        if isinstance(bruto_txt, dict):
+            texto = str(bruto_txt.get("message") or bruto_txt.get("text") or "")
+        else:
+            texto = str(bruto_txt or "")
+    texto = str(texto or "").strip()
+    if not texto:
+        return []
+    _url, _canal, _secret, numero_loja, _token = zapi_cfg()
+    loja = _telefone_zapi(numero_loja)
+    sender = msg.get("sender") if isinstance(msg.get("sender"), dict) else {}
+    recipient = msg.get("recipient") if isinstance(msg.get("recipient"), dict) else {}
+    sender_id = _telefone_zapi(str(sender.get("identifier") or ""))
+    recip_id = _telefone_zapi(str(recipient.get("identifier") or ""))
+    phone = _telefone_zapi(str(msg.get("phone") or ""))
+    de_mim = bool(meta.get("from_me") or msg.get("fromMe") or (loja and sender_id == loja))
+    if de_mim:
+        telefone = recip_id or phone
+        if loja and telefone == loja:
+            telefone = sender_id if sender_id != loja else ""
+    else:
+        telefone = sender_id or phone
+        if loja and telefone == loja:
+            de_mim = True
+            telefone = recip_id or phone
+            if telefone == loja:
+                telefone = ""
+    if not telefone:
+        return []
+    nome = str((sender.get("name") if not de_mim else "") or "")
+    if nome == telefone:
+        nome = ""
+    return [
+        {
+            "jid": telefone + "@s.whatsapp.net",
+            "texto": texto,
+            "nome": nome,
+            "wa_id": str(msg.get("_id") or msg.get("messageId") or msg.get("id") or ""),
+            "de_mim": de_mim,
+            "ts": msg.get("created"),
+            "tipo_midia": "",
+            "midia_b64": "",
+            "mime": "",
+            "telefone": telefone,
+            "jid_lid": "",
+        }
+    ]
+
+
+def status_de_zapi(corpo: dict) -> list[dict]:
+    """Entrega e erro. A Z-API aceita o envio antes de o celular receber."""
+    if not isinstance(corpo, dict):
+        return []
+    msg = corpo.get("message") if isinstance(corpo.get("message"), dict) else corpo
+    if not isinstance(msg, dict):
+        return []
+    saida = []
+    if str(msg.get("type") or "") == "DeliveryCallback":
+        saida.append(
+            {
+                "wa_id": str(msg.get("messageId") or ""),
+                "ack": 0 if msg.get("error") else 2,
+                "erro": str(msg.get("error") or "")[:180],
+            }
+        )
+    contents = msg.get("contents") if isinstance(msg.get("contents"), list) else []
+    for bloco in contents:
+        if not isinstance(bloco, dict):
+            continue
+        tipo = str(bloco.get("type") or "")
+        if tipo not in ("MessageStatusCallback", "DeliveryCallback", "ErrorCallback"):
+            continue
+        estado = bloco.get("state") if isinstance(bloco.get("state"), dict) else {}
+        nome = str(estado.get("name") or "").upper()
+        ack = {"SENT": 1, "RECEIVED": 2, "READ": 3, "PLAYED": 3, "READ_BY_ME": 3}.get(nome, 0)
+        pedacos = []
+        for origem in (bloco, estado, bloco.get("external_information") if isinstance(bloco.get("external_information"), dict) else {}):
+            if not isinstance(origem, dict):
+                continue
+            for chave in ("error", "failedDescription", "message", "description", "reason", "error_title", "error_details", "details"):
+                valor = str(origem.get(chave) or "").strip()
+                if valor and valor not in pedacos:
+                    pedacos.append(valor)
+            erros = origem.get("errors")
+            if isinstance(erros, list):
+                for item in erros:
+                    if isinstance(item, dict):
+                        frase = str(item.get("message") or item.get("title") or item.get("details") or "").strip()
+                        if frase and frase not in pedacos:
+                            pedacos.append(frase)
+        erro = " — ".join(pedacos)
+        if nome in ("ERROR", "FAILED"):
+            ack = 0
+            erro = erro or nome
+        saida.append(
+            {
+                "wa_id": str(msg.get("_id") or msg.get("messageId") or ""),
+                "ack": ack,
+                "erro": erro[:180],
+            }
+        )
+    return [s for s in saida if s["wa_id"] and (s["ack"] or s["erro"])]
+
+
+def _agendar_envio_zapi(m: WhatsAppMensagemAgro) -> None:
+    espera = 0.0
+    if m.liberar_envio_em and m.liberar_envio_em > timezone.now():
+        espera = (m.liberar_envio_em - timezone.now()).total_seconds()
+    longe = timezone.now() + timedelta(days=1)
+    WhatsAppMensagemAgro.objects.filter(pk=m.pk, pendente_envio=True).update(liberar_envio_em=longe)
+
+    def _ir() -> None:
+        timer = threading.Timer(max(0.2, espera), _enviar_zapi_id, args=(int(m.pk),))
+        timer.daemon = True
+        timer.start()
+
+    transaction.on_commit(_ir)
+
+
+def _enviar_zapi_id(mensagem_id: int) -> None:
+    from django.db import close_old_connections
+
+    close_old_connections()
+    try:
+        m = WhatsAppMensagemAgro.objects.select_related("conversa").get(pk=int(mensagem_id))
+    except WhatsAppMensagemAgro.DoesNotExist:
+        return
+    if not m.pendente_envio or m.apagada:
+        return
+    try:
+        wa_id = _enviar_zapi_mensagem(m)
+    except Exception as exc:
+        marcar_enviadas([m.pk], erro=str(exc)[:180])
+        return
+    marcar_enviadas([m.pk], wa_id=wa_id, ack=0)
+    close_old_connections()
+
+
+def _enviar_zapi_mensagem(m: WhatsAppMensagemAgro) -> str:
+    _url, canal, secret, _numero, token = zapi_cfg()
+    destino = (_jid_envio(m.conversa) or "").strip()
+    numero = _telefone_zapi(getattr(m.conversa, "telefone", "") or "")
+    if not numero and destino.endswith("@s.whatsapp.net"):
+        numero = _telefone_zapi(destino.split("@")[0])
+    tipo = (m.tipo_midia or "").strip().lower()
+    if tipo and tipo not in ("", "text", "chat"):
+        raise RuntimeError("mídia pela Z-API ainda não")
+    if not token:
+        raise RuntimeError("canal sem token")
+    destino_envio = destino if destino.endswith("@lid") else ""
+    if not destino_envio and numero:
+        try:
+            req_chat = urllib.request.Request(
+                f"https://zapi.omni.z-api.io/instances/{canal}/token/{token}/chats/{numero}",
+                headers={"Authorization": "Bearer " + secret, "User-Agent": "Mozilla/5.0"},
+            )
+            with urllib.request.urlopen(req_chat, timeout=10) as resp:
+                chat = json.loads(resp.read().decode("utf-8", errors="replace") or "{}")
+            lid = str((chat or {}).get("lid") or "").strip()
+            if lid.endswith("@lid"):
+                destino_envio = lid
+            elif lid.isdigit() and len(lid) >= 10:
+                destino_envio = lid + "@lid"
+        except Exception:
+            destino_envio = ""
+    if not destino_envio:
+        raise RuntimeError("destino sem @lid")
+    corpo = {"phone": destino_envio, "message": m.texto or ""}
+    req = urllib.request.Request(
+        f"https://zapi.omni.z-api.io/channels/{canal}/token/{token}/send-text",
+        data=json.dumps(corpo).encode("utf-8"),
+        headers={
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + secret,
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=25) as resp:
+            raw = resp.read().decode("utf-8", errors="replace")
+    except urllib.error.HTTPError as exc:
+        detalhe = exc.read().decode("utf-8", errors="replace")[:180]
+        raise RuntimeError(detalhe or str(exc)) from exc
+    data = json.loads(raw) if raw else {}
+    if not isinstance(data, dict):
+        return ""
+    return str(data.get("messageId") or data.get("id") or "")
+
+
+_zapi_cache = {"em": 0.0, "payload": None}
+
+
+def _zapi_get(caminho: str) -> tuple[int, dict]:
+    url, _canal, secret, _numero, _token = zapi_cfg()
+    req = urllib.request.Request(
+        (url or "https://api.omni.z-api.io") + caminho,
+        headers={"Authorization": "Bearer " + secret, "Accept": "application/json"},
+        method="GET",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=12) as resp:
+            bruto = resp.read().decode("utf-8", errors="replace")
+            code = int(getattr(resp, "status", 200) or 200)
+    except urllib.error.HTTPError as exc:
+        bruto = exc.read().decode("utf-8", errors="replace")
+        code = int(exc.code or 0)
+    except Exception:
+        return 0, {}
+    try:
+        data = json.loads(bruto) if bruto else {}
+    except json.JSONDecodeError:
+        data = {}
+    return code, data if isinstance(data, dict) else {}
+
+
+def _imagem_qr(valor) -> str:
+    if isinstance(valor, dict):
+        valor = valor.get("base64") or valor.get("image") or valor.get("qrcode") or ""
+    bruto = str(valor or "").strip()
+    if not bruto:
+        return ""
+    if bruto.startswith("data:image") or bruto.startswith("http://") or bruto.startswith("https://"):
+        return bruto
+    return "data:image/png;base64," + bruto
+
+
+def _tela_zapi_ligada(numero: str) -> dict:
+    return {
+        "status": WhatsAppPonteEstadoAgro.STATUS_CONECTADO,
+        "conectada": True,
+        "ponte_viva": True,
+        "numero": numero,
+        "aviso": "",
+        "qr": "",
+        "pairing_code": "",
+        "heartbeat_em": timezone.now().isoformat(),
+    }
+
+
+def zapi_tela() -> dict:
+    """Número se a Z-API estiver ligada. QR só quando o status diz que caiu."""
+    agora = _tempo.monotonic()
+    guardado = _zapi_cache.get("payload")
+    idade = agora - float(_zapi_cache.get("em") or 0)
+    if isinstance(guardado, dict):
+        teto = 6.0 if not guardado.get("conectada") else 20.0
+        if idade < teto:
+            return guardado
+    _url, canal, _secret, numero_cfg, _token = zapi_cfg()
+    code, status = _zapi_get(f"/v1/channels/{canal}/zapi/status")
+    if code != 200 or "connected" not in status:
+        if isinstance(guardado, dict) and guardado.get("conectada") and idade < 90:
+            return guardado
+        payload = _tela_zapi_ligada(numero_cfg)
+    elif status.get("connected"):
+        _code, aparelho = _zapi_get(f"/v1/channels/{canal}/zapi/device")
+        numero = _telefone_zapi(str(aparelho.get("phone") or "")) or numero_cfg
+        payload = _tela_zapi_ligada(numero)
+    else:
+        _code, qr_body = _zapi_get(f"/v1/channels/{canal}/zapi/qr-code/image")
+        if qr_body.get("connected") is True:
+            payload = _tela_zapi_ligada(numero_cfg)
+        else:
+            qr = _imagem_qr(qr_body.get("qrcode") or qr_body.get("value"))
+            payload = {
+                "status": WhatsAppPonteEstadoAgro.STATUS_QR if qr else WhatsAppPonteEstadoAgro.STATUS_DESCONECTADO,
+                "conectada": False,
+                "ponte_viva": True,
+                "numero": "",
+                "aviso": "Desconectado",
+                "qr": qr,
+                "pairing_code": "",
+                "heartbeat_em": timezone.now().isoformat(),
+            }
+    _zapi_cache["payload"] = payload
+    _zapi_cache["em"] = agora
+    return payload
 
 
 def _sem_acento(s: str) -> str:
@@ -795,8 +1325,144 @@ def ponte_viva(estado: WhatsAppPonteEstadoAgro | None = None) -> bool:
     return timezone.now() - hb <= timedelta(seconds=HEARTBEAT_OK_SEG)
 
 
+def _evo_get(caminho: str) -> dict:
+    url, _inst, key, _numero = evo_cfg()
+    req = urllib.request.Request(url + caminho, headers={"apikey": key}, method="GET")
+    with urllib.request.urlopen(req, timeout=8) as resp:
+        corpo = resp.read().decode("utf-8", errors="replace")
+    data = json.loads(corpo) if corpo else {}
+    return data if isinstance(data, dict) else {}
+
+
+def _qr_evolution(resp: dict) -> str:
+    if not isinstance(resp, dict):
+        return ""
+    bruto = str(resp.get("base64") or "")
+    if not bruto and isinstance(resp.get("qrcode"), dict):
+        bruto = str(resp["qrcode"].get("base64") or "")
+    if bruto and not bruto.startswith("data:"):
+        bruto = "data:image/png;base64," + bruto
+    return bruto[:200000]
+
+
+_evo_tela: dict = {"em": 0.0, "payload": None, "state": "", "connect_em": 0.0, "puxou": False}
+
+
+def _gravar_o_que_a_evolution_tem() -> int:
+    """Só o que já está no banco da Evolution. Não pede histórico ao WhatsApp."""
+    _url, inst, _key, _numero = evo_cfg()
+    try:
+        data = _evo_post(f"/chat/findMessages/{inst}", {"where": {}, "offset": 40, "page": 1})
+    except Exception:
+        return 0
+    records = ((data.get("messages") or {}).get("records") or []) if isinstance(data, dict) else []
+    n = 0
+    for rec in records:
+        if not isinstance(rec, dict):
+            continue
+        corpo = {
+            "event": "messages.upsert",
+            "instance": inst,
+            "data": {
+                "key": rec.get("key") or {},
+                "message": rec.get("message") or {},
+                "pushName": rec.get("pushName") or "",
+                "messageTimestamp": rec.get("messageTimestamp"),
+            },
+        }
+        for kwargs in entradas_de_evolution(corpo):
+            kwargs["historico"] = True
+            kwargs["buraco"] = True
+            _m, err = processar_entrada(**kwargs)
+            if _m is not None and err != "duplicada":
+                n += 1
+    return n
+
+
+def _puxar_fila_em_fundo() -> None:
+    from django.db import close_old_connections
+
+    close_old_connections()
+    try:
+        _gravar_o_que_a_evolution_tem()
+    except Exception:
+        pass
+    finally:
+        close_old_connections()
+
+
+def evo_tela() -> dict:
+    """Estado para a tela. Com a sessão open não chama o QR."""
+    import time
+
+    agora = time.monotonic()
+    if _evo_tela["payload"] and agora - float(_evo_tela["em"]) < 4:
+        return _evo_tela["payload"]
+    _url, inst, _key, numero = evo_cfg()
+    try:
+        estado = _evo_get(f"/instance/connectionState/{inst}")
+    except Exception:
+        payload = {
+            "status": WhatsAppPonteEstadoAgro.STATUS_DESCONECTADO,
+            "conectada": False,
+            "ponte_viva": False,
+            "numero": "",
+            "aviso": "Evolution desligada",
+            "qr": "",
+            "pairing_code": "",
+            "heartbeat_em": "",
+        }
+        _evo_tela["payload"] = payload
+        _evo_tela["em"] = agora
+        _evo_tela["state"] = "off"
+        return payload
+    st = str((estado.get("instance") or {}).get("state") or "")
+    qr = ""
+    if st != "open":
+        try:
+            liga = _evo_get(f"/instance/connect/{inst}")
+            if str((liga.get("instance") or {}).get("state") or "") == "open":
+                st = "open"
+            else:
+                qr = _qr_evolution(liga)
+        except Exception:
+            qr = str((_evo_tela["payload"] or {}).get("qr") or "")
+    if st == "open" and _evo_tela["state"] != "open":
+        threading.Thread(target=_puxar_fila_em_fundo, daemon=True).start()
+    _evo_tela["state"] = st
+    if st == "open":
+        payload = {
+            "status": WhatsAppPonteEstadoAgro.STATUS_CONECTADO,
+            "conectada": True,
+            "ponte_viva": True,
+            "numero": numero,
+            "aviso": "",
+            "qr": "",
+            "pairing_code": "",
+            "heartbeat_em": timezone.now().isoformat(),
+        }
+    else:
+        payload = {
+            "status": WhatsAppPonteEstadoAgro.STATUS_QR if qr else WhatsAppPonteEstadoAgro.STATUS_DESCONECTADO,
+            "conectada": False,
+            "ponte_viva": True,
+            "numero": "",
+            "aviso": "Leia o QR nesta tela" if qr else "Ligando o Zap…",
+            "qr": qr,
+            "pairing_code": "",
+            "heartbeat_em": timezone.now().isoformat(),
+        }
+    _evo_tela["payload"] = payload
+    _evo_tela["em"] = agora
+    return payload
+
+
 def serializar_ponte(estado: WhatsAppPonteEstadoAgro | None = None) -> dict:
     estado = estado or obter_ponte()
+    if zapi_ativo():
+        return zapi_tela()
+    if evo_ativo():
+        return evo_tela()
     viva = ponte_viva(estado)
     status = estado.status if viva else WhatsAppPonteEstadoAgro.STATUS_DESCONECTADO
     mostrar_qr = viva and status == WhatsAppPonteEstadoAgro.STATUS_QR and bool(estado.qr_data_url)
@@ -1417,6 +2083,10 @@ def _enfileirar_saida(
     elif direcao == WhatsAppMensagemAgro.DIRECAO_OUT and (tipo_midia or "").strip().lower() != "reaction":
         conversa.aguardando_loja = False
         conversa.save(update_fields=["aguardando_loja"])
+    if zapi_ativo():
+        _agendar_envio_zapi(m)
+    elif evo_ativo():
+        _agendar_envio_evolution(m)
     return m
 
 
@@ -1803,6 +2473,8 @@ def processar_entrada(
         nome = ""
     if de_mim:
         conv = _achar_conversa(jid_n=jid_n, telefone=tel_limpo, nome=nome, jid_lid=lid)
+        if conv is None and not historico:
+            conv = _achar_ou_criar_conversa(jid_n=jid_n, telefone=tel_limpo, nome=nome, jid_lid=lid)
         if conv is None:
             return None, "ignorado"
     elif historico and idade_seg > BOT_AO_VIVO_SEG and not buraco:
@@ -3108,6 +3780,8 @@ def _jid_envio(conv: WhatsAppConversaAgro) -> str:
 
 def listar_saida_pendente(limit: int = 20) -> list[dict]:
     """Reivindica msgs pendentes (lock via liberar_envio_em) — evita 2 pontes mandarem a mesma."""
+    if zapi_ativo():
+        return []
     lim = max(1, min(int(limit or 20), 50))
     agora = timezone.now()
     lock_ate = agora + timedelta(seconds=90)
@@ -3242,7 +3916,7 @@ def listar_fotos_pendentes(*, limit: int = 25) -> list[dict]:
     return out
 
 
-def marcar_enviadas(ids: list[int], *, erro: str = "", wa_id: str = "") -> int:
+def marcar_enviadas(ids: list[int], *, erro: str = "", wa_id: str = "", ack: int = 1) -> int:
     if not ids:
         return 0
     agora = timezone.now()
@@ -3257,7 +3931,7 @@ def marcar_enviadas(ids: list[int], *, erro: str = "", wa_id: str = "") -> int:
         "enviado_em": agora,
         "erro_envio": "",
         "liberar_envio_em": None,
-        "ack": 1,
+        "ack": max(0, min(3, int(ack))),
     }
     wid = (wa_id or "").strip()[:80]
     if wid and len(ids) == 1:

@@ -12,6 +12,8 @@ O Zap da loja **não roda no Render**. Roda neste computador: **PC2-Centro** (Wi
 
 O site da loja (Agro Consulta / Sistvale / branch `producao`) **não** é este Zap. Não subir nada na loja sem frase explícita + senha na mesma mensagem.
 
+30/11: o Zap da loja fala pela Evolution (`loja-centro`, porta 8080, número 5513997673389). Se a sessão cai, o meio da tela do atendimento mostra o QR grande, sem abrir conversa e sem pasta. A página pede outro QR sozinha quando o anterior vence. Com a sessão aberta, o QR some e fica o número.
+
 ## Onde está
 
 | Coisa | Lugar |
@@ -95,3 +97,10 @@ Aplicado **15/11/2026** no **PC2-Centro** (não é código do Zap; fica no Windo
 - 29/11, fim da tarde: a ponte da loja não chama mais getPNForLID/getLIDForPN ao receber. Se a sessão não abre mensagem («future» / Bad MAC) várias vezes em 3 min, a tela deixa de ficar verde. Não pede QR sozinha. A pasta `auth` não foi apagada.
 - 30/11 ~08:51: tela verde, número 5513997673389, filas em 0, última mensagem recebida 29/11 12:19 e enviada 16:24. A ponte está ligada (uma só, desde 29/11 18:34) e o Django responde, mas a chave não abre mensagem («mais de 2000 no futuro»). Sem QR o recebimento não volta. A sessão não foi apagada e o QR não foi pedido.
 - 30/11: o texto «Over 2000 messages into the future» (e «into the future» / «over N») passa a contar como sessão cega e tira o verde, sem abrir QR. A ponte que já está no ar não recarrega sozinha.
+- 30/11 ~08:57: sessão antiga copiada em `C:\AgroWhatsApp\Dados\auth-antes-qr-20261130-085729`. A ponte foi reiniciada no código `2b9462d6` (uma só) e a tela ficou no QR.
+- 30/11 ~09:09: o QR foi lido (número 5513997673389). A faixa «não abre as mensagens» era o replay da chave velha, não a sessão nova. A faixa foi solta. A sessão nova ficou. Uma ponte só.
+- 30/11 ~09:20: sessão cega de novo. O Zap só enviou (09:05–09:06: «isso», áudio, «bom dia»). Nada entrou no banco desde 29/11 12:19. Áudios 09:13–16 do celular não viraram entrada. Ponte única desde 09:09, número ligado. O log agora é Bad MAC (não abre a mensagem). O «2000 no futuro» ficou no log de antes do QR. Django teve trava no banco (presença/lids 500) e seguiu no ar. Auth do número intacta. Sem reinício nesta leitura.
+- 30/11 ~11:30: Evolution API 2.3.7 ao lado. Pasta `C:\AgroWhatsApp\evolution-api`. Endereço `http://127.0.0.1:8080`. Banco próprio `evolution_db`. Instância `loja-centro`.
+- 30/11 ~11:44: o painel (Django 8000) recebe pelo webhook `http://127.0.0.1:8000/api/atendimento-whatsapp/evolution/` e a resposta sai pela Evolution `loja-centro`. Número 5513997673389. A chave fica só no `.env.wa-servidor`. A ponte Baileys continuou no ar, em QR. O Django foi religado para carregar isso; a Evolution não foi derrubada.
+- 30/11 ~12:21: a tela usa o estado da Evolution. Aberta: mostra o número, sem QR. Caída: desconectado e o QR na própria tela (renova ao atualizar a tela). Sessão ainda válida: religa sem QR. Ao voltar, grava só as mensagens que a Evolution já tem no banco dela (não pede conversa antiga ao WhatsApp). O robô não responde esse atraso.
+- 03/12: a loja fala pela Z-API Omni (canal «loja», número 5513997673389). O Django da porta 8000 recebe em `/api/atendimento-whatsapp/zapi/` e a resposta de texto sai pela Z-API. A Evolution e a ponte Baileys não foram religadas. A tela mostra o número enquanto a Z-API está ligada e esconde o QR. Se o status vier desconectado, o QR da Z-API aparece no meio da tela, grande, e a tela pede de novo sozinha. A sessão não é derrubada para testar. A chave fica só no `.env.wa-servidor`. O primeiro «oi» chegou no webhook e não gravou porque o canal no PC ainda era o antigo. O canal novo ficou só no `.env`. O envio do painel para o número da agenda volta com «Phone number does not exist» quando o destino vai sem `@lid`. A conversa já guarda o identificador completo; o envio tem que mandar esse texto inteiro em `/channels/…/send-text`. O visto só sobe quando a Z-API confirma a entrega.
