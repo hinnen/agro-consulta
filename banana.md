@@ -1724,6 +1724,16 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### 🟡 só no teste — **03/12** · **QR-PUBLICO-BANNER** · **v27.26.136** · URL permanente `/qr/`
+
+| # | Pacote | Status | Migrate | Prova |
+| - | ------ | ------ | ------- | ----- |
+| 1 | **QR-PUBLICO-BANNER** | 🟡 só no teste | **SIM** `0162` | verify **14/14** · smoke **SMOKE_OK** · mobile 390×844 ok |
+
+**O quê:** `https://www.sistvale.com.br/qr/` (QR do banner) mostra a imagem do aniversário, sem login/menu. Imagem no **Postgres** (não some no restart). Admin staff em `/qr/admin/` troca a arte sem deploy. `?v=hash` evita cache velho. Pronto para redirect/HTML no futuro, **mesma URL**.  
+**Não mexe:** PDV · caixa · venda · cartão `/cartao/…`.  
+**Loja:** pediu publicar, mas **faltou a senha** na mesma mensagem → **não** subi produção.
+
 ### ✅ CHECKLIST ÚNICO — **02/12d** · lote **SEFAZ + RH + Delivery/NF-EAN** · ✅ no ar · **v27.26.134** @ `6fc403f5`
 
 | # | Pacote | Status | Migrate | Prova |

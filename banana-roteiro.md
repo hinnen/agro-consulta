@@ -4,6 +4,8 @@
 
 **Renan:** anexe `@banana-roteiro` (ou só descreva a tarefa — a rule Cursor já puxa este arquivo).
 
+**Só no teste (03/12):** **QR-PUBLICO-BANNER** — URL permanente `/qr/` (imagem aniversário + admin). Migrate **0162**. Aguarda frase+senha p/ loja.
+
 **Loja (02/12d):** lote **SEFAZ + RH + Delivery/NF-EAN** no ar · **v27.26.134** @ `6fc403f5`. Migrate **0161** no build. Render `dep-dc88033rjlhs73eemldg` **Live**. Ciência/XML · holerite 1 folha · Delivery inativo · NF F11 EAN. Volta: `git push origin e7aa4e5e:producao`. Também no teste (só doc): **AGENTS-AT-CLOUD** · **v27.26.129**.
 
 **Loja (01/12e):** **DELIVERY-EMB-PESO** (base) · **v27.26.127** @ `e7aa4e5e`. Sem migrate. Volta do corte 02/12d: `e7aa4e5e`.

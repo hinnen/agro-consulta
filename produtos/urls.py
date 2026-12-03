@@ -24,6 +24,7 @@ from . import views_tabela_preco_forma
 from . import views_cliente_cadastro
 from . import views_cliente_cartao
 from . import views_cliente_planilha
+from . import views_qr_publico
 from . import bug_report_views
 from . import ajuste_codigo_pendente_views
 from . import views_planos_conta
@@ -990,6 +991,10 @@ urlpatterns = [
         views_cliente_cartao.cliente_cartao_portal,
         name='cliente_cartao_portal',
     ),
+    # URL pública permanente do banner (QR impresso) — nunca renomear.
+    path('qr/', views_qr_publico.qr_publico_pagina, name='qr_publico_pagina'),
+    path('qr/imagem/', views_qr_publico.qr_publico_imagem, name='qr_publico_imagem'),
+    path('qr/admin/', views_qr_publico.qr_publico_admin, name='qr_publico_admin'),
     path('caixa/saida/', views.caixa_saida_view, name='caixa_saida'),
     path('caixa/abrir/', views.caixa_abrir, name='caixa_abrir'),
     path('caixa/fechar/', views.caixa_fechar, name='caixa_fechar'),
