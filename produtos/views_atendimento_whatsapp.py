@@ -28,6 +28,8 @@ from produtos.atendimento_whatsapp_util import (
     excluir_todas_conversas,
     ficha_contato_conversa,
     transferir_conversa,
+    gravar_recado_interno,
+    ciente_recado,
     entradas_de_evolution,
     entradas_de_zapi,
     status_de_zapi,
@@ -549,6 +551,38 @@ def api_atendimento_whatsapp_transferir(request):
     if err or conv is None:
         return JsonResponse({"ok": False, "erro": err or "Não passou."}, status=400)
     return JsonResponse({"ok": True, "conversa": serializar_conversa(conv)})
+
+
+@login_required(login_url="/entrar/")
+@require_POST
+def api_atendimento_whatsapp_recado(request):
+    data = _json_body(request)
+    if data is None:
+        return JsonResponse({"ok": False, "erro": "JSON inválido."}, status=400)
+    autor = _autor_wa(request, data) or getattr(request.user, "username", "") or "Equipe"
+    try:
+        cid = int(data.get("conversa_id") or 0)
+    except (TypeError, ValueError):
+        cid = 0
+    m, err = gravar_recado_interno(cid, data.get("texto") or "", autor=autor)
+    if err or m is None:
+        return JsonResponse({"ok": False, "erro": err or "Não gravou."}, status=400)
+    return JsonResponse({"ok": True, "mensagem": serializar_mensagem(m)})
+
+
+@login_required(login_url="/entrar/")
+@require_POST
+def api_atendimento_whatsapp_recado_ciente(request):
+    data = _json_body(request) or {}
+    try:
+        mid = int(data.get("mensagem_id") or 0)
+    except (TypeError, ValueError):
+        mid = 0
+    quem = _autor_wa(request, data) or getattr(request.user, "username", "") or "Equipe"
+    m, err = ciente_recado(mid, autor=quem)
+    if err or m is None:
+        return JsonResponse({"ok": False, "erro": err or "Não marcou."}, status=400)
+    return JsonResponse({"ok": True, "mensagem": serializar_mensagem(m)})
 
 
 @login_required(login_url="/entrar/")

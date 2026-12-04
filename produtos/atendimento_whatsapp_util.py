@@ -1815,9 +1815,13 @@ def listar_conversas(*, loja: str, limit: int = 80) -> list[dict]:
 
 def listar_mensagens(*, conversa_id: int, after_id: int = 0, limit: int = 120) -> list[dict]:
     lim = max(1, min(int(limit or 120), 300))
-    qs = WhatsAppMensagemAgro.objects.filter(conversa_id=int(conversa_id)).exclude(
-        tipo_midia="reaction"
+    qs = (
+        WhatsAppMensagemAgro.objects.filter(conversa_id=int(conversa_id))
+        .exclude(tipo_midia="reaction")
+        .exclude(tipo_midia="recado", apagada=True)
     )
+    if WhatsAppConversaAgro.objects.filter(pk=int(conversa_id), arquivada=True).exists():
+        qs = qs.exclude(tipo_midia="recado")
     aid = int(after_id or 0)
     if aid > 0:
         qs = qs.filter(id__gt=aid).order_by("id")[:lim]
@@ -4125,6 +4129,50 @@ def aplicar_arquivo_zap(
     return reabrir_conversa(conv.pk, sync_zap=False)
 
 
+def gravar_recado_interno(conversa_id: int, texto: str, *, autor: str = "") -> tuple:
+    """Recado só da equipe. Não entra na fila da Z-API e não muda a prévia do cliente."""
+    corpo = (texto or "").strip()
+    if not corpo:
+        return None, "Escreva o recado."
+    try:
+        cid = int(conversa_id)
+    except (TypeError, ValueError):
+        return None, "Conversa inválida."
+    try:
+        conv = WhatsAppConversaAgro.objects.get(pk=cid)
+    except WhatsAppConversaAgro.DoesNotExist:
+        return None, "Conversa não encontrada."
+    if conv.arquivada:
+        return None, "Conversa encerrada."
+    m = WhatsAppMensagemAgro(
+        conversa=conv,
+        direcao=WhatsAppMensagemAgro.DIRECAO_OUT,
+        texto=corpo[:TEXTO_MAX],
+        pendente_envio=False,
+        autor_nome=(autor or "Equipe")[:120],
+        tipo_midia="recado",
+        ack=0,
+    )
+    m.save()
+    return m, ""
+
+
+def ciente_recado(mensagem_id: int, *, autor: str = "") -> tuple:
+    """Marca quem deu Ok. A faixa continua no chat."""
+    try:
+        mid = int(mensagem_id)
+    except (TypeError, ValueError):
+        return None, "Recado inválido."
+    try:
+        m = WhatsAppMensagemAgro.objects.get(pk=mid, tipo_midia="recado", apagada=False)
+    except WhatsAppMensagemAgro.DoesNotExist:
+        return None, "Recado não encontrado."
+    if not (m.reply_texto or "").strip():
+        m.reply_texto = (autor or "Equipe")[:200]
+        m.save(update_fields=["reply_texto"])
+    return m, ""
+
+
 def arquivar_conversa(
     conversa_id: int, *, operador: str = "", sync_zap: bool = True
 ) -> tuple[bool, str]:
@@ -4153,6 +4201,7 @@ def arquivar_conversa(
                 "nao_lidas",
             ]
         )
+        WhatsAppMensagemAgro.objects.filter(conversa_id=cid, tipo_midia="recado").update(apagada=True)
     if sync_zap:
         try:
             pedir_arquivar_zap(cid, arquivar=True)

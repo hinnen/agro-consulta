@@ -126,7 +126,11 @@
   html[data-wa-skin="v2"] .wa-skin .wa-top #wa-pwa-instalar { order: 11; }
   html[data-wa-skin="v2"] .wa-skin .wa-top #wa-trocar { order: 12; }
   html[data-wa-skin="v2"] .wa-skin .wa-top #wa-btn-bot { order: 13; }
-  html[data-wa-skin="v2"] .wa-skin .wa-top #wa-resumo { order: 14; }
+  html[data-wa-skin="v2"] .wa-skin .wa-top #wa-resumo {
+    flex: 0 1 auto; min-height: 0; width: 100%; max-height: 58%; overflow-x: hidden; overflow-y: auto;
+    margin: 8px 0 0; padding: 8px; background: #0a5b53; border: 0; border-radius: 10px; color: #e7fff6;
+  }
+  html[data-wa-skin="v2"] .wa-skin .wa-top .wa-rail-foot { margin-top: auto; }
   html[data-wa-skin="v2"] .wa-skin .wa-top #wa-btn-chat { order: 15; }
 
   /* Pill de status: continua sendo #wa-status (JS), posicionado no cabecalho da coluna. */
@@ -448,7 +452,8 @@
     background: var(--wa2-bg-panel) !important; border-color: var(--wa2-line) !important;
   }
   html[data-wa-skin="v2"] .wa-skin #wa-form {
-    box-sizing: border-box; flex: 0 0 auto; height: 52px; margin: 0 12px 12px; padding: 5px !important; gap: 0 !important;
+    box-sizing: border-box; flex: 0 0 auto; height: auto; min-height: 52px; margin: 0 12px 12px; padding: 5px !important; gap: 0 !important;
+    align-items: flex-end; overflow: visible;
     border: 0 !important; border-radius: 26px; background: var(--wa2-bubble-in) !important;
     box-shadow: 0 1px 6px 0 rgba(0, 0, 0, .12);
   }
@@ -465,8 +470,11 @@
   html[data-wa-skin="v2"] .wa-skin #wa-form .wa-tool-mic.is-rec { background: #dc2626; color: #fff; }
   html[data-wa-skin="v2"] .wa-skin #wa-form #wa-audio-arq { width: auto; flex: 0 0 auto; padding: 0 14px; font-size: 14px; font-weight: 600; }
   html[data-wa-skin="v2"] .wa-skin #wa-input {
-    flex: 1 1 0%; min-width: 0; height: 40px; padding: 0; border: 0; background: transparent;
-    color: var(--wa2-text); font-size: 15px; line-height: 22.05px; font-weight: 400;
+    box-sizing: border-box; flex: 1 1 0%; min-width: 0; width: auto;
+    height: 40px; min-height: 40px; max-height: 7.5rem;
+    padding: 9px 12px 9px 14px; border: 0; border-radius: 20px; background: transparent;
+    color: var(--wa2-text); font-size: 15px; line-height: 22px; font-weight: 400;
+    overflow-x: hidden; overflow-y: auto; resize: none;
   }
   html[data-wa-skin="v2"] .wa-skin #wa-input::placeholder { color: var(--wa2-text-2); }
   html[data-wa-skin="v2"] .wa-skin #wa-input:focus { outline: none; }
