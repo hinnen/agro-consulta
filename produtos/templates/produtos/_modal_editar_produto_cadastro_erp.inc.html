@@ -938,6 +938,39 @@
             <span class="text-base font-bold text-red-700">Inativar no ERP</span>
           </label>
         </div>
+        <div class="sm:col-span-2 p-5 rounded-xl border border-emerald-200 bg-emerald-50/70">
+          <p class="text-base font-black text-emerald-900 mb-1">Embalagem no expositor</p>
+          <p class="text-sm font-semibold text-emerald-800 mb-3">Medidas da embalagem na posição em que ela fica na prateleira. O planograma lê e grava estes mesmos campos.</p>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <label class="block">
+              <span class="text-xs font-black uppercase text-slate-600 mb-1 block">Largura (cm)</span>
+              <input type="text" id="edit-plano-largura" inputmode="decimal" autocomplete="off" class="w-full min-h-[48px] px-3 rounded-lg border-2 border-slate-200 text-base font-bold bg-white" />
+            </label>
+            <label class="block">
+              <span class="text-xs font-black uppercase text-slate-600 mb-1 block">Altura (cm)</span>
+              <input type="text" id="edit-plano-altura" inputmode="decimal" autocomplete="off" class="w-full min-h-[48px] px-3 rounded-lg border-2 border-slate-200 text-base font-bold bg-white" />
+            </label>
+            <label class="block">
+              <span class="text-xs font-black uppercase text-slate-600 mb-1 block">Profundidade (cm)</span>
+              <input type="text" id="edit-plano-profundidade" inputmode="decimal" autocomplete="off" class="w-full min-h-[48px] px-3 rounded-lg border-2 border-slate-200 text-base font-bold bg-white" />
+            </label>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
+            <label class="block">
+              <span class="text-xs font-black uppercase text-slate-600 mb-1 block">Exposição</span>
+              <select id="edit-plano-exposicao" class="w-full min-h-[48px] px-3 rounded-lg border-2 border-slate-200 text-base font-bold bg-white">
+                <option value="">—</option>
+                <option value="tray">Bandeja</option>
+                <option value="hook">Gancho</option>
+                <option value="either">Pode usar os dois</option>
+              </select>
+            </label>
+            <label class="block">
+              <span class="text-xs font-black uppercase text-slate-600 mb-1 block">Unidades para expor</span>
+              <input type="text" id="edit-plano-unidades" inputmode="numeric" autocomplete="off" class="w-full min-h-[48px] px-3 rounded-lg border-2 border-slate-200 text-base font-bold bg-white" />
+            </label>
+          </div>
+        </div>
       </div>
 
       <div id="tab-validade" class="tab-content tab-fill-stack hidden flex flex-col gap-4">
@@ -3701,6 +3734,14 @@
       else chkEx.checked = !produto.inativo && !produto.ocultar_nas_vendas;
     }
     setChk('edit-inativo', !!(produto.inativo || produto.cadastro_inativo));
+    (function () {
+      var plano = ce && ce.planograma && typeof ce.planograma === 'object' ? ce.planograma : {};
+      setVal('edit-plano-largura', plano.largura_cm != null ? plano.largura_cm : '');
+      setVal('edit-plano-altura', plano.altura_cm != null ? plano.altura_cm : '');
+      setVal('edit-plano-profundidade', plano.profundidade_cm != null ? plano.profundidade_cm : '');
+      setVal('edit-plano-exposicao', plano.exposicao || '');
+      setVal('edit-plano-unidades', plano.unidades != null ? plano.unidades : '');
+    })();
     syncConfigChecks('inativo');
 
     if (Object.prototype.hasOwnProperty.call(produto, 'similares')) {
@@ -3985,6 +4026,13 @@
         embalagens: payloadDeliveryEmbalagens(),
         imagem_base64: gv('edit-delivery-imagem-b64'),
         imagem_mime: gv('edit-delivery-imagem-mime') || 'image/jpeg'
+      },
+      planograma: {
+        largura_cm: gv('edit-plano-largura'),
+        altura_cm: gv('edit-plano-altura'),
+        profundidade_cm: gv('edit-plano-profundidade'),
+        exposicao: gv('edit-plano-exposicao'),
+        unidades: gv('edit-plano-unidades')
       },
       variacoes: (modalEdit._variacoes || []).map(function (v) {
         return {
