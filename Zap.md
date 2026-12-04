@@ -69,6 +69,10 @@ Atualizado **14/11/2026**.
 19/11, autorizado: a página do Zap no celular ficou mais leve e a foto baixa uma vez, com atualização semanal devagar. Para voltar: tag `zap-antes-pagina-leve-2026-11-19`.
 - Ditado de voz sai torto às vezes. Se não bater, perguntar de novo.
 - O foco é o desktop. O que ele pede também vale no celular, cabendo na tela do telefone.
+- No campo de escrever: Enter envia. Shift+Enter pula a linha e não envia.
+- Foto não sai ao anexar. A pessoa vê a imagem, pode escrever junto e só então envia. Sem texto, envia só a imagem. Se passar de 5 MB, o Zap reduz a qualidade até caber. Áudio continua 3 MB.
+- Durante a atualização, um receptor em `127.0.0.1:8791` guarda texto e áudio. A tela puxa depois. A Z-API não reenvia. Evolution e Baileys ficam desligadas.
+- A primeira barra do Zap mostra Atendimentos (Centro e Vila): Hoje, 7 dias e 30 dias. Sem resposta agora e a maior espera são a fila do momento.
 
 ## No Zap das lojas · 14/11/2026
 

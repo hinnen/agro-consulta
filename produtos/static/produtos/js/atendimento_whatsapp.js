@@ -1466,7 +1466,111 @@
     });
   }
 
+  var periodoResumo = 'hoje';
+  function fecharDicasResumo() {
+    document.querySelectorAll('#wa-resumo .wa-resumo-tip').forEach(function (el) {
+      el.hidden = true;
+    });
+  }
+  function pintarResumo(j) {
+    var box = $('wa-resumo-cards');
+    if (!box || !j || !j.ok) return;
+    box.innerHTML = '';
+    (j.lojas || []).forEach(function (c) {
+      var card = document.createElement('article');
+      card.className = 'wa-resumo-card';
+      var alerta = '';
+      if (c.alerta_30) {
+        alerta =
+          '<p class="wa-resumo-alerta">' +
+          c.alerta_30 +
+          ' aguardando<br>há mais de 30 min</p>';
+      }
+      card.innerHTML =
+        '<h3>' +
+        (c.nome || '') +
+        '</h3>' +
+        '<p class="wa-resumo-resp">' +
+        c.respondidos +
+        ' <span>Respondidos</span></p>' +
+        '<p class="wa-resumo-linha">Resolvidos ' +
+        c.resolvidos +
+        '</p>' +
+        '<p class="wa-resumo-linha">1ª resposta ' +
+        (c.primeira || '—') +
+        ' <button type="button" class="wa-resumo-q" aria-label="O que é a primeira resposta">?</button></p>' +
+        '<p class="wa-resumo-tip" hidden>Tempo médio até a primeira resposta da equipe. Mensagens automáticas ficam fora.</p>' +
+        alerta +
+        '<div class="wa-resumo-corte"></div>' +
+        '<p class="wa-resumo-linha">Sem resposta agora ' +
+        c.sem_resposta +
+        '</p>' +
+        '<p class="wa-resumo-linha">Maior espera ' +
+        (c.maior_espera || '—') +
+        '</p>';
+      box.appendChild(card);
+    });
+  }
+  function carregarResumo() {
+    fetchJson(
+      '/api/atendimento-whatsapp/resumo-lojas/?periodo=' + encodeURIComponent(periodoResumo)
+    ).then(pintarResumo);
+  }
+  function puxarFila() {
+    fetchJson('/api/atendimento-whatsapp/fila-puxar/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf() },
+      body: '{}',
+    }).catch(function () {});
+  }
+  var selResumo = $('wa-resumo-periodo');
+  if (selResumo) {
+    selResumo.addEventListener('change', function () {
+      periodoResumo = selResumo.value || 'hoje';
+      carregarResumo();
+    });
+  }
+  var boxResumo = $('wa-resumo');
+  if (boxResumo) {
+    boxResumo.addEventListener('click', function (ev) {
+      var b = ev.target.closest('.wa-resumo-q');
+      if (!b) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      var tip = b.parentNode.nextElementSibling;
+      var abrir = tip && tip.hidden;
+      fecharDicasResumo();
+      if (tip && abrir) tip.hidden = false;
+    });
+    boxResumo.addEventListener('mouseover', function (ev) {
+      var b = ev.target.closest('.wa-resumo-q');
+      if (!b) return;
+      var tip = b.parentNode.nextElementSibling;
+      if (tip) tip.hidden = false;
+    });
+    boxResumo.addEventListener('mouseout', function (ev) {
+      var b = ev.target.closest('.wa-resumo-q');
+      if (!b) return;
+      var tip = b.parentNode.nextElementSibling;
+      if (tip && document.activeElement !== b) tip.hidden = true;
+    });
+    boxResumo.addEventListener('focusin', function (ev) {
+      var b = ev.target.closest('.wa-resumo-q');
+      if (!b) return;
+      var tip = b.parentNode.nextElementSibling;
+      if (tip) tip.hidden = false;
+    });
+    boxResumo.addEventListener('focusout', function () {
+      window.setTimeout(fecharDicasResumo, 80);
+    });
+  }
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape') fecharDicasResumo();
+  });
+
   function carregarLista() {
+    puxarFila();
+    carregarResumo();
     if ($('wa-busca') && ($('wa-busca').value || '').trim()) return Promise.resolve();
     var qLoja = chaveLista();
     if (ehTelaCelular() && !cacheListas[qLoja]) {
@@ -1923,6 +2027,7 @@
   }
 
   function limparChatAberto() {
+    if (typeof limparFotoPronta === 'function') limparFotoPronta();
     convId = 0;
     convLoja = '';
     convTel = '';
@@ -2248,6 +2353,7 @@
   });
 
   var MIDIA_TETO = 3 * 1024 * 1024;
+  var MIDIA_IMAGEM = 5 * 1024 * 1024;
   var recStream = null;
   var recChunks = [];
   var recObj = null;
@@ -2332,6 +2438,8 @@
       }
     }, 15000);
 
+    var aoEnviar = payload._aoEnviar;
+    delete payload._aoEnviar;
     if (replyToId && !payload.reply_to_id) payload.reply_to_id = replyToId;
     var opEnvio = nomeOperadorPin();
     if (opEnvio && !payload.operador_nome) payload.operador_nome = opEnvio;
@@ -2400,7 +2508,8 @@
           }
           return;
         }
-        if (j.mensagem) {
+        if (typeof aoEnviar === 'function') aoEnviar();
+      if (j.mensagem) {
           pintarMsgs([j.mensagem], true);
           afterId = Math.max(afterId, j.mensagem.id || 0);
         } else {
@@ -2422,10 +2531,12 @@
       });
   }
 
-  function arquivoParaB64(file, ok) {
+  function arquivoParaB64(file, ok, teto) {
     if (!file) return;
-    if (file.size > MIDIA_TETO) {
-      window.alert('Foto ou áudio grande demais (máximo 3 MB). Mande um arquivo menor.');
+    var limite = teto || MIDIA_TETO;
+    if (file.size > limite) {
+      var mb = Math.round(limite / (1024 * 1024));
+      window.alert('Arquivo grande demais (máximo ' + mb + ' MB). Mande um arquivo menor.');
       return;
     }
     var r = new FileReader();
@@ -2474,7 +2585,12 @@
     var send = $('wa-send');
     var mic = $('wa-mic');
     var rec = !!recObj;
-    var tem = !!(inp && String(inp.value || '').trim());
+    var tem = !!(inp && String(inp.value || '').trim()) || !!fotoPronta;
+    if (inp && inp.tagName === 'TEXTAREA') {
+      inp.style.height = 'auto';
+      var teto = 120;
+      inp.style.height = Math.min(inp.scrollHeight, teto) + 'px';
+    }
     var temRec = typeof window.MediaRecorder === 'function' && navigator.mediaDevices && navigator.mediaDevices.getUserMedia;
     if (send) send.classList.toggle('hidden', rec || !tem);
     if (mic && temRec) mic.classList.toggle('hidden', rec ? false : tem);
@@ -2564,21 +2680,107 @@
       var f = fotoInp.files && fotoInp.files[0];
       fotoInp.value = '';
       if (!f) return;
-      enviarFotoArquivo(f);
+      armarFoto(f);
+    });
+  }
+  var fotoX = $('wa-foto-prev-x');
+  if (fotoX) {
+    fotoX.addEventListener('click', function () {
+      limparFotoPronta();
+      atualizarBarra();
     });
   }
 
-  function enviarFotoArquivo(f) {
+  var fotoPronta = null;
+  function limparFotoPronta() {
+    fotoPronta = null;
+    var box = $('wa-foto-prev');
+    var img = $('wa-foto-prev-img');
+    if (box) box.classList.add('hidden');
+    if (img) img.removeAttribute('src');
+  }
+  function passoReducaoFoto(qualidade, escala) {
+    if (qualidade > 0.46) {
+      return { qualidade: Math.max(0.46, Math.round((qualidade - 0.1) * 100) / 100), escala: escala };
+    }
+    if (escala > 0.05) {
+      return { qualidade: 0.62, escala: Math.round(escala * 0.65 * 1000) / 1000 };
+    }
+    return null;
+  }
+  function reduzirFoto(file, teto, pronto) {
+    if (!file || file.size <= teto) {
+      pronto(file);
+      return;
+    }
+    var url = URL.createObjectURL(file);
+    var img = new Image();
+    img.onload = function () {
+      URL.revokeObjectURL(url);
+      var w0 = img.naturalWidth || img.width || 1;
+      var h0 = img.naturalHeight || img.height || 1;
+      var qualidade = 0.86;
+      var escala = 1;
+      var giros = 0;
+      function tentar() {
+        giros += 1;
+        var canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(w0 * escala));
+        canvas.height = Math.max(1, Math.round(h0 * escala));
+        var ctx = canvas.getContext('2d');
+        if (!ctx) {
+          pronto(file);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        canvas.toBlob(function (blob) {
+          if (blob && blob.size <= teto) {
+            pronto(blob);
+            return;
+          }
+          var prox = passoReducaoFoto(qualidade, escala);
+          if (!prox || giros > 28) {
+            pronto(blob || file);
+            return;
+          }
+          qualidade = prox.qualidade;
+          escala = prox.escala;
+          tentar();
+        }, 'image/jpeg', qualidade);
+      }
+      tentar();
+    };
+    img.onerror = function () {
+      URL.revokeObjectURL(url);
+      window.alert('Não deu para preparar essa foto.');
+    };
+    img.src = url;
+  }
+  function armarFoto(f) {
     if (!f || !convId) return;
-    arquivoParaB64(f, function (b64, mime, nome) {
-      enviarPayload({
-        conversa_id: convId,
-        texto: '',
-        tipo_midia: 'image',
-        midia_b64: b64,
-        mime: mime || 'image/jpeg',
-        nome_arquivo: nome || 'foto.jpg',
-      });
+    if (String(f.type || '').indexOf('image/') !== 0) {
+      window.alert('Só imagem.');
+      return;
+    }
+    reduzirFoto(f, MIDIA_IMAGEM, function (blob) {
+      var nome = f.name || 'foto.jpg';
+      if (blob && blob.type === 'image/jpeg' && !/\.jpe?g$/i.test(nome)) {
+        nome = nome.replace(/\.[^.]+$/, '') + '.jpg';
+      }
+      arquivoParaB64(blob || f, function (b64, mime) {
+        fotoPronta = {
+          b64: b64,
+          mime: mime || 'image/jpeg',
+          nome: nome,
+        };
+        var box = $('wa-foto-prev');
+        var img = $('wa-foto-prev-img');
+        if (img) img.src = 'data:' + fotoPronta.mime + ';base64,' + b64;
+        if (box) box.classList.remove('hidden');
+        atualizarBarra();
+        var campo = $('wa-input');
+        if (campo) campo.focus();
+      }, (blob && blob.size) || f.size);
     });
   }
 
@@ -2598,7 +2800,7 @@
     }
     if (!file) return;
     ev.preventDefault();
-    enviarFotoArquivo(file);
+    armarFoto(file);
   });
 
   var micBtn = $('wa-mic');
@@ -2672,13 +2874,20 @@
       avisarEnvio('Abra uma conversa na lista antes de enviar.');
       return;
     }
-    if (!t) return;
+    if (!t && !fotoPronta) return;
     if (enviandoMsg) {
       avisarEnvio('Ainda enviando… aguarde.');
       return;
     }
-    // enviarPayload limpa o campo só depois de travar o envio
-    enviarPayload({ conversa_id: convId, texto: t }, t);
+    var payload = { conversa_id: convId, texto: t };
+    if (fotoPronta) {
+      payload.tipo_midia = 'image';
+      payload.midia_b64 = fotoPronta.b64;
+      payload.mime = fotoPronta.mime;
+      payload.nome_arquivo = fotoPronta.nome;
+      payload._aoEnviar = limparFotoPronta;
+    }
+    enviarPayload(payload, t);
   }
 
   $('wa-form').addEventListener('submit', function (ev) {
@@ -2701,6 +2910,7 @@
   if (inpBarra) {
     inpBarra.addEventListener('keydown', function (ev) {
       if (ev.key !== 'Enter') return;
+      if (ev.isComposing || ev.keyCode === 229) return;
       if (ev.shiftKey) return;
       ev.preventDefault();
       dispararTextoComposer();

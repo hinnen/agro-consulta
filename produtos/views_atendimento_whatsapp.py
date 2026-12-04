@@ -1,6 +1,7 @@
 """Tela e APIs — atendimento WhatsApp (Centro / Vila)."""
 from __future__ import annotations
 
+import gzip
 import json
 import logging
 import threading
@@ -76,7 +77,10 @@ _entrada_fila = threading.Lock()
 
 def _json_body(request) -> dict | None:
     try:
-        raw = (request.body or b"").decode("utf-8") or "{}"
+        bruto = request.body or b""
+        if (request.headers.get("Content-Encoding") or "").lower() == "gzip" or bruto[:2] == b"\x1f\x8b":
+            bruto = gzip.decompress(bruto)
+        raw = bruto.decode("utf-8") or "{}"
         data = json.loads(raw)
         return data if isinstance(data, dict) else None
     except Exception:
@@ -945,7 +949,17 @@ def _entrada_no_fundo(kwargs: dict, lids) -> None:
     close_old_connections()
     try:
         with _entrada_fila:
-            processar_entrada(**kwargs)
+            pacote = dict(kwargs or {})
+            url_midia = str(pacote.pop("midia_url", "") or "")
+            if url_midia and not pacote.get("midia_b64") and pacote.get("tipo_midia") == "audio":
+                from produtos.wa_fila_spool import baixar_audio
+
+                b64, mime = baixar_audio(url_midia)
+                if b64:
+                    pacote["midia_b64"] = b64
+                    if mime:
+                        pacote["mime"] = mime
+            processar_entrada(**pacote)
             if isinstance(lids, dict) and lids:
                 aplicar_mapa_lid(lids)
     except Exception:
@@ -1000,6 +1014,59 @@ def api_atendimento_whatsapp_zapi(request):
             daemon=True,
         ).start()
     return JsonResponse({"ok": True, "n": len(itens)})
+
+
+def _drenar_fila(limite: int = 20) -> int:
+    from produtos.atendimento_whatsapp_util import aplicar_ack_wa, status_de_zapi
+    from produtos.models import WhatsAppMensagemAgro
+    from produtos.wa_fila_spool import apagar, listar
+
+    n = 0
+    for pacote in listar(limite):
+        try:
+            corpo = pacote.get("corpo") if isinstance(pacote.get("corpo"), dict) else {}
+            for st in status_de_zapi(corpo):
+                if st.get("erro"):
+                    WhatsAppMensagemAgro.objects.filter(wa_id=st["wa_id"]).update(
+                        erro_envio=st["erro"][:180],
+                        ack=0,
+                    )
+                elif st.get("ack"):
+                    aplicar_ack_wa(wa_id=st["wa_id"], ack=int(st["ack"]))
+            itens = entradas_de_zapi(corpo)
+            b64 = str(pacote.get("audio_b64") or "")
+            mime = str(pacote.get("audio_mime") or "")
+            for kwargs in itens:
+                kwargs.pop("midia_url", None)
+                if b64 and kwargs.get("tipo_midia") == "audio" and not kwargs.get("midia_b64"):
+                    kwargs["midia_b64"] = b64
+                    if mime:
+                        kwargs["mime"] = mime
+                processar_entrada(**kwargs)
+            apagar(str(pacote.get("id") or ""))
+            n += 1
+        except Exception:
+            logger.exception("fila zap")
+            break
+    return n
+
+
+@login_required(login_url="/entrar/")
+@require_POST
+def api_atendimento_whatsapp_fila_puxar(request):
+    """A tela puxa o que o receptor guardou enquanto o Django estava fora."""
+    return JsonResponse({"ok": True, "n": _drenar_fila()})
+
+
+@login_required(login_url="/entrar/")
+@require_GET
+def api_atendimento_whatsapp_resumo_lojas(request):
+    from produtos.atendimento_whatsapp_resumo import resumo_lojas
+
+    codigo = (request.GET.get("periodo") or "hoje").strip()
+    if codigo not in ("hoje", "7", "30"):
+        codigo = "hoje"
+    return JsonResponse({"ok": True, **resumo_lojas(codigo)})
 
 
 @csrf_exempt

@@ -27,3 +27,4 @@ whatsapp_atendimento/.ponte.lock
 whatsapp_atendimento/node_modules/
 whatsapp_atendimento/.env
 /media/
+var/wa-fila/

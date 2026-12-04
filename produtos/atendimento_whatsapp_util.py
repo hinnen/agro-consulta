@@ -37,6 +37,8 @@ MAX_NOVOS_DIA = 20
 MAX_HIST_MSGS = 40
 MAX_MIDIA_BYTES = 6_000_000
 MAX_SAIDA_MIDIA_BYTES = 3_000_000
+# Z-API não publica teto próprio: o doc de send-image manda o limite de imagem do WhatsApp, 5 MB.
+MAX_IMAGEM_ZAPI_BYTES = 5 * 1024 * 1024
 DIAS_HISTORICO = 7
 STATUS_HORAS = 24
 # Msg com ts mais velho que isso não dispara bot (anti-replay no reconnect).
@@ -306,6 +308,7 @@ def entradas_de_zapi(corpo: dict) -> list[dict]:
     contents = msg.get("contents") if isinstance(msg.get("contents"), list) else []
     tipos_status = {"MessageStatusCallback", "DeliveryCallback", "ErrorCallback"}
     texto = ""
+    jid_lid = ""
     for bloco in contents:
         if not isinstance(bloco, dict):
             continue
@@ -314,6 +317,9 @@ def entradas_de_zapi(corpo: dict) -> list[dict]:
         info = bloco.get("internal_information") if isinstance(bloco.get("internal_information"), dict) else {}
         if info.get("group_id"):
             return []
+        lid = str(info.get("chat_lid") or "").strip()
+        if lid.endswith("@lid"):
+            jid_lid = lid
         for chave in ("message", "text", "caption", "body"):
             valor = bloco.get(chave)
             if isinstance(valor, dict):
@@ -330,15 +336,65 @@ def entradas_de_zapi(corpo: dict) -> list[dict]:
         else:
             texto = str(bruto_txt or "")
     texto = str(texto or "").strip()
-    if not texto:
+    tipo_midia = ""
+    mime = ""
+    midia_b64 = ""
+    anexos = msg.get("attachments") if isinstance(msg.get("attachments"), list) else []
+    mapa_tipo = {
+        "AUDIO": "audio",
+        "IMAGE": "image",
+        "VIDEO": "video",
+        "DOCUMENT": "document",
+        "STICKER": "sticker",
+    }
+    for anexo in anexos:
+        if not isinstance(anexo, dict):
+            continue
+        info = anexo.get("internal_information") if isinstance(anexo.get("internal_information"), dict) else {}
+        if info.get("group_id"):
+            return []
+        lid = str(info.get("chat_lid") or "").strip()
+        if lid.endswith("@lid"):
+            jid_lid = lid
+        classe = str(anexo.get("type") or "").upper()
+        if classe not in mapa_tipo or tipo_midia:
+            continue
+        tipo_midia = mapa_tipo[classe]
+        mime = str(anexo.get("mime_type") or "")[:80]
+        url_midia = str(anexo.get("url") or "")
+        if url_midia.startswith("https://"):
+            try:
+                req_midia = urllib.request.Request(url_midia, headers={"User-Agent": "Mozilla/5.0"})
+                with urllib.request.urlopen(req_midia, timeout=25) as resp:
+                    bruto_midia = resp.read(MAX_MIDIA_BYTES + 1)
+                if bruto_midia and len(bruto_midia) <= MAX_MIDIA_BYTES:
+                    midia_b64 = base64.b64encode(bruto_midia).decode("ascii")
+            except Exception:
+                midia_b64 = ""
+    midia_url = ""
+    if not tipo_midia:
+        midia_url, mime_url, tipo_url = _midia_anexo_zapi(contents)
+        if tipo_url:
+            tipo_midia = tipo_url
+            mime = mime_url
+            if not texto and tipo_midia == "audio":
+                texto = "[áudio]"
+    if not texto and not tipo_midia:
         return []
     _url, _canal, _secret, numero_loja, _token = zapi_cfg()
     loja = _telefone_zapi(numero_loja)
     sender = msg.get("sender") if isinstance(msg.get("sender"), dict) else {}
     recipient = msg.get("recipient") if isinstance(msg.get("recipient"), dict) else {}
-    sender_id = _telefone_zapi(str(sender.get("identifier") or ""))
-    recip_id = _telefone_zapi(str(recipient.get("identifier") or ""))
-    phone = _telefone_zapi(str(msg.get("phone") or ""))
+    def _pessoa(valor: str) -> tuple[str, str]:
+        s = str(valor or "").strip()
+        if s.endswith("@lid"):
+            return "", s
+        return _telefone_zapi(s), ""
+
+    sender_id, sender_lid = _pessoa(str(sender.get("identifier") or ""))
+    recip_id, recip_lid = _pessoa(str(recipient.get("identifier") or ""))
+    phone, phone_lid = _pessoa(str(msg.get("phone") or ""))
+    jid_lid = jid_lid or sender_lid or recip_lid or phone_lid
     de_mim = bool(meta.get("from_me") or msg.get("fromMe") or (loja and sender_id == loja))
     if de_mim:
         telefone = recip_id or phone
@@ -351,26 +407,59 @@ def entradas_de_zapi(corpo: dict) -> list[dict]:
             telefone = recip_id or phone
             if telefone == loja:
                 telefone = ""
-    if not telefone:
+    if not telefone and not jid_lid:
         return []
     nome = str((sender.get("name") if not de_mim else "") or "")
     if nome == telefone:
         nome = ""
     return [
         {
-            "jid": telefone + "@s.whatsapp.net",
+            "jid": (telefone + "@s.whatsapp.net") if telefone else jid_lid,
             "texto": texto,
             "nome": nome,
             "wa_id": str(msg.get("_id") or msg.get("messageId") or msg.get("id") or ""),
             "de_mim": de_mim,
             "ts": msg.get("created"),
-            "tipo_midia": "",
-            "midia_b64": "",
-            "mime": "",
+            "tipo_midia": tipo_midia,
+            "midia_b64": midia_b64,
+            "mime": mime,
+            "midia_url": midia_url,
             "telefone": telefone,
-            "jid_lid": "",
+            "jid_lid": jid_lid,
         }
     ]
+
+
+def _midia_anexo_zapi(contents: list) -> tuple[str, str, str]:
+    """Áudio (e só áudio) que chega com endereço do arquivo. Não baixa aqui."""
+    if not isinstance(contents, list):
+        return "", "", ""
+    for bloco in contents:
+        if not isinstance(bloco, dict):
+            continue
+        tipo = str(bloco.get("type") or "").lower()
+        if "audio" not in tipo and "ptt" not in tipo and not bloco.get("audio"):
+            continue
+        url = ""
+        for chave in ("url", "fileUrl", "file_url", "mediaUrl", "media_url", "audioUrl", "link"):
+            valor = bloco.get(chave)
+            if isinstance(valor, str) and valor.startswith("http"):
+                url = valor
+                break
+        if not url:
+            for aninhado in ("file", "audio", "media"):
+                extra = bloco.get(aninhado)
+                if isinstance(extra, dict):
+                    for chave in ("url", "link"):
+                        valor = extra.get(chave)
+                        if isinstance(valor, str) and valor.startswith("http"):
+                            url = valor
+                            break
+                if url:
+                    break
+        mime = str(bloco.get("mime") or bloco.get("mimetype") or "audio/ogg")
+        return url[:500], mime[:80], "audio"
+    return "", "", ""
 
 
 def status_de_zapi(corpo: dict) -> list[dict]:
@@ -1162,7 +1251,8 @@ def _b64_para_bytes(midia_b64: str, *, teto: int = MAX_MIDIA_BYTES) -> tuple[byt
     if not raw:
         return None, "Arquivo vazio."
     if len(raw) > int(teto):
-        return None, "Foto ou áudio grande demais (máximo 3 MB). Mande um arquivo menor."
+        mb = max(1, int(round(int(teto) / (1024 * 1024))))
+        return None, f"Arquivo grande demais (máximo {mb} MB). Mande um arquivo menor."
     return raw, ""
 
 
@@ -1187,7 +1277,8 @@ def anexar_midia(
     if not raw:
         return ""
     if len(raw) > int(teto):
-        return "Foto ou áudio grande demais (máximo 3 MB). Mande um arquivo menor."
+        mb = max(1, int(round(int(teto) / (1024 * 1024))))
+        return f"Arquivo grande demais (máximo {mb} MB). Mande um arquivo menor."
     ext = _ext_midia(tipo, mime, nome_arquivo)
     fname = f"{uuid.uuid4().hex[:16]}{ext}"
     msg.arquivo.save(fname, ContentFile(raw), save=False)
@@ -2027,6 +2118,7 @@ def _enfileirar_saida(
     reply_wa_id: str = "",
     reply_texto: str = "",
     atualizar_preview: bool = True,
+    teto_midia: int = MAX_SAIDA_MIDIA_BYTES,
 ) -> WhatsAppMensagemAgro:
     agora = timezone.now()
     liberar = None
@@ -2055,7 +2147,7 @@ def _enfileirar_saida(
             midia_raw=midia_raw,
             mime=mime,
             nome_arquivo=nome_arquivo,
-            teto=MAX_SAIDA_MIDIA_BYTES,
+            teto=teto_midia,
         )
     m.save()
     if atualizar_preview and (tipo_midia or "").strip().lower() != "reaction":
@@ -2960,8 +3052,9 @@ def enviar_loja(
             t = "[figurinha]"
     if tipo_n and tipo_n not in ("image", "audio", "sticker"):
         return None, "Só foto, áudio ou figurinha."
+    teto_midia = MAX_IMAGEM_ZAPI_BYTES if tipo_n == "image" else MAX_SAIDA_MIDIA_BYTES
     if (midia_b64 or tipo_n) and raw is None:
-        raw, err = _b64_para_bytes(midia_b64, teto=MAX_SAIDA_MIDIA_BYTES)
+        raw, err = _b64_para_bytes(midia_b64, teto=teto_midia)
         if err:
             return None, err
         if tipo_n and raw is None:
@@ -3006,6 +3099,7 @@ def enviar_loja(
         midia_raw=raw,
         mime=mime,
         nome_arquivo=nome_arquivo,
+        teto_midia=teto_midia,
         reply_wa_id=reply_wa,
         reply_texto=reply_txt,
     )
