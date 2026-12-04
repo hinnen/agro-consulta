@@ -945,3 +945,66 @@ class NomeLojaWhatsAppTests(TestCase):
         conv = WhatsAppConversaAgro.objects.get()
         self.assertNotEqual(conv.nome, self.LOJA)
         self.assertIn("88001122", conv.nome)
+
+
+class FilaEResumoTests(SimpleTestCase):
+    def test_periodo_inclui_hoje_e_dias_corridos(self):
+        from produtos.atendimento_whatsapp_resumo import periodo_negocio, texto_duracao
+
+        agora = timezone.make_aware(datetime(2026, 12, 4, 15, 0, 0))
+        ini, fim = periodo_negocio("hoje", agora)
+        self.assertEqual(timezone.localtime(ini).date().isoformat(), "2026-12-04")
+        self.assertEqual(timezone.localtime(fim).date().isoformat(), "2026-12-05")
+        ini7, _fim7 = periodo_negocio("7", agora)
+        self.assertEqual((timezone.localtime(fim) - timezone.localtime(ini7)).days, 7)
+        ini30, _fim30 = periodo_negocio("30", agora)
+        self.assertEqual((timezone.localtime(fim) - timezone.localtime(ini30)).days, 30)
+        self.assertEqual(texto_duracao(None), "—")
+        self.assertEqual(texto_duracao(90), "1 min")
+
+    def test_audio_do_webhook_vira_mensagem(self):
+        from django.test import override_settings
+
+        from produtos.atendimento_whatsapp_util import entradas_de_zapi
+
+        corpo = {
+            "message": {
+                "_id": "aud1",
+                "sender": {"identifier": "5511999998888", "name": "Ana"},
+                "contents": [{"type": "audio", "url": "https://exemplo.invalid/a.ogg", "mime": "audio/ogg"}],
+            }
+        }
+        with override_settings(AGRO_WA_ZAPI_NUMERO="5513997673389"):
+            itens = entradas_de_zapi(corpo)
+        self.assertEqual(len(itens), 1)
+        self.assertEqual(itens[0]["tipo_midia"], "audio")
+        self.assertEqual(itens[0]["texto"], "[áudio]")
+        self.assertTrue(itens[0]["midia_url"].startswith("https://"))
+
+    def test_fila_guarda_texto_e_audio_sem_rede(self):
+        import os
+        import tempfile
+        from unittest.mock import patch
+
+        from produtos.wa_fila_spool import apagar, guardar, listar
+
+        with tempfile.TemporaryDirectory() as tmp:
+            os.environ["AGRO_WA_FILA_DIR"] = tmp
+            try:
+                with patch("produtos.wa_fila_spool.baixar_audio", return_value=("QQ==", "audio/ogg")):
+                    ident = guardar(
+                        {
+                            "message": {
+                                "text": "oi da fila",
+                                "contents": [{"type": "audio", "url": "https://exemplo.invalid/a.ogg"}],
+                            }
+                        }
+                    )
+                pacotes = listar()
+                self.assertEqual(pacotes[0]["id"], ident)
+                self.assertEqual(pacotes[0]["corpo"]["message"]["text"], "oi da fila")
+                self.assertEqual(pacotes[0]["audio_b64"], "QQ==")
+                apagar(ident)
+                self.assertEqual(listar(), [])
+            finally:
+                os.environ.pop("AGRO_WA_FILA_DIR", None)

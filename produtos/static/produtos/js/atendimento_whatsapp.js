@@ -1466,7 +1466,111 @@
     });
   }
 
+  var periodoResumo = 'hoje';
+  function fecharDicasResumo() {
+    document.querySelectorAll('#wa-resumo .wa-resumo-tip').forEach(function (el) {
+      el.hidden = true;
+    });
+  }
+  function pintarResumo(j) {
+    var box = $('wa-resumo-cards');
+    if (!box || !j || !j.ok) return;
+    box.innerHTML = '';
+    (j.lojas || []).forEach(function (c) {
+      var card = document.createElement('article');
+      card.className = 'wa-resumo-card';
+      var alerta = '';
+      if (c.alerta_30) {
+        alerta =
+          '<p class="wa-resumo-alerta">' +
+          c.alerta_30 +
+          ' aguardando<br>há mais de 30 min</p>';
+      }
+      card.innerHTML =
+        '<h3>' +
+        (c.nome || '') +
+        '</h3>' +
+        '<p class="wa-resumo-resp">' +
+        c.respondidos +
+        ' <span>Respondidos</span></p>' +
+        '<p class="wa-resumo-linha">Resolvidos ' +
+        c.resolvidos +
+        '</p>' +
+        '<p class="wa-resumo-linha">1ª resposta ' +
+        (c.primeira || '—') +
+        ' <button type="button" class="wa-resumo-q" aria-label="O que é a primeira resposta">?</button></p>' +
+        '<p class="wa-resumo-tip" hidden>Tempo médio até a primeira resposta da equipe. Mensagens automáticas ficam fora.</p>' +
+        alerta +
+        '<div class="wa-resumo-corte"></div>' +
+        '<p class="wa-resumo-linha">Sem resposta agora ' +
+        c.sem_resposta +
+        '</p>' +
+        '<p class="wa-resumo-linha">Maior espera ' +
+        (c.maior_espera || '—') +
+        '</p>';
+      box.appendChild(card);
+    });
+  }
+  function carregarResumo() {
+    fetchJson(
+      '/api/atendimento-whatsapp/resumo-lojas/?periodo=' + encodeURIComponent(periodoResumo)
+    ).then(pintarResumo);
+  }
+  function puxarFila() {
+    fetchJson('/api/atendimento-whatsapp/fila-puxar/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf() },
+      body: '{}',
+    }).catch(function () {});
+  }
+  var selResumo = $('wa-resumo-periodo');
+  if (selResumo) {
+    selResumo.addEventListener('change', function () {
+      periodoResumo = selResumo.value || 'hoje';
+      carregarResumo();
+    });
+  }
+  var boxResumo = $('wa-resumo');
+  if (boxResumo) {
+    boxResumo.addEventListener('click', function (ev) {
+      var b = ev.target.closest('.wa-resumo-q');
+      if (!b) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      var tip = b.parentNode.nextElementSibling;
+      var abrir = tip && tip.hidden;
+      fecharDicasResumo();
+      if (tip && abrir) tip.hidden = false;
+    });
+    boxResumo.addEventListener('mouseover', function (ev) {
+      var b = ev.target.closest('.wa-resumo-q');
+      if (!b) return;
+      var tip = b.parentNode.nextElementSibling;
+      if (tip) tip.hidden = false;
+    });
+    boxResumo.addEventListener('mouseout', function (ev) {
+      var b = ev.target.closest('.wa-resumo-q');
+      if (!b) return;
+      var tip = b.parentNode.nextElementSibling;
+      if (tip && document.activeElement !== b) tip.hidden = true;
+    });
+    boxResumo.addEventListener('focusin', function (ev) {
+      var b = ev.target.closest('.wa-resumo-q');
+      if (!b) return;
+      var tip = b.parentNode.nextElementSibling;
+      if (tip) tip.hidden = false;
+    });
+    boxResumo.addEventListener('focusout', function () {
+      window.setTimeout(fecharDicasResumo, 80);
+    });
+  }
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape') fecharDicasResumo();
+  });
+
   function carregarLista() {
+    puxarFila();
+    carregarResumo();
     if ($('wa-busca') && ($('wa-busca').value || '').trim()) return Promise.resolve();
     var qLoja = chaveLista();
     if (ehTelaCelular() && !cacheListas[qLoja]) {

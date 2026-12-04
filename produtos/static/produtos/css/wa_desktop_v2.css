@@ -126,7 +126,8 @@
   html[data-wa-skin="v2"] .wa-skin .wa-top #wa-pwa-instalar { order: 11; }
   html[data-wa-skin="v2"] .wa-skin .wa-top #wa-trocar { order: 12; }
   html[data-wa-skin="v2"] .wa-skin .wa-top #wa-btn-bot { order: 13; }
-  html[data-wa-skin="v2"] .wa-skin .wa-top #wa-btn-chat { order: 14; }
+  html[data-wa-skin="v2"] .wa-skin .wa-top #wa-resumo { order: 14; }
+  html[data-wa-skin="v2"] .wa-skin .wa-top #wa-btn-chat { order: 15; }
 
   /* Pill de status: continua sendo #wa-status (JS), posicionado no cabecalho da coluna. */
   html[data-wa-skin="v2"] .wa-skin .wa-top #wa-status {

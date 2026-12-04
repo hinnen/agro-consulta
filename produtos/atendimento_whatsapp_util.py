@@ -330,6 +330,9 @@ def entradas_de_zapi(corpo: dict) -> list[dict]:
         else:
             texto = str(bruto_txt or "")
     texto = str(texto or "").strip()
+    midia_url, midia_mime, tipo_midia = _midia_anexo_zapi(contents)
+    if not texto and tipo_midia == "audio":
+        texto = "[áudio]"
     if not texto:
         return []
     _url, _canal, _secret, numero_loja, _token = zapi_cfg()
@@ -364,13 +367,46 @@ def entradas_de_zapi(corpo: dict) -> list[dict]:
             "wa_id": str(msg.get("_id") or msg.get("messageId") or msg.get("id") or ""),
             "de_mim": de_mim,
             "ts": msg.get("created"),
-            "tipo_midia": "",
+            "tipo_midia": tipo_midia,
             "midia_b64": "",
-            "mime": "",
+            "mime": midia_mime,
+            "midia_url": midia_url,
             "telefone": telefone,
             "jid_lid": "",
         }
     ]
+
+
+def _midia_anexo_zapi(contents: list) -> tuple[str, str, str]:
+    """Áudio (e só áudio) que chega com endereço do arquivo. Não baixa aqui."""
+    if not isinstance(contents, list):
+        return "", "", ""
+    for bloco in contents:
+        if not isinstance(bloco, dict):
+            continue
+        tipo = str(bloco.get("type") or "").lower()
+        if "audio" not in tipo and "ptt" not in tipo and not bloco.get("audio"):
+            continue
+        url = ""
+        for chave in ("url", "fileUrl", "file_url", "mediaUrl", "media_url", "audioUrl", "link"):
+            valor = bloco.get(chave)
+            if isinstance(valor, str) and valor.startswith("http"):
+                url = valor
+                break
+        if not url:
+            for aninhado in ("file", "audio", "media"):
+                extra = bloco.get(aninhado)
+                if isinstance(extra, dict):
+                    for chave in ("url", "link"):
+                        valor = extra.get(chave)
+                        if isinstance(valor, str) and valor.startswith("http"):
+                            url = valor
+                            break
+                if url:
+                    break
+        mime = str(bloco.get("mime") or bloco.get("mimetype") or "audio/ogg")
+        return url[:500], mime[:80], "audio"
+    return "", "", ""
 
 
 def status_de_zapi(corpo: dict) -> list[dict]:

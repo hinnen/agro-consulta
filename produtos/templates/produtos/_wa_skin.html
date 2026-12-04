@@ -2,8 +2,39 @@
 <style id="wa-skin">
   .wa-skin { --wa: #25d366; --wa-ink: #075e54; }
   .wa-skin .wa-top {
-    display: flex; align-items: center; gap: .75rem;
+    display: flex; align-items: center; gap: .75rem; flex-wrap: wrap;
     padding: .55rem .9rem; border-bottom: 1px solid #e2e8f0; background: #fff;
+  }
+  .wa-skin .wa-resumo {
+    flex: 1 1 100%; width: 100%; min-width: 0; box-sizing: border-box;
+    background: #fff; color: #0f172a; border: 1px solid #e2e8f0; border-radius: .7rem;
+    padding: .4rem .45rem .5rem; text-align: left;
+  }
+  .wa-skin .wa-resumo-head { display: flex; align-items: center; justify-content: space-between; gap: .35rem; }
+  .wa-skin .wa-resumo h2 { margin: 0; font-size: .72rem; font-weight: 800; letter-spacing: .02em; }
+  .wa-skin .wa-resumo select {
+    max-width: 58%; min-height: 1.7rem; border-radius: .45rem; border: 1px solid #cbd5e1;
+    background: #fff; color: #0f172a; font-size: .68rem; font-weight: 700;
+  }
+  .wa-skin .wa-resumo-card {
+    position: relative; margin-top: .4rem; padding-top: .35rem; border-top: 1px solid #e2e8f0;
+  }
+  .wa-skin .wa-resumo-card h3 { margin: 0 0 .2rem; font-size: .7rem; font-weight: 800; color: #047857; }
+  .wa-skin .wa-resumo-resp { font-size: 1.15rem; font-weight: 900; line-height: 1.1; }
+  .wa-skin .wa-resumo-resp span, .wa-skin .wa-resumo-linha { display: block; font-size: .68rem; font-weight: 700; color: #334155; }
+  .wa-skin .wa-resumo-q {
+    border: 0; background: #e2e8f0; color: #0f172a; border-radius: 999px;
+    width: 1.15rem; height: 1.15rem; font-weight: 900; cursor: pointer; position: relative;
+  }
+  .wa-skin .wa-resumo-tip {
+    position: absolute; z-index: 30; left: 0; right: 0; margin-top: .2rem;
+    background: #0f172a; color: #fff; border-radius: .45rem; padding: .35rem .45rem;
+    font-size: .68rem; font-weight: 650; line-height: 1.3;
+  }
+  .wa-skin .wa-resumo-alerta { color: #a16207; font-weight: 800; font-size: .68rem; }
+  .wa-skin .wa-resumo-corte { border-top: 1px solid #e2e8f0; margin: .35rem 0; }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); border: 0;
   }
   .wa-skin .wa-top.hidden,
   .wa-skin.wa-in-overlay .wa-top,
