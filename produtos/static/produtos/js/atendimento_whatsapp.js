@@ -908,6 +908,9 @@
   function ackHtml(m) {
     if (m.direcao !== 'out' && m.direcao !== 'bot') return '';
     if (m.apagada) return '';
+    if (m.erro && !m.pendente) {
+      return '<span class="wa-ack is-fail" title="' + escapeHtml(m.erro) + '">não saiu</span>';
+    }
     var n = Number(m.ack || 0);
     if (m.pendente && String(m.id || '').indexOf('tmp-') === 0) n = 0;
     var cls = 'wa-ack';

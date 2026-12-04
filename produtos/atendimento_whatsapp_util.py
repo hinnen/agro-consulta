@@ -545,10 +545,73 @@ def _enviar_zapi_id(mensagem_id: int) -> None:
     try:
         wa_id = _enviar_zapi_mensagem(m)
     except Exception as exc:
-        marcar_enviadas([m.pk], erro=str(exc)[:180])
+        WhatsAppMensagemAgro.objects.filter(pk=m.pk, pendente_envio=True).update(
+            pendente_envio=False,
+            erro_envio=str(exc)[:180],
+            liberar_envio_em=None,
+        )
         return
     marcar_enviadas([m.pk], wa_id=wa_id, ack=0)
     close_old_connections()
+
+
+def _imagem_ate_5mb(raw: bytes) -> bytes:
+    """JPEG até 5 MB. Se já couber, devolve o arquivo. Se passar, reduz."""
+    teto = MAX_IMAGEM_ZAPI_BYTES
+    if raw and raw[:2] == b"\xff\xd8" and len(raw) <= teto:
+        return raw
+    from io import BytesIO
+
+    from PIL import Image
+
+    im = Image.open(BytesIO(raw))
+    if im.mode != "RGB":
+        im = im.convert("RGB")
+    w0, h0 = im.size
+    qualidade = 82
+    escala = 1.0
+    melhor = b""
+    for _ in range(14):
+        frame = im
+        if escala < 0.999:
+            frame = im.resize(
+                (max(1, int(w0 * escala)), max(1, int(h0 * escala))),
+                Image.Resampling.LANCZOS,
+            )
+        buf = BytesIO()
+        frame.save(buf, format="JPEG", quality=qualidade, optimize=True)
+        melhor = buf.getvalue()
+        if len(melhor) <= teto:
+            return melhor
+        if qualidade > 48:
+            qualidade -= 12
+        else:
+            escala *= 0.7
+            qualidade = 70
+        if escala < 0.12:
+            break
+    raise RuntimeError("Foto grande demais (máximo 5 MB).")
+
+
+def _corpo_imagem_zapi(m: WhatsAppMensagemAgro, destino: str) -> dict:
+    if not str(getattr(m.arquivo, "name", "") or ""):
+        raise RuntimeError("Foto não ficou salva.")
+    m.arquivo.open("rb")
+    try:
+        raw = m.arquivo.read()
+    finally:
+        m.arquivo.close()
+    if not raw:
+        raise RuntimeError("Foto vazia.")
+    jpeg = _imagem_ate_5mb(raw)
+    legenda = (m.texto or "").strip()
+    if legenda in ("[imagem]", "[foto]", "[áudio]", "[figurinha]"):
+        legenda = ""
+    return {
+        "phone": destino,
+        "image": "data:image/jpeg;base64," + base64.b64encode(jpeg).decode("ascii"),
+        "caption": legenda,
+    }
 
 
 def _enviar_zapi_mensagem(m: WhatsAppMensagemAgro) -> str:
@@ -558,7 +621,7 @@ def _enviar_zapi_mensagem(m: WhatsAppMensagemAgro) -> str:
     if not numero and destino.endswith("@s.whatsapp.net"):
         numero = _telefone_zapi(destino.split("@")[0])
     tipo = (m.tipo_midia or "").strip().lower()
-    if tipo and tipo not in ("", "text", "chat"):
+    if tipo and tipo not in ("", "text", "chat", "image"):
         raise RuntimeError("mídia pela Z-API ainda não")
     if not token:
         raise RuntimeError("canal sem token")
@@ -580,9 +643,14 @@ def _enviar_zapi_mensagem(m: WhatsAppMensagemAgro) -> str:
             destino_envio = ""
     if not destino_envio:
         raise RuntimeError("destino sem @lid")
-    corpo = {"phone": destino_envio, "message": m.texto or ""}
+    if tipo == "image":
+        corpo = _corpo_imagem_zapi(m, destino_envio)
+        caminho = "send-image"
+    else:
+        corpo = {"phone": destino_envio, "message": m.texto or ""}
+        caminho = "send-text"
     req = urllib.request.Request(
-        f"https://zapi.omni.z-api.io/channels/{canal}/token/{token}/send-text",
+        f"https://zapi.omni.z-api.io/channels/{canal}/token/{token}/{caminho}",
         data=json.dumps(corpo).encode("utf-8"),
         headers={
             "Content-Type": "application/json",
@@ -1800,6 +1868,7 @@ def serializar_mensagem(m: WhatsAppMensagemAgro) -> dict:
         "pode_apagar": pode,
         "wa_id": (m.wa_id or "")[:80],
         "ack": ack_n,
+        "erro": "" if apagada else (getattr(m, "erro_envio", None) or "")[:180],
         "reply_wa_id": (getattr(m, "reply_wa_id", None) or "")[:80],
         "reply_texto": (getattr(m, "reply_texto", None) or "")[:200],
         "reacoes": reacoes,
