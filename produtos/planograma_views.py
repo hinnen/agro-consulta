@@ -87,6 +87,29 @@ def projetar_candidatos(rows, codigo: str) -> list[dict]:
     return [vistos[pid] for pid in ordem]
 
 
+def completar_medidas_do_cadastro(produtos: list[dict]) -> list[dict]:
+    """A busca do catálogo não devolve o extra. As medidas ficam no overlay."""
+    if not produtos:
+        return produtos
+    from produtos.models import ProdutoGestaoOverlayAgro
+
+    ids = [str(item.get("id") or "")[:64] for item in produtos if item.get("id")]
+    extras_por_id = {
+        ov.produto_externo_id: ov.cadastro_extras
+        for ov in ProdutoGestaoOverlayAgro.objects.filter(produto_externo_id__in=ids).only(
+            "produto_externo_id", "cadastro_extras"
+        )
+        if isinstance(ov.cadastro_extras, dict)
+    }
+    for item in produtos:
+        extras = extras_por_id.get(str(item.get("id") or "")[:64]) or {}
+        if item.get("medidas") is None:
+            item["medidas"] = ler_planograma(extras)
+        if not item.get("prateleira"):
+            item["prateleira"] = _texto(extras.get("prateleira"), 80)
+    return produtos
+
+
 @login_required(login_url="/entrar/")
 @ensure_csrf_cookie
 @require_GET
@@ -103,6 +126,10 @@ def api_planograma_produtos(request):
     try:
         rows = buscar(codigo, limit=25, inativos=False)
         produtos = projetar_candidatos(rows, codigo)
+        try:
+            produtos = completar_medidas_do_cadastro(produtos)
+        except Exception:
+            pass
     except Exception:
         return JsonResponse({"erro": "Não foi possível consultar o cadastro."}, status=502)
     return JsonResponse({"produtos": produtos})

@@ -4,7 +4,13 @@ from unittest.mock import patch
 from django.test import RequestFactory, SimpleTestCase
 
 from produtos.planograma_medidas import aplicar_planograma_em_extras, ler_planograma
-from produtos.planograma_views import api_planograma_produtos, normalizar_codigo_planograma, planograma_pagina, projetar_candidatos
+from produtos.planograma_views import (
+    api_planograma_produtos,
+    completar_medidas_do_cadastro,
+    normalizar_codigo_planograma,
+    planograma_pagina,
+    projetar_candidatos,
+)
 
 
 class PlanogramaCodigoTests(SimpleTestCase):
@@ -100,6 +106,33 @@ class PlanogramaCodigoTests(SimpleTestCase):
         self.assertTrue(extras["kit"]["usar"])
         self.assertIsNone(aplicar_planograma_em_extras(extras, {}))
         self.assertNotIn("planograma", extras)
+
+    def test_busca_pega_medidas_no_overlay(self):
+        class Ov:
+            produto_externo_id = "p-9"
+            cadastro_extras = {
+                "prateleira": "A1",
+                "planograma": {
+                    "largura_cm": 8,
+                    "altura_cm": 10,
+                    "profundidade_cm": 4,
+                    "exposicao": "hook",
+                    "unidades": 2,
+                },
+            }
+
+        class QS:
+            def only(self, *args):
+                return self
+
+            def __iter__(self):
+                return iter([Ov()])
+
+        with patch("produtos.models.ProdutoGestaoOverlayAgro") as modelo:
+            modelo.objects.filter.return_value = QS()
+            out = completar_medidas_do_cadastro([{"id": "p-9", "medidas": None, "prateleira": ""}])
+        self.assertEqual(out[0]["medidas"]["exposicao"], "hook")
+        self.assertEqual(out[0]["prateleira"], "A1")
 
     def test_pagina_tem_a_busca(self):
         request = RequestFactory().get("/planograma/")
