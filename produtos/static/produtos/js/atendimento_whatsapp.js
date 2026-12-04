@@ -2027,6 +2027,7 @@
   }
 
   function limparChatAberto() {
+    if (typeof limparFotoPronta === 'function') limparFotoPronta();
     convId = 0;
     convLoja = '';
     convTel = '';
@@ -2352,6 +2353,7 @@
   });
 
   var MIDIA_TETO = 3 * 1024 * 1024;
+  var MIDIA_IMAGEM = 5 * 1024 * 1024;
   var recStream = null;
   var recChunks = [];
   var recObj = null;
@@ -2436,6 +2438,8 @@
       }
     }, 15000);
 
+    var aoEnviar = payload._aoEnviar;
+    delete payload._aoEnviar;
     if (replyToId && !payload.reply_to_id) payload.reply_to_id = replyToId;
     var opEnvio = nomeOperadorPin();
     if (opEnvio && !payload.operador_nome) payload.operador_nome = opEnvio;
@@ -2504,7 +2508,8 @@
           }
           return;
         }
-        if (j.mensagem) {
+        if (typeof aoEnviar === 'function') aoEnviar();
+      if (j.mensagem) {
           pintarMsgs([j.mensagem], true);
           afterId = Math.max(afterId, j.mensagem.id || 0);
         } else {
@@ -2526,10 +2531,12 @@
       });
   }
 
-  function arquivoParaB64(file, ok) {
+  function arquivoParaB64(file, ok, teto) {
     if (!file) return;
-    if (file.size > MIDIA_TETO) {
-      window.alert('Foto ou áudio grande demais (máximo 3 MB). Mande um arquivo menor.');
+    var limite = teto || MIDIA_TETO;
+    if (file.size > limite) {
+      var mb = Math.round(limite / (1024 * 1024));
+      window.alert('Arquivo grande demais (máximo ' + mb + ' MB). Mande um arquivo menor.');
       return;
     }
     var r = new FileReader();
@@ -2578,7 +2585,7 @@
     var send = $('wa-send');
     var mic = $('wa-mic');
     var rec = !!recObj;
-    var tem = !!(inp && String(inp.value || '').trim());
+    var tem = !!(inp && String(inp.value || '').trim()) || !!fotoPronta;
     if (inp && inp.tagName === 'TEXTAREA') {
       inp.style.height = 'auto';
       var teto = 120;
@@ -2673,22 +2680,45 @@
       var f = fotoInp.files && fotoInp.files[0];
       fotoInp.value = '';
       if (!f) return;
-      enviarFotoArquivo(f);
+      armarFoto(f);
+    });
+  }
+  var fotoX = $('wa-foto-prev-x');
+  if (fotoX) {
+    fotoX.addEventListener('click', function () {
+      limparFotoPronta();
+      atualizarBarra();
     });
   }
 
-  function enviarFotoArquivo(f) {
+  var fotoPronta = null;
+  function limparFotoPronta() {
+    fotoPronta = null;
+    var box = $('wa-foto-prev');
+    var img = $('wa-foto-prev-img');
+    if (box) box.classList.add('hidden');
+    if (img) img.removeAttribute('src');
+  }
+  function armarFoto(f) {
     if (!f || !convId) return;
+    if (String(f.type || '').indexOf('image/') !== 0) {
+      window.alert('Só imagem.');
+      return;
+    }
     arquivoParaB64(f, function (b64, mime, nome) {
-      enviarPayload({
-        conversa_id: convId,
-        texto: '',
-        tipo_midia: 'image',
-        midia_b64: b64,
+      fotoPronta = {
+        b64: b64,
         mime: mime || 'image/jpeg',
-        nome_arquivo: nome || 'foto.jpg',
-      });
-    });
+        nome: nome || 'foto.jpg',
+      };
+      var box = $('wa-foto-prev');
+      var img = $('wa-foto-prev-img');
+      if (img) img.src = 'data:' + fotoPronta.mime + ';base64,' + b64;
+      if (box) box.classList.remove('hidden');
+      atualizarBarra();
+      var campo = $('wa-input');
+      if (campo) campo.focus();
+    }, MIDIA_IMAGEM);
   }
 
   document.addEventListener('paste', function (ev) {
@@ -2707,7 +2737,7 @@
     }
     if (!file) return;
     ev.preventDefault();
-    enviarFotoArquivo(file);
+    armarFoto(file);
   });
 
   var micBtn = $('wa-mic');
@@ -2781,13 +2811,20 @@
       avisarEnvio('Abra uma conversa na lista antes de enviar.');
       return;
     }
-    if (!t) return;
+    if (!t && !fotoPronta) return;
     if (enviandoMsg) {
       avisarEnvio('Ainda enviando… aguarde.');
       return;
     }
-    // enviarPayload limpa o campo só depois de travar o envio
-    enviarPayload({ conversa_id: convId, texto: t }, t);
+    var payload = { conversa_id: convId, texto: t };
+    if (fotoPronta) {
+      payload.tipo_midia = 'image';
+      payload.midia_b64 = fotoPronta.b64;
+      payload.mime = fotoPronta.mime;
+      payload.nome_arquivo = fotoPronta.nome;
+      payload._aoEnviar = limparFotoPronta;
+    }
+    enviarPayload(payload, t);
   }
 
   $('wa-form').addEventListener('submit', function (ev) {

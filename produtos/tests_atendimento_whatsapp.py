@@ -1008,3 +1008,17 @@ class FilaEResumoTests(SimpleTestCase):
                 self.assertEqual(listar(), [])
             finally:
                 os.environ.pop("AGRO_WA_FILA_DIR", None)
+
+    def test_foto_aceita_ate_5mb_da_zapi(self):
+        import base64
+
+        from produtos.atendimento_whatsapp_util import MAX_IMAGEM_ZAPI_BYTES, _b64_para_bytes
+
+        self.assertEqual(MAX_IMAGEM_ZAPI_BYTES, 5 * 1024 * 1024)
+        grande = base64.b64encode(b"x" * (MAX_IMAGEM_ZAPI_BYTES + 1)).decode()
+        raw, err = _b64_para_bytes(grande, teto=MAX_IMAGEM_ZAPI_BYTES)
+        self.assertIsNone(raw)
+        self.assertIn("5 MB", err)
+        ok, err2 = _b64_para_bytes(base64.b64encode(b"abc").decode(), teto=MAX_IMAGEM_ZAPI_BYTES)
+        self.assertEqual(ok, b"abc")
+        self.assertEqual(err2, "")

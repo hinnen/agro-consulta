@@ -37,6 +37,8 @@ MAX_NOVOS_DIA = 20
 MAX_HIST_MSGS = 40
 MAX_MIDIA_BYTES = 6_000_000
 MAX_SAIDA_MIDIA_BYTES = 3_000_000
+# Z-API não publica teto próprio: o doc de send-image manda o limite de imagem do WhatsApp, 5 MB.
+MAX_IMAGEM_ZAPI_BYTES = 5 * 1024 * 1024
 DIAS_HISTORICO = 7
 STATUS_HORAS = 24
 # Msg com ts mais velho que isso não dispara bot (anti-replay no reconnect).
@@ -1198,7 +1200,8 @@ def _b64_para_bytes(midia_b64: str, *, teto: int = MAX_MIDIA_BYTES) -> tuple[byt
     if not raw:
         return None, "Arquivo vazio."
     if len(raw) > int(teto):
-        return None, "Foto ou áudio grande demais (máximo 3 MB). Mande um arquivo menor."
+        mb = max(1, int(round(int(teto) / (1024 * 1024))))
+        return None, f"Arquivo grande demais (máximo {mb} MB). Mande um arquivo menor."
     return raw, ""
 
 
@@ -1223,7 +1226,8 @@ def anexar_midia(
     if not raw:
         return ""
     if len(raw) > int(teto):
-        return "Foto ou áudio grande demais (máximo 3 MB). Mande um arquivo menor."
+        mb = max(1, int(round(int(teto) / (1024 * 1024))))
+        return f"Arquivo grande demais (máximo {mb} MB). Mande um arquivo menor."
     ext = _ext_midia(tipo, mime, nome_arquivo)
     fname = f"{uuid.uuid4().hex[:16]}{ext}"
     msg.arquivo.save(fname, ContentFile(raw), save=False)
@@ -2063,6 +2067,7 @@ def _enfileirar_saida(
     reply_wa_id: str = "",
     reply_texto: str = "",
     atualizar_preview: bool = True,
+    teto_midia: int = MAX_SAIDA_MIDIA_BYTES,
 ) -> WhatsAppMensagemAgro:
     agora = timezone.now()
     liberar = None
@@ -2091,7 +2096,7 @@ def _enfileirar_saida(
             midia_raw=midia_raw,
             mime=mime,
             nome_arquivo=nome_arquivo,
-            teto=MAX_SAIDA_MIDIA_BYTES,
+            teto=teto_midia,
         )
     m.save()
     if atualizar_preview and (tipo_midia or "").strip().lower() != "reaction":
@@ -2996,8 +3001,9 @@ def enviar_loja(
             t = "[figurinha]"
     if tipo_n and tipo_n not in ("image", "audio", "sticker"):
         return None, "Só foto, áudio ou figurinha."
+    teto_midia = MAX_IMAGEM_ZAPI_BYTES if tipo_n == "image" else MAX_SAIDA_MIDIA_BYTES
     if (midia_b64 or tipo_n) and raw is None:
-        raw, err = _b64_para_bytes(midia_b64, teto=MAX_SAIDA_MIDIA_BYTES)
+        raw, err = _b64_para_bytes(midia_b64, teto=teto_midia)
         if err:
             return None, err
         if tipo_n and raw is None:
@@ -3042,6 +3048,7 @@ def enviar_loja(
         midia_raw=raw,
         mime=mime,
         nome_arquivo=nome_arquivo,
+        teto_midia=teto_midia,
         reply_wa_id=reply_wa,
         reply_texto=reply_txt,
     )

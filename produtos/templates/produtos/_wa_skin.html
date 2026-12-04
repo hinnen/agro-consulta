@@ -79,6 +79,17 @@
     background: #fff; padding: .55rem .85rem; line-height: 1.35; font-size: .92rem; font-weight: 500; color: #111b21;
   }
   .wa-skin #wa-input:focus { outline: none; }
+  .wa-skin .wa-foto-prev {
+    display: flex; align-items: center; gap: .35rem; flex: 0 0 auto;
+  }
+  .wa-skin .wa-foto-prev.hidden { display: none !important; }
+  .wa-skin .wa-foto-prev img {
+    width: 2.6rem; height: 2.6rem; object-fit: cover; border-radius: .45rem; background: #e2e8f0;
+  }
+  .wa-skin #wa-foto-prev-x {
+    width: 1.8rem; height: 1.8rem; border: 0; border-radius: 999px; background: #0f172a; color: #fff;
+    font-weight: 900; cursor: pointer;
+  }
   /* Card do PIN — sempre clicável; campo de texto cede espaço */
   .wa-skin .wa-op-pin {
     display: flex; flex-direction: column; align-items: flex-start; justify-content: center;
