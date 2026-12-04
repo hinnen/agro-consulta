@@ -10,7 +10,7 @@
 </style>
 </head>
 <body>
-<header><div class="wrap"><h1>Cadastro do planograma</h1><p>Bipe o produto cadastrado no AgroConsulta e informe as medidas da embalagem e quantas unidades vão ficar expostas.</p></div></header>
+<header><div class="wrap"><h1>Cadastro do planograma</h1><p>Bipe o produto do AgroConsulta. As medidas gravam na aba 8 do cadastro e voltam preenchidas na próxima busca.</p></div></header>
 <main>
 <section class="finder stack">
   <form id="lookup-form" class="row"><div class="suggest-wrap"><label>Buscar no cadastro<input id="barcode" autocomplete="off" maxlength="80" placeholder="Nome, código GM ou código de barras" role="combobox" aria-autocomplete="list" aria-controls="suggest" aria-expanded="false"></label><div id="suggest" class="suggest" role="listbox" hidden></div></div><button id="lookup" type="submit">Buscar</button><button id="camera" type="button">Usar câmera</button></form>
@@ -280,17 +280,33 @@ function applyMeasures(product) {
 
 function selectAgroProduct(product) {
   const saved = products.find(item => item.agroId === product.id);
-  if (saved) edit(saved);
+  stopLookup();
+  hideCandidates();
+  hideSuggest();
+  editing = saved?.id || null;
   agroId = product.id;
   if (product.codigoBarras) $('barcode').value = product.codigoBarras;
   else if (product.codigo) $('barcode').value = product.codigo;
-  $('name').value = product.nome;
-  if (product.categoria) $('category').value = product.categoria;
+  else if (saved?.barcode) $('barcode').value = saved.barcode;
+  $('name').value = product.nome || saved?.name || '';
+  $('category').value = product.categoria || saved?.category || 'Sem categoria';
   catalogMeta(product);
   const fromCatalog = applyMeasures(product);
-  hideCandidates();
-  hideSuggest();
-  status(fromCatalog ? 'Medidas do cadastro carregadas. Confira e salve se alterar.' : (saved ? 'Produto encontrado no planograma. Confira a ficha antes de salvar.' : 'Produto do cadastro encontrado. Informe as medidas e a quantidade para expor.'));
+  if (!fromCatalog && saved) {
+    fillDimensions(saved);
+    $('display').value = saved.display;
+    $('quantity').value = saved.quantity;
+    setSource(saved.source || 'Medidas deste navegador');
+    updateEstimate();
+  } else if (!fromCatalog) {
+    for (const key of fields) $(key).value = '';
+    $('display').value = '';
+    $('quantity').value = '';
+    setSource('');
+    updateEstimate();
+  }
+  $('form-title').textContent = fromCatalog || saved ? 'Editar produto' : 'Cadastrar produto';
+  status(fromCatalog ? 'Medidas do cadastro (aba 8) carregadas. Confira e salve se alterar.' : (saved ? 'Produto encontrado na lista local. Informe ou confira as medidas.' : 'Produto do cadastro encontrado. Informe as medidas e a quantidade para expor.'));
   $(hasDimensions(dimensions()) ? 'quantity' : 'width').focus();
 }
 
@@ -398,21 +414,21 @@ async function saveProduct(event) {
   const barcode = barcodeValue();
   const previous = products.find(item => item.id === editing);
   if (previous?.agroId && previous.barcode !== barcode && previous.agroId === agroId) { $('save-status').textContent = 'Use Buscar para conferir o novo código antes de salvar.'; return; }
-  const record = {agroId, id:editing || (globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`), barcode, name:$('name').value.trim(), category:$('category').value.trim(), display:$('display').value, ...dimensions(), quantity:number($('quantity').value), source:measureSource || 'Medidas cadastradas manualmente'};
-  if (!validRecord(record)) { $('save-status').textContent = 'Confira o nome, a categoria, o código e as medidas. A quantidade deve ser um número inteiro maior que zero.'; return; }
-  if (agroId && products.some(item => item.id !== editing && item.agroId === agroId)) { $('save-status').textContent = 'Este produto já está no planograma. Use Buscar para abrir a ficha.'; return; }
+  if (!agroId) {
+    $('save-status').textContent = 'Use Buscar e escolha o produto do AgroConsulta. As medidas precisam ir para a aba 8 do cadastro.';
+    return;
+  }
+  const category = $('category').value.trim() || 'Sem categoria';
+  $('category').value = category;
+  const record = {agroId, id:editing || (globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`), barcode, name:$('name').value.trim(), category, display:$('display').value, ...dimensions(), quantity:number($('quantity').value), source:measureSource || 'Medidas cadastradas manualmente'};
+  if (!validRecord(record)) { $('save-status').textContent = 'Confira o nome, o código e as medidas. A quantidade deve ser um número inteiro maior que zero.'; return; }
+  if (products.some(item => item.id !== editing && item.agroId === agroId)) { $('save-status').textContent = 'Este produto já está no planograma. Use Buscar para abrir a ficha.'; return; }
   if (barcode && products.some(item => item.id !== editing && item.barcode === barcode)) { $('save-status').textContent = 'Esse código já está cadastrado. Use Buscar para abrir a ficha existente.'; return; }
   stopLookup();
   store([...products.filter(item => item.id !== record.id), record]);
   editing = record.id;
   $('form-title').textContent = 'Editar produto';
   render();
-  if (!agroId) {
-    $('save-status').textContent = storageError
-      ? 'Sem vínculo com o cadastro e sem lista local. Use Buscar no produto do AgroConsulta para gravar na aba 8.'
-      : `Salvo neste navegador: ${record.name}. Sem vínculo com o cadastro.`;
-    return;
-  }
   $('save-status').textContent = `Gravando no cadastro: ${record.name}…`;
   try {
     await saveMeasuresToCatalog(record);

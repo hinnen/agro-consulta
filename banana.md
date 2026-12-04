@@ -1729,9 +1729,9 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 | # | Pacote | Status | Migrate | Prova |
 | - | ------ | ------ | ------- | ----- |
-| 1 | **PLANOGRAMA-SAVE-CADASTRO** | 🟡 só no teste | **NÃO** | 9/9 + HTML: salva aba 8 mesmo sem localStorage |
+| 1 | **PLANOGRAMA-SAVE-CADASTRO** | 🟡 só no teste | **NÃO** | 9/9 + salva aba 8 + busca devolve medidas |
 
-Salvar no `/planograma/` grava na aba **8** mesmo se o Chrome do notebook bloquear a lista local. Sem migrate. A loja ainda está na **v27.26.143**.
+Salvar no `/planograma/` grava no AgroConsulta (aba **8**), mesmo sem lista local do Chrome. Na busca, se já tiver medida, preenche sozinho. Sem migrate. Loja ainda **v27.26.143**.
 
 ### ✅ CHECKLIST ÚNICO — **04/12** · **PLANOGRAMA-LEITURA** · ✅ no ar · **v27.26.143** @ `fbbaa4ee`
 

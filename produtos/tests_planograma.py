@@ -161,6 +161,9 @@ class PlanogramaCodigoTests(SimpleTestCase):
         html = response.content.decode("utf-8")
         self.assertIn("Cadastro do planograma", html)
         self.assertIn("/api/planograma/produtos?codigo=", html)
+        self.assertIn("Salvo no cadastro (aba 8)", html)
+        self.assertIn("Medidas do cadastro (aba 8) carregadas", html)
+        self.assertIn("applyMeasures", html)
 
     def test_post_nao_passa(self):
         request = RequestFactory().post("/api/planograma/produtos", {"codigo": "0123456789012"})
