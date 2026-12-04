@@ -1,7 +1,9 @@
+import json
+from unittest.mock import patch
+
 from django.test import RequestFactory, SimpleTestCase
 
-from produtos.planograma_views import normalizar_codigo_planograma, projetar_candidatos
-from produtos.planograma_views import api_planograma_produtos
+from produtos.planograma_views import api_planograma_produtos, normalizar_codigo_planograma, planograma_pagina, projetar_candidatos
 
 
 class PlanogramaCodigoTests(SimpleTestCase):
@@ -45,3 +47,41 @@ class PlanogramaCodigoTests(SimpleTestCase):
         request.user = type("U", (), {"is_authenticated": True})()
         response = api_planograma_produtos(request)
         self.assertEqual(response.status_code, 400)
+
+    def test_busca_devolve_nome_e_esconde_preco(self):
+        request = RequestFactory().get("/api/planograma/produtos", {"codigo": "0123456789012"})
+        request.user = type("U", (), {"is_authenticated": True})()
+        row = {
+            "id": "p-1",
+            "nome": "Shampoo laranja",
+            "categoria": "Higiene",
+            "codigo": "GM1",
+            "codigo_barras": "0123456789012",
+            "preco_venda": 12.5,
+            "preco_custo": 4,
+            "saldo_total": 9,
+        }
+        with patch("produtos.planograma_views.buscar", return_value=[row]) as busca:
+            response = api_planograma_produtos(request)
+        self.assertEqual(response.status_code, 200)
+        busca.assert_called_once_with("0123456789012", limit=25, inativos=False)
+        body = json.loads(response.content)
+        self.assertEqual(body["produtos"][0]["nome"], "Shampoo laranja")
+        self.assertEqual(body["produtos"][0]["categoria"], "Higiene")
+        self.assertNotIn("preco_venda", body["produtos"][0])
+        self.assertNotIn("saldo_total", body["produtos"][0])
+
+    def test_pagina_tem_a_busca(self):
+        request = RequestFactory().get("/planograma/")
+        request.user = type("U", (), {"is_authenticated": True})()
+        response = planograma_pagina(request)
+        self.assertEqual(response.status_code, 200)
+        html = response.content.decode("utf-8")
+        self.assertIn("Cadastro do planograma", html)
+        self.assertIn("/api/planograma/produtos?codigo=", html)
+
+    def test_post_nao_passa(self):
+        request = RequestFactory().post("/api/planograma/produtos", {"codigo": "0123456789012"})
+        request.user = type("U", (), {"is_authenticated": True})()
+        response = api_planograma_produtos(request)
+        self.assertEqual(response.status_code, 405)

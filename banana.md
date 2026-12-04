@@ -1725,13 +1725,13 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 🟡 só no teste — **04/12** · **PLANOGRAMA-LEITURA**
+### 🟢 CHECKLIST ÚNICO — **04/12** · **PLANOGRAMA-LEITURA** · pronto para envio à produção
 
-| # | Pacote | Status | Migrate |
-| - | ------ | ------ | ------- |
-| 1 | **PLANOGRAMA-LEITURA** | 🟡 só no teste | **NÃO** |
+| # | Pacote | Status | Migrate | Prova |
+| - | ------ | ------ | ------- | ----- |
+| 1 | **PLANOGRAMA-LEITURA** | 🟢 pronto para envio à produção | **NÃO** | **6/6** |
 
-Tela `/planograma/` lê nome e categoria do cadastro ao bipar. Medidas ficam no navegador. Não mexe em PDV, caixa, venda nem estoque. Não está na loja.
+Tela `/planograma/` lê nome e categoria ao bipar. Medidas ficam no navegador. Não mexe em PDV, caixa, venda nem estoque. A loja ainda não muda.
 
 ### 🟡 só no teste — **03/12c** · **ZAP-HORARIO-LOJA**
 
