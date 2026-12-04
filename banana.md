@@ -1725,13 +1725,13 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 🟢 CHECKLIST ÚNICO — **04/12b** · **PLANOGRAMA-SAVE-CADASTRO** · pronto para envio à produção
+### ✅ CHECKLIST ÚNICO — **04/12b** · **PLANOGRAMA-SAVE-CADASTRO** · ✅ no ar · **v27.26.154** @ `888b5318`
 
 | # | Pacote | Status | Migrate | Prova |
 | - | ------ | ------ | ------- | ----- |
-| 1 | **PLANOGRAMA-SAVE-CADASTRO** | 🟢 pronto para envio à produção | **NÃO** | 9/9 + HTML_PATH_OK + ROUNDTRIP_OK + DRY_OK |
+| 1 | **PLANOGRAMA-SAVE-CADASTRO** | ✅ no ar | **NÃO** | `/healthz` 200 · `/planograma/` 302 |
 
-Salvar no `/planograma/` grava na aba **8**; busca traz as medidas. Mesmo sem lista local do Chrome. Corte em cima da loja **v27.26.143** @ `fbbaa4ee` → **v27.26.154**. Zap fora. Sem migrate. Script: `scripts/cutover_loja_checklist_0412b_planograma_save.sh`. A loja ainda não muda. Volta: `fbbaa4ee`.
+Salvar no `/planograma/` grava na aba **8**; busca traz as medidas. Sem migrate. Zap fora. Volta: `git push origin fbbaa4ee:producao`.
 
 ### ✅ CHECKLIST ÚNICO — **04/12** · **PLANOGRAMA-LEITURA** · ✅ no ar · **v27.26.143** @ `fbbaa4ee`
 

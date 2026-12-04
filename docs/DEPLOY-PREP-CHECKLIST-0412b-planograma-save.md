@@ -4,8 +4,9 @@
 
 | Item | Valor |
 |------|--------|
-| Versão loja | `27.26.154` |
+| Versão loja | `27.26.154` @ `888b5318` |
 | Base loja | `fbbaa4ee` (`v27.26.143`) |
+| Estado | **no ar** · `/healthz` 200 · `/planograma/` 302 |
 | Patch | `scripts/prep_patch_checklist_0412b_planograma_save.patch` |
 | Corte | `scripts/cutover_loja_checklist_0412b_planograma_save.sh` |
 | Migrate | **NÃO** |
