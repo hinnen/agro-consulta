@@ -1725,15 +1725,13 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 🟢 CHECKLIST ÚNICO — **04/12** · **PLANOGRAMA-LEITURA** · pronto para envio à produção
+### ✅ CHECKLIST ÚNICO — **04/12** · **PLANOGRAMA-LEITURA** · ✅ no ar · **v27.26.143** @ `fbbaa4ee`
 
 | # | Pacote | Status | Migrate | Prova |
 | - | ------ | ------ | ------- | ----- |
-| 1 | **PLANOGRAMA-LEITURA** | 🟢 pronto para envio à produção | **NÃO** | 9/9 + milho 18 no PC |
+| 1 | **PLANOGRAMA-LEITURA** | ✅ no ar | **NÃO** | `/planograma/` 302 (pede login) |
 
-`/planograma/` busca como o cadastro e lista em colunas (produto, marca, GM, preço). Medidas gravam na aba **8. Config**. Sem tabela nova. Não mexe em PDV, caixa nem venda.
-
-**Corte armado (04/12):** em cima da loja **v27.26.142** @ `6c447d71` → **v27.26.143**. Patch só do planograma. **Não** é a branch teste inteira (o Zap fica de fora). Sem migrate. Script: `scripts/cutover_loja_checklist_0412_planograma.sh`. A loja ainda não muda. Volta: `6c447d71`.
+`/planograma/` busca como o cadastro e lista em colunas. Medidas na aba **8. Config**. Sem migrate. Zap fora. Volta: `git push origin 6c447d71:producao`.
 
 ### 🟡 só no teste — **03/12c** · **ZAP-HORARIO-LOJA**
 

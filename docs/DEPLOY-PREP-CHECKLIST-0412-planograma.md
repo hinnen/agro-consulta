@@ -4,8 +4,9 @@
 
 | Item | Valor |
 |------|--------|
-| Versão loja | `27.26.143` |
+| Versão loja | `27.26.143` @ `fbbaa4ee` |
 | Base loja | `6c447d71` (`v27.26.142`) |
+| Estado | **no ar** · `/planograma/` responde 302 (pede login) |
 | Patch | `scripts/prep_patch_checklist_0412_planograma.patch` |
 | Corte | `scripts/cutover_loja_checklist_0412_planograma.sh` |
 | Migrate | **NÃO** |

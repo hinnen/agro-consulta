@@ -4,7 +4,7 @@
 
 **Renan:** anexe `@banana-roteiro` (ou só descreva a tarefa — a rule Cursor já puxa este arquivo).
 
-**Pronto para envio (04/12):** **PLANOGRAMA-LEITURA** — corte em cima da loja `6c447d71` → **v27.26.143**. Sem migrate. Zap fora. Loja ainda não muda.
+**Loja (04/12):** **PLANOGRAMA-LEITURA** no ar · **v27.26.143** @ `fbbaa4ee`. Sem migrate. Volta: `git push origin 6c447d71:producao`.
 
 **Só no teste (03/12c):** **ZAP-HORARIO-LOJA** — horário, aviso de fora, ausência, texto do horário, confirmação, entrega, comprovante e lista de espera separados em Centro e Vila. O resto do Bot continua do número inteiro. Sem migrate. Ainda não na loja.
 
