@@ -550,6 +550,7 @@ def _enviar_zapi_id(mensagem_id: int) -> None:
             erro_envio=str(exc)[:180],
             liberar_envio_em=None,
         )
+        _bump_msg_rev(m.conversa)
         return
     marcar_enviadas([m.pk], wa_id=wa_id, ack=0)
     close_old_connections()
