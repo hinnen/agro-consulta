@@ -2475,6 +2475,11 @@
     var mic = $('wa-mic');
     var rec = !!recObj;
     var tem = !!(inp && String(inp.value || '').trim());
+    if (inp && inp.tagName === 'TEXTAREA') {
+      inp.style.height = 'auto';
+      var teto = 120;
+      inp.style.height = Math.min(inp.scrollHeight, teto) + 'px';
+    }
     var temRec = typeof window.MediaRecorder === 'function' && navigator.mediaDevices && navigator.mediaDevices.getUserMedia;
     if (send) send.classList.toggle('hidden', rec || !tem);
     if (mic && temRec) mic.classList.toggle('hidden', rec ? false : tem);
@@ -2701,6 +2706,7 @@
   if (inpBarra) {
     inpBarra.addEventListener('keydown', function (ev) {
       if (ev.key !== 'Enter') return;
+      if (ev.isComposing || ev.keyCode === 229) return;
       if (ev.shiftKey) return;
       ev.preventDefault();
       dispararTextoComposer();

@@ -69,6 +69,7 @@ Atualizado **14/11/2026**.
 19/11, autorizado: a página do Zap no celular ficou mais leve e a foto baixa uma vez, com atualização semanal devagar. Para voltar: tag `zap-antes-pagina-leve-2026-11-19`.
 - Ditado de voz sai torto às vezes. Se não bater, perguntar de novo.
 - O foco é o desktop. O que ele pede também vale no celular, cabendo na tela do telefone.
+- No campo de escrever: Enter envia. Shift+Enter pula a linha e não envia.
 
 ## No Zap das lojas · 14/11/2026
 
