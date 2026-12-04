@@ -23,6 +23,16 @@ _HTML = (
 )
 
 
+def _preco_lista(value) -> str:
+    if isinstance(value, bool) or value in (None, ""):
+        return ""
+    try:
+        numero = float(value)
+    except (TypeError, ValueError):
+        return ""
+    return "R$ " + f"{numero:.2f}".replace(".", ",")
+
+
 def _texto(value, max_len: int = 160) -> str:
     if isinstance(value, (str, int, float)) and not isinstance(value, bool):
         return str(value).strip()[:max_len]
@@ -93,7 +103,8 @@ def projetar_candidatos(rows, codigo: str, *, por_nome: bool = False) -> list[di
             "unidade": _texto(row.get("unidade"), 20),
             "peso": _texto(row.get("peso_etiqueta"), 40),
             "prateleira": _texto(row.get("prateleira") or extras.get("prateleira"), 80),
-            "codigo": codigo_interno,
+            "codigo": codigo_interno or codigo_nfe,
+            "preco": _preco_lista(row.get("preco_venda")),
             "codigoBarras": codigo_barras,
             "correspondencia": "nome" if por_nome else ("principal" if principal else "indice"),
             "medidas": ler_planograma(extras),

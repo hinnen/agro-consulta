@@ -5,21 +5,21 @@
 <title>Cadastro do planograma</title>
 <style>
 :root{color-scheme:light;--ink:#182c24;--muted:#4b6257;--green:#176245;--line:#d4e3da;--paper:#fff;--wash:#f1f6f2;--accent:#e3f1e7;font:100%/1.5 system-ui,sans-serif}
-*{box-sizing:border-box}body{margin:0;background:var(--wash);color:var(--ink)}header{background:#123e2e;color:white;padding:1.6rem 1rem 1.9rem}header p{color:#dcece2}main,.wrap{max-width:68rem;margin:auto}main{padding:1rem;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:1rem;align-items:start}section,aside{min-width:0;background:var(--paper);border:1px solid var(--line);border-radius:1rem;padding:clamp(1rem,3vw,1.55rem)}h1,h2,h3,p{margin:0}h1{font-size:clamp(1.8rem,5vw,2.75rem);line-height:1.12}h2{font-size:1.3rem;line-height:1.2}h3{font-size:1rem}header p,h2+p,.note{margin-top:.4rem}form,.stack{display:grid;gap:.85rem}label{display:grid;gap:.25rem;font-size:.9rem;font-weight:650}input,select,button{font:inherit;border-radius:.55rem;min-height:2.75rem}input,select{width:100%;min-width:0;background:#fff;border:1px solid #9ab2a2;color:var(--ink);padding:.45rem .65rem}button,.button{border:1px solid var(--green);color:var(--green);background:#fff;padding:.5rem .8rem;cursor:pointer;font-weight:650;text-align:center}button.primary{background:var(--green);color:#fff}button:disabled{opacity:.55;cursor:wait}a{color:var(--green)}:focus-visible{outline:3px solid #c28524;outline-offset:2px}.row{display:flex;align-items:end;gap:.55rem;flex-wrap:wrap}.row>label{flex:1 1 12rem}.two,.three{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem}.three{grid-template-columns:repeat(3,minmax(0,1fr))}hr{margin:1.05rem 0;border:0;border-top:1px solid var(--line)}.note,.meta{font-size:.88rem;color:var(--muted)}.notice{background:var(--accent);border-radius:.6rem;padding:.7rem .85rem;overflow-wrap:anywhere}.notice:empty{display:none}.find{margin-top:.85rem}.suggest-wrap{position:relative;flex:1 1 12rem}.suggest{position:absolute;z-index:8;left:0;right:0;top:calc(100% - .15rem);background:#fff;border:2px solid var(--green);border-radius:.65rem;max-height:18rem;overflow:auto;box-shadow:0 .6rem 1.4rem #123e2e22}.suggest button{display:flex;width:100%;min-height:3.1rem;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;background:#fff;color:var(--ink);font-weight:650}.suggest button:last-child{border-bottom:0}.suggest button[aria-selected=true],.suggest button:hover{background:var(--accent)}.scroll{display:grid;gap:.5rem}article{border:1px solid var(--line);padding:.7rem;border-radius:.65rem;overflow-wrap:anywhere}article button{margin-top:.5rem;min-height:2.25rem;padding:.25rem .6rem}details{border-top:1px solid var(--line);padding-top:.65rem}summary{cursor:pointer;font-weight:650}video{display:block;width:100%;max-height:18rem;background:#14271e;border-radius:.6rem}fieldset{border:0;padding:0;margin:0;min-width:0}legend{font-size:.9rem;font-weight:650;padding:0;margin-bottom:.3rem}.check{display:flex;align-items:flex-start;font-weight:500;gap:.5rem}.check input{width:1.15rem;min-height:1.15rem;flex:none;margin:.2rem 0 0} [hidden]{display:none!important}
-@media(max-width:720px){main{grid-template-columns:minmax(0,1fr)}}
+*{box-sizing:border-box}body{margin:0;background:var(--wash);color:var(--ink)}header{background:#123e2e;color:white;padding:1.6rem 1rem 1.9rem}header p{color:#dcece2}main,.wrap{max-width:96rem;margin:auto}main{padding:1rem;display:grid;grid-template-columns:minmax(0,1.7fr) minmax(18rem,.9fr);gap:1rem;align-items:start}.finder{grid-column:1 / -1}section,aside{min-width:0;background:var(--paper);border:1px solid var(--line);border-radius:1rem;padding:clamp(1rem,3vw,1.55rem)}h1,h2,h3,p{margin:0}h1{font-size:clamp(1.8rem,5vw,2.75rem);line-height:1.12}h2{font-size:1.3rem;line-height:1.2}h3{font-size:1rem}header p,h2+p,.note{margin-top:.4rem}form,.stack{display:grid;gap:.85rem}label{display:grid;gap:.25rem;font-size:.9rem;font-weight:650}input,select,button{font:inherit;border-radius:.55rem;min-height:2.75rem}input,select{width:100%;min-width:0;background:#fff;border:1px solid #9ab2a2;color:var(--ink);padding:.45rem .65rem}button,.button{border:1px solid var(--green);color:var(--green);background:#fff;padding:.5rem .8rem;cursor:pointer;font-weight:650;text-align:center}button.primary{background:var(--green);color:#fff}button:disabled{opacity:.55;cursor:wait}a{color:var(--green)}:focus-visible{outline:3px solid #c28524;outline-offset:2px}.row{display:flex;align-items:end;gap:.55rem;flex-wrap:wrap}.row>label{flex:1 1 12rem}.two,.three{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem}.three{grid-template-columns:repeat(3,minmax(0,1fr))}hr{margin:1.05rem 0;border:0;border-top:1px solid var(--line)}.note,.meta{font-size:.88rem;color:var(--muted)}.notice{background:var(--accent);border-radius:.6rem;padding:.7rem .85rem;overflow-wrap:anywhere}.notice:empty{display:none}.find{margin-top:.85rem}.suggest-wrap{position:relative;flex:1 1 12rem}.suggest{position:absolute;z-index:8;left:0;right:0;top:calc(100% - .15rem);background:#fff;border:2px solid var(--green);border-radius:.65rem;max-height:22rem;overflow:auto;box-shadow:0 .6rem 1.4rem #123e2e22}.suggest-head,.suggest button{display:grid;grid-template-columns:minmax(14rem,1.6fr) 11rem 9rem 7.5rem;gap:.8rem;align-items:center;width:100%}.suggest-head{position:sticky;top:0;z-index:1;min-height:2.4rem;padding:.35rem .8rem;background:#123e2e;color:#fff;font-size:.78rem;font-weight:750;letter-spacing:.04em;text-transform:uppercase}.suggest button{min-height:3.15rem;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;background:#fff;color:var(--ink);font-weight:650;padding:0 .8rem}.suggest button:last-child{border-bottom:0}.suggest button[aria-selected=true],.suggest button:hover{background:var(--accent)}.suggest .col{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.suggest .preco{text-align:right;font-variant-numeric:tabular-nums}.scroll{display:grid;gap:.5rem}article{border:1px solid var(--line);padding:.7rem;border-radius:.65rem;overflow-wrap:anywhere}article button{margin-top:.5rem;min-height:2.25rem;padding:.25rem .6rem}details{border-top:1px solid var(--line);padding-top:.65rem}summary{cursor:pointer;font-weight:650}video{display:block;width:100%;max-height:18rem;background:#14271e;border-radius:.6rem}fieldset{border:0;padding:0;margin:0;min-width:0}legend{font-size:.9rem;font-weight:650;padding:0;margin-bottom:.3rem}.check{display:flex;align-items:flex-start;font-weight:500;gap:.5rem}.check input{width:1.15rem;min-height:1.15rem;flex:none;margin:.2rem 0 0} [hidden]{display:none!important}
+@media(max-width:720px){main{grid-template-columns:minmax(0,1fr)}.suggest-head,.suggest button{grid-template-columns:minmax(8rem,1.4fr) 6.2rem 6.5rem 5.2rem;gap:.4rem}}
 </style>
 </head>
 <body>
 <header><div class="wrap"><h1>Cadastro do planograma</h1><p>Bipe o produto cadastrado no AgroConsulta e informe as medidas da embalagem e quantas unidades vão ficar expostas.</p></div></header>
 <main>
+<section class="finder stack">
+  <form id="lookup-form" class="row"><div class="suggest-wrap"><label>Buscar no cadastro<input id="barcode" autocomplete="off" maxlength="80" placeholder="Nome, código GM ou código de barras" role="combobox" aria-autocomplete="list" aria-controls="suggest" aria-expanded="false"></label><div id="suggest" class="suggest" role="listbox" hidden></div></div><button id="lookup" type="submit">Buscar</button><button id="camera" type="button">Usar câmera</button></form>
+  <div id="scanner" class="stack" hidden><video id="video" muted playsinline></video><button id="close-camera" type="button">Fechar câmera</button></div>
+  <p id="lookup-status" class="notice" role="status"></p>
+  <label id="product-choice-label" hidden>Escolha o produto do AgroConsulta<select id="product-choice"></select></label>
+</section>
 <section aria-labelledby="form-title">
   <h2 id="form-title">Cadastrar produto</h2>
-  <div class="find stack">
-    <form id="lookup-form" class="row"><div class="suggest-wrap"><label>Buscar no cadastro<input id="barcode" autocomplete="off" maxlength="80" placeholder="Nome, código GM ou código de barras" role="combobox" aria-autocomplete="list" aria-controls="suggest" aria-expanded="false"></label><div id="suggest" class="suggest" role="listbox" hidden></div></div><button id="lookup" type="submit">Buscar</button><button id="camera" type="button">Usar câmera</button></form>
-    <div id="scanner" class="stack" hidden><video id="video" muted playsinline></video><button id="close-camera" type="button">Fechar câmera</button></div>
-    <p id="lookup-status" class="notice" role="status"></p>
-    <label id="product-choice-label" hidden>Escolha o produto do AgroConsulta<select id="product-choice"></select></label>
-  </div>
   <hr>
   <form id="product-form">
     <p id="catalog-meta" class="note" hidden></p>
@@ -213,13 +213,23 @@ function paintSuggest(matches) {
   const box = $('suggest');
   box.replaceChildren();
   if (!matches.length) { hideSuggest(); return; }
+  const head = document.createElement('div');
+  head.className = 'suggest-head';
+  head.innerHTML = '<span>Produto</span><span>Marca</span><span>GM</span><span class="preco">Preço</span>';
+  box.append(head);
+  const cell = (text, className) => {
+    const span = document.createElement('span');
+    span.className = 'col ' + className;
+    span.textContent = text;
+    return span;
+  };
   matches.forEach((item, index) => {
     const button = document.createElement('button');
     button.type = 'button';
     button.dataset.id = item.id;
     button.setAttribute('role', 'option');
     button.setAttribute('aria-selected', index === 0 ? 'true' : 'false');
-    button.textContent = [item.nome, item.codigo, item.marca, item.categoria].filter(Boolean).join(' · ');
+    button.append(cell(item.nome, 'nome'), cell(item.marca || 'Sem marca', 'marca'), cell(item.codigo || '—', 'gm'), cell(item.preco || '—', 'preco'));
     button.addEventListener('mousedown', event => { event.preventDefault(); selectAgroProduct(item); hideSuggest(); });
     box.append(button);
   });

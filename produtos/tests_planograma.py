@@ -74,7 +74,8 @@ class PlanogramaCodigoTests(SimpleTestCase):
         body = json.loads(response.content)
         self.assertEqual(body["produtos"][0]["nome"], "Shampoo laranja")
         self.assertEqual(body["produtos"][0]["categoria"], "Higiene")
-        self.assertNotIn("preco_venda", body["produtos"][0])
+        self.assertEqual(body["produtos"][0]["preco"], "R$ 12,50")
+        self.assertNotIn("preco_custo", body["produtos"][0])
         self.assertNotIn("saldo_total", body["produtos"][0])
 
     def test_busca_por_nome_usa_o_mesmo_motor(self):
