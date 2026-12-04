@@ -2547,8 +2547,11 @@
             try { localStorage.removeItem('gm_sspin_operador'); } catch (_) {}
             pintarOperadorPin();
             if (window.gmSspinAbrirSeErroPin && window.gmSspinAbrirSeErroPin(j.erro || 'Digite o PIN para atender.', function () {
-              enviarPayload(payload, textoVolta);
             }, { titulo: 'Digite o PIN para atender' })) {
+              if (textoVolta && $('wa-input')) {
+                $('wa-input').value = textoVolta;
+                atualizarBarra();
+              }
               return;
             }
             trocarOperadorPin();
@@ -2942,7 +2945,15 @@
     });
   }
 
+  function pinZapAberto() {
+    var root = document.getElementById('sspin-root');
+    if (!root) return false;
+    if (root.getAttribute('aria-hidden') === 'true') return false;
+    return !root.classList.contains('pointer-events-none');
+  }
+
   function dispararTextoComposer() {
+    if (pinZapAberto()) return;
     var inp = $('wa-input');
     var leg = $('wa-foto-legenda');
     var t = fotoPronta
