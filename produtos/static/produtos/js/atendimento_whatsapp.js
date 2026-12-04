@@ -2699,26 +2699,89 @@
     if (box) box.classList.add('hidden');
     if (img) img.removeAttribute('src');
   }
+  function passoReducaoFoto(qualidade, escala) {
+    if (qualidade > 0.46) {
+      return { qualidade: Math.max(0.46, Math.round((qualidade - 0.1) * 100) / 100), escala: escala };
+    }
+    if (escala > 0.05) {
+      return { qualidade: 0.62, escala: Math.round(escala * 0.65 * 1000) / 1000 };
+    }
+    return null;
+  }
+  function reduzirFoto(file, teto, pronto) {
+    if (!file || file.size <= teto) {
+      pronto(file);
+      return;
+    }
+    var url = URL.createObjectURL(file);
+    var img = new Image();
+    img.onload = function () {
+      URL.revokeObjectURL(url);
+      var w0 = img.naturalWidth || img.width || 1;
+      var h0 = img.naturalHeight || img.height || 1;
+      var qualidade = 0.86;
+      var escala = 1;
+      var giros = 0;
+      function tentar() {
+        giros += 1;
+        var canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(w0 * escala));
+        canvas.height = Math.max(1, Math.round(h0 * escala));
+        var ctx = canvas.getContext('2d');
+        if (!ctx) {
+          pronto(file);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        canvas.toBlob(function (blob) {
+          if (blob && blob.size <= teto) {
+            pronto(blob);
+            return;
+          }
+          var prox = passoReducaoFoto(qualidade, escala);
+          if (!prox || giros > 28) {
+            pronto(blob || file);
+            return;
+          }
+          qualidade = prox.qualidade;
+          escala = prox.escala;
+          tentar();
+        }, 'image/jpeg', qualidade);
+      }
+      tentar();
+    };
+    img.onerror = function () {
+      URL.revokeObjectURL(url);
+      window.alert('Não deu para preparar essa foto.');
+    };
+    img.src = url;
+  }
   function armarFoto(f) {
     if (!f || !convId) return;
     if (String(f.type || '').indexOf('image/') !== 0) {
       window.alert('Só imagem.');
       return;
     }
-    arquivoParaB64(f, function (b64, mime, nome) {
-      fotoPronta = {
-        b64: b64,
-        mime: mime || 'image/jpeg',
-        nome: nome || 'foto.jpg',
-      };
-      var box = $('wa-foto-prev');
-      var img = $('wa-foto-prev-img');
-      if (img) img.src = 'data:' + fotoPronta.mime + ';base64,' + b64;
-      if (box) box.classList.remove('hidden');
-      atualizarBarra();
-      var campo = $('wa-input');
-      if (campo) campo.focus();
-    }, MIDIA_IMAGEM);
+    reduzirFoto(f, MIDIA_IMAGEM, function (blob) {
+      var nome = f.name || 'foto.jpg';
+      if (blob && blob.type === 'image/jpeg' && !/\.jpe?g$/i.test(nome)) {
+        nome = nome.replace(/\.[^.]+$/, '') + '.jpg';
+      }
+      arquivoParaB64(blob || f, function (b64, mime) {
+        fotoPronta = {
+          b64: b64,
+          mime: mime || 'image/jpeg',
+          nome: nome,
+        };
+        var box = $('wa-foto-prev');
+        var img = $('wa-foto-prev-img');
+        if (img) img.src = 'data:' + fotoPronta.mime + ';base64,' + b64;
+        if (box) box.classList.remove('hidden');
+        atualizarBarra();
+        var campo = $('wa-input');
+        if (campo) campo.focus();
+      }, (blob && blob.size) || f.size);
+    });
   }
 
   document.addEventListener('paste', function (ev) {
