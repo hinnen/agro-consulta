@@ -143,7 +143,7 @@
         <div id="wa-lista" class="min-h-0 flex-1 overflow-y-auto"></div>
       </div>
 
-      <div class="pane-chat">
+      <div class="pane-chat" style="position:relative">
         <div id="wa-chat-bar" class="wa-chat-bar-cel">
           <button type="button" id="wa-cel-back" class="wa-act" title="Voltar">‹</button>
           <button type="button" id="wa-cel-mudo" class="hidden" title="Não avisar esta conversa" style="min-height:2.2rem;padding:0 .55rem;border-radius:999px;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.16);color:#fff;font-weight:800;font-size:.72rem">Silenciar</button>
@@ -151,9 +151,12 @@
         </div>
         <div id="wa-msgs" class="min-h-0 flex-1 overflow-y-auto px-3 py-2"></div>
         <div id="wa-quick" class="hidden shrink-0 flex gap-1 overflow-x-auto border-t border-slate-100 bg-slate-50 px-2 py-1.5"></div>
-        <div id="wa-move" class="hidden shrink-0 flex gap-2 px-2 pt-1 pb-1 bg-white">
-          <button type="button" data-xfer="centro" class="wa-ico flex-1" title="Passar este atendimento para o Centro">Centro</button>
-          <button type="button" data-xfer="vila" class="wa-ico flex-1" title="Passar este atendimento para a Vila">Vila</button>
+        <div id="wa-recado" class="wa-recado-box hidden">
+          <textarea id="wa-recado-txt" rows="2" maxlength="4000" placeholder="Novo recado interno"></textarea>
+          <div class="wa-recado-acts">
+            <button type="button" id="wa-recado-x">Cancelar</button>
+            <button type="button" id="wa-recado-ok">Enviar recado</button>
+          </div>
         </div>
         <div id="wa-reply-bar" class="wa-reply-bar hidden" aria-live="polite">
           <div class="wa-reply-bar-body">
@@ -165,6 +168,23 @@
         <form id="wa-form" class="flex shrink-0 items-end gap-2 border-t border-slate-200 bg-white p-2" data-agro-no-double-guard="1">
           {% include "produtos/_wa_composer.html" with wa_cel_capture=1 %}
         </form>
+        <div id="wa-move" class="wa-acoes hidden">
+          <button type="button" data-xfer="centro" title="Passar este atendimento para o Centro"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Passar para Centro</span></button>
+          <button type="button" data-xfer="vila" title="Passar este atendimento para a Vila"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Passar para Vila</span></button>
+          <button type="button" id="wa-recado-abrir" title="Recado só da equipe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h12v9H9l-3 3V6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span>Recado interno</span></button>
+        </div>
+        <div id="wa-foto-prev" class="wa-foto-stage hidden">
+          <button type="button" id="wa-foto-prev-x" class="wa-foto-stage-x" title="Tirar a foto" aria-label="Tirar a foto">×</button>
+          <div class="wa-foto-stage-mid">
+            <img id="wa-foto-prev-img" alt="Foto para enviar" />
+          </div>
+          <div class="wa-foto-stage-bar">
+            <textarea id="wa-foto-legenda" rows="1" maxlength="4000" placeholder="Adicione uma legenda" enterkeyhint="send"></textarea>
+            <button type="button" id="wa-foto-enviar" class="wa-tool wa-tool-send" title="Enviar" aria-label="Enviar">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3.4 20.6 21 12 3.4 3.4l.1 6.8L15 12 3.5 13.8l-.1 6.8Z"/></svg>
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -192,7 +212,7 @@ sessionStorage.setItem("agro_wa_sistapp", "1");
 {% include "produtos/_screensaver_pin.html" %}
 {% endif %}
 <script src="{% static 'produtos/js/agro_pdv_overlay.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'1' }}"></script>
-<script src="{% static 'produtos/js/atendimento_whatsapp.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'1' }}-qrzapi"></script>
+<script src="{% static 'produtos/js/atendimento_whatsapp.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'1' }}-acoes2"></script>
 <script>
 (function () {
   if ("serviceWorker" in navigator) {

@@ -45,7 +45,7 @@ def _humanas():
     return WhatsAppMensagemAgro.objects.filter(
         direcao=WhatsAppMensagemAgro.DIRECAO_OUT,
         apagada=False,
-    )
+    ).exclude(tipo_midia="recado")
 
 
 def resumo_lojas(codigo: str) -> dict:

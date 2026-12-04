@@ -1096,6 +1096,16 @@ urlpatterns = [
         name='api_atendimento_whatsapp_transferir',
     ),
     path(
+        'api/atendimento-whatsapp/recado/',
+        views_atendimento_whatsapp.api_atendimento_whatsapp_recado,
+        name='api_atendimento_whatsapp_recado',
+    ),
+    path(
+        'api/atendimento-whatsapp/recado-ciente/',
+        views_atendimento_whatsapp.api_atendimento_whatsapp_recado_ciente,
+        name='api_atendimento_whatsapp_recado_ciente',
+    ),
+    path(
         'api/atendimento-whatsapp/contatos/',
         views_atendimento_whatsapp.api_atendimento_whatsapp_contatos,
         name='api_atendimento_whatsapp_contatos',

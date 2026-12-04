@@ -972,6 +972,22 @@
         return true;
       })
       .map(function (m) {
+        if (m.tipo_midia === 'recado' && !m.apagada) {
+          var acao = m.reply_texto
+            ? '<span class="wa-recado-ok">Ok · ' + escapeHtml(m.reply_texto) + '</span>'
+            : '<button type="button" data-ciente="' + escapeHtml(String(m.id)) + '">Ok</button>';
+          return (
+            '<div class="wa-recado-faixa" data-msg-id="' +
+            escapeHtml(String(m.id)) +
+            '"><div class="wa-recado-faixa-top"><b>' +
+            escapeHtml(m.autor || 'Equipe') +
+            '</b>' +
+            acao +
+            '</div><p>' +
+            escapeHtml(m.texto || '') +
+            '</p></div>'
+          );
+        }
         var cls = m.direcao === 'out' ? 'out' : m.direcao === 'bot' ? 'bot' : 'in';
         if (m.apagada) cls += ' is-apagada';
         if (m.pendente && !m.apagada && String(m.id || '').indexOf('tmp-') === 0) cls += ' is-enviando';
@@ -1468,9 +1484,38 @@
 
   var periodoResumo = 'hoje';
   function fecharDicasResumo() {
-    document.querySelectorAll('#wa-resumo .wa-resumo-tip').forEach(function (el) {
+    document.querySelectorAll('.wa-resumo-tip').forEach(function (el) {
       el.hidden = true;
+      el.style.top = '';
+      el.style.left = '';
+      el.style.width = '';
+      if (el._waHome) {
+        el._waHome.insertBefore(el, el._waNext || null);
+        el._waHome = null;
+        el._waNext = null;
+      }
     });
+  }
+  function abrirDicaResumo(b) {
+    var tip = b.parentNode && b.parentNode.nextElementSibling;
+    if (!tip || !tip.classList.contains('wa-resumo-tip')) return;
+    var abrir = tip.hidden;
+    fecharDicasResumo();
+    if (!abrir) return;
+    tip._waHome = tip.parentNode;
+    tip._waNext = tip.nextSibling;
+    document.body.appendChild(tip);
+    tip.hidden = false;
+    var r = b.getBoundingClientRect();
+    var largura = Math.max(160, Math.min(240, r.width + 120));
+    tip.style.width = largura + 'px';
+    var h = tip.offsetHeight || 72;
+    var top = r.top - h - 6;
+    if (top < 8) top = Math.min(r.bottom + 6, window.innerHeight - h - 8);
+    var left = Math.max(8, Math.min(r.left, window.innerWidth - largura - 8));
+    tip.style.position = 'fixed';
+    tip.style.left = left + 'px';
+    tip.style.top = top + 'px';
   }
   function pintarResumo(j) {
     var box = $('wa-resumo-cards');
@@ -1482,32 +1527,24 @@
       var alerta = '';
       if (c.alerta_30) {
         alerta =
-          '<p class="wa-resumo-alerta">' +
+          '<p class="wa-resumo-alerta"><strong>' +
           c.alerta_30 +
-          ' aguardando<br>há mais de 30 min</p>';
+          '</strong><span>aguardando / há mais de 30 min</span></p>';
       }
       card.innerHTML =
-        '<h3>' +
-        (c.nome || '') +
-        '</h3>' +
-        '<p class="wa-resumo-resp">' +
-        c.respondidos +
-        ' <span>Respondidos</span></p>' +
-        '<p class="wa-resumo-linha">Resolvidos ' +
-        c.resolvidos +
+        '<h3>' + (c.nome || '') + '</h3>' +
+        '<p class="wa-resumo-resp"><span>Respondidos</span><strong>' + c.respondidos + '</strong></p>' +
+        '<p class="wa-resumo-linha"><span>Resolvidos</span><b>' + c.resolvidos + '</b></p>' +
+        '<p class="wa-resumo-linha"><button type="button" class="wa-resumo-q">1ª resposta</button><b' +
+        (c.tem_amostra ? '' : ' class="is-vazio" title="Hoje não teve caso. Não está carregando."') +
+        '>' + (c.primeira || '—') + '</b></p>' +
+        '<p class="wa-resumo-tip" hidden>Tempo médio até a primeira resposta da equipe. Mensagens automáticas ficam fora.' +
+        (c.tem_amostra ? '' : ' Hoje não teve caso. O traço não é carregando.') +
         '</p>' +
-        '<p class="wa-resumo-linha">1ª resposta ' +
-        (c.primeira || '—') +
-        ' <button type="button" class="wa-resumo-q" aria-label="O que é a primeira resposta">?</button></p>' +
-        '<p class="wa-resumo-tip" hidden>Tempo médio até a primeira resposta da equipe. Mensagens automáticas ficam fora.</p>' +
-        alerta +
         '<div class="wa-resumo-corte"></div>' +
-        '<p class="wa-resumo-linha">Sem resposta agora ' +
-        c.sem_resposta +
-        '</p>' +
-        '<p class="wa-resumo-linha">Maior espera ' +
-        (c.maior_espera || '—') +
-        '</p>';
+        '<p class="wa-resumo-linha"><span>Sem resposta agora</span><b>' + c.sem_resposta + '</b></p>' +
+        '<p class="wa-resumo-linha"><span>Maior espera</span><b>' + (c.maior_espera || '—') + '</b></p>' +
+        alerta;
       box.appendChild(card);
     });
   }
@@ -1537,28 +1574,27 @@
       if (!b) return;
       ev.preventDefault();
       ev.stopPropagation();
-      var tip = b.parentNode.nextElementSibling;
-      var abrir = tip && tip.hidden;
-      fecharDicasResumo();
-      if (tip && abrir) tip.hidden = false;
+      abrirDicaResumo(b);
     });
     boxResumo.addEventListener('mouseover', function (ev) {
       var b = ev.target.closest('.wa-resumo-q');
       if (!b) return;
-      var tip = b.parentNode.nextElementSibling;
-      if (tip) tip.hidden = false;
+      var tip = document.querySelector('.wa-resumo-tip:not([hidden])');
+      if (tip && tip._waHome) return;
+      abrirDicaResumo(b);
     });
     boxResumo.addEventListener('mouseout', function (ev) {
       var b = ev.target.closest('.wa-resumo-q');
       if (!b) return;
-      var tip = b.parentNode.nextElementSibling;
-      if (tip && document.activeElement !== b) tip.hidden = true;
+      if (document.activeElement === b) return;
+      var para = ev.relatedTarget;
+      if (para && para.closest && para.closest('.wa-resumo-tip')) return;
+      fecharDicasResumo();
     });
     boxResumo.addEventListener('focusin', function (ev) {
       var b = ev.target.closest('.wa-resumo-q');
       if (!b) return;
-      var tip = b.parentNode.nextElementSibling;
-      if (tip) tip.hidden = false;
+      abrirDicaResumo(b);
     });
     boxResumo.addEventListener('focusout', function () {
       window.setTimeout(fecharDicasResumo, 80);
@@ -1885,10 +1921,22 @@
   }
 
   function pintarXfer() {
+    var lojaAtual = String(convLoja || '').toLowerCase();
+    var n = 1;
     document.querySelectorAll('[data-xfer]').forEach(function (b) {
       var dest = b.getAttribute('data-xfer') || '';
-      b.classList.toggle('hidden', !!(convLoja && dest === convLoja));
+      var esconde = dest === lojaAtual;
+      b.classList.toggle('hidden', esconde);
+      if (!esconde) n += 1;
     });
+    var mv = $('wa-move');
+    if (mv) mv.classList.toggle('is-dois', n < 3);
+  }
+  function fecharRecado() {
+    var box = $('wa-recado');
+    var txt = $('wa-recado-txt');
+    if (box) box.classList.add('hidden');
+    if (txt) txt.value = '';
   }
 
   var convAbreSeq = 0;
@@ -1954,13 +2002,13 @@
     mostrarBotoesChat(true);
     pintarAcoesArquivo();
     pintarStatusDoChat();
-    if (separarLojas && !convArquivada) {
+    if (!convArquivada && $('wa-move')) {
       $('wa-move').classList.remove('hidden');
-      $('wa-move').classList.add('flex');
       pintarXfer();
-    } else {
+    } else if ($('wa-move')) {
       $('wa-move').classList.add('hidden');
     }
+    fecharRecado();
     telaCel(true);
     pintarBotaoMudo();
     pintarQuick();
@@ -2018,7 +2066,10 @@
             pintarTopoAvatar(convNome, convFoto || f.foto_url || '');
           }
           if (f.telefone) convTel = f.telefone;
-          if (f.loja) convLoja = f.loja;
+          if (f.loja) {
+            convLoja = f.loja;
+            pintarXfer();
+          }
         });
       }
     ).finally(function () {
@@ -2049,6 +2100,7 @@
       $('wa-quick').innerHTML = '';
     }
     if ($('wa-move')) $('wa-move').classList.add('hidden');
+    fecharRecado();
     pintarLojaTag();
     pintarBotaoMudo();
     fecharGavetaFig();
@@ -2589,7 +2641,9 @@
     if (inp && inp.tagName === 'TEXTAREA') {
       inp.style.height = 'auto';
       var teto = 120;
-      inp.style.height = Math.min(inp.scrollHeight, teto) + 'px';
+      var precisa = inp.scrollHeight;
+      inp.style.height = Math.min(Math.max(precisa, 40), teto) + 'px';
+      inp.style.overflowY = precisa > teto ? 'auto' : 'hidden';
     }
     var temRec = typeof window.MediaRecorder === 'function' && navigator.mediaDevices && navigator.mediaDevices.getUserMedia;
     if (send) send.classList.toggle('hidden', rec || !tem);
@@ -2690,14 +2744,35 @@
       atualizarBarra();
     });
   }
+  var fotoEnviar = $('wa-foto-enviar');
+  if (fotoEnviar) {
+    fotoEnviar.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      dispararTextoComposer();
+    });
+  }
+  var fotoLeg = $('wa-foto-legenda');
+  if (fotoLeg) {
+    fotoLeg.addEventListener('keydown', function (ev) {
+      if (ev.key !== 'Enter' || ev.shiftKey || ev.isComposing || ev.keyCode === 229) return;
+      ev.preventDefault();
+      dispararTextoComposer();
+    });
+    fotoLeg.addEventListener('input', function () {
+      fotoLeg.style.height = 'auto';
+      fotoLeg.style.height = Math.min(fotoLeg.scrollHeight, 112) + 'px';
+    });
+  }
 
   var fotoPronta = null;
   function limparFotoPronta() {
     fotoPronta = null;
     var box = $('wa-foto-prev');
     var img = $('wa-foto-prev-img');
+    var leg = $('wa-foto-legenda');
     if (box) box.classList.add('hidden');
     if (img) img.removeAttribute('src');
+    if (leg) leg.value = '';
   }
   function passoReducaoFoto(qualidade, escala) {
     if (qualidade > 0.46) {
@@ -2778,7 +2853,7 @@
         if (img) img.src = 'data:' + fotoPronta.mime + ';base64,' + b64;
         if (box) box.classList.remove('hidden');
         atualizarBarra();
-        var campo = $('wa-input');
+        var campo = $('wa-foto-legenda');
         if (campo) campo.focus();
       }, (blob && blob.size) || f.size);
     });
@@ -2869,7 +2944,10 @@
 
   function dispararTextoComposer() {
     var inp = $('wa-input');
-    var t = ((inp && inp.value) || '').trim();
+    var leg = $('wa-foto-legenda');
+    var t = fotoPronta
+      ? ((leg && leg.value) || '').trim()
+      : ((inp && inp.value) || '').trim();
     if (!convId) {
       avisarEnvio('Abra uma conversa na lista antes de enviar.');
       return;
@@ -2887,7 +2965,7 @@
       payload.nome_arquivo = fotoPronta.nome;
       payload._aoEnviar = limparFotoPronta;
     }
-    enviarPayload(payload, t);
+    enviarPayload(payload, fotoPronta ? '' : t);
   }
 
   $('wa-form').addEventListener('submit', function (ev) {
@@ -2967,6 +3045,62 @@
     var pop = $('wa-loja-pop');
     if (pop) pop.classList.add('hidden');
   });
+
+  var recadoAbrir = $('wa-recado-abrir');
+  if (recadoAbrir) {
+    recadoAbrir.addEventListener('click', function () {
+      if (!convId) return;
+      var box = $('wa-recado');
+      if (box) box.classList.remove('hidden');
+      var txt = $('wa-recado-txt');
+      if (txt) txt.focus();
+    });
+  }
+  var recadoX = $('wa-recado-x');
+  if (recadoX) recadoX.addEventListener('click', fecharRecado);
+  var recadoOk = $('wa-recado-ok');
+  if (recadoOk) {
+    recadoOk.addEventListener('click', function () {
+      if (!convId) return;
+      var txt = $('wa-recado-txt');
+      var corpo = ((txt && txt.value) || '').trim();
+      if (!corpo) return;
+      fetchJson('/api/atendimento-whatsapp/recado/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf() },
+        body: JSON.stringify({ conversa_id: convId, texto: corpo }),
+      }).then(function (j) {
+        if (!j || !j.ok) {
+          waAlert((j && j.erro) || 'Não gravou o recado.', 'Recado');
+          return;
+        }
+        fecharRecado();
+        if (j.mensagem) pintarMsgs([j.mensagem], true);
+      });
+    });
+  }
+  var msgsClick = $('wa-msgs');
+  if (msgsClick) {
+    msgsClick.addEventListener('click', function (ev) {
+      var b = ev.target.closest('[data-ciente]');
+      if (!b) return;
+      var mid = b.getAttribute('data-ciente') || '';
+      fetchJson('/api/atendimento-whatsapp/recado-ciente/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf() },
+        body: JSON.stringify({ mensagem_id: mid }),
+      }).then(function (j) {
+        if (!j || !j.ok || !j.mensagem) return;
+        var faixa = b.closest('.wa-recado-faixa');
+        var nome = j.mensagem.reply_texto || '';
+        if (!faixa || !nome) return;
+        var selo = document.createElement('span');
+        selo.className = 'wa-recado-ok';
+        selo.textContent = 'Ok · ' + nome;
+        b.replaceWith(selo);
+      });
+    });
+  }
 
   document.querySelectorAll('[data-xfer]').forEach(function (b) {
     b.addEventListener('click', function () {
