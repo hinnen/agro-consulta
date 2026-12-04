@@ -1725,13 +1725,13 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 🟡 só no teste — **04/12b** · **PLANOGRAMA-SAVE-CADASTRO**
+### 🟢 CHECKLIST ÚNICO — **04/12b** · **PLANOGRAMA-SAVE-CADASTRO** · pronto para envio à produção
 
 | # | Pacote | Status | Migrate | Prova |
 | - | ------ | ------ | ------- | ----- |
-| 1 | **PLANOGRAMA-SAVE-CADASTRO** | 🟡 só no teste | **NÃO** | 9/9 + salva aba 8 + busca devolve medidas |
+| 1 | **PLANOGRAMA-SAVE-CADASTRO** | 🟢 pronto para envio à produção | **NÃO** | 9/9 + HTML_PATH_OK + ROUNDTRIP_OK + DRY_OK |
 
-Salvar no `/planograma/` grava no AgroConsulta (aba **8**), mesmo sem lista local do Chrome. Na busca, se já tiver medida, preenche sozinho. Sem migrate. Loja ainda **v27.26.143**.
+Salvar no `/planograma/` grava na aba **8**; busca traz as medidas. Mesmo sem lista local do Chrome. Corte em cima da loja **v27.26.143** @ `fbbaa4ee` → **v27.26.154**. Zap fora. Sem migrate. Script: `scripts/cutover_loja_checklist_0412b_planograma_save.sh`. A loja ainda não muda. Volta: `fbbaa4ee`.
 
 ### ✅ CHECKLIST ÚNICO — **04/12** · **PLANOGRAMA-LEITURA** · ✅ no ar · **v27.26.143** @ `fbbaa4ee`
 

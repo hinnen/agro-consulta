@@ -1,0 +1,151 @@
+diff --git a/produtos/static/produtos/planograma/index.html b/produtos/static/produtos/planograma/index.html
+index 1e74d6f6..7370ef5b 100644
+--- a/produtos/static/produtos/planograma/index.html
++++ b/produtos/static/produtos/planograma/index.html
+@@ -10,7 +10,7 @@
+ </style>
+ </head>
+ <body>
+-<header><div class="wrap"><h1>Cadastro do planograma</h1><p>Bipe o produto cadastrado no AgroConsulta e informe as medidas da embalagem e quantas unidades vão ficar expostas.</p></div></header>
++<header><div class="wrap"><h1>Cadastro do planograma</h1><p>Bipe o produto do AgroConsulta. As medidas gravam na aba 8 do cadastro e voltam preenchidas na próxima busca.</p></div></header>
+ <main>
+ <section class="finder stack">
+   <form id="lookup-form" class="row"><div class="suggest-wrap"><label>Buscar no cadastro<input id="barcode" autocomplete="off" maxlength="80" placeholder="Nome, código GM ou código de barras" role="combobox" aria-autocomplete="list" aria-controls="suggest" aria-expanded="false"></label><div id="suggest" class="suggest" role="listbox" hidden></div></div><button id="lookup" type="submit">Buscar</button><button id="camera" type="button">Usar câmera</button></form>
+@@ -47,7 +47,7 @@
+   <label>Filtrar produtos<input id="filter" type="search" placeholder="Nome, categoria ou código"></label>
+   <div id="catalog" class="scroll"></div>
+   <details><summary>Medidas do módulo</summary><p class="note">Vão de 97 × 173 cm. Grade com 19 colunas e 35 fileiras centrais utilizáveis. Gancho de aproximadamente 15 cm. Bandeja útil de 98,5 × 31 cm, com posições de encaixe a cada 3 cm.</p><p class="note">A capacidade por frente é estimada pelas medidas externas do produto. Reserve espaço para pegar os itens e confira o encaixe e o peso na montagem.</p></details>
+-  <details><summary>Backup do cadastro</summary><p class="note">Os dados ficam neste navegador. Para levar o cadastro a outro aparelho, exporte e importe o arquivo JSON.</p><div class="row" style="margin-top:.55rem"><button id="export" type="button">Exportar</button><button id="import" type="button">Importar</button></div><input type="file" id="backup-file" accept="application/json,.json" hidden><p id="backup-status" class="note" role="status"></p></details>
++  <details><summary>Backup do cadastro</summary><p class="note">As medidas gravam no cadastro do AgroConsulta (aba 8). A lista desta página também tenta ficar neste navegador; se o Chrome bloquear, as medidas do produto continuam no sistema. O JSON serve só para levar a lista de fichas a outro aparelho.</p><div class="row" style="margin-top:.55rem"><button id="export" type="button">Exportar</button><button id="import" type="button">Importar</button></div><input type="file" id="backup-file" accept="application/json,.json" hidden><p id="backup-status" class="note" role="status"></p></details>
+ </aside>
+ </main>
+ <!-- ZXing for JS
+@@ -102,13 +102,20 @@ function load() {
+     if (!Array.isArray(records) || !records.every(validRecord)) throw Error('Cadastro inválido');
+     return records;
+   }
+-  catch { storageError = 'O navegador não conseguiu ler o cadastro local.'; return []; }
++  catch {
++    storageError = 'Lista local indisponível neste navegador. As medidas continuam no cadastro do produto (aba 8).';
++    return [];
++  }
+ }
+ 
+ function store(next) {
+-  if (storageError) throw Error(storageError);
+-  localStorage.setItem(storageKey, JSON.stringify(next));
+   products = next;
++  try {
++    localStorage.setItem(storageKey, JSON.stringify(next));
++    storageError = '';
++  } catch {
++    storageError = 'Lista local indisponível neste navegador. As medidas continuam no cadastro do produto (aba 8).';
++  }
+ }
+ 
+ function number(value) {
+@@ -273,17 +280,33 @@ function applyMeasures(product) {
+ 
+ function selectAgroProduct(product) {
+   const saved = products.find(item => item.agroId === product.id);
+-  if (saved) edit(saved);
++  stopLookup();
++  hideCandidates();
++  hideSuggest();
++  editing = saved?.id || null;
+   agroId = product.id;
+   if (product.codigoBarras) $('barcode').value = product.codigoBarras;
+   else if (product.codigo) $('barcode').value = product.codigo;
+-  $('name').value = product.nome;
+-  if (product.categoria) $('category').value = product.categoria;
++  else if (saved?.barcode) $('barcode').value = saved.barcode;
++  $('name').value = product.nome || saved?.name || '';
++  $('category').value = product.categoria || saved?.category || 'Sem categoria';
+   catalogMeta(product);
+   const fromCatalog = applyMeasures(product);
+-  hideCandidates();
+-  hideSuggest();
+-  status(fromCatalog ? 'Medidas do cadastro carregadas. Confira e salve se alterar.' : (saved ? 'Produto encontrado no planograma. Confira a ficha antes de salvar.' : 'Produto do cadastro encontrado. Informe as medidas e a quantidade para expor.'));
++  if (!fromCatalog && saved) {
++    fillDimensions(saved);
++    $('display').value = saved.display;
++    $('quantity').value = saved.quantity;
++    setSource(saved.source || 'Medidas deste navegador');
++    updateEstimate();
++  } else if (!fromCatalog) {
++    for (const key of fields) $(key).value = '';
++    $('display').value = '';
++    $('quantity').value = '';
++    setSource('');
++    updateEstimate();
++  }
++  $('form-title').textContent = fromCatalog || saved ? 'Editar produto' : 'Cadastrar produto';
++  status(fromCatalog ? 'Medidas do cadastro (aba 8) carregadas. Confira e salve se alterar.' : (saved ? 'Produto encontrado na lista local. Informe ou confira as medidas.' : 'Produto do cadastro encontrado. Informe as medidas e a quantidade para expor.'));
+   $(hasDimensions(dimensions()) ? 'quantity' : 'width').focus();
+ }
+ 
+@@ -386,28 +409,34 @@ function render() {
+   if (!$('catalog').children.length) $('catalog').textContent = query ? 'Nenhum produto corresponde ao filtro.' : 'Nenhum produto cadastrado.';
+ }
+ 
+-function saveProduct(event) {
++async function saveProduct(event) {
+   event.preventDefault();
+   const barcode = barcodeValue();
+   const previous = products.find(item => item.id === editing);
+   if (previous?.agroId && previous.barcode !== barcode && previous.agroId === agroId) { $('save-status').textContent = 'Use Buscar para conferir o novo código antes de salvar.'; return; }
+-  const record = {agroId, id:editing || (globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`), barcode, name:$('name').value.trim(), category:$('category').value.trim(), display:$('display').value, ...dimensions(), quantity:number($('quantity').value), source:measureSource || 'Medidas cadastradas manualmente'};
+-  if (!validRecord(record)) { $('save-status').textContent = 'Confira o nome, a categoria, o código e as medidas. A quantidade deve ser um número inteiro maior que zero.'; return; }
+-  if (agroId && products.some(item => item.id !== editing && item.agroId === agroId)) { $('save-status').textContent = 'Este produto já está no planograma. Use Buscar para abrir a ficha.'; return; }
++  if (!agroId) {
++    $('save-status').textContent = 'Use Buscar e escolha o produto do AgroConsulta. As medidas precisam ir para a aba 8 do cadastro.';
++    return;
++  }
++  const category = $('category').value.trim() || 'Sem categoria';
++  $('category').value = category;
++  const record = {agroId, id:editing || (globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`), barcode, name:$('name').value.trim(), category, display:$('display').value, ...dimensions(), quantity:number($('quantity').value), source:measureSource || 'Medidas cadastradas manualmente'};
++  if (!validRecord(record)) { $('save-status').textContent = 'Confira o nome, o código e as medidas. A quantidade deve ser um número inteiro maior que zero.'; return; }
++  if (products.some(item => item.id !== editing && item.agroId === agroId)) { $('save-status').textContent = 'Este produto já está no planograma. Use Buscar para abrir a ficha.'; return; }
+   if (barcode && products.some(item => item.id !== editing && item.barcode === barcode)) { $('save-status').textContent = 'Esse código já está cadastrado. Use Buscar para abrir a ficha existente.'; return; }
++  stopLookup();
++  store([...products.filter(item => item.id !== record.id), record]);
++  editing = record.id;
++  $('form-title').textContent = 'Editar produto';
++  render();
++  $('save-status').textContent = `Gravando no cadastro: ${record.name}…`;
+   try {
+-    stopLookup();
+-    store([...products.filter(item => item.id !== record.id), record]);
+-    editing = record.id;
+-    $('form-title').textContent = 'Editar produto';
+-    $('save-status').textContent = `Salvo neste navegador: ${record.name}. Gravando no cadastro…`;
+-    render();
+-    saveMeasuresToCatalog(record).then(extra => {
+-      $('save-status').textContent = extra ? `Salvo: ${record.name}.${extra}` : `Salvo neste navegador: ${record.name}. Sem vínculo com o cadastro.`;
+-    }).catch(error => {
+-      $('save-status').textContent = `Salvo neste navegador. ${error.message || 'Não gravou no cadastro.'}`;
+-    });
+-  } catch { $('save-status').textContent = 'Não foi possível salvar neste navegador. Confira se o armazenamento local está disponível.'; }
++    await saveMeasuresToCatalog(record);
++    const localNote = storageError ? ' Lista deste navegador não ficou salva.' : '';
++    $('save-status').textContent = `Salvo no cadastro (aba 8): ${record.name}.${localNote}`;
++  } catch (error) {
++    $('save-status').textContent = error.message || 'Não gravou no cadastro.';
++  }
+ }
+ 
+ function validRecord(record) {
+diff --git a/produtos/tests_planograma.py b/produtos/tests_planograma.py
+index 37ef41eb..0305e654 100644
+--- a/produtos/tests_planograma.py
++++ b/produtos/tests_planograma.py
+@@ -161,6 +161,9 @@ class PlanogramaCodigoTests(SimpleTestCase):
+         html = response.content.decode("utf-8")
+         self.assertIn("Cadastro do planograma", html)
+         self.assertIn("/api/planograma/produtos?codigo=", html)
++        self.assertIn("Salvo no cadastro (aba 8)", html)
++        self.assertIn("Medidas do cadastro (aba 8) carregadas", html)
++        self.assertIn("applyMeasures", html)
+ 
+     def test_post_nao_passa(self):
+         request = RequestFactory().post("/api/planograma/produtos", {"codigo": "0123456789012"})
