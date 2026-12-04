@@ -47,7 +47,7 @@
   <label>Filtrar produtos<input id="filter" type="search" placeholder="Nome, categoria ou código"></label>
   <div id="catalog" class="scroll"></div>
   <details><summary>Medidas do módulo</summary><p class="note">Vão de 97 × 173 cm. Grade com 19 colunas e 35 fileiras centrais utilizáveis. Gancho de aproximadamente 15 cm. Bandeja útil de 98,5 × 31 cm, com posições de encaixe a cada 3 cm.</p><p class="note">A capacidade por frente é estimada pelas medidas externas do produto. Reserve espaço para pegar os itens e confira o encaixe e o peso na montagem.</p></details>
-  <details><summary>Backup do cadastro</summary><p class="note">Os dados ficam neste navegador. Para levar o cadastro a outro aparelho, exporte e importe o arquivo JSON.</p><div class="row" style="margin-top:.55rem"><button id="export" type="button">Exportar</button><button id="import" type="button">Importar</button></div><input type="file" id="backup-file" accept="application/json,.json" hidden><p id="backup-status" class="note" role="status"></p></details>
+  <details><summary>Backup do cadastro</summary><p class="note">As medidas gravam no cadastro do AgroConsulta (aba 8). A lista desta página também tenta ficar neste navegador; se o Chrome bloquear, as medidas do produto continuam no sistema. O JSON serve só para levar a lista de fichas a outro aparelho.</p><div class="row" style="margin-top:.55rem"><button id="export" type="button">Exportar</button><button id="import" type="button">Importar</button></div><input type="file" id="backup-file" accept="application/json,.json" hidden><p id="backup-status" class="note" role="status"></p></details>
 </aside>
 </main>
 <!-- ZXing for JS
@@ -102,13 +102,20 @@ function load() {
     if (!Array.isArray(records) || !records.every(validRecord)) throw Error('Cadastro inválido');
     return records;
   }
-  catch { storageError = 'O navegador não conseguiu ler o cadastro local.'; return []; }
+  catch {
+    storageError = 'Lista local indisponível neste navegador. As medidas continuam no cadastro do produto (aba 8).';
+    return [];
+  }
 }
 
 function store(next) {
-  if (storageError) throw Error(storageError);
-  localStorage.setItem(storageKey, JSON.stringify(next));
   products = next;
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(next));
+    storageError = '';
+  } catch {
+    storageError = 'Lista local indisponível neste navegador. As medidas continuam no cadastro do produto (aba 8).';
+  }
 }
 
 function number(value) {
@@ -386,7 +393,7 @@ function render() {
   if (!$('catalog').children.length) $('catalog').textContent = query ? 'Nenhum produto corresponde ao filtro.' : 'Nenhum produto cadastrado.';
 }
 
-function saveProduct(event) {
+async function saveProduct(event) {
   event.preventDefault();
   const barcode = barcodeValue();
   const previous = products.find(item => item.id === editing);
@@ -395,19 +402,25 @@ function saveProduct(event) {
   if (!validRecord(record)) { $('save-status').textContent = 'Confira o nome, a categoria, o código e as medidas. A quantidade deve ser um número inteiro maior que zero.'; return; }
   if (agroId && products.some(item => item.id !== editing && item.agroId === agroId)) { $('save-status').textContent = 'Este produto já está no planograma. Use Buscar para abrir a ficha.'; return; }
   if (barcode && products.some(item => item.id !== editing && item.barcode === barcode)) { $('save-status').textContent = 'Esse código já está cadastrado. Use Buscar para abrir a ficha existente.'; return; }
+  stopLookup();
+  store([...products.filter(item => item.id !== record.id), record]);
+  editing = record.id;
+  $('form-title').textContent = 'Editar produto';
+  render();
+  if (!agroId) {
+    $('save-status').textContent = storageError
+      ? 'Sem vínculo com o cadastro e sem lista local. Use Buscar no produto do AgroConsulta para gravar na aba 8.'
+      : `Salvo neste navegador: ${record.name}. Sem vínculo com o cadastro.`;
+    return;
+  }
+  $('save-status').textContent = `Gravando no cadastro: ${record.name}…`;
   try {
-    stopLookup();
-    store([...products.filter(item => item.id !== record.id), record]);
-    editing = record.id;
-    $('form-title').textContent = 'Editar produto';
-    $('save-status').textContent = `Salvo neste navegador: ${record.name}. Gravando no cadastro…`;
-    render();
-    saveMeasuresToCatalog(record).then(extra => {
-      $('save-status').textContent = extra ? `Salvo: ${record.name}.${extra}` : `Salvo neste navegador: ${record.name}. Sem vínculo com o cadastro.`;
-    }).catch(error => {
-      $('save-status').textContent = `Salvo neste navegador. ${error.message || 'Não gravou no cadastro.'}`;
-    });
-  } catch { $('save-status').textContent = 'Não foi possível salvar neste navegador. Confira se o armazenamento local está disponível.'; }
+    await saveMeasuresToCatalog(record);
+    const localNote = storageError ? ' Lista deste navegador não ficou salva.' : '';
+    $('save-status').textContent = `Salvo no cadastro (aba 8): ${record.name}.${localNote}`;
+  } catch (error) {
+    $('save-status').textContent = error.message || 'Não gravou no cadastro.';
+  }
 }
 
 function validRecord(record) {
