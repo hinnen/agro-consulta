@@ -36,6 +36,7 @@ from . import views_etiquetas_solicitacao
 from . import views_meta_vendas
 from . import views_gestao_logs
 from . import etiqueta_preco_views
+from . import planograma_views
 
 urlpatterns = [
     path('api/gm-vendas-band/', api_gm_vendas_band.api_gm_vendas_band, name='api_gm_vendas_band'),
@@ -1343,6 +1344,8 @@ urlpatterns = [
         views_pdv_transf_loja.api_pdv_transf_loja_acao,
         name='api_pdv_transf_loja_acao',
     ),
+    path('planograma/', planograma_views.planograma_pagina, name='planograma_pagina'),
+    path('api/planograma/produtos', planograma_views.api_planograma_produtos, name='api_planograma_produtos'),
     path('api/produtos/cadastro/', views.api_produtos_cadastro, name='api_produtos_cadastro'),
     path(
         'api/produtos/cadastro/export-xlsx/',

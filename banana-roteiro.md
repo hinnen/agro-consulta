@@ -4,6 +4,8 @@
 
 **Renan:** anexe `@banana-roteiro` (ou só descreva a tarefa — a rule Cursor já puxa este arquivo).
 
+**Só no teste (04/12):** **PLANOGRAMA-LEITURA** — tela `/planograma/` lê nome e categoria do cadastro. Sem migrate. Ainda não na loja.
+
 **Só no teste (03/12c):** **ZAP-HORARIO-LOJA** — horário, aviso de fora, ausência, texto do horário, confirmação, entrega, comprovante e lista de espera separados em Centro e Vila. O resto do Bot continua do número inteiro. Sem migrate. Ainda não na loja.
 
 **Loja (03/12b):** **QR-MAPS-ROTA** no ar · **v27.26.142** @ `6c447d71`. Sem migrate. Render `dep-dc8rqce8bjmc73cecuog` **Live**. **Como chegar** = rota GPS → **Gm Agro Mais**. Volta: `git push origin 64535d10:producao`.

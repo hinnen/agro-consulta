@@ -1,0 +1,97 @@
+"""Página do planograma: só lê o cadastro e devolve nome, categoria e códigos."""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+from django.conf import settings
+from django.contrib.auth.decorators import login_required
+from django.http import HttpResponse, JsonResponse
+from django.views.decorators.http import require_GET
+
+from produtos.agro_codigo_barras_loja_util import normalizar_scan_ean_loja_bip
+from produtos.catalogo_agro import buscar
+
+_GM = re.compile(r"^GM\d{1,20}(?:-[A-Z0-9]{1,12})?$")
+_DIGITOS = re.compile(r"^[\d -]{4,24}$")
+_HTML = (
+    Path(settings.BASE_DIR) / "produtos" / "static" / "produtos" / "planograma" / "index.html"
+)
+
+
+def _texto(value, max_len: int = 160) -> str:
+    if isinstance(value, (str, int, float)) and not isinstance(value, bool):
+        return str(value).strip()[:max_len]
+    return ""
+
+
+def normalizar_codigo_planograma(raw) -> str:
+    bruto = _texto(raw, 100).upper()
+    if _GM.match(bruto):
+        return bruto
+    if not _DIGITOS.match(bruto):
+        return ""
+    codigo = normalizar_scan_ean_loja_bip(bruto)
+    if not re.fullmatch(r"\d{4,18}", codigo or ""):
+        return ""
+    return codigo
+
+
+def projetar_candidatos(rows, codigo: str) -> list[dict]:
+    if not isinstance(rows, list):
+        raise ValueError("formato")
+    vistos: dict[str, dict] = {}
+    ordem: list[str] = []
+    for row in rows[:25]:
+        if not isinstance(row, dict) or row.get("inativo"):
+            continue
+        pid = _texto(row.get("id"), 80)
+        nome = _texto(row.get("nome"))
+        if not pid or not nome:
+            continue
+        codigo_interno = _texto(row.get("codigo"), 40)
+        codigo_nfe = _texto(row.get("codigo_nfe"), 40)
+        codigo_barras = _texto(row.get("codigo_barras"), 40)
+        principal = any(
+            valor.upper() == codigo for valor in (codigo_interno, codigo_nfe, codigo_barras)
+        )
+        indice = isinstance(row.get("index_codigos"), list) and any(
+            _texto(item, 40).upper() == codigo for item in row["index_codigos"]
+        )
+        if not principal and not indice:
+            continue
+        atual = vistos.get(pid)
+        if atual and atual["correspondencia"] == "principal":
+            continue
+        if pid not in vistos:
+            ordem.append(pid)
+        vistos[pid] = {
+            "id": pid,
+            "nome": nome,
+            "categoria": _texto(row.get("categoria_listagem") or row.get("categoria"), 80),
+            "codigo": codigo_interno,
+            "codigoBarras": codigo_barras,
+            "correspondencia": "principal" if principal else "indice",
+        }
+    return [vistos[pid] for pid in ordem]
+
+
+@login_required(login_url="/entrar/")
+@require_GET
+def planograma_pagina(request):
+    return HttpResponse(_HTML.read_bytes(), content_type="text/html; charset=utf-8")
+
+
+@login_required(login_url="/entrar/")
+@require_GET
+def api_planograma_produtos(request):
+    codigo = normalizar_codigo_planograma(request.GET.get("codigo"))
+    if not codigo:
+        return JsonResponse({"erro": "Código inválido"}, status=400)
+    try:
+        rows = buscar(codigo, limit=25, inativos=False)
+        produtos = projetar_candidatos(rows, codigo)
+    except Exception:
+        return JsonResponse({"erro": "Não foi possível consultar o cadastro."}, status=502)
+    return JsonResponse({"produtos": produtos})
