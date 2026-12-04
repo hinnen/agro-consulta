@@ -41,7 +41,18 @@ def normalizar_codigo_planograma(raw) -> str:
     return codigo
 
 
-def projetar_candidatos(rows, codigo: str) -> list[dict]:
+def termo_busca_planograma(raw) -> tuple[str, bool]:
+    """Devolve o texto do mesmo motor do cadastro. O segundo valor diz se é nome."""
+    bruto = _texto(raw, 80)
+    if len(bruto) < 2:
+        return "", False
+    codigo = normalizar_codigo_planograma(bruto)
+    if codigo:
+        return codigo, False
+    return bruto, True
+
+
+def projetar_candidatos(rows, codigo: str, *, por_nome: bool = False) -> list[dict]:
     if not isinstance(rows, list):
         raise ValueError("formato")
     vistos: dict[str, dict] = {}
@@ -62,6 +73,9 @@ def projetar_candidatos(rows, codigo: str) -> list[dict]:
         indice = isinstance(row.get("index_codigos"), list) and any(
             _texto(item, 40).upper() == codigo for item in row["index_codigos"]
         )
+        if por_nome:
+            principal = False
+            indice = True
         if not principal and not indice:
             continue
         atual = vistos.get(pid)
@@ -81,7 +95,7 @@ def projetar_candidatos(rows, codigo: str) -> list[dict]:
             "prateleira": _texto(row.get("prateleira") or extras.get("prateleira"), 80),
             "codigo": codigo_interno,
             "codigoBarras": codigo_barras,
-            "correspondencia": "principal" if principal else "indice",
+            "correspondencia": "nome" if por_nome else ("principal" if principal else "indice"),
             "medidas": ler_planograma(extras),
         }
     return [vistos[pid] for pid in ordem]
@@ -120,12 +134,12 @@ def planograma_pagina(request):
 @login_required(login_url="/entrar/")
 @require_GET
 def api_planograma_produtos(request):
-    codigo = normalizar_codigo_planograma(request.GET.get("codigo"))
-    if not codigo:
-        return JsonResponse({"erro": "Código inválido"}, status=400)
+    termo, por_nome = termo_busca_planograma(request.GET.get("codigo"))
+    if not termo:
+        return JsonResponse({"erro": "Digite o nome ou o código do produto."}, status=400)
     try:
-        rows = buscar(codigo, limit=25, inativos=False)
-        produtos = projetar_candidatos(rows, codigo)
+        rows = buscar(termo, limit=25, inativos=False)
+        produtos = projetar_candidatos(rows, termo, por_nome=por_nome)
         try:
             produtos = completar_medidas_do_cadastro(produtos)
         except Exception:

@@ -15,7 +15,7 @@
 <section aria-labelledby="form-title">
   <h2 id="form-title">Cadastrar produto</h2>
   <div class="find stack">
-    <form id="lookup-form" class="row"><label>Código de barras<input id="barcode" autocomplete="off" maxlength="34" placeholder="Bipe ou digite o código"></label><button id="lookup" type="submit">Buscar</button><button id="camera" type="button">Usar câmera</button></form>
+    <form id="lookup-form" class="row"><label>Buscar no cadastro<input id="barcode" autocomplete="off" maxlength="80" placeholder="Nome, código GM ou código de barras"></label><button id="lookup" type="submit">Buscar</button><button id="camera" type="button">Usar câmera</button></form>
     <div id="scanner" class="stack" hidden><video id="video" muted playsinline></video><button id="close-camera" type="button">Fechar câmera</button></div>
     <p id="lookup-status" class="notice" role="status"></p>
     <label id="product-choice-label" hidden>Escolha o produto do AgroConsulta<select id="product-choice"></select></label>
@@ -232,6 +232,8 @@ function selectAgroProduct(product) {
   const saved = products.find(item => item.agroId === product.id);
   if (saved) edit(saved);
   agroId = product.id;
+  if (product.codigoBarras) $('barcode').value = product.codigoBarras;
+  else if (product.codigo) $('barcode').value = product.codigo;
   $('name').value = product.nome;
   if (product.categoria) $('category').value = product.categoria;
   catalogMeta(product);
@@ -242,8 +244,8 @@ function selectAgroProduct(product) {
 }
 
 async function lookup() {
-  const code = barcodeValue();
-  if (!validCode(code)) { status('Bipe ou digite um código de barras ou código GM válido.'); return; }
+  const code = $('barcode').value.trim();
+  if (code.length < 2) { status('Digite o nome, o código GM ou o código de barras.'); return; }
   const saved = products.find(item => item.barcode === code);
   if (saved) {
     edit(saved);
@@ -259,7 +261,7 @@ async function lookup() {
   pendingLookup = controller;
   $('lookup').disabled = true;
   status('Consultando o AgroConsulta…');
-  const timeout = setTimeout(() => controller.abort(), 4200);
+  const timeout = setTimeout(() => controller.abort(), 12000);
   try {
     const response = await fetch('/api/planograma/produtos?codigo=' + encodeURIComponent(code), {signal:controller.signal,cache:'no-store'});
     if (!response.ok) throw Error('Consulta indisponível');
@@ -267,14 +269,14 @@ async function lookup() {
     if (pendingLookup !== controller) return;
     const matches = data.produtos;
     if (!Array.isArray(matches)) throw Error('Resposta inválida');
-    if (!matches.length) { status('Código sem correspondência no AgroConsulta. Confira o bip ou preencha manualmente.'); return; }
-    if (matches.length === 1 && matches[0].correspondencia === 'principal') { selectAgroProduct(matches[0]); return; }
+    if (!matches.length) { status('Nada encontrado no cadastro. Confira o texto ou preencha à mão.'); return; }
+    if (matches.length === 1) { selectAgroProduct(matches[0]); return; }
     candidates = matches;
     $('product-choice').replaceChildren(new Option('Confirme o produto', ''));
     for (const item of candidates) $('product-choice').add(new Option([item.nome,item.codigo,item.categoria].filter(Boolean).join(' · '), item.id));
     $('product-choice-label').hidden = false;
     $('product-choice').focus();
-    status('Há código alternativo ou mais de um produto. Confirme qual embalagem você bipou.');
+    status('Achei mais de um produto. Escolha qual embalagem é.');
   } catch {
     if (pendingLookup === controller) status('A consulta ao AgroConsulta está indisponível. Você pode continuar preenchendo à mão.');
   } finally {

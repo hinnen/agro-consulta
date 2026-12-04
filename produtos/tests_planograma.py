@@ -49,7 +49,7 @@ class PlanogramaCodigoTests(SimpleTestCase):
         self.assertEqual(projetar_candidatos(rows, "0123456789"), [])
 
     def test_codigo_invalido_nao_consulta(self):
-        request = RequestFactory().get("/api/planograma/produtos", {"codigo": "abc"})
+        request = RequestFactory().get("/api/planograma/produtos", {"codigo": "a"})
         request.user = type("U", (), {"is_authenticated": True})()
         response = api_planograma_produtos(request)
         self.assertEqual(response.status_code, 400)
@@ -76,6 +76,24 @@ class PlanogramaCodigoTests(SimpleTestCase):
         self.assertEqual(body["produtos"][0]["categoria"], "Higiene")
         self.assertNotIn("preco_venda", body["produtos"][0])
         self.assertNotIn("saldo_total", body["produtos"][0])
+
+    def test_busca_por_nome_usa_o_mesmo_motor(self):
+        request = RequestFactory().get("/api/planograma/produtos", {"codigo": "abacate"})
+        request.user = type("U", (), {"is_authenticated": True})()
+        row = {
+            "id": "p-9",
+            "nome": "Abacate Catnip",
+            "categoria": "Brinquedos",
+            "codigo": "GM4000",
+            "codigo_barras": "7890000000000",
+        }
+        with patch("produtos.planograma_views.buscar", return_value=[row]) as busca:
+            response = api_planograma_produtos(request)
+        self.assertEqual(response.status_code, 200)
+        busca.assert_called_once_with("abacate", limit=25, inativos=False)
+        body = json.loads(response.content)
+        self.assertEqual(body["produtos"][0]["correspondencia"], "nome")
+        self.assertEqual(body["produtos"][0]["nome"], "Abacate Catnip")
 
     def test_medidas_voltam_na_busca_e_gravam_no_extra(self):
         row = {
