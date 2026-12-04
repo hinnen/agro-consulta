@@ -128,7 +128,9 @@ def completar_medidas_do_cadastro(produtos: list[dict]) -> list[dict]:
 @ensure_csrf_cookie
 @require_GET
 def planograma_pagina(request):
-    return HttpResponse(_HTML.read_bytes(), content_type="text/html; charset=utf-8")
+    response = HttpResponse(_HTML.read_bytes(), content_type="text/html; charset=utf-8")
+    response["Cache-Control"] = "no-store"
+    return response
 
 
 @login_required(login_url="/entrar/")
