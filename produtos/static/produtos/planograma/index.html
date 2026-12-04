@@ -22,6 +22,7 @@
   </div>
   <hr>
   <form id="product-form">
+    <p id="catalog-meta" class="note" hidden></p>
     <label>Nome do produto<input id="name" required maxlength="160"></label>
     <div class="two">
       <label>Categoria<input id="category" list="categories" required maxlength="80"><datalist id="categories"></datalist></label>
@@ -82,7 +83,6 @@ const mountNames = {tray:'Bandeja', hook:'Gancho', either:'Pode usar os dois'};
 const fits = {tray:{width:98.5,depth:31}, hook:{width:97,depth:15}};
 const storageKey = 'cadastro-planograma-v1';
 const format = new Intl.NumberFormat('pt-BR', {maximumFractionDigits:2,useGrouping:false});
-const firstProduct = {id:'shampoo-neutro-3-em-1',barcode:'',name:'Shampoo 3 em 1 neutro para cães e gatos',category:'Higiene',display:'tray',width:9.5,height:24,depth:5,quantity:3,source:'Medidas informadas na conversa. Largura provisória de 9,5 cm.'};
 let storageError = '';
 let products = load();
 let editing = null;
@@ -97,7 +97,7 @@ let cameraStream;
 function load() {
   try {
     const saved = localStorage.getItem(storageKey);
-    if (saved === null) return [firstProduct];
+    if (saved === null) return [];
     const records = JSON.parse(saved);
     if (!Array.isArray(records) || !records.every(validRecord)) throw Error('Cadastro inválido');
     return records;
@@ -156,11 +156,32 @@ function fillDimensions(record) {
 
 function stopLookup() { pendingLookup?.abort(); pendingLookup = null; $('lookup').disabled = false; }
 
+function csrfToken() {
+  const match = document.cookie.match(/(?:^|; )csrftoken=([^;]+)/);
+  return match ? decodeURIComponent(match[1]) : '';
+}
+
+async function saveMeasuresToCatalog(record) {
+  if (!record.agroId) return '';
+  const response = await fetch('/api/planograma/medidas', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrfToken()},
+    body: JSON.stringify({id: record.agroId, medidas: {largura_cm: record.width, altura_cm: record.height, profundidade_cm: record.depth, exposicao: record.display, unidades: record.quantity}}),
+  });
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    throw Error(data.erro || 'Não foi possível gravar as medidas no cadastro.');
+  }
+  return ' Medidas gravadas no cadastro.';
+}
+
 function clearForm(keepCode = false) {
   stopLookup();
   editing = null;
   agroId = '';
   hideCandidates();
+  $('catalog-meta').hidden = true;
   $('product-form').reset();
   if (!keepCode) $('barcode').value = '';
   $('form-title').textContent = 'Cadastrar produto';
@@ -188,14 +209,35 @@ function hideCandidates() {
   $('product-choice-label').hidden = true;
 }
 
+function catalogMeta(product) {
+  const parts = [product.marca, product.unidade, product.peso, product.subcategoria, product.prateleira && `Local: ${product.prateleira}`].filter(Boolean);
+  $('catalog-meta').textContent = parts.join(' · ');
+  $('catalog-meta').hidden = !parts.length;
+}
+
+function applyMeasures(product) {
+  const medidas = product.medidas;
+  if (!medidas) return false;
+  $('width').value = format.format(medidas.largura_cm);
+  $('height').value = format.format(medidas.altura_cm);
+  $('depth').value = format.format(medidas.profundidade_cm);
+  $('display').value = medidas.exposicao;
+  $('quantity').value = medidas.unidades;
+  setSource('Medidas gravadas no cadastro do produto.');
+  updateEstimate();
+  return true;
+}
+
 function selectAgroProduct(product) {
   const saved = products.find(item => item.agroId === product.id);
   if (saved) edit(saved);
   agroId = product.id;
   $('name').value = product.nome;
   if (product.categoria) $('category').value = product.categoria;
+  catalogMeta(product);
+  const fromCatalog = applyMeasures(product);
   hideCandidates();
-  status(saved ? 'Produto encontrado no planograma. Confira a ficha antes de salvar.' : 'Produto do AgroConsulta encontrado. Informe as medidas e a quantidade para expor.');
+  status(fromCatalog ? 'Medidas do cadastro carregadas. Confira e salve se alterar.' : (saved ? 'Produto encontrado no planograma. Confira a ficha antes de salvar.' : 'Produto do cadastro encontrado. Informe as medidas e a quantidade para expor.'));
   $(hasDimensions(dimensions()) ? 'quantity' : 'width').focus();
 }
 
@@ -326,8 +368,13 @@ function saveProduct(event) {
     store([...products.filter(item => item.id !== record.id), record]);
     editing = record.id;
     $('form-title').textContent = 'Editar produto';
-    $('save-status').textContent = `Salvo: ${record.name}.`;
+    $('save-status').textContent = `Salvo neste navegador: ${record.name}. Gravando no cadastro…`;
     render();
+    saveMeasuresToCatalog(record).then(extra => {
+      $('save-status').textContent = extra ? `Salvo: ${record.name}.${extra}` : `Salvo neste navegador: ${record.name}. Sem vínculo com o cadastro.`;
+    }).catch(error => {
+      $('save-status').textContent = `Salvo neste navegador. ${error.message || 'Não gravou no cadastro.'}`;
+    });
   } catch { $('save-status').textContent = 'Não foi possível salvar neste navegador. Confira se o armazenamento local está disponível.'; }
 }
 

@@ -2,16 +2,19 @@
 
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse, JsonResponse
-from django.views.decorators.http import require_GET
+from django.views.decorators.csrf import ensure_csrf_cookie
+from django.views.decorators.http import require_GET, require_POST
 
 from produtos.agro_codigo_barras_loja_util import normalizar_scan_ean_loja_bip
 from produtos.catalogo_agro import buscar
+from produtos.planograma_medidas import gravar_medidas_planograma, ler_planograma
 
 _GM = re.compile(r"^GM\d{1,20}(?:-[A-Z0-9]{1,12})?$")
 _DIGITOS = re.compile(r"^[\d -]{4,24}$")
@@ -66,18 +69,26 @@ def projetar_candidatos(rows, codigo: str) -> list[dict]:
             continue
         if pid not in vistos:
             ordem.append(pid)
+        extras = row.get("cadastro_extras") if isinstance(row.get("cadastro_extras"), dict) else {}
         vistos[pid] = {
             "id": pid,
             "nome": nome,
             "categoria": _texto(row.get("categoria_listagem") or row.get("categoria"), 80),
+            "subcategoria": _texto(row.get("subcategoria"), 80),
+            "marca": _texto(row.get("marca"), 80),
+            "unidade": _texto(row.get("unidade"), 20),
+            "peso": _texto(row.get("peso_etiqueta"), 40),
+            "prateleira": _texto(row.get("prateleira") or extras.get("prateleira"), 80),
             "codigo": codigo_interno,
             "codigoBarras": codigo_barras,
             "correspondencia": "principal" if principal else "indice",
+            "medidas": ler_planograma(extras),
         }
     return [vistos[pid] for pid in ordem]
 
 
 @login_required(login_url="/entrar/")
+@ensure_csrf_cookie
 @require_GET
 def planograma_pagina(request):
     return HttpResponse(_HTML.read_bytes(), content_type="text/html; charset=utf-8")
@@ -95,3 +106,18 @@ def api_planograma_produtos(request):
     except Exception:
         return JsonResponse({"erro": "Não foi possível consultar o cadastro."}, status=502)
     return JsonResponse({"produtos": produtos})
+
+
+@login_required(login_url="/entrar/")
+@require_POST
+def api_planograma_medidas(request):
+    try:
+        payload = json.loads(request.body.decode("utf-8") or "{}")
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return JsonResponse({"erro": "Envio inválido."}, status=400)
+    if not isinstance(payload, dict):
+        return JsonResponse({"erro": "Envio inválido."}, status=400)
+    erro = gravar_medidas_planograma(payload.get("id"), payload.get("medidas"))
+    if erro:
+        return JsonResponse({"erro": erro}, status=400)
+    return JsonResponse({"ok": True})

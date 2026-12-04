@@ -3,6 +3,7 @@ from unittest.mock import patch
 
 from django.test import RequestFactory, SimpleTestCase
 
+from produtos.planograma_medidas import aplicar_planograma_em_extras, ler_planograma
 from produtos.planograma_views import api_planograma_produtos, normalizar_codigo_planograma, planograma_pagina, projetar_candidatos
 
 
@@ -35,10 +36,9 @@ class PlanogramaCodigoTests(SimpleTestCase):
             [(item["id"], item["correspondencia"]) for item in result],
             [("p-1", "principal"), ("p-2", "indice")],
         )
-        self.assertEqual(
-            list(result[0].keys()),
-            ["id", "nome", "categoria", "codigo", "codigoBarras", "correspondencia"],
-        )
+        self.assertEqual(result[0]["nome"], "Shampoo 3 em 1")
+        self.assertNotIn("preco_custo", result[0])
+        self.assertIsNone(result[0]["medidas"])
         self.assertEqual(len(projetar_candidatos(rows, "GM0037-1")), 2)
         self.assertEqual(projetar_candidatos(rows, "0123456789"), [])
 
@@ -70,6 +70,36 @@ class PlanogramaCodigoTests(SimpleTestCase):
         self.assertEqual(body["produtos"][0]["categoria"], "Higiene")
         self.assertNotIn("preco_venda", body["produtos"][0])
         self.assertNotIn("saldo_total", body["produtos"][0])
+
+    def test_medidas_voltam_na_busca_e_gravam_no_extra(self):
+        row = {
+            "id": "p-1",
+            "nome": "Shampoo",
+            "categoria": "Higiene",
+            "marca": "Pet",
+            "unidade": "UN",
+            "peso_etiqueta": "500 ml",
+            "prateleira": "H1",
+            "codigo_barras": "0123456789012",
+            "cadastro_extras": {
+                "planograma": {
+                    "largura_cm": "9,5",
+                    "altura_cm": 24,
+                    "profundidade_cm": 5,
+                    "exposicao": "tray",
+                    "unidades": 3,
+                }
+            },
+        }
+        result = projetar_candidatos([row], "0123456789012")
+        self.assertEqual(result[0]["marca"], "Pet")
+        self.assertEqual(result[0]["medidas"]["largura_cm"], 9.5)
+        extras = {"kit": {"usar": True}}
+        self.assertIsNone(aplicar_planograma_em_extras(extras, row["cadastro_extras"]["planograma"]))
+        self.assertEqual(ler_planograma(extras)["unidades"], 3)
+        self.assertTrue(extras["kit"]["usar"])
+        self.assertIsNone(aplicar_planograma_em_extras(extras, {}))
+        self.assertNotIn("planograma", extras)
 
     def test_pagina_tem_a_busca(self):
         request = RequestFactory().get("/planograma/")
