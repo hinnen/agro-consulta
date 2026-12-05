@@ -83,6 +83,19 @@ Aplicado **15/11/2026** no **PC2-Centro** (não é código do Zap; fica no Windo
 - Botão físico do gabinete: toque curto = **nada** (em todos os planos de energia). Segurar vários segundos ainda desliga na força (hardware).
 - Bloqueio da tela **continua** ligado (não desativamos).
 
+## Conversão venda (ensaio · 05/12/2026)
+
+Só no `zap-teste` (`AGRO_WA_TESTE=1`). Sem tela de %. A loja ainda **não** avisa venda de verdade.
+
+| Peça | Onde |
+| --- | --- |
+| Telefone BR (55/DDD/9) + comparar | `produtos/atendimento_whatsapp_conversao.py` |
+| Registro `vendeu` / `fora_da_metrica` | tabela `WhatsAppConversaoVendaAgro` |
+| Aviso simulado | `POST /api/atendimento-whatsapp/ensaio/aviso-venda/` |
+| Lista JSON | `GET /api/atendimento-whatsapp/ensaio/conversoes/` |
+
+Fora do ensaio esses URLs respondem 404. Status no quadro: **em montagem** até Renan provar no ensaio.
+
 ## Cuidado
 
 - Dois processos da ponte ao mesmo tempo derrubam o envio (conflito 440).

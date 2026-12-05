@@ -1393,3 +1393,46 @@ def api_atendimento_whatsapp_recurso_acao(request):
     if not ok:
         return JsonResponse({"ok": False, "erro": err or "Falhou."}, status=400)
     return JsonResponse({"ok": True})
+
+
+def _ensaio_zap_ativo() -> bool:
+    return os.environ.get("AGRO_WA_TESTE") == "1"
+
+
+@csrf_exempt
+@require_POST
+def api_atendimento_whatsapp_ensaio_aviso_venda(request):
+    """Gancho de ensaio: recebe aviso de venda simulado e casa ou grava fora.
+
+    Só responde com AGRO_WA_TESTE=1. Loja no ar não usa este caminho.
+    """
+    if not _ensaio_zap_ativo():
+        return JsonResponse({"ok": False, "erro": "Só no ensaio."}, status=404)
+    data = _json_body(request) or {}
+    from produtos.atendimento_whatsapp_conversao import processar_aviso_venda
+
+    out = processar_aviso_venda(
+        telefone=str(data.get("telefone") or data.get("whatsapp") or ""),
+        venda_id=str(data.get("venda_id") or data.get("venda") or ""),
+        total=str(data.get("total") or ""),
+        nome=str(data.get("nome") or ""),
+        empresa=str(data.get("empresa") or ""),
+        fonte=str(data.get("fonte") or "ensaio_simulado"),
+        payload=data if isinstance(data, dict) else {},
+    )
+    return JsonResponse(out)
+
+
+@csrf_exempt
+@require_GET
+def api_atendimento_whatsapp_ensaio_conversoes(request):
+    """Lista JSON dos registros (sem tela de %). Só no ensaio."""
+    if not _ensaio_zap_ativo():
+        return JsonResponse({"ok": False, "erro": "Só no ensaio."}, status=404)
+    from produtos.atendimento_whatsapp_conversao import listar_registros_conversao
+
+    try:
+        lim = int(request.GET.get("limite") or 50)
+    except (TypeError, ValueError):
+        lim = 50
+    return JsonResponse({"ok": True, "itens": listar_registros_conversao(limite=lim)})

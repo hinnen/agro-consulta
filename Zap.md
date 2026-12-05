@@ -4,7 +4,13 @@ Regras e mapa. O detalhe está em **`Zap-documentacao.md`**. Não ler esse arqui
 
 **Renan:** anexe `@Zap`. Isso puxa este roteiro.
 
-Atualizado **14/11/2026**.
+Atualizado **05/12/2026**.
+
+## Pronto para envio
+
+| Item | Status | Onde |
+| --- | --- | --- |
+| Conversão venda (telefone + casar/fora + gancho ensaio) | **em montagem** | só `zap-teste` · sem tela de % · loja ainda não avisa |
 
 ---
 
