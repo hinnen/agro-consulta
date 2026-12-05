@@ -1725,11 +1725,11 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 🟡 só no teste — **05/12** · **RT-SN-IBSCBS**
+### 🟡 só no teste — **05/12** · **RT-SN-IBSCBS** · **v27.26.155** @ `77bc7745`
 
 | # | Pacote | Status | Migrate | Prova |
 | - | ------ | ------ | ------- | ----- |
-| 1 | **RT-SN-IBSCBS** | 🟡 só no teste | **NÃO** | `tests_reforma_tributaria_sn` **10/10** · XSD PL_010h ok |
+| 1 | **RT-SN-IBSCBS** | 🟡 só no teste | **NÃO** | `tests_reforma_tributaria_sn` **10/10** · `verify_rt_sn_ibscbs_path` **VERIFY_OK 4** · XSD PL_010h |
 
 **O quê:** preparação da reforma no Simples (cupom + nota). Motor com `gTribSN` / `cAtivSN`. **Desligado por padrão** (`AGRO_RT_SN_MODO=off`) — loja não muda o XML até ligar. Schema **PL_010h**. Doc: `docs/NFE_SAIDA_REFORMA_TRIBUTARIA_2026.md`.
 
