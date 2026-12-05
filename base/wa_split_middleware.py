@@ -77,6 +77,22 @@ class AgroWhatsAppSplitMiddleware:
         request.agro_wa_sistapp_operador = (request.META.get("HTTP_X_AGRO_WA_OPERADOR") or "SistApp").strip()[:120]
 
 
+class AgroWaEnsaioHomeRedirectMiddleware:
+    """No ensaio (AGRO_WA_TESTE=1), a raiz / abre o Zap desktop — não o BI da loja."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        import os
+
+        if os.environ.get("AGRO_WA_TESTE") == "1":
+            path = getattr(request, "path", "") or ""
+            if path in ("/", ""):
+                return HttpResponseRedirect("/atendimento-whatsapp/")
+        return self.get_response(request)
+
+
 class AgroWaSistappUserMiddleware:
     """Depois do login: o SistApp entra no Zap com a chave do servidor, sem tela de entrar."""
 

@@ -359,6 +359,12 @@ USE_TZ = True
 # Auth: login da loja em /entrar/ (tela GM Agro Mais). Após login sem ?next=, vai ao dashboard.
 LOGIN_URL = "/entrar/"
 LOGIN_REDIRECT_URL = "/"
+# Ensaio Zap: depois do login (e a raiz /) vão direto ao desktop do Zap.
+if os.environ.get("AGRO_WA_TESTE") == "1":
+    LOGIN_REDIRECT_URL = "/atendimento-whatsapp/"
+    MIDDLEWARE = list(MIDDLEWARE) + [
+        "base.wa_split_middleware.AgroWaEnsaioHomeRedirectMiddleware",
+    ]
 
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/6.0/howto/static-files/
