@@ -2,8 +2,103 @@
 <style id="wa-skin">
   .wa-skin { --wa: #25d366; --wa-ink: #075e54; }
   .wa-skin .wa-top {
-    display: flex; align-items: center; gap: .75rem;
+    display: flex; align-items: center; gap: .75rem; flex-wrap: wrap;
     padding: .55rem .9rem; border-bottom: 1px solid #e2e8f0; background: #fff;
+  }
+  .wa-skin .wa-resumo {
+    box-sizing: border-box; width: 100%; min-width: 0; text-align: left; color: #e7fff6;
+    background: #0a5b53; border-radius: 10px; padding: 8px;
+  }
+  .wa-skin .wa-resumo-head { display: flex; flex-direction: column; align-items: stretch; gap: .35rem; margin: 0 0 .45rem; }
+  .wa-skin .wa-resumo h2 { margin: 0; font-size: .9rem; font-weight: 800; color: #e7fff6; }
+  .wa-skin .wa-resumo select {
+    width: 100%; min-height: 2rem; border-radius: 8px; border: 1px solid #78aa9d;
+    background: #084a43; color: #e7fff6; font-size: .8rem; font-weight: 700; padding: 0 .45rem;
+  }
+  .wa-skin .wa-resumo-card {
+    position: relative; margin: 0 0 .4rem; padding: .45rem .5rem .4rem;
+    border-radius: 8px; background: #124f47; border: 1px solid #448578; color: #e7fff6;
+  }
+  .wa-skin .wa-resumo-card h3 { margin: 0 0 .25rem; font-size: .8rem; font-weight: 800; color: #d7fff0; }
+  .wa-skin .wa-resumo-resp,
+  .wa-skin .wa-resumo-linha {
+    display: flex; align-items: center; justify-content: space-between; gap: .35rem;
+    margin: .12rem 0; font-weight: 700; color: #d7fff0; flex-wrap: nowrap;
+  }
+  .wa-skin .wa-resumo-resp span,
+  .wa-skin .wa-resumo-linha span { flex: 1 1 auto; min-width: 0; text-align: left; font-size: .7rem; }
+  .wa-skin .wa-resumo-resp strong {
+    flex: 0 0 auto; font-size: 1.56rem; line-height: 1; font-weight: 800; color: #b4f5d1; white-space: nowrap;
+  }
+  .wa-skin .wa-resumo-linha b { flex: 0 0 auto; font-size: 1rem; line-height: 1; color: #fff; font-weight: 800; white-space: nowrap; }
+  .wa-skin .wa-resumo-linha b.is-vazio { color: #d7fff0; font-weight: 700; cursor: help; }
+  .wa-skin .wa-resumo-q {
+    border: 0; background: transparent; color: inherit; padding: 0; margin: 0;
+    font: inherit; font-size: .7rem; font-weight: 700; text-align: left; cursor: pointer;
+    text-decoration: underline dotted; text-underline-offset: 3px;
+  }
+  .wa-skin .wa-resumo-tip {
+    position: fixed; z-index: 80; margin: 0;
+    background: #0f172a; color: #fff; border-radius: .5rem; padding: .45rem .55rem;
+    font-size: .75rem; font-weight: 650; line-height: 1.35;
+    box-shadow: 0 4px 16px rgb(0 0 0 / .35);
+  }
+  .wa-skin .wa-resumo-alerta {
+    display: flex; align-items: center; gap: .35rem; margin: .35rem 0 0; padding: 0;
+    background: transparent; color: #fde68a; font-weight: 700;
+  }
+  .wa-skin .wa-resumo-alerta strong { font-size: 1.35rem; line-height: 1; color: #facc15; font-weight: 800; }
+  .wa-skin .wa-resumo-alerta span { font-size: .68rem; line-height: 1.2; color: #fde68a; }
+  .wa-skin .wa-resumo-corte { border-top: 1px solid #448578; margin: .4rem 0; }
+  .wa-skin #wa-move.wa-acoes {
+    display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px;
+    box-sizing: border-box; width: 100%; margin: 0; padding: 0 8px 8px;
+    container-type: inline-size;
+  }
+  .wa-skin #wa-move.wa-acoes.is-dois { grid-template-columns: 1fr 1fr; }
+  .wa-skin #wa-move.wa-acoes.hidden { display: none !important; }
+  .wa-skin #wa-move.wa-acoes button {
+    box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 6px;
+    min-height: 40px; padding: 6px 8px; border: 0; border-radius: 9px;
+    background: #0b6056; color: #fff; font-size: .82rem; font-weight: 800; line-height: 1.15;
+    text-align: center; cursor: pointer;
+  }
+  .wa-skin #wa-move.wa-acoes button.hidden { display: none !important; }
+  .wa-skin #wa-move.wa-acoes button svg { width: 16px; height: 16px; flex: 0 0 auto; }
+  .wa-skin #wa-move.wa-acoes #wa-recado-abrir {
+    background: #fff1d4; color: #563a0d; border: 1px solid #deb562;
+  }
+  @container (max-width: 420px) {
+    .wa-skin #wa-move.wa-acoes button { flex-direction: column; gap: 2px; font-size: .72rem; }
+  }
+  .wa-skin .wa-recado-box {
+    margin: 0 8px 4px; padding: 8px; border-radius: 10px; background: #fff1d4; border: 1px solid #deb562;
+  }
+  .wa-skin .wa-recado-box.hidden { display: none !important; }
+  .wa-skin #wa-recado-txt {
+    width: 100%; box-sizing: border-box; min-height: 3.2rem; resize: vertical;
+    border: 1px solid #deb562; border-radius: 8px; padding: 8px; background: #fff; color: #563a0d;
+    font-size: .95rem;
+  }
+  .wa-skin .wa-recado-acts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
+  .wa-skin .wa-recado-acts button {
+    min-height: 36px; padding: 0 12px; border-radius: 8px; font-weight: 800; cursor: pointer;
+  }
+  .wa-skin #wa-recado-x { background: #fff; color: #563a0d; border: 1px solid #deb562; }
+  .wa-skin #wa-recado-ok { background: #0b6056; color: #fff; border: 0; }
+  .wa-skin .wa-recado-faixa {
+    margin: 6px 12px; padding: 8px 10px; border-radius: 10px; background: #fff1d4; border: 1px solid #deb562; color: #563a0d;
+  }
+  .wa-skin .wa-recado-faixa-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .wa-skin .wa-recado-faixa b { font-size: .85rem; }
+  .wa-skin .wa-recado-faixa p { margin: 4px 0 0; white-space: pre-wrap; font-weight: 650; }
+  .wa-skin .wa-recado-ok { font-size: .78rem; font-weight: 800; color: #065f46; }
+  .wa-skin .wa-recado-faixa button {
+    flex: 0 0 auto; min-height: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid #deb562;
+    background: #fff; color: #563a0d; font-weight: 800; cursor: pointer;
+  }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); border: 0;
   }
   .wa-skin .wa-top.hidden,
   .wa-skin.wa-in-overlay .wa-top,
@@ -39,14 +134,38 @@
   .wa-skin .wa-ico.pri { border-color: transparent; background: var(--wa); color: #fff; }
   .wa-skin .wa-ico.is-rec { background: #dc2626; color: #fff; border-color: #dc2626; animation: wa-rec-pulse 1s ease-in-out infinite; }
   .wa-skin #wa-form {
-    flex-wrap: nowrap; align-items: center; gap: .4rem;
+    flex-wrap: nowrap; align-items: flex-end; gap: .4rem;
     background: #f0f2f5; border-top: 1px solid #e9edef; padding: .45rem .5rem;
   }
   .wa-skin #wa-input {
-    flex: 1 1 0%; min-width: 0; max-width: 100%; min-height: 2.6rem; border: 0; border-radius: 1.15rem;
-    background: #fff; padding: 0 .85rem; font-size: .92rem; font-weight: 500; color: #111b21;
+    flex: 1 1 0%; min-width: 0; max-width: 100%; min-height: 2.6rem; max-height: 7.5rem;
+    height: 2.6rem; border: 0; border-radius: 1.15rem; resize: none; overflow-y: auto;
+    background: #fff; padding: .55rem .85rem; line-height: 1.35; font-size: .92rem; font-weight: 500; color: #111b21;
   }
   .wa-skin #wa-input:focus { outline: none; }
+  .wa-skin .wa-foto-stage {
+    position: absolute; inset: 0; z-index: 30; display: flex; flex-direction: column;
+    background: #0b141a; color: #fff;
+  }
+  .wa-skin .wa-foto-stage.hidden { display: none !important; }
+  .wa-skin .wa-foto-stage-x {
+    position: absolute; top: .6rem; left: .6rem; z-index: 2;
+    width: 2.4rem; height: 2.4rem; border: 0; border-radius: 999px;
+    background: rgb(255 255 255 / .16); color: #fff; font-size: 1.4rem; font-weight: 700; cursor: pointer;
+  }
+  .wa-skin .wa-foto-stage-mid {
+    flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 3rem 1rem 1rem;
+  }
+  .wa-skin .wa-foto-stage-mid img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .wa-skin .wa-foto-stage-bar {
+    display: flex; align-items: flex-end; gap: .5rem; padding: .6rem .75rem .9rem;
+  }
+  .wa-skin #wa-foto-legenda {
+    flex: 1 1 auto; min-width: 0; min-height: 2.6rem; max-height: 7rem; resize: none;
+    border: 0; border-radius: 1.3rem; padding: .65rem .9rem; line-height: 1.35;
+    font-size: 1rem; background: #fff; color: #111b21;
+  }
+  .wa-skin .wa-foto-stage-bar .wa-tool-send { flex: 0 0 auto; }
   /* Card do PIN — sempre clicável; campo de texto cede espaço */
   .wa-skin .wa-op-pin {
     display: flex; flex-direction: column; align-items: flex-start; justify-content: center;

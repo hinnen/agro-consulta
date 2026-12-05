@@ -6,6 +6,8 @@ import hashlib
 import hmac
 import json
 import re
+import subprocess
+import tempfile
 import threading
 import time as _tempo
 import unicodedata
@@ -37,6 +39,8 @@ MAX_NOVOS_DIA = 20
 MAX_HIST_MSGS = 40
 MAX_MIDIA_BYTES = 6_000_000
 MAX_SAIDA_MIDIA_BYTES = 3_000_000
+# Z-API não publica teto próprio: o doc de send-image manda o limite de imagem do WhatsApp, 5 MB.
+MAX_IMAGEM_ZAPI_BYTES = 5 * 1024 * 1024
 DIAS_HISTORICO = 7
 STATUS_HORAS = 24
 # Msg com ts mais velho que isso não dispara bot (anti-replay no reconnect).
@@ -306,6 +310,7 @@ def entradas_de_zapi(corpo: dict) -> list[dict]:
     contents = msg.get("contents") if isinstance(msg.get("contents"), list) else []
     tipos_status = {"MessageStatusCallback", "DeliveryCallback", "ErrorCallback"}
     texto = ""
+    jid_lid = ""
     for bloco in contents:
         if not isinstance(bloco, dict):
             continue
@@ -314,6 +319,9 @@ def entradas_de_zapi(corpo: dict) -> list[dict]:
         info = bloco.get("internal_information") if isinstance(bloco.get("internal_information"), dict) else {}
         if info.get("group_id"):
             return []
+        lid = str(info.get("chat_lid") or "").strip()
+        if lid.endswith("@lid"):
+            jid_lid = lid
         for chave in ("message", "text", "caption", "body"):
             valor = bloco.get(chave)
             if isinstance(valor, dict):
@@ -330,15 +338,65 @@ def entradas_de_zapi(corpo: dict) -> list[dict]:
         else:
             texto = str(bruto_txt or "")
     texto = str(texto or "").strip()
-    if not texto:
+    tipo_midia = ""
+    mime = ""
+    midia_b64 = ""
+    anexos = msg.get("attachments") if isinstance(msg.get("attachments"), list) else []
+    mapa_tipo = {
+        "AUDIO": "audio",
+        "IMAGE": "image",
+        "VIDEO": "video",
+        "DOCUMENT": "document",
+        "STICKER": "sticker",
+    }
+    for anexo in anexos:
+        if not isinstance(anexo, dict):
+            continue
+        info = anexo.get("internal_information") if isinstance(anexo.get("internal_information"), dict) else {}
+        if info.get("group_id"):
+            return []
+        lid = str(info.get("chat_lid") or "").strip()
+        if lid.endswith("@lid"):
+            jid_lid = lid
+        classe = str(anexo.get("type") or "").upper()
+        if classe not in mapa_tipo or tipo_midia:
+            continue
+        tipo_midia = mapa_tipo[classe]
+        mime = str(anexo.get("mime_type") or "")[:80]
+        url_midia = str(anexo.get("url") or "")
+        if url_midia.startswith("https://"):
+            try:
+                req_midia = urllib.request.Request(url_midia, headers={"User-Agent": "Mozilla/5.0"})
+                with urllib.request.urlopen(req_midia, timeout=25) as resp:
+                    bruto_midia = resp.read(MAX_MIDIA_BYTES + 1)
+                if bruto_midia and len(bruto_midia) <= MAX_MIDIA_BYTES:
+                    midia_b64 = base64.b64encode(bruto_midia).decode("ascii")
+            except Exception:
+                midia_b64 = ""
+    midia_url = ""
+    if not tipo_midia:
+        midia_url, mime_url, tipo_url = _midia_anexo_zapi(contents)
+        if tipo_url:
+            tipo_midia = tipo_url
+            mime = mime_url
+            if not texto and tipo_midia == "audio":
+                texto = "[áudio]"
+    if not texto and not tipo_midia:
         return []
     _url, _canal, _secret, numero_loja, _token = zapi_cfg()
     loja = _telefone_zapi(numero_loja)
     sender = msg.get("sender") if isinstance(msg.get("sender"), dict) else {}
     recipient = msg.get("recipient") if isinstance(msg.get("recipient"), dict) else {}
-    sender_id = _telefone_zapi(str(sender.get("identifier") or ""))
-    recip_id = _telefone_zapi(str(recipient.get("identifier") or ""))
-    phone = _telefone_zapi(str(msg.get("phone") or ""))
+    def _pessoa(valor: str) -> tuple[str, str]:
+        s = str(valor or "").strip()
+        if s.endswith("@lid"):
+            return "", s
+        return _telefone_zapi(s), ""
+
+    sender_id, sender_lid = _pessoa(str(sender.get("identifier") or ""))
+    recip_id, recip_lid = _pessoa(str(recipient.get("identifier") or ""))
+    phone, phone_lid = _pessoa(str(msg.get("phone") or ""))
+    jid_lid = jid_lid or sender_lid or recip_lid or phone_lid
     de_mim = bool(meta.get("from_me") or msg.get("fromMe") or (loja and sender_id == loja))
     if de_mim:
         telefone = recip_id or phone
@@ -351,26 +409,59 @@ def entradas_de_zapi(corpo: dict) -> list[dict]:
             telefone = recip_id or phone
             if telefone == loja:
                 telefone = ""
-    if not telefone:
+    if not telefone and not jid_lid:
         return []
     nome = str((sender.get("name") if not de_mim else "") or "")
     if nome == telefone:
         nome = ""
     return [
         {
-            "jid": telefone + "@s.whatsapp.net",
+            "jid": (telefone + "@s.whatsapp.net") if telefone else jid_lid,
             "texto": texto,
             "nome": nome,
             "wa_id": str(msg.get("_id") or msg.get("messageId") or msg.get("id") or ""),
             "de_mim": de_mim,
             "ts": msg.get("created"),
-            "tipo_midia": "",
-            "midia_b64": "",
-            "mime": "",
+            "tipo_midia": tipo_midia,
+            "midia_b64": midia_b64,
+            "mime": mime,
+            "midia_url": midia_url,
             "telefone": telefone,
-            "jid_lid": "",
+            "jid_lid": jid_lid,
         }
     ]
+
+
+def _midia_anexo_zapi(contents: list) -> tuple[str, str, str]:
+    """Áudio (e só áudio) que chega com endereço do arquivo. Não baixa aqui."""
+    if not isinstance(contents, list):
+        return "", "", ""
+    for bloco in contents:
+        if not isinstance(bloco, dict):
+            continue
+        tipo = str(bloco.get("type") or "").lower()
+        if "audio" not in tipo and "ptt" not in tipo and not bloco.get("audio"):
+            continue
+        url = ""
+        for chave in ("url", "fileUrl", "file_url", "mediaUrl", "media_url", "audioUrl", "link"):
+            valor = bloco.get(chave)
+            if isinstance(valor, str) and valor.startswith("http"):
+                url = valor
+                break
+        if not url:
+            for aninhado in ("file", "audio", "media"):
+                extra = bloco.get(aninhado)
+                if isinstance(extra, dict):
+                    for chave in ("url", "link"):
+                        valor = extra.get(chave)
+                        if isinstance(valor, str) and valor.startswith("http"):
+                            url = valor
+                            break
+                if url:
+                    break
+        mime = str(bloco.get("mime") or bloco.get("mimetype") or "audio/ogg")
+        return url[:500], mime[:80], "audio"
+    return "", "", ""
 
 
 def status_de_zapi(corpo: dict) -> list[dict]:
@@ -456,10 +547,298 @@ def _enviar_zapi_id(mensagem_id: int) -> None:
     try:
         wa_id = _enviar_zapi_mensagem(m)
     except Exception as exc:
-        marcar_enviadas([m.pk], erro=str(exc)[:180])
+        WhatsAppMensagemAgro.objects.filter(pk=m.pk, pendente_envio=True).update(
+            pendente_envio=False,
+            erro_envio=str(exc)[:180],
+            liberar_envio_em=None,
+        )
+        m.conversa.refresh_from_db(fields=["extras"])
+        _bump_msg_rev(m.conversa)
         return
     marcar_enviadas([m.pk], wa_id=wa_id, ack=0)
     close_old_connections()
+
+
+def _imagem_ate_5mb(raw: bytes) -> bytes:
+    """JPEG até 5 MB. Se já couber, devolve o arquivo. Se passar, reduz."""
+    teto = MAX_IMAGEM_ZAPI_BYTES
+    if raw and raw[:2] == b"\xff\xd8" and len(raw) <= teto:
+        return raw
+    from io import BytesIO
+
+    from PIL import Image
+
+    im = Image.open(BytesIO(raw))
+    if im.mode != "RGB":
+        im = im.convert("RGB")
+    w0, h0 = im.size
+    qualidade = 82
+    escala = 1.0
+    melhor = b""
+    for _ in range(14):
+        frame = im
+        if escala < 0.999:
+            frame = im.resize(
+                (max(1, int(w0 * escala)), max(1, int(h0 * escala))),
+                Image.Resampling.LANCZOS,
+            )
+        buf = BytesIO()
+        frame.save(buf, format="JPEG", quality=qualidade, optimize=True)
+        melhor = buf.getvalue()
+        if len(melhor) <= teto:
+            return melhor
+        if qualidade > 48:
+            qualidade -= 12
+        else:
+            escala *= 0.7
+            qualidade = 70
+        if escala < 0.12:
+            break
+    raise RuntimeError("Foto grande demais (máximo 5 MB).")
+
+
+def _corpo_imagem_zapi(m: WhatsAppMensagemAgro, destino: str) -> dict:
+    if not str(getattr(m.arquivo, "name", "") or ""):
+        raise RuntimeError("Foto não ficou salva.")
+    m.arquivo.open("rb")
+    try:
+        raw = m.arquivo.read()
+    finally:
+        m.arquivo.close()
+    if not raw:
+        raise RuntimeError("Foto vazia.")
+    jpeg = _imagem_ate_5mb(raw)
+    legenda = (m.texto or "").strip()
+    if legenda in ("[imagem]", "[foto]", "[áudio]", "[figurinha]"):
+        legenda = ""
+    return {
+        "phone": destino,
+        "image": "data:image/jpeg;base64," + base64.b64encode(jpeg).decode("ascii"),
+        "caption": legenda,
+    }
+
+
+def _bin_ffmpeg() -> str:
+    base = Path(settings.BASE_DIR) / "whatsapp_atendimento" / "node_modules" / "ffmpeg-static"
+    for nome in ("ffmpeg.exe", "ffmpeg"):
+        caminho = base / nome
+        if caminho.is_file():
+            return str(caminho)
+    return "ffmpeg"
+
+
+def _ogg_crc(page: bytearray) -> int:
+    tabela = getattr(_ogg_crc, "tabela", None)
+    if tabela is None:
+        tabela = []
+        for i in range(256):
+            r = i << 24
+            for _ in range(8):
+                r = ((r << 1) ^ 0x04C11DB7) & 0xFFFFFFFF if r & 0x80000000 else (r << 1) & 0xFFFFFFFF
+            tabela.append(r)
+        _ogg_crc.tabela = tabela
+    crc = 0
+    for b in page:
+        crc = ((crc << 8) & 0xFFFFFFFF) ^ tabela[((crc >> 24) & 0xFF) ^ b]
+    return crc
+
+
+def _opus_amostras_48k(config: int) -> int:
+    c = config & 0x1F
+    if c < 12:
+        ms = (10, 20, 40, 60)[c % 4]
+    elif c < 16:
+        ms = 10 if c % 2 == 0 else 20
+    else:
+        ms = (2.5, 5, 10, 20)[c % 4]
+    return int(round(ms * 48))
+
+
+def _ogg_pacotes(buf: bytes) -> tuple[list[bytes], int, int]:
+    pacotes: list[bytes] = []
+    cur = bytearray()
+    off = 0
+    serial = 0
+    pre_skip = 0
+    while off + 27 <= len(buf):
+        if buf[off : off + 4] != b"OggS":
+            break
+        serial = int.from_bytes(buf[off + 14 : off + 18], "little")
+        nseg = buf[off + 26]
+        tab = off + 27
+        data = tab + nseg
+        for s in range(nseg):
+            ln = buf[tab + s]
+            cur.extend(buf[data : data + ln])
+            data += ln
+            if ln < 255:
+                pacotes.append(bytes(cur))
+                cur = bytearray()
+        off = data
+    if cur:
+        pacotes.append(bytes(cur))
+    if len(pacotes) and len(pacotes[0]) >= 12 and pacotes[0][:8] == b"OpusHead":
+        pre_skip = int.from_bytes(pacotes[0][10:12], "little")
+    return pacotes, serial, pre_skip
+
+
+def _tamanho_quadro_opus(ln: int) -> list[int]:
+    if ln < 252:
+        return [ln]
+    b0 = 252 + (ln % 4)
+    return [b0, (ln - b0) // 4]
+
+
+def _pagina_ogg(tipo: int, granule: int, serial: int, seq: int, packet: bytes) -> bytes:
+    segs: list[int] = []
+    rem = len(packet)
+    while rem >= 255:
+        segs.append(255)
+        rem -= 255
+    segs.append(rem)
+    header = bytearray(27 + len(segs))
+    header[0:4] = b"OggS"
+    header[5] = tipo & 0xFF
+    header[6:14] = int(granule).to_bytes(8, "little")
+    header[14:18] = (serial & 0xFFFFFFFF).to_bytes(4, "little")
+    header[18:22] = (seq & 0xFFFFFFFF).to_bytes(4, "little")
+    header[26] = len(segs)
+    for i, seg in enumerate(segs):
+        header[27 + i] = seg
+    page = header + packet
+    page[22:26] = _ogg_crc(page).to_bytes(4, "little")
+    return bytes(page)
+
+
+def _opus_code3(ogg: bytes, quadros_por_pacote: int = 3) -> bytes:
+    """ffmpeg entrega Opus code 0. O celular só toca a nota de voz em code 3."""
+    if quadros_por_pacote < 1 or quadros_por_pacote > 48:
+        return ogg
+    if len(ogg) < 4 or ogg[:4] != b"OggS":
+        return ogg
+    pacotes, serial, pre_skip = _ogg_pacotes(ogg)
+    if len(pacotes) < 3 or pacotes[0][:8] != b"OpusHead":
+        return ogg
+    audio = pacotes[2:]
+    if not audio or any(len(p) < 1 or (p[0] & 0x03) != 0 for p in audio):
+        return ogg
+    quadros = [
+        {"cs": p[0] >> 2, "amostras": _opus_amostras_48k(p[0] >> 3), "dados": p[1:]}
+        for p in audio
+    ]
+    saida = [
+        _pagina_ogg(0x02, 0, serial, 0, pacotes[0]),
+        _pagina_ogg(0x00, 0, serial, 1, pacotes[1]),
+    ]
+    seq = 2
+    feitas = 0
+    i = 0
+    while i < len(quadros):
+        cs = quadros[i]["cs"]
+        grupo: list[bytes] = []
+        while i < len(quadros) and len(grupo) < quadros_por_pacote and quadros[i]["cs"] == cs:
+            grupo.append(quadros[i]["dados"])
+            feitas += int(quadros[i]["amostras"])
+            i += 1
+        toc = ((cs << 2) | 3) & 0xFF
+        conta = (0x80 | len(grupo)) & 0xFF
+        tamanhos: list[int] = []
+        for k in range(len(grupo) - 1):
+            tamanhos.extend(_tamanho_quadro_opus(len(grupo[k])))
+        packet = bytes([toc, conta, *tamanhos]) + b"".join(grupo)
+        fim = 0x04 if i >= len(quadros) else 0x00
+        saida.append(_pagina_ogg(fim, pre_skip + feitas, serial, seq, packet))
+        seq += 1
+    return b"".join(saida)
+
+
+def _audio_pronto_zap(raw: bytes) -> tuple[bytes, str]:
+    """Toda gravação passa no conversor e sai ogg/opus que o celular toca."""
+    if not raw:
+        raise RuntimeError("Áudio vazio.")
+    if len(raw) > MAX_SAIDA_MIDIA_BYTES:
+        raise RuntimeError("Áudio grande demais.")
+    import os
+
+    fd_in = fd_out = -1
+    path_in = path_out = ""
+    try:
+        fd_in, path_in = tempfile.mkstemp(suffix=".bin")
+        fd_out, path_out = tempfile.mkstemp(suffix=".ogg")
+        os.write(fd_in, raw)
+        os.close(fd_in)
+        fd_in = -1
+        os.close(fd_out)
+        fd_out = -1
+        proc = subprocess.run(
+            [
+                _bin_ffmpeg(),
+                "-y",
+                "-i",
+                path_in,
+                "-vn",
+                "-ac",
+                "1",
+                "-ar",
+                "48000",
+                "-c:a",
+                "libopus",
+                "-b:a",
+                "32k",
+                "-application",
+                "voip",
+                "-frame_duration",
+                "20",
+                "-avoid_negative_ts",
+                "make_zero",
+                "-map_metadata",
+                "-1",
+                "-f",
+                "ogg",
+                path_out,
+            ],
+            capture_output=True,
+            timeout=25,
+        )
+        if proc.returncode != 0:
+            raise RuntimeError("Áudio não convertido.")
+        with open(path_out, "rb") as fh:
+            ogg = fh.read()
+    except FileNotFoundError as exc:
+        raise RuntimeError("Áudio não convertido.") from exc
+    except subprocess.TimeoutExpired as exc:
+        raise RuntimeError("Áudio não convertido.") from exc
+    finally:
+        if fd_in >= 0:
+            os.close(fd_in)
+        if fd_out >= 0:
+            os.close(fd_out)
+        for caminho in (path_in, path_out):
+            try:
+                os.unlink(caminho)
+            except OSError:
+                pass
+    pronto = _opus_code3(ogg)
+    pacotes, _serial, _pre = _ogg_pacotes(pronto)
+    if len(pacotes) < 3 or pacotes[2][:1] == b"" or (pacotes[2][0] & 0x03) != 3:
+        raise RuntimeError("Áudio não convertido.")
+    return pronto, "audio/ogg"
+
+
+def _corpo_audio_zapi(m: WhatsAppMensagemAgro, destino: str) -> dict:
+    if not str(getattr(m.arquivo, "name", "") or ""):
+        raise RuntimeError("Áudio não ficou salvo.")
+    m.arquivo.open("rb")
+    try:
+        raw = m.arquivo.read()
+    finally:
+        m.arquivo.close()
+    pronto, mime = _audio_pronto_zap(raw)
+    return {
+        "phone": destino,
+        "audio": f"data:{mime};base64," + base64.b64encode(pronto).decode("ascii"),
+        "waveform": True,
+    }
 
 
 def _enviar_zapi_mensagem(m: WhatsAppMensagemAgro) -> str:
@@ -469,7 +848,7 @@ def _enviar_zapi_mensagem(m: WhatsAppMensagemAgro) -> str:
     if not numero and destino.endswith("@s.whatsapp.net"):
         numero = _telefone_zapi(destino.split("@")[0])
     tipo = (m.tipo_midia or "").strip().lower()
-    if tipo and tipo not in ("", "text", "chat"):
+    if tipo and tipo not in ("", "text", "chat", "image", "audio"):
         raise RuntimeError("mídia pela Z-API ainda não")
     if not token:
         raise RuntimeError("canal sem token")
@@ -491,9 +870,17 @@ def _enviar_zapi_mensagem(m: WhatsAppMensagemAgro) -> str:
             destino_envio = ""
     if not destino_envio:
         raise RuntimeError("destino sem @lid")
-    corpo = {"phone": destino_envio, "message": m.texto or ""}
+    if tipo == "image":
+        corpo = _corpo_imagem_zapi(m, destino_envio)
+        caminho = "send-image"
+    elif tipo == "audio":
+        corpo = _corpo_audio_zapi(m, destino_envio)
+        caminho = "send-audio"
+    else:
+        corpo = {"phone": destino_envio, "message": m.texto or ""}
+        caminho = "send-text"
     req = urllib.request.Request(
-        f"https://zapi.omni.z-api.io/channels/{canal}/token/{token}/send-text",
+        f"https://zapi.omni.z-api.io/channels/{canal}/token/{token}/{caminho}",
         data=json.dumps(corpo).encode("utf-8"),
         headers={
             "Content-Type": "application/json",
@@ -1162,7 +1549,8 @@ def _b64_para_bytes(midia_b64: str, *, teto: int = MAX_MIDIA_BYTES) -> tuple[byt
     if not raw:
         return None, "Arquivo vazio."
     if len(raw) > int(teto):
-        return None, "Foto ou áudio grande demais (máximo 3 MB). Mande um arquivo menor."
+        mb = max(1, int(round(int(teto) / (1024 * 1024))))
+        return None, f"Arquivo grande demais (máximo {mb} MB). Mande um arquivo menor."
     return raw, ""
 
 
@@ -1187,7 +1575,8 @@ def anexar_midia(
     if not raw:
         return ""
     if len(raw) > int(teto):
-        return "Foto ou áudio grande demais (máximo 3 MB). Mande um arquivo menor."
+        mb = max(1, int(round(int(teto) / (1024 * 1024))))
+        return f"Arquivo grande demais (máximo {mb} MB). Mande um arquivo menor."
     ext = _ext_midia(tipo, mime, nome_arquivo)
     fname = f"{uuid.uuid4().hex[:16]}{ext}"
     msg.arquivo.save(fname, ContentFile(raw), save=False)
@@ -1709,6 +2098,7 @@ def serializar_mensagem(m: WhatsAppMensagemAgro) -> dict:
         "pode_apagar": pode,
         "wa_id": (m.wa_id or "")[:80],
         "ack": ack_n,
+        "erro": "" if apagada else (getattr(m, "erro_envio", None) or "")[:180],
         "reply_wa_id": (getattr(m, "reply_wa_id", None) or "")[:80],
         "reply_texto": (getattr(m, "reply_texto", None) or "")[:200],
         "reacoes": reacoes,
@@ -1761,9 +2151,14 @@ def listar_conversas(*, loja: str, limit: int = 80) -> list[dict]:
             qs = qs.filter(
                 Q(aguardando_loja=True) | Q(loja=WhatsAppConversaAgro.LOJA_PENDENTE)
             )
+        elif loja_n == WhatsAppConversaAgro.LOJA_CENTRO:
+            qs = qs.filter(
+                Q(loja=WhatsAppConversaAgro.LOJA_CENTRO)
+                | Q(loja=WhatsAppConversaAgro.LOJA_PENDENTE)
+                | Q(loja="")
+            )
         elif loja_n in (
             WhatsAppConversaAgro.LOJA_PENDENTE,
-            WhatsAppConversaAgro.LOJA_CENTRO,
             WhatsAppConversaAgro.LOJA_VILA,
         ):
             qs = qs.filter(loja=loja_n)
@@ -1775,9 +2170,13 @@ def listar_conversas(*, loja: str, limit: int = 80) -> list[dict]:
 
 def listar_mensagens(*, conversa_id: int, after_id: int = 0, limit: int = 120) -> list[dict]:
     lim = max(1, min(int(limit or 120), 300))
-    qs = WhatsAppMensagemAgro.objects.filter(conversa_id=int(conversa_id)).exclude(
-        tipo_midia="reaction"
+    qs = (
+        WhatsAppMensagemAgro.objects.filter(conversa_id=int(conversa_id))
+        .exclude(tipo_midia="reaction")
+        .exclude(tipo_midia="recado", apagada=True)
     )
+    if WhatsAppConversaAgro.objects.filter(pk=int(conversa_id), arquivada=True).exists():
+        qs = qs.exclude(tipo_midia="recado")
     aid = int(after_id or 0)
     if aid > 0:
         qs = qs.filter(id__gt=aid).order_by("id")[:lim]
@@ -2027,6 +2426,7 @@ def _enfileirar_saida(
     reply_wa_id: str = "",
     reply_texto: str = "",
     atualizar_preview: bool = True,
+    teto_midia: int = MAX_SAIDA_MIDIA_BYTES,
 ) -> WhatsAppMensagemAgro:
     agora = timezone.now()
     liberar = None
@@ -2055,7 +2455,7 @@ def _enfileirar_saida(
             midia_raw=midia_raw,
             mime=mime,
             nome_arquivo=nome_arquivo,
-            teto=MAX_SAIDA_MIDIA_BYTES,
+            teto=teto_midia,
         )
     m.save()
     if atualizar_preview and (tipo_midia or "").strip().lower() != "reaction":
@@ -2394,6 +2794,14 @@ def _pode_aviso_fora(conv: WhatsAppConversaAgro, cfg: dict, *, texto: str = "", 
         mins = 60
     if mins > 0 and last and timezone.now() - last < timedelta(minutes=mins):
         return False
+    return True
+
+
+def _centro_se_resposta_fora(conv: WhatsAppConversaAgro) -> bool:
+    """Celular ou WhatsApp oficial: só quem ainda não tem loja vai para o Centro."""
+    if conv.loja != WhatsAppConversaAgro.LOJA_PENDENTE:
+        return False
+    conv.loja = WhatsAppConversaAgro.LOJA_CENTRO
     return True
 
 
@@ -2803,6 +3211,10 @@ def processar_entrada(
                 _enviar_lote_bot(conv, [montar_texto_fiado(fone, cfg)], cfg)
                 return msg, ""
 
+    if de_mim and not historico and _centro_se_resposta_fora(conv):
+        if "loja" not in campos_base:
+            campos_base.append("loja")
+
     if historico or de_mim or not cfg_flag(cfg, "bot_ligado"):
         conv.save(update_fields=campos_base)
         return msg, ""
@@ -2933,6 +3345,7 @@ def enviar_loja(
     nome_arquivo: str = "",
     reply_to_id: int = 0,
     figurinha_id: int = 0,
+    loja_painel: str = "",
 ) -> tuple[WhatsAppMensagemAgro | None, str]:
     t = str(texto or "").strip()
     tipo_n = (tipo_midia or "").strip().lower()[:16]
@@ -2960,8 +3373,9 @@ def enviar_loja(
             t = "[figurinha]"
     if tipo_n and tipo_n not in ("image", "audio", "sticker"):
         return None, "Só foto, áudio ou figurinha."
+    teto_midia = MAX_IMAGEM_ZAPI_BYTES if tipo_n == "image" else MAX_SAIDA_MIDIA_BYTES
     if (midia_b64 or tipo_n) and raw is None:
-        raw, err = _b64_para_bytes(midia_b64, teto=MAX_SAIDA_MIDIA_BYTES)
+        raw, err = _b64_para_bytes(midia_b64, teto=teto_midia)
         if err:
             return None, err
         if tipo_n and raw is None:
@@ -2979,13 +3393,18 @@ def enviar_loja(
         conv = WhatsAppConversaAgro.objects.get(pk=int(conversa_id))
     except (WhatsAppConversaAgro.DoesNotExist, TypeError, ValueError):
         return None, "Conversa não encontrada."
-    if conv.loja == WhatsAppConversaAgro.LOJA_PENDENTE and conv.origem_abertura != "loja":
-        from produtos.atendimento_whatsapp_bot_config import carregar_bot, cfg_flag
+    if conv.loja == WhatsAppConversaAgro.LOJA_PENDENTE:
+        loja_resp = (loja_painel or "").strip().lower()
+        if loja_resp in (WhatsAppConversaAgro.LOJA_CENTRO, WhatsAppConversaAgro.LOJA_VILA):
+            conv.loja = loja_resp
+            conv.save(update_fields=["loja"])
+        elif conv.origem_abertura != "loja":
+            from produtos.atendimento_whatsapp_bot_config import carregar_bot, cfg_flag
 
-        if cfg_flag(carregar_bot(), "separar_lojas"):
-            return None, "Cliente ainda não escolheu a loja."
-        conv.loja = WhatsAppConversaAgro.LOJA_CENTRO
-        conv.save(update_fields=["loja"])
+            if cfg_flag(carregar_bot(), "separar_lojas"):
+                return None, "Cliente ainda não escolheu a loja."
+            conv.loja = WhatsAppConversaAgro.LOJA_CENTRO
+            conv.save(update_fields=["loja"])
     reply_wa = ""
     reply_txt = ""
     try:
@@ -3006,6 +3425,7 @@ def enviar_loja(
         midia_raw=raw,
         mime=mime,
         nome_arquivo=nome_arquivo,
+        teto_midia=teto_midia,
         reply_wa_id=reply_wa,
         reply_texto=reply_txt,
     )
@@ -4082,6 +4502,50 @@ def aplicar_arquivo_zap(
     return reabrir_conversa(conv.pk, sync_zap=False)
 
 
+def gravar_recado_interno(conversa_id: int, texto: str, *, autor: str = "") -> tuple:
+    """Recado só da equipe. Não entra na fila da Z-API e não muda a prévia do cliente."""
+    corpo = (texto or "").strip()
+    if not corpo:
+        return None, "Escreva o recado."
+    try:
+        cid = int(conversa_id)
+    except (TypeError, ValueError):
+        return None, "Conversa inválida."
+    try:
+        conv = WhatsAppConversaAgro.objects.get(pk=cid)
+    except WhatsAppConversaAgro.DoesNotExist:
+        return None, "Conversa não encontrada."
+    if conv.arquivada:
+        return None, "Conversa encerrada."
+    m = WhatsAppMensagemAgro(
+        conversa=conv,
+        direcao=WhatsAppMensagemAgro.DIRECAO_OUT,
+        texto=corpo[:TEXTO_MAX],
+        pendente_envio=False,
+        autor_nome=(autor or "Equipe")[:120],
+        tipo_midia="recado",
+        ack=0,
+    )
+    m.save()
+    return m, ""
+
+
+def ciente_recado(mensagem_id: int, *, autor: str = "") -> tuple:
+    """Marca quem deu Ok. A faixa continua no chat."""
+    try:
+        mid = int(mensagem_id)
+    except (TypeError, ValueError):
+        return None, "Recado inválido."
+    try:
+        m = WhatsAppMensagemAgro.objects.get(pk=mid, tipo_midia="recado", apagada=False)
+    except WhatsAppMensagemAgro.DoesNotExist:
+        return None, "Recado não encontrado."
+    if not (m.reply_texto or "").strip():
+        m.reply_texto = (autor or "Equipe")[:200]
+        m.save(update_fields=["reply_texto"])
+    return m, ""
+
+
 def arquivar_conversa(
     conversa_id: int, *, operador: str = "", sync_zap: bool = True
 ) -> tuple[bool, str]:
@@ -4110,6 +4574,7 @@ def arquivar_conversa(
                 "nao_lidas",
             ]
         )
+        WhatsAppMensagemAgro.objects.filter(conversa_id=cid, tipo_midia="recado").update(apagada=True)
     if sync_zap:
         try:
             pedir_arquivar_zap(cid, arquivar=True)

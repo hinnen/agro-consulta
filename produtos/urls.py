@@ -1096,6 +1096,16 @@ urlpatterns = [
         name='api_atendimento_whatsapp_transferir',
     ),
     path(
+        'api/atendimento-whatsapp/recado/',
+        views_atendimento_whatsapp.api_atendimento_whatsapp_recado,
+        name='api_atendimento_whatsapp_recado',
+    ),
+    path(
+        'api/atendimento-whatsapp/recado-ciente/',
+        views_atendimento_whatsapp.api_atendimento_whatsapp_recado_ciente,
+        name='api_atendimento_whatsapp_recado_ciente',
+    ),
+    path(
         'api/atendimento-whatsapp/contatos/',
         views_atendimento_whatsapp.api_atendimento_whatsapp_contatos,
         name='api_atendimento_whatsapp_contatos',
@@ -1224,6 +1234,16 @@ urlpatterns = [
         'api/atendimento-whatsapp/zapi/',
         views_atendimento_whatsapp.api_atendimento_whatsapp_zapi,
         name='api_atendimento_whatsapp_zapi',
+    ),
+    path(
+        'api/atendimento-whatsapp/fila-puxar/',
+        views_atendimento_whatsapp.api_atendimento_whatsapp_fila_puxar,
+        name='api_atendimento_whatsapp_fila_puxar',
+    ),
+    path(
+        'api/atendimento-whatsapp/resumo-lojas/',
+        views_atendimento_whatsapp.api_atendimento_whatsapp_resumo_lojas,
+        name='api_atendimento_whatsapp_resumo_lojas',
     ),
     path(
         'api/atendimento-whatsapp/bridge/arquivo/',
