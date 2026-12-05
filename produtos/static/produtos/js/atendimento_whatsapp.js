@@ -76,8 +76,10 @@
     painel.classList.toggle('hidden', !on);
     var bBot = $('wa-btn-bot');
     var bChat = $('wa-btn-chat');
-    if (bBot) bBot.classList.toggle('hidden', !!on);
+    var bConv = $('wa-btn-conversas');
     if (bChat) bChat.classList.toggle('hidden', !on);
+    if (bConv) bConv.classList.toggle('is-on', !on);
+    if (bBot) bBot.classList.toggle('is-on', !!on);
   }
   var botJsPedido = false;
   function garantirBotJs() {
@@ -103,6 +105,26 @@
   if (btnVoltarChat) {
     btnVoltarChat.addEventListener('click', function () {
       mostrarPainelBot(false);
+    });
+  }
+  var btnConversas = $('wa-btn-conversas');
+  if (btnConversas) {
+    btnConversas.addEventListener('click', function () {
+      mostrarPainelBot(false);
+    });
+  }
+  var btnReportar = $('wa-btn-reportar');
+  if (btnReportar) {
+    btnReportar.addEventListener('click', function () {
+      try {
+        if (window.AgroBugReport && typeof window.AgroBugReport.open === 'function') {
+          window.AgroBugReport.open();
+          return;
+        }
+      } catch (_) {}
+      try {
+        window.postMessage({ type: 'agro-bug-report-open' }, window.location.origin);
+      } catch (_) {}
     });
   }
 
@@ -1459,7 +1481,164 @@
     });
   }
 
+  var periodoResumo = 'hoje';
+  function fecharDicasResumo() {
+    document.querySelectorAll('.wa-resumo-tip').forEach(function (el) {
+      el.hidden = true;
+      el.style.top = '';
+      el.style.left = '';
+      el.style.width = '';
+      if (el._waHome) {
+        el._waHome.insertBefore(el, el._waNext || null);
+        el._waHome = null;
+        el._waNext = null;
+      }
+    });
+  }
+  function abrirDicaResumo(b) {
+    var tip = b.parentNode && b.parentNode.nextElementSibling;
+    if (!tip || !tip.classList.contains('wa-resumo-tip')) return;
+    var abrir = tip.hidden;
+    fecharDicasResumo();
+    if (!abrir) return;
+    tip._waHome = tip.parentNode;
+    tip._waNext = tip.nextSibling;
+    document.body.appendChild(tip);
+    tip.hidden = false;
+    var r = b.getBoundingClientRect();
+    var largura = Math.max(160, Math.min(240, r.width + 120));
+    tip.style.width = largura + 'px';
+    var h = tip.offsetHeight || 72;
+    var top = r.top - h - 6;
+    if (top < 8) top = Math.min(r.bottom + 6, window.innerHeight - h - 8);
+    var left = Math.max(8, Math.min(r.left, window.innerWidth - largura - 8));
+    tip.style.position = 'fixed';
+    tip.style.left = left + 'px';
+    tip.style.top = top + 'px';
+  }
+  function textoVendas(v) {
+    if (v === null || v === undefined) return '—';
+    return String(v);
+  }
+  function pintarResumo(j) {
+    var box = $('wa-resumo-cards');
+    if (!box || !j || !j.ok) return;
+    box.innerHTML = '';
+    (j.lojas || []).forEach(function (c) {
+      var card = document.createElement('article');
+      card.className = 'wa-resumo-card';
+      card.setAttribute('data-loja', c.loja || '');
+      var alerta = '';
+      if (c.alerta_30) {
+        alerta =
+          '<p class="wa-resumo-alerta"><strong>' +
+          c.alerta_30 +
+          '</strong><span>aguardando / há mais de 30 min</span></p>';
+      }
+      var esperaCurta = c.maior_espera_curta || '—';
+      var filaCurta =
+        (c.sem_resposta || 0) > 0
+          ? '<span aria-hidden="true">' +
+            c.sem_resposta +
+            ' · ' +
+            esperaCurta +
+            '</span><span class="sr-only">' +
+            c.sem_resposta +
+            ', maior espera de ' +
+            (c.maior_espera || '—') +
+            '</span>'
+          : '0';
+      card.innerHTML =
+        '<h3>' +
+        (c.nome || '') +
+        '</h3>' +
+        '<p class="wa-resumo-resp"><span>Respondidos</span><strong>' +
+        c.respondidos +
+        '</strong></p>' +
+        '<p class="wa-resumo-linha wa-resumo-detalhe"><span>Resolvidos</span><b>' +
+        c.resolvidos +
+        '</b></p>' +
+        '<p class="wa-resumo-linha wa-resumo-detalhe"><button type="button" class="wa-resumo-q">1ª resposta</button><b' +
+        (c.tem_amostra ? '' : ' class="is-vazio" title="Hoje não teve caso. Não está carregando."') +
+        '>' +
+        (c.primeira || '—') +
+        '</b></p>' +
+        '<p class="wa-resumo-tip" hidden>Tempo médio até a primeira resposta da equipe. Mensagens automáticas ficam fora.' +
+        (c.tem_amostra ? '' : ' Hoje não teve caso. O traço não é carregando.') +
+        '</p>' +
+        '<p class="wa-resumo-linha"><span>Vendas com conversa</span><b>' +
+        textoVendas(c.vendas_com_conversa) +
+        '</b></p>' +
+        '<div class="wa-resumo-corte wa-resumo-detalhe"></div>' +
+        '<p class="wa-resumo-linha wa-resumo-fila-cheia"><span>Sem resposta agora</span><b>' +
+        c.sem_resposta +
+        '</b></p>' +
+        '<p class="wa-resumo-linha wa-resumo-fila-cheia"><span>Maior espera</span><b>' +
+        (c.maior_espera || '—') +
+        '</b></p>' +
+        '<p class="wa-resumo-linha wa-resumo-fila-curta"><span>Sem resposta</span><b>' +
+        filaCurta +
+        '</b></p>' +
+        alerta;
+      box.appendChild(card);
+    });
+    ajustarModoResumo();
+  }
+  function ajustarModoResumo() {
+    var slot = $('wa-conteudo-lateral');
+    var resumo = $('wa-resumo');
+    if (!slot || !resumo) return;
+    var aberto = resumo.getAttribute('data-aberto') === 'sim';
+    resumo.setAttribute('data-modo', 'completo');
+    if (!aberto && slot.scrollHeight > slot.clientHeight + 1) {
+      resumo.setAttribute('data-modo', 'compacto');
+    }
+  }
+  function carregarResumo() {
+    fetchJson(
+      '/api/atendimento-whatsapp/resumo-lojas/?periodo=' + encodeURIComponent(periodoResumo)
+    ).then(pintarResumo);
+  }
+  var selResumo = $('wa-resumo-periodo');
+  if (selResumo) {
+    selResumo.addEventListener('change', function () {
+      periodoResumo = selResumo.value || 'hoje';
+      carregarResumo();
+    });
+  }
+  var btnVerResumo = $('wa-resumo-ver');
+  if (btnVerResumo) {
+    btnVerResumo.addEventListener('click', function () {
+      var resumo = $('wa-resumo');
+      if (!resumo) return;
+      var aberto = btnVerResumo.getAttribute('aria-expanded') === 'false';
+      resumo.setAttribute('data-aberto', aberto ? 'sim' : 'nao');
+      btnVerResumo.setAttribute('aria-expanded', String(aberto));
+      btnVerResumo.textContent = aberto ? 'Ocultar detalhes ⌃' : 'Ver detalhes ⌄';
+      ajustarModoResumo();
+    });
+  }
+  var boxResumo = $('wa-resumo');
+  if (boxResumo) {
+    boxResumo.addEventListener('click', function (ev) {
+      var b = ev.target.closest('.wa-resumo-q');
+      if (!b) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      abrirDicaResumo(b);
+    });
+  }
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape') fecharDicasResumo();
+  });
+  if ($('wa-conteudo-lateral') && window.ResizeObserver) {
+    try {
+      new ResizeObserver(ajustarModoResumo).observe($('wa-conteudo-lateral'));
+    } catch (_) {}
+  }
+
   function carregarLista() {
+    carregarResumo();
     if ($('wa-busca') && ($('wa-busca').value || '').trim()) return Promise.resolve();
     var qLoja = chaveLista();
     if (ehTelaCelular() && !cacheListas[qLoja]) {

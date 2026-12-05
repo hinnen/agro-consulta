@@ -1301,6 +1301,11 @@ urlpatterns = [
         name='api_atendimento_whatsapp_bridge_orcamento',
     ),
     path(
+        'api/atendimento-whatsapp/resumo-lojas/',
+        views_atendimento_whatsapp.api_atendimento_whatsapp_resumo_lojas,
+        name='api_atendimento_whatsapp_resumo_lojas',
+    ),
+    path(
         'api/atendimento-whatsapp/ensaio/aviso-venda/',
         views_atendimento_whatsapp.api_atendimento_whatsapp_ensaio_aviso_venda,
         name='api_atendimento_whatsapp_ensaio_aviso_venda',

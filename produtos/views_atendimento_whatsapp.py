@@ -1395,6 +1395,17 @@ def api_atendimento_whatsapp_recurso_acao(request):
     return JsonResponse({"ok": True})
 
 
+@login_required(login_url="/entrar/")
+@require_GET
+def api_atendimento_whatsapp_resumo_lojas(request):
+    from produtos.atendimento_whatsapp_resumo import resumo_lojas
+
+    codigo = (request.GET.get("periodo") or "hoje").strip()
+    if codigo not in ("hoje", "7", "30"):
+        codigo = "hoje"
+    return JsonResponse({"ok": True, **resumo_lojas(codigo)})
+
+
 def _ensaio_zap_ativo() -> bool:
     return os.environ.get("AGRO_WA_TESTE") == "1"
 

@@ -83,6 +83,10 @@ Aplicado **15/11/2026** no **PC2-Centro** (não é código do Zap; fica no Windo
 - Botão físico do gabinete: toque curto = **nada** (em todos os planos de energia). Segurar vários segundos ainda desliga na força (hardware).
 - Bloqueio da tela **continua** ligado (não desativamos).
 
+## Barra lateral (ensaio · 05/12/2026)
+
+Desktop do ensaio: atalhos Conversas / Ajustes / Reportar no topo da faixa verde; cards Centro/Vila com Respondidos, Vendas com conversa, fila; modo completo e compacto + «Ver detalhes». Joaninha flutuante some no Zap (fica o atalho). Capturas em AgentStores `media/barra-lateral/`.
+
 ## Conversão venda (ensaio · 05/12/2026)
 
 Só no ensaio (`AGRO_WA_TESTE=1`), pasta `E:\projetos\GitHub\agro-consulta`, branch `zap-teste`, porta `8011`. Sem tela de %. A loja ainda **não** avisa venda de verdade.
