@@ -24,6 +24,9 @@ def _fiscal_de_mongo_doc(doc: dict | None) -> dict[str, str]:
         ("CSOSN", "csosn"),
         ("OrigemMercadoria", "origem"),
         ("CstPisCofins", "cst_pis_cofins"),
+        ("CstIbsCbs", "cst_ibs_cbs"),
+        ("CClassTrib", "c_class_trib"),
+        ("CAtivSN", "c_ativ_sn"),
     ):
         v = str(doc.get(k_m) or "").strip()
         if v and not out.get(k_out):
@@ -80,6 +83,10 @@ def fiscal_por_produto_id(
     cst = _so_digitos(merged.get("cst_pis_cofins"), 2) or (
         "49" if aplicar_defaults_sn else _so_digitos(bruto.get("cst_pis_cofins"), 2)
     )
+    # Reforma Tributária SN (opcional no cadastro; motor aplica defaults se vazio).
+    cst_ibs = _so_digitos(fonte.get("cst_ibs_cbs") or bruto.get("cst_ibs_cbs"), 3)
+    c_class = _so_digitos(fonte.get("c_class_trib") or bruto.get("c_class_trib"), 6)
+    c_ativ = _so_digitos(fonte.get("c_ativ_sn") or bruto.get("c_ativ_sn"), 2)
     return {
         "ncm": ncm,
         "cfop": cfop,
@@ -87,4 +94,7 @@ def fiscal_por_produto_id(
         "origem": origem,
         "cest": cest if len(cest) == 7 else "",
         "cst_pis_cofins": cst,
+        "cst_ibs_cbs": cst_ibs,
+        "c_class_trib": c_class,
+        "c_ativ_sn": c_ativ,
     }

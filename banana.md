@@ -1725,6 +1725,20 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### 🟡 só no teste — **05/12** · **RT-SN-IBSCBS**
+
+| # | Pacote | Status | Migrate | Prova |
+| - | ------ | ------ | ------- | ----- |
+| 1 | **RT-SN-IBSCBS** | 🟡 só no teste | **NÃO** | `tests_reforma_tributaria_sn` **10/10** · XSD PL_010h ok |
+
+**O quê:** preparação da reforma no Simples (cupom + nota). Motor com `gTribSN` / `cAtivSN`. **Desligado por padrão** (`AGRO_RT_SN_MODO=off`) — loja não muda o XML até ligar. Schema **PL_010h**. Doc: `docs/NFE_SAIDA_REFORMA_TRIBUTARIA_2026.md`.
+
+**Calendário:** obrigação SN no XML = **01/03/2027** (não 01/01). Janeiro = alíquotas no DAS.
+
+**Para provar no teste:** contador passa `AGRO_RT_SN_P_IBS` + `AGRO_RT_SN_P_CBS` e `AGRO_RT_SN_MODO=force` (homolog).
+
+**Não mexe:** PDV visual · caixa · estoque · Zap. Sem migrate.
+
 ### ✅ CHECKLIST ÚNICO — **04/12b** · **PLANOGRAMA-SAVE-CADASTRO** · ✅ no ar · **v27.26.154** @ `888b5318`
 
 | # | Pacote | Status | Migrate | Prova |

@@ -20,6 +20,11 @@ _DEFAULTS_SP_SN_CONSUMIDOR: dict[str, str] = {
     "csosn": "102",
     "origem": "0",
     "cst_pis_cofins": "49",
+    # Reforma Tributária SN (NT 2026.005) — classificação padrão comércio interno.
+    # Contador pode sobrescrever no cadastro (overlay fiscal).
+    "cst_ibs_cbs": "000",
+    "c_class_trib": "000001",
+    "c_ativ_sn": "01",
 }
 
 
@@ -65,6 +70,15 @@ def merge_fiscal_padrao_cadastro_manual_sp_sn(fiscal: dict[str, Any] | None) -> 
         elif k == "cst_pis_cofins":
             digits_cst = re.sub(r"\D", "", usr)
             out[k] = digits_cst[:4] if digits_cst else defv
+        elif k == "cst_ibs_cbs":
+            digits_cst = re.sub(r"\D", "", usr)
+            out[k] = digits_cst[:3].zfill(3) if digits_cst else defv
+        elif k == "c_class_trib":
+            digits_c = re.sub(r"\D", "", usr)
+            out[k] = digits_c[:6].zfill(6) if digits_c else defv
+        elif k == "c_ativ_sn":
+            digits_a = re.sub(r"\D", "", usr)
+            out[k] = digits_a[:2].zfill(2) if digits_a else defv
         elif usr:
             out[k] = usr
         else:
@@ -86,6 +100,9 @@ def aplicar_fiscal_padrao_em_row_detalhe(row: dict[str, Any] | None) -> None:
         "csosn": row.get("csosn"),
         "origem": row.get("origem_mercadoria") if row.get("origem_mercadoria") is not None else row.get("origem"),
         "cst_pis_cofins": row.get("cst_pis_cofins"),
+        "cst_ibs_cbs": row.get("cst_ibs_cbs"),
+        "c_class_trib": row.get("c_class_trib"),
+        "c_ativ_sn": row.get("c_ativ_sn"),
     }
     mf = merge_fiscal_padrao_cadastro_manual_sp_sn(fis)
     row["ncm"] = mf["ncm"]
@@ -94,3 +111,6 @@ def aplicar_fiscal_padrao_em_row_detalhe(row: dict[str, Any] | None) -> None:
     row["csosn"] = mf["csosn"]
     row["origem_mercadoria"] = mf["origem"]
     row["cst_pis_cofins"] = mf["cst_pis_cofins"]
+    row["cst_ibs_cbs"] = mf.get("cst_ibs_cbs") or ""
+    row["c_class_trib"] = mf.get("c_class_trib") or ""
+    row["c_ativ_sn"] = mf.get("c_ativ_sn") or ""

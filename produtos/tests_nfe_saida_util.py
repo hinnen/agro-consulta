@@ -828,14 +828,24 @@ class NfeSaidaXsdValidationTests(SimpleTestCase):
 
         from django.conf import settings
 
-        from produtos.nfe_saida_xml_validate_util import xsd_nfe_disponivel, xsd_nfe_v4_path
+        from produtos.nfe_saida_xml_validate_util import (
+            xsd_nfe_disponivel,
+            xsd_nfe_schema_pack,
+            xsd_nfe_v4_path,
+        )
 
         self.assertTrue(xsd_nfe_disponivel())
         p = xsd_nfe_v4_path()
         self.assertIsNotNone(p)
-        self.assertIn("PL_010f", str(p))
-        ver = Path(settings.BASE_DIR) / "produtos/schemas/nfe/PL_010f/VERSION.txt"
-        self.assertTrue(ver.is_file())
+        pack = xsd_nfe_schema_pack()
+        self.assertIn(pack, ("PL_010h", "PL_010f"))
+        self.assertIn(pack, str(p))
+        # PL_010f mantém VERSION.txt; PL_010h pode não ter.
+        ver_f = Path(settings.BASE_DIR) / "produtos/schemas/nfe/PL_010f/VERSION.txt"
+        if pack == "PL_010f":
+            self.assertTrue(ver_f.is_file())
+        else:
+            self.assertTrue((Path(settings.BASE_DIR) / "produtos/schemas/nfe/PL_010h/nfe_v4.00.xsd").is_file())
 
     def test_xml_invalido_rejeitado_xsd(self):
         from produtos.nfe_saida_xml_validate_util import validar_xml_nfe_xsd

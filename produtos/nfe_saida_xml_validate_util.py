@@ -1,4 +1,4 @@
-"""Validação obrigatória do XML NF-e 4.00 contra XSD PL 010f (produtos/schemas/nfe/PL_010f/)."""
+"""Validação obrigatória do XML NF-e 4.00 contra XSD (PL 010h preferido; fallback 010f)."""
 from __future__ import annotations
 
 import os
@@ -8,8 +8,9 @@ from django.conf import settings
 
 from produtos.nfe_saida_tributacao_util import FiscalBloqueio
 
-_SCHEMA_PACK = "PL_010f"
-_SCHEMA_DIR = Path(settings.BASE_DIR) / "produtos/schemas/nfe" / _SCHEMA_PACK
+# PL_010h = NT 2026.005 (gTribSN / cAtivSN). PL_010f permanece como fallback.
+_SCHEMA_PACKS = ("PL_010h", "PL_010f")
+_SCHEMA_PACK = "PL_010h"
 _SCHEMA_ENTRY = "nfe_v4.00.xsd"
 _NS_NFE = "http://www.portalfiscal.inf.br/nfe"
 _NS_DSIG = "http://www.w3.org/2000/09/xmldsig#"
@@ -20,13 +21,22 @@ def xsd_nfe_v4_path() -> Path | None:
     if env:
         p = Path(env)
         return p if p.is_file() else None
-    for cand in (
-        _SCHEMA_DIR / _SCHEMA_ENTRY,
-        Path(settings.BASE_DIR) / "produtos/schemas/nfe" / _SCHEMA_ENTRY,
-    ):
+    base = Path(settings.BASE_DIR) / "produtos/schemas/nfe"
+    for pack in _SCHEMA_PACKS:
+        cand = base / pack / _SCHEMA_ENTRY
         if cand.is_file():
             return cand
+    cand = base / _SCHEMA_ENTRY
+    if cand.is_file():
+        return cand
     return None
+
+
+def xsd_nfe_schema_pack() -> str:
+    p = xsd_nfe_v4_path()
+    if not p:
+        return _SCHEMA_PACK
+    return p.parent.name
 
 
 def xsd_nfe_disponivel() -> bool:
@@ -73,14 +83,15 @@ def _xml_para_validacao_xsd(xml_body: str) -> bytes:
 
 def validar_xml_nfe_xsd(xml_body: str) -> tuple[bool, str]:
     """
-    Valida XML da NF-e contra PL 010f. Retorna (True, 'ok') ou (False, motivo).
+    Valida XML da NF-e contra PL 010h (ou 010f). Retorna (True, 'ok') ou (False, motivo).
     Ausência de XSD ou lxml é falha — não há skip silencioso.
     """
     xsd = xsd_nfe_v4_path()
     if not xsd:
         return (
             False,
-            f"missing_xsd: pacote {_SCHEMA_PACK} não encontrado (produtos/schemas/nfe/{_SCHEMA_PACK}/)",
+            f"missing_xsd: pacote {_SCHEMA_PACK}/{_SCHEMA_PACKS[-1]} não encontrado "
+            f"(produtos/schemas/nfe/)",
         )
     try:
         from lxml import etree
@@ -101,10 +112,11 @@ def validar_xml_nfe_xsd(xml_body: str) -> tuple[bool, str]:
 
 
 def validar_xml_nfe_xsd_obrigatorio(xml_body: str) -> None:
-    """Impede assinatura/transmissão se o XML não validar no XSD PL 010f."""
+    """Impede assinatura/transmissão se o XML não validar no XSD vigente."""
     ok, det = validar_xml_nfe_xsd(xml_body)
     if not ok:
+        pack = xsd_nfe_schema_pack()
         raise FiscalBloqueio(
             f"XML NF-e rejeitado na validação XSD ({det}). "
-            f"Corrija os dados fiscais ou atualize o pacote em produtos/schemas/nfe/{_SCHEMA_PACK}/."
+            f"Corrija os dados fiscais ou atualize o pacote em produtos/schemas/nfe/{pack}/."
         )

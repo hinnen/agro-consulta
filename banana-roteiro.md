@@ -4,6 +4,8 @@
 
 **Renan:** anexe `@banana-roteiro` (ou só descreva a tarefa — a rule Cursor já puxa este arquivo).
 
+**Só no teste (05/12):** **RT-SN-IBSCBS** — motor IBS/CBS do Simples no cupom e na nota (desligado por padrão). Schema PL_010h. Sem migrate. Ainda não na loja.
+
 **Loja (04/12b):** **PLANOGRAMA-SAVE-CADASTRO** no ar · **v27.26.154** @ `888b5318`. Sem migrate. Volta: `git push origin fbbaa4ee:producao`.
 
 **Loja (04/12):** **PLANOGRAMA-LEITURA** (base) · **v27.26.143** @ `fbbaa4ee`. Sem migrate. Volta do corte 04/12b: `fbbaa4ee`.

@@ -308,8 +308,48 @@ def _montar_xml_nfe_saida(
 
     _preencher_dest_nfe(inf, dest, cfg, tp_amb=tp_amb)
 
+    from produtos.reforma_tributaria_sn_util import (
+        apurar_rt_sn_itens,
+        anexar_c_ativ_sn_prod,
+        anexar_ibscbs_item_sn,
+        anexar_ibscbstot_sn,
+        validar_estrutura_item_xml,
+    )
+
     total_prod = Decimal("0")
     ap_itens = apuracao.itens
+    rt_payload: list[dict] = []
+    for idx, ln in enumerate(itens, start=1):
+        if not isinstance(ln, dict):
+            continue
+        qtd = Decimal(str(ln.get("qtd") or 0))
+        vu = Decimal(str(ln.get("v_unit") or 0))
+        vt = Decimal(str(ln.get("v_total") or 0)).quantize(Decimal("0.01"))
+        if vt <= 0 and qtd > 0:
+            vt = (qtd * vu).quantize(Decimal("0.01"))
+        rt_payload.append(
+            {
+                "n_item": idx,
+                "v_prod": vt,
+                "v_frete": ln.get("v_frete") or 0,
+                "v_seg": ln.get("v_seg") or 0,
+                "v_outro": ln.get("v_outro") or 0,
+                "v_desc": ln.get("v_desc") or 0,
+                "fiscal": {
+                    "cst_ibs_cbs": ln.get("cst_ibs_cbs"),
+                    "c_class_trib": ln.get("c_class_trib"),
+                    "c_ativ_sn": ln.get("c_ativ_sn"),
+                    "produto_id": ln.get("produto_id"),
+                },
+            }
+        )
+    ap_rt = apurar_rt_sn_itens(rt_payload, dh_emi=dh_emi)
+    if ap_rt:
+        doc["fiscal_rt_sn"] = ap_rt.para_dict()
+        if ap_rt.bloqueios and ap_rt.injeta_xml:
+            raise FiscalBloqueio(ap_rt.bloqueios[0])
+    rt_por_item = {it.n_item: it for it in (ap_rt.itens if ap_rt else [])}
+
     for idx, ln in enumerate(itens, start=1):
         if not isinstance(ln, dict):
             continue
@@ -343,6 +383,9 @@ def _montar_xml_nfe_saida(
         _sub(prod, "qTrib", _q4(qtd))
         _sub(prod, "vUnTrib", _q4(vu))
         _sub(prod, "indTot", "1")
+        rt_item = rt_por_item.get(idx)
+        if ap_rt and ap_rt.injeta_xml and rt_item:
+            anexar_c_ativ_sn_prod(prod, rt_item.c_ativ_sn)
         imposto = _sub(det, "imposto")
         if item_fis and item_fis.v_tot_trib is not None and item_fis.v_tot_trib > 0:
             _sub(imposto, "vTotTrib", _q2(item_fis.v_tot_trib))
@@ -357,6 +400,11 @@ def _montar_xml_nfe_saida(
             icmssn = _sub(icms, "ICMSSN102")
             _sub(icmssn, "orig", str(ln.get("origem") or "0")[:1])
             _sub(icmssn, "CSOSN", "102")
+        if ap_rt and ap_rt.injeta_xml and rt_item:
+            anexar_ibscbs_item_sn(imposto, rt_item)
+            erros_rt = validar_estrutura_item_xml(imposto)
+            if erros_rt:
+                raise FiscalBloqueio(f"Item {idx}: {erros_rt[0]}")
 
     total_nf = total_prod.quantize(Decimal("0.01"))
     icms_tot = _sub(inf, "total")
@@ -389,6 +437,8 @@ def _montar_xml_nfe_saida(
         tot_tags.append(("vTotTrib", _q2(apuracao.v_tot_trib_nf)))
     for tag, val in tot_tags:
         _sub(icms, tag, val)
+    if ap_rt and ap_rt.injeta_xml:
+        anexar_ibscbstot_sn(icms_tot, ap_rt)
 
     transp = _sub(inf, "transp")
     _sub(transp, "modFrete", mod_frete)

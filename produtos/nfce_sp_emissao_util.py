@@ -579,6 +579,37 @@ def _montar_xml_nfce(
     descontos_itens = _ratear_valor_proporcional(item_vprods, v_desc)
     v_desc = sum(descontos_itens, Decimal("0")).quantize(Decimal("0.01"))
     total_v_tot_trib = Decimal("0")
+
+    # Reforma Tributária SN — apuração antecipada (só injeta no XML se o gate liberar).
+    from produtos.reforma_tributaria_sn_util import (
+        apurar_rt_sn_itens,
+        anexar_c_ativ_sn_prod,
+        anexar_ibscbs_item_sn,
+        anexar_ibscbstot_sn,
+        validar_estrutura_item_xml,
+    )
+    from produtos.nfe_saida_tributacao_util import FiscalBloqueio
+
+    rt_payload: list[dict] = []
+    for idx0, item in enumerate(itens):
+        fis0 = fiscal_itens[idx0] if idx0 < len(fiscal_itens) else fiscal_por_produto_id("", db=db, col_p=col_p)
+        vt0 = item_vprods[idx0]
+        v_desc0 = descontos_itens[idx0] if idx0 < len(descontos_itens) else Decimal("0")
+        v_frete0 = v_frete if idx0 == 0 and v_frete > 0 else Decimal("0")
+        rt_payload.append(
+            {
+                "n_item": idx0 + 1,
+                "v_prod": vt0,
+                "v_frete": v_frete0,
+                "v_desc": v_desc0,
+                "fiscal": fis0,
+            }
+        )
+    ap_rt = apurar_rt_sn_itens(rt_payload, dh_emi=dh_emi)
+    if ap_rt and ap_rt.bloqueios and ap_rt.injeta_xml:
+        raise FiscalBloqueio(ap_rt.bloqueios[0])
+    rt_por_item = {it.n_item: it for it in (ap_rt.itens if ap_rt else [])}
+
     for idx, item in enumerate(itens, start=1):
         fis = fiscal_itens[idx - 1] if idx - 1 < len(fiscal_itens) else fiscal_por_produto_id("", db=db, col_p=col_p)
         qtd = Decimal(str(item.quantidade or 0))
@@ -621,6 +652,9 @@ def _montar_xml_nfce(
         if v_desc > 0:
             _sub(prod, "vDesc", _q2(v_desc_item))
         _sub(prod, "indTot", "1")
+        rt_item = rt_por_item.get(idx)
+        if ap_rt and ap_rt.injeta_xml and rt_item:
+            anexar_c_ativ_sn_prod(prod, rt_item.c_ativ_sn)
         imposto = _sub(det, "imposto")
         if v_tot_trib_item > 0:
             _sub(imposto, "vTotTrib", _q2(v_tot_trib_item))
@@ -634,6 +668,11 @@ def _montar_xml_nfce(
         cof = _sub(imposto, "COFINS")
         cofnt = _sub(cof, "COFINSNT")
         _sub(cofnt, "CST", "07")
+        if ap_rt and ap_rt.injeta_xml and rt_item:
+            anexar_ibscbs_item_sn(imposto, rt_item)
+            erros_rt = validar_estrutura_item_xml(imposto)
+            if erros_rt:
+                raise FiscalBloqueio(f"Item {idx}: {erros_rt[0]}")
 
     ibpt = calcular_ibpt_venda_itens(itens, db=db, col_p=col_p, uf=uf_ibpt)
     icms_tot = _sub(inf, "total")
@@ -667,6 +706,8 @@ def _montar_xml_nfce(
         icms_tags.append(("vTotTrib", _q2(v_tot_trib_nf)))
     for tag, val in icms_tags:
         _sub(icms, tag, val)
+    if ap_rt and ap_rt.injeta_xml:
+        anexar_ibscbstot_sn(icms_tot, ap_rt)
 
     transp = _sub(inf, "transp")
     _sub(transp, "modFrete", "9")
