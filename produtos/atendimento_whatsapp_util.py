@@ -627,14 +627,135 @@ def _bin_ffmpeg() -> str:
     return "ffmpeg"
 
 
+def _ogg_crc(page: bytearray) -> int:
+    tabela = getattr(_ogg_crc, "tabela", None)
+    if tabela is None:
+        tabela = []
+        for i in range(256):
+            r = i << 24
+            for _ in range(8):
+                r = ((r << 1) ^ 0x04C11DB7) & 0xFFFFFFFF if r & 0x80000000 else (r << 1) & 0xFFFFFFFF
+            tabela.append(r)
+        _ogg_crc.tabela = tabela
+    crc = 0
+    for b in page:
+        crc = ((crc << 8) & 0xFFFFFFFF) ^ tabela[((crc >> 24) & 0xFF) ^ b]
+    return crc
+
+
+def _opus_amostras_48k(config: int) -> int:
+    c = config & 0x1F
+    if c < 12:
+        ms = (10, 20, 40, 60)[c % 4]
+    elif c < 16:
+        ms = 10 if c % 2 == 0 else 20
+    else:
+        ms = (2.5, 5, 10, 20)[c % 4]
+    return int(round(ms * 48))
+
+
+def _ogg_pacotes(buf: bytes) -> tuple[list[bytes], int, int]:
+    pacotes: list[bytes] = []
+    cur = bytearray()
+    off = 0
+    serial = 0
+    pre_skip = 0
+    while off + 27 <= len(buf):
+        if buf[off : off + 4] != b"OggS":
+            break
+        serial = int.from_bytes(buf[off + 14 : off + 18], "little")
+        nseg = buf[off + 26]
+        tab = off + 27
+        data = tab + nseg
+        for s in range(nseg):
+            ln = buf[tab + s]
+            cur.extend(buf[data : data + ln])
+            data += ln
+            if ln < 255:
+                pacotes.append(bytes(cur))
+                cur = bytearray()
+        off = data
+    if cur:
+        pacotes.append(bytes(cur))
+    if len(pacotes) and len(pacotes[0]) >= 12 and pacotes[0][:8] == b"OpusHead":
+        pre_skip = int.from_bytes(pacotes[0][10:12], "little")
+    return pacotes, serial, pre_skip
+
+
+def _tamanho_quadro_opus(ln: int) -> list[int]:
+    if ln < 252:
+        return [ln]
+    b0 = 252 + (ln % 4)
+    return [b0, (ln - b0) // 4]
+
+
+def _pagina_ogg(tipo: int, granule: int, serial: int, seq: int, packet: bytes) -> bytes:
+    segs: list[int] = []
+    rem = len(packet)
+    while rem >= 255:
+        segs.append(255)
+        rem -= 255
+    segs.append(rem)
+    header = bytearray(27 + len(segs))
+    header[0:4] = b"OggS"
+    header[5] = tipo & 0xFF
+    header[6:14] = int(granule).to_bytes(8, "little")
+    header[14:18] = (serial & 0xFFFFFFFF).to_bytes(4, "little")
+    header[18:22] = (seq & 0xFFFFFFFF).to_bytes(4, "little")
+    header[26] = len(segs)
+    for i, seg in enumerate(segs):
+        header[27 + i] = seg
+    page = header + packet
+    page[22:26] = _ogg_crc(page).to_bytes(4, "little")
+    return bytes(page)
+
+
+def _opus_code3(ogg: bytes, quadros_por_pacote: int = 3) -> bytes:
+    """ffmpeg entrega Opus code 0. O celular só toca a nota de voz em code 3."""
+    if quadros_por_pacote < 1 or quadros_por_pacote > 48:
+        return ogg
+    if len(ogg) < 4 or ogg[:4] != b"OggS":
+        return ogg
+    pacotes, serial, pre_skip = _ogg_pacotes(ogg)
+    if len(pacotes) < 3 or pacotes[0][:8] != b"OpusHead":
+        return ogg
+    audio = pacotes[2:]
+    if not audio or any(len(p) < 1 or (p[0] & 0x03) != 0 for p in audio):
+        return ogg
+    quadros = [
+        {"cs": p[0] >> 2, "amostras": _opus_amostras_48k(p[0] >> 3), "dados": p[1:]}
+        for p in audio
+    ]
+    saida = [
+        _pagina_ogg(0x02, 0, serial, 0, pacotes[0]),
+        _pagina_ogg(0x00, 0, serial, 1, pacotes[1]),
+    ]
+    seq = 2
+    feitas = 0
+    i = 0
+    while i < len(quadros):
+        cs = quadros[i]["cs"]
+        grupo: list[bytes] = []
+        while i < len(quadros) and len(grupo) < quadros_por_pacote and quadros[i]["cs"] == cs:
+            grupo.append(quadros[i]["dados"])
+            feitas += int(quadros[i]["amostras"])
+            i += 1
+        toc = ((cs << 2) | 3) & 0xFF
+        conta = (0x80 | len(grupo)) & 0xFF
+        tamanhos: list[int] = []
+        for k in range(len(grupo) - 1):
+            tamanhos.extend(_tamanho_quadro_opus(len(grupo[k])))
+        packet = bytes([toc, conta, *tamanhos]) + b"".join(grupo)
+        fim = 0x04 if i >= len(quadros) else 0x00
+        saida.append(_pagina_ogg(fim, pre_skip + feitas, serial, seq, packet))
+        seq += 1
+    return b"".join(saida)
+
+
 def _audio_pronto_zap(raw: bytes) -> tuple[bytes, str]:
-    """Ogg ou MP3 saem como estão. Gravação do celular (webm) vira ogg/opus."""
+    """Toda gravação passa no conversor e sai ogg/opus que o celular toca."""
     if not raw:
         raise RuntimeError("Áudio vazio.")
-    if raw[:4] == b"OggS":
-        return raw, "audio/ogg"
-    if raw[:3] == b"ID3" or (len(raw) > 1 and raw[0] == 0xFF and (raw[1] & 0xE0) == 0xE0):
-        return raw, "audio/mpeg"
     if len(raw) > MAX_SAIDA_MIDIA_BYTES:
         raise RuntimeError("Áudio grande demais.")
     import os
@@ -642,7 +763,7 @@ def _audio_pronto_zap(raw: bytes) -> tuple[bytes, str]:
     fd_in = fd_out = -1
     path_in = path_out = ""
     try:
-        fd_in, path_in = tempfile.mkstemp(suffix=".webm")
+        fd_in, path_in = tempfile.mkstemp(suffix=".bin")
         fd_out, path_out = tempfile.mkstemp(suffix=".ogg")
         os.write(fd_in, raw)
         os.close(fd_in)
@@ -666,6 +787,12 @@ def _audio_pronto_zap(raw: bytes) -> tuple[bytes, str]:
                 "32k",
                 "-application",
                 "voip",
+                "-frame_duration",
+                "20",
+                "-avoid_negative_ts",
+                "make_zero",
+                "-map_metadata",
+                "-1",
                 "-f",
                 "ogg",
                 path_out,
@@ -691,9 +818,11 @@ def _audio_pronto_zap(raw: bytes) -> tuple[bytes, str]:
                 os.unlink(caminho)
             except OSError:
                 pass
-    if not ogg or ogg[:4] != b"OggS":
+    pronto = _opus_code3(ogg)
+    pacotes, _serial, _pre = _ogg_pacotes(pronto)
+    if len(pacotes) < 3 or pacotes[2][:1] == b"" or (pacotes[2][0] & 0x03) != 3:
         raise RuntimeError("Áudio não convertido.")
-    return ogg, "audio/ogg"
+    return pronto, "audio/ogg"
 
 
 def _corpo_audio_zapi(m: WhatsAppMensagemAgro, destino: str) -> dict:

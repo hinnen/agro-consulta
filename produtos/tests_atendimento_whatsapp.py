@@ -1063,6 +1063,16 @@ class FilaEResumoTests(SimpleTestCase):
         self.assertTrue(pedido["corpo"]["audio"].startswith("data:audio/ogg;base64,"))
         self.assertTrue(pedido["corpo"]["waveform"])
 
+    def test_palpite_de_mp3_nao_pula_conversao(self):
+        from unittest.mock import patch
+
+        from produtos.atendimento_whatsapp_util import _audio_pronto_zap
+
+        bruto = bytes([0xFF, 0xFB]) + b"nao-e-mp3"
+        with patch("produtos.atendimento_whatsapp_util.subprocess.run", side_effect=AssertionError("pulou")):
+            with self.assertRaises(AssertionError):
+                _audio_pronto_zap(bruto)
+
     def test_foto_aceita_ate_5mb_da_zapi(self):
         import base64
 
