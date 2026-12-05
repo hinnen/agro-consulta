@@ -462,12 +462,13 @@
 
   function pintarBadges(n) {
     n = n || {};
-    var somaAtivas =
-      (parseInt(n.pendente || 0, 10) || 0) +
-      (parseInt(n.centro || 0, 10) || 0) +
-      (parseInt(n.vila || 0, 10) || 0);
+    var nPendente = parseInt(n.pendente || 0, 10) || 0;
+    var nCentro = parseInt(n.centro || 0, 10) || 0;
+    var nVila = parseInt(n.vila || 0, 10) || 0;
+    var somaAtivas = nPendente + nCentro + nVila;
     n.todas = somaAtivas;
     n.espera = somaAtivas;
+    n.centro = nCentro + nPendente;
     ['espera', 'pendente', 'centro', 'vila', 'arquivadas', 'todas'].forEach(function (k) {
       var el = document.querySelector('[data-badge="' + k + '"]');
       if (!el) return;
@@ -2518,6 +2519,7 @@
 
     var aoEnviar = payload._aoEnviar;
     delete payload._aoEnviar;
+    if (!payload.loja_painel && (loja === 'centro' || loja === 'vila')) payload.loja_painel = loja;
     if (replyToId && !payload.reply_to_id) payload.reply_to_id = replyToId;
     var opEnvio = nomeOperadorPin();
     if (opEnvio && !payload.operador_nome) payload.operador_nome = opEnvio;

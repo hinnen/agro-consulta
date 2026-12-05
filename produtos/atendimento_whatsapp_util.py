@@ -2151,9 +2151,14 @@ def listar_conversas(*, loja: str, limit: int = 80) -> list[dict]:
             qs = qs.filter(
                 Q(aguardando_loja=True) | Q(loja=WhatsAppConversaAgro.LOJA_PENDENTE)
             )
+        elif loja_n == WhatsAppConversaAgro.LOJA_CENTRO:
+            qs = qs.filter(
+                Q(loja=WhatsAppConversaAgro.LOJA_CENTRO)
+                | Q(loja=WhatsAppConversaAgro.LOJA_PENDENTE)
+                | Q(loja="")
+            )
         elif loja_n in (
             WhatsAppConversaAgro.LOJA_PENDENTE,
-            WhatsAppConversaAgro.LOJA_CENTRO,
             WhatsAppConversaAgro.LOJA_VILA,
         ):
             qs = qs.filter(loja=loja_n)
@@ -2793,19 +2798,8 @@ def _pode_aviso_fora(conv: WhatsAppConversaAgro, cfg: dict, *, texto: str = "", 
 
 
 def _centro_se_resposta_fora(conv: WhatsAppConversaAgro) -> bool:
-    """Celular ou WhatsApp Web oficial: a conversa vai para o Centro.
-
-    Vila que já foi respondida pelo nosso painel não muda.
-    """
-    if conv.loja == WhatsAppConversaAgro.LOJA_VILA:
-        saiu_painel = WhatsAppMensagemAgro.objects.filter(
-            conversa=conv,
-            direcao=WhatsAppMensagemAgro.DIRECAO_OUT,
-            apagada=False,
-        ).exclude(autor_nome="Celular").exists()
-        if saiu_painel:
-            return False
-    if conv.loja == WhatsAppConversaAgro.LOJA_CENTRO:
+    """Celular ou WhatsApp oficial: só quem ainda não tem loja vai para o Centro."""
+    if conv.loja != WhatsAppConversaAgro.LOJA_PENDENTE:
         return False
     conv.loja = WhatsAppConversaAgro.LOJA_CENTRO
     return True
@@ -3351,6 +3345,7 @@ def enviar_loja(
     nome_arquivo: str = "",
     reply_to_id: int = 0,
     figurinha_id: int = 0,
+    loja_painel: str = "",
 ) -> tuple[WhatsAppMensagemAgro | None, str]:
     t = str(texto or "").strip()
     tipo_n = (tipo_midia or "").strip().lower()[:16]
@@ -3398,13 +3393,18 @@ def enviar_loja(
         conv = WhatsAppConversaAgro.objects.get(pk=int(conversa_id))
     except (WhatsAppConversaAgro.DoesNotExist, TypeError, ValueError):
         return None, "Conversa não encontrada."
-    if conv.loja == WhatsAppConversaAgro.LOJA_PENDENTE and conv.origem_abertura != "loja":
-        from produtos.atendimento_whatsapp_bot_config import carregar_bot, cfg_flag
+    if conv.loja == WhatsAppConversaAgro.LOJA_PENDENTE:
+        loja_resp = (loja_painel or "").strip().lower()
+        if loja_resp in (WhatsAppConversaAgro.LOJA_CENTRO, WhatsAppConversaAgro.LOJA_VILA):
+            conv.loja = loja_resp
+            conv.save(update_fields=["loja"])
+        elif conv.origem_abertura != "loja":
+            from produtos.atendimento_whatsapp_bot_config import carregar_bot, cfg_flag
 
-        if cfg_flag(carregar_bot(), "separar_lojas"):
-            return None, "Cliente ainda não escolheu a loja."
-        conv.loja = WhatsAppConversaAgro.LOJA_CENTRO
-        conv.save(update_fields=["loja"])
+            if cfg_flag(carregar_bot(), "separar_lojas"):
+                return None, "Cliente ainda não escolheu a loja."
+            conv.loja = WhatsAppConversaAgro.LOJA_CENTRO
+            conv.save(update_fields=["loja"])
     reply_wa = ""
     reply_txt = ""
     try:

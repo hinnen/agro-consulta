@@ -189,9 +189,8 @@ class BotRoteamentoTests(TestCase):
 
     def test_resposta_fora_do_zap_vai_para_centro(self):
         processar_entrada(jid="5513999222333@s.whatsapp.net", texto="Oi", nome="Bia")
-        processar_entrada(jid="5513999222333@s.whatsapp.net", texto="2")
         conv = WhatsAppConversaAgro.objects.get()
-        self.assertEqual(conv.loja, "vila")
+        self.assertEqual(conv.loja, "pendente")
         processar_entrada(
             jid="5513999222333@s.whatsapp.net",
             texto="pode retirar",
@@ -200,6 +199,46 @@ class BotRoteamentoTests(TestCase):
         )
         conv.refresh_from_db()
         self.assertEqual(conv.loja, "centro")
+
+    def test_resposta_fora_nao_muda_quem_ja_tem_loja(self):
+        processar_entrada(jid="5513999444555@s.whatsapp.net", texto="Oi", nome="Duda")
+        processar_entrada(jid="5513999444555@s.whatsapp.net", texto="2")
+        conv = WhatsAppConversaAgro.objects.get()
+        self.assertEqual(conv.loja, "vila")
+        processar_entrada(
+            jid="5513999444555@s.whatsapp.net",
+            texto="no celular",
+            de_mim=True,
+            wa_id="fora-vila",
+        )
+        conv.refresh_from_db()
+        self.assertEqual(conv.loja, "vila")
+
+    def test_painel_fica_com_cliente_sem_loja(self):
+        from produtos.atendimento_whatsapp_util import enviar_loja
+
+        processar_entrada(jid="5513999555666@s.whatsapp.net", texto="Oi", nome="Eva")
+        conv = WhatsAppConversaAgro.objects.get()
+        self.assertEqual(conv.loja, "pendente")
+        ok, err = enviar_loja(
+            conversa_id=conv.pk,
+            texto="é a vila",
+            autor="Renan",
+            loja_painel="vila",
+        )
+        self.assertEqual(err, "")
+        self.assertIsNotNone(ok)
+        conv.refresh_from_db()
+        self.assertEqual(conv.loja, "vila")
+
+    def test_aba_centro_mostra_quem_nao_tem_loja(self):
+        from produtos.atendimento_whatsapp_util import listar_conversas
+
+        processar_entrada(jid="5513999666777@s.whatsapp.net", texto="Oi", nome="Fábio")
+        ids = [c["id"] for c in listar_conversas(loja="centro")]
+        conv = WhatsAppConversaAgro.objects.get()
+        self.assertIn(conv.pk, ids)
+        self.assertEqual(conv.loja, "pendente")
 
     def test_vila_respondida_no_painel_nao_muda(self):
         from produtos.atendimento_whatsapp_util import enviar_loja

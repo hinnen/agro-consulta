@@ -446,6 +446,7 @@ def api_atendimento_whatsapp_enviar(request):
         nome_arquivo=data.get("nome_arquivo") or "",
         reply_to_id=reply_to,
         figurinha_id=data.get("figurinha_id") or 0,
+        loja_painel=data.get("loja_painel") or "",
     )
     if err or m is None:
         return JsonResponse({"ok": False, "erro": err or "Não enviou."}, status=400)
