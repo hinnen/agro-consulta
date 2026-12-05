@@ -2455,6 +2455,28 @@
     });
   }
 
+  function payloadTemAnexo(p) {
+    var tipo = String((p && p.tipo_midia) || '');
+    return tipo === 'audio' || tipo === 'image' || tipo === 'sticker' || !!(p && (p.midia_b64 || p.figurinha_id));
+  }
+
+  function clonarPayload(p) {
+    var c = {};
+    if (!p) return c;
+    Object.keys(p).forEach(function (k) { c[k] = p[k]; });
+    return c;
+  }
+
+  function segurarAnexoAtePin(payload, textoVolta) {
+    var guardado = clonarPayload(payload);
+    if (window.gmSspinAbrirSeErroPin && window.gmSspinAbrirSeErroPin('Digite o PIN para atender.', function () {
+      enviarPayload(guardado, textoVolta || '');
+    }, { titulo: 'Digite o PIN para atender' })) {
+      return true;
+    }
+    return false;
+  }
+
   function enviarPayload(payload, textoVolta) {
     var btn = $('wa-send');
     if (!convId) {
@@ -2462,6 +2484,7 @@
       return;
     }
     if (!nomeOperadorPin()) {
+      if (payloadTemAnexo(payload) && segurarAnexoAtePin(payload, textoVolta)) return;
       avisarEnvio('Digite o PIN para atender.');
       trocarOperadorPin();
       return;
@@ -2549,6 +2572,15 @@
           if (pedePin) {
             try { localStorage.removeItem('gm_sspin_operador'); } catch (_) {}
             pintarOperadorPin();
+            if (payloadTemAnexo(payload)) {
+              var guardado = clonarPayload(payload);
+              if (aoEnviar) guardado._aoEnviar = aoEnviar;
+              if (window.gmSspinAbrirSeErroPin && window.gmSspinAbrirSeErroPin(j.erro || 'Digite o PIN para atender.', function () {
+                enviarPayload(guardado, textoVolta || '');
+              }, { titulo: 'Digite o PIN para atender' })) {
+                return;
+              }
+            }
             if (window.gmSspinAbrirSeErroPin && window.gmSspinAbrirSeErroPin(j.erro || 'Digite o PIN para atender.', function () {
             }, { titulo: 'Digite o PIN para atender' })) {
               if (textoVolta && $('wa-input')) {

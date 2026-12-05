@@ -184,6 +184,40 @@ class BotRoteamentoTests(TestCase):
         )
         self.assertEqual(err, "duplicada")
         self.assertEqual(WhatsAppMensagemAgro.objects.filter(texto="oi").count(), n)
+        conv.refresh_from_db()
+        self.assertEqual(conv.loja, "centro")
+
+    def test_resposta_fora_do_zap_vai_para_centro(self):
+        processar_entrada(jid="5513999222333@s.whatsapp.net", texto="Oi", nome="Bia")
+        processar_entrada(jid="5513999222333@s.whatsapp.net", texto="2")
+        conv = WhatsAppConversaAgro.objects.get()
+        self.assertEqual(conv.loja, "vila")
+        processar_entrada(
+            jid="5513999222333@s.whatsapp.net",
+            texto="pode retirar",
+            de_mim=True,
+            wa_id="fora-1",
+        )
+        conv.refresh_from_db()
+        self.assertEqual(conv.loja, "centro")
+
+    def test_vila_respondida_no_painel_nao_muda(self):
+        from produtos.atendimento_whatsapp_util import enviar_loja
+
+        processar_entrada(jid="5513999333444@s.whatsapp.net", texto="Oi", nome="Caio")
+        processar_entrada(jid="5513999333444@s.whatsapp.net", texto="2")
+        conv = WhatsAppConversaAgro.objects.get()
+        ok, err = enviar_loja(conversa_id=conv.pk, texto="já separei", autor="Renan")
+        self.assertEqual(err, "")
+        self.assertIsNotNone(ok)
+        processar_entrada(
+            jid="5513999333444@s.whatsapp.net",
+            texto="mando outra coisa",
+            de_mim=True,
+            wa_id="fora-2",
+        )
+        conv.refresh_from_db()
+        self.assertEqual(conv.loja, "vila")
 
     def test_ja_diz_centro_na_primeira(self):
         processar_entrada(jid="5513888888888@s.whatsapp.net", texto="quero o centro")

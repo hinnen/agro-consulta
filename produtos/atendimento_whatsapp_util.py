@@ -2792,6 +2792,25 @@ def _pode_aviso_fora(conv: WhatsAppConversaAgro, cfg: dict, *, texto: str = "", 
     return True
 
 
+def _centro_se_resposta_fora(conv: WhatsAppConversaAgro) -> bool:
+    """Celular ou WhatsApp Web oficial: a conversa vai para o Centro.
+
+    Vila que já foi respondida pelo nosso painel não muda.
+    """
+    if conv.loja == WhatsAppConversaAgro.LOJA_VILA:
+        saiu_painel = WhatsAppMensagemAgro.objects.filter(
+            conversa=conv,
+            direcao=WhatsAppMensagemAgro.DIRECAO_OUT,
+            apagada=False,
+        ).exclude(autor_nome="Celular").exists()
+        if saiu_painel:
+            return False
+    if conv.loja == WhatsAppConversaAgro.LOJA_CENTRO:
+        return False
+    conv.loja = WhatsAppConversaAgro.LOJA_CENTRO
+    return True
+
+
 @transaction.atomic
 def processar_entrada(
     *,
@@ -3197,6 +3216,10 @@ def processar_entrada(
                 conv.save(update_fields=campos_base)
                 _enviar_lote_bot(conv, [montar_texto_fiado(fone, cfg)], cfg)
                 return msg, ""
+
+    if de_mim and not historico and _centro_se_resposta_fora(conv):
+        if "loja" not in campos_base:
+            campos_base.append("loja")
 
     if historico or de_mim or not cfg_flag(cfg, "bot_ligado"):
         conv.save(update_fields=campos_base)
