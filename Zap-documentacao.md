@@ -85,7 +85,7 @@ Aplicado **15/11/2026** no **PC2-Centro** (não é código do Zap; fica no Windo
 
 ## Conversão venda (ensaio · 05/12/2026)
 
-Só no `zap-teste` (`AGRO_WA_TESTE=1`). Sem tela de %. A loja ainda **não** avisa venda de verdade.
+Só no ensaio (`AGRO_WA_TESTE=1`), pasta `E:\projetos\GitHub\agro-consulta`, branch `zap-teste`, porta `8011`. Sem tela de %. A loja ainda **não** avisa venda de verdade.
 
 | Peça | Onde |
 | --- | --- |
@@ -94,7 +94,7 @@ Só no `zap-teste` (`AGRO_WA_TESTE=1`). Sem tela de %. A loja ainda **não** avi
 | Aviso simulado | `POST /api/atendimento-whatsapp/ensaio/aviso-venda/` |
 | Lista JSON | `GET /api/atendimento-whatsapp/ensaio/conversoes/` |
 
-Fora do ensaio esses URLs respondem 404. Status no quadro: **em montagem** até Renan provar no ensaio.
+Fora do ensaio esses URLs respondem 404. Status no quadro: **só no ensaio** (smoke POST/GET OK em 05/12/2026).
 
 ## Cuidado
 

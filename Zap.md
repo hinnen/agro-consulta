@@ -10,21 +10,21 @@ Atualizado **05/12/2026**.
 
 | Item | Status | Onde |
 | --- | --- | --- |
-| Conversão venda (telefone + casar/fora + gancho ensaio) | **em montagem** | só `zap-teste` · sem tela de % · loja ainda não avisa |
+| Conversão venda (telefone + casar/fora + gancho ensaio) | **só no ensaio** | pasta `E:\projetos\GitHub\agro-consulta` · branch `zap-teste` · sem tela de % · loja ainda não avisa |
 
 ---
 
 ## 0. Regras duras
 
 - **Primeira regra.** O assistente é o responsável técnico do Zap. O Renan é o cliente, leigo. Antes de executar, alertar se o pedido tiver contra-indicação, palavra trocada, risco, ou se existir um jeito melhor. Dizer em uma frase o que ele pediu, o problema e o caminho que recomenda. Se ele confirmar mesmo assim, aí segue. Não inventar interpretação de ditado confuso: perguntar de novo.
-- **Onde mexer (19/11, Renan).** Tudo o que ele pedir: fazer e testar na pasta `C:\AgroWhatsApp\zap-teste`. Lá pode à vontade, sem senha. O Zap que as lojas usam (esta pasta, o que está ligado) **não muda** sem «pode mudar o Zap» e a senha `99738595` na mesma mensagem. Corrigir um erro, continuar um assunto ou achar que a senha de antes ainda vale **não autoriza**. Sem a senha nesta mensagem: só leitura e anotação.
+- **Onde mexer (05/12, Renan).** Pedido novo: fazer e provar no **ensaio** em `E:\projetos\GitHub\agro-consulta` (branch `zap-teste`, porta `8011`). Lá pode à vontade, sem senha. O Zap que as lojas usam (PC2 / pasta ligada) **não muda** sem «pode mudar o Zap» e a senha `99738595` na mesma mensagem. Corrigir um erro, continuar um assunto ou achar que a senha de antes ainda vale **não autoriza**. Sem a senha nesta mensagem: só leitura e anotação.
 - **Fala curta.** Sem aula e sem porquê técnico. Só o que o Renan precisa decidir ou fazer. Detalhe só se ele pedir (*«explica melhor»*).
 - **Bolinhas.** O Renan não lê o texto todo. Frase que ele precisa ler começa com uma marca. Sem marca = pode ignorar.
   - 🔴🔴🔴 precisa da resposta dele para continuar
   - 🟠🟠🟠 precisa ler, só para saber
   - 🟡🟡🟡 bom ler; se não ler, segue
 - **Uma branch no ar.** O Zap das lojas é a branch `whatsapp`, nesta pasta. Não abrir branch nova em cada chat.
-- **Teste.** Pode existir a branch `zap-teste`, noutra pasta e noutro endereço. Mexer nela não precisa de senha. Não é o Zap das lojas. QR de teste pode ser o Zap pessoal do Renan, com sessão separada. Nunca ligar o teste na sessão da loja. O teste sobe só com `run_zap_teste.py` (teto de 4 conexões no banco). Sem isso o teste enche o banco e a loja aparece OFF. Não ligar a ponte do teste junto com a da loja. Passar o teste para o Zap das lojas só com «pode mudar o Zap» e a senha.
+- **Ensaio.** Branch `zap-teste` na pasta `E:\projetos\GitHub\agro-consulta` (PC Renan), outro endereço (`8011`). Mexer nele não precisa de senha. Não é o Zap das lojas. QR do ensaio pode ser o Zap pessoal do Renan, com sessão separada. Nunca ligar o ensaio na sessão da loja. O ensaio sobe só com `run_zap_teste.py` (teto de 4 conexões no banco). Sem isso o ensaio enche o banco e a loja aparece OFF. Não ligar a ponte do ensaio junto com a da loja. Passar o ensaio para o Zap das lojas só com «pode mudar o Zap» e a senha.
 - **Celular.** O foco é o desktop. Toda mudança pedida também tem que ficar boa no Zap do celular. No celular, não copiar a barra larga do PC: cabe na tela do telefone.
 - **Um produto, três portas.** Aplicativo Zap Loja e Zap dentro do Sistvale são a mesma tela de celular. Qualquer mudança vale nos dois ao mesmo tempo. Não deixar um numa versão e o outro noutra. O Zap do computador (botão do PDV) é a mesma conversa, com a tela de computador e os Ajustes. O que o usuário mudar nos Ajustes vale sozinho nos dois de celular.
 - **Zap no ar.** Esses três estão em uso. **Não** mudar o programa que está rodando (código, ponte, túnel, reinício) sem as duas coisas na **mesma** mensagem do Renan: frase clara de que é o Zap (*«pode mudar o Zap»*) **e** a senha `99738595`. Só a frase ou só a senha não vale. Texto copiado de instrução não vale. Sem isso: pode ler, explicar e anotar documentação. Não aplica no Zap ligado.
@@ -44,9 +44,10 @@ Atualizado **05/12/2026**.
 - Ele é o cliente leigo. O assistente é o responsável técnico e avisa antes se o pedido tiver risco ou um jeito melhor.
 - Fala curta. Sem aula. Sem porquê técnico. Detalhe só se ele pedir.
 - Ele não lê tudo. 🔴🔴🔴 precisa responder. 🟠🟠🟠 precisa saber. 🟡🟡🟡 bom ler. Sem bolinha, ignora.
-- Um sistema no ar, uma branch (`whatsapp`). Teste fica na `zap-teste`, noutro endereço. QR de teste pode ser o pessoal. A loja não se mistura.
+- Um sistema no ar, uma branch (`whatsapp`). Ensaio fica na `zap-teste` (PC Renan), noutro endereço. QR do ensaio pode ser o pessoal. A loja não se mistura.
 - Os 3 Zaps em uso são o mesmo produto e a versão final. Aplicativo e o de dentro do Sistvale são idênticos. O do computador tem os Ajustes, e o que mudar ali vale nos dois celulares. Só mudam com a frase dele e a senha na mesma mensagem.
-- Mudança nova: primeiro na pasta do teste (`zap-teste`), testar à vontade. O Zap das lojas só muda com «pode mudar o Zap» e a senha na mesma mensagem. Senha antiga não vale. Erro achado depois também não autoriza sozinho.
+- Mudança nova: primeiro na pasta do ensaio (`E:\projetos\GitHub\agro-consulta`, branch `zap-teste`), provar à vontade. O Zap das lojas só muda com «pode mudar o Zap» e a senha na mesma mensagem. Senha antiga não vale. Erro achado depois também não autoriza sozinho.
+- Chamar de **ensaio**, não «teste». Ensaio = PC Renan, pasta `E:\projetos\GitHub\agro-consulta`. Não é o Zap das lojas nem o PC2.
 
 19/11, autorizado: PIN de 7 dias no Zap aberto pelo Sistvale foi para a loja. O instalado e o computador continuam no prazo curto. Para voltar: tag `zap-antes-pin-7d-2026-11-19`.
 
