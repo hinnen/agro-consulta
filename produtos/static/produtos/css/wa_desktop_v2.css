@@ -120,11 +120,33 @@
     min-inline-size: 0;
     overflow-x: hidden;
     overflow-y: auto;
+    scrollbar-gutter: stable;
   }
-  html[data-wa-skin="v2"] .wa-skin .wa-top .wa-conteudo-lateral::-webkit-scrollbar { width: .4rem; }
+  html[data-wa-skin="v2"] .wa-skin .wa-top .wa-conteudo-lateral::-webkit-scrollbar { width: .35rem; }
   html[data-wa-skin="v2"] .wa-skin .wa-top .wa-conteudo-lateral::-webkit-scrollbar-thumb {
     background: #78aa9d; border-radius: 1rem;
   }
+  /* Compacto fechado: evita barra de rolagem na lateral o máximo possível. */
+  html[data-wa-skin="v2"] .wa-skin .wa-top:has(#wa-resumo[data-modo="compacto"][data-aberto="nao"]) .wa-conteudo-lateral {
+    overflow-y: hidden;
+  }
+  /* Escala Agro (80/100/125/150): densifica a lateral pra caber sem scroll. */
+  html[data-wa-skin="v2"][data-agro-scale="1.25"] .wa-skin .wa-top,
+  html[data-wa-skin="v2"][data-agro-scale="1.5"] .wa-skin .wa-top {
+    padding: .35rem;
+    gap: .3rem;
+  }
+  html[data-wa-skin="v2"][data-agro-scale="1.25"] .wa-skin .wa-top .wa-tabs,
+  html[data-wa-skin="v2"][data-agro-scale="1.5"] .wa-skin .wa-top .wa-tabs,
+  html[data-wa-skin="v2"][data-agro-scale="1.25"] .wa-skin .wa-top .wa-filtros,
+  html[data-wa-skin="v2"][data-agro-scale="1.5"] .wa-skin .wa-top .wa-filtros {
+    padding: 2px 6px; gap: 2px;
+  }
+  html[data-wa-skin="v2"][data-agro-scale="1.25"] .wa-skin .wa-top #wa-resumo,
+  html[data-wa-skin="v2"][data-agro-scale="1.5"] .wa-skin .wa-top #wa-resumo {
+    margin-top: .35rem;
+  }
+  html[data-wa-skin="v2"] .wa-skin .wa-top #wa-btn-painel { display: none !important; }
   html[data-wa-skin="v2"] .wa-skin .wa-top .wa2-nav,
   html[data-wa-skin="v2"] .wa-skin .wa-top .wa-ico,
   html[data-wa-skin="v2"] .wa-skin .wa-top a.wa-ico { align-self: stretch; }

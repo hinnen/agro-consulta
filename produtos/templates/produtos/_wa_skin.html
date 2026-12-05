@@ -57,8 +57,8 @@
   .wa-skin .wa-resumo-fila-curta { display: none; margin: .2rem 0 0; }
   .wa-skin .wa-resumo-ver {
     display: none; width: 100%; min-height: 2rem; margin-top: .45rem; padding: .25rem .5rem;
-    border: 1px solid #78aa9d; border-radius: .5rem; background: transparent; color: #fff;
-    font-size: .8rem; font-weight: 700; cursor: pointer;
+    border: 1px solid #78aa9d; border-radius: .5rem; background: #0a5b53; color: #fff;
+    font-size: .8rem; font-weight: 700; cursor: pointer; z-index: 2;
   }
   .wa-skin .wa-resumo[data-modo="compacto"] .wa-resumo-ver { display: block; }
   .wa-skin .wa-resumo[data-modo="compacto"][data-aberto="nao"] .wa-resumo-detalhe,
@@ -67,8 +67,10 @@
   .wa-skin .wa-resumo[data-modo="compacto"][data-aberto="nao"] .wa-resumo-resp strong { font-size: 1.1rem; }
   .wa-skin .wa-resumo[data-modo="compacto"][data-aberto="nao"] .wa-resumo-fila-curta b { color: #fff1d2; }
   .wa-skin .wa-resumo[data-modo="compacto"][data-aberto="sim"] .wa-resumo-ver {
-    position: sticky; bottom: 0; background: #0a5b53;
+    position: sticky; bottom: 0; background: #0a5b53; box-shadow: 0 -6px 10px #0a5b53;
   }
+  /* Ensaio: sem botão Painel CRM — espaço fica pros cards Centro/Vila. */
+  .wa-skin #wa-btn-painel { display: none !important; }
   .wa-skin .sr-only {
     position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
     clip: rect(0,0,0,0); white-space: nowrap; border: 0;

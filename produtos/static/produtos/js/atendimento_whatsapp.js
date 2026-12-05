@@ -1584,15 +1584,30 @@
     });
     ajustarModoResumo();
   }
+  function sincronizarBotaoResumo() {
+    var resumo = $('wa-resumo');
+    var btn = $('wa-resumo-ver');
+    if (!resumo || !btn) return;
+    var aberto = resumo.getAttribute('data-aberto') === 'sim';
+    btn.setAttribute('aria-expanded', String(aberto));
+    btn.textContent = aberto ? 'Ocultar detalhes ⌃' : 'Ver detalhes ⌄';
+  }
   function ajustarModoResumo() {
     var slot = $('wa-conteudo-lateral');
     var resumo = $('wa-resumo');
     if (!slot || !resumo) return;
     var aberto = resumo.getAttribute('data-aberto') === 'sim';
+    // Aberto: mantém compacto para o botão «Ocultar» continuar visível e sticky.
+    if (aberto) {
+      resumo.setAttribute('data-modo', 'compacto');
+      sincronizarBotaoResumo();
+      return;
+    }
     resumo.setAttribute('data-modo', 'completo');
-    if (!aberto && slot.scrollHeight > slot.clientHeight + 1) {
+    if (slot.scrollHeight > slot.clientHeight + 1) {
       resumo.setAttribute('data-modo', 'compacto');
     }
+    sincronizarBotaoResumo();
   }
   function carregarResumo() {
     fetchJson(
@@ -1613,10 +1628,17 @@
       if (!resumo) return;
       var aberto = btnVerResumo.getAttribute('aria-expanded') === 'false';
       resumo.setAttribute('data-aberto', aberto ? 'sim' : 'nao');
-      btnVerResumo.setAttribute('aria-expanded', String(aberto));
-      btnVerResumo.textContent = aberto ? 'Ocultar detalhes ⌃' : 'Ver detalhes ⌄';
+      sincronizarBotaoResumo();
       ajustarModoResumo();
+      if (!aberto && slotScrollResumo()) {
+        try {
+          $('wa-conteudo-lateral').scrollTop = 0;
+        } catch (_) {}
+      }
     });
+  }
+  function slotScrollResumo() {
+    return !!$('wa-conteudo-lateral');
   }
   var boxResumo = $('wa-resumo');
   if (boxResumo) {
@@ -1636,6 +1658,20 @@
       new ResizeObserver(ajustarModoResumo).observe($('wa-conteudo-lateral'));
     } catch (_) {}
   }
+  // Escala Agro (80/100/125/150%): reaplica compacto pra evitar scrollbar na lateral.
+  try {
+    if (window.MutationObserver) {
+      new MutationObserver(function () {
+        window.requestAnimationFrame(ajustarModoResumo);
+      }).observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['data-agro-scale', 'style'],
+      });
+    }
+  } catch (_) {}
+  window.addEventListener('resize', function () {
+    window.requestAnimationFrame(ajustarModoResumo);
+  });
 
   function carregarLista() {
     carregarResumo();
