@@ -1009,6 +1009,60 @@ class FilaEResumoTests(SimpleTestCase):
             finally:
                 os.environ.pop("AGRO_WA_FILA_DIR", None)
 
+    def test_audio_de_saida_vai_no_send_audio(self):
+        import json
+        from io import BytesIO
+        from unittest.mock import MagicMock, patch
+
+        from produtos.atendimento_whatsapp_util import _enviar_zapi_mensagem
+
+        class _Arq:
+            name = "voz.webm"
+
+            def open(self, modo):
+                return None
+
+            def read(self):
+                return b"\x1a\x45\xdf\xa3webm"
+
+            def close(self):
+                return None
+
+        conv = MagicMock()
+        conv.telefone = "5513999999999"
+        msg = MagicMock()
+        msg.conversa = conv
+        msg.tipo_midia = "audio"
+        msg.texto = "[áudio]"
+        msg.arquivo = _Arq()
+        pedido = {}
+
+        class _Resp(BytesIO):
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *a):
+                return False
+
+        def _abrir(req, timeout=25):
+            pedido["url"] = req.full_url
+            pedido["corpo"] = json.loads(req.data.decode())
+            return _Resp(b'{"messageId":"abc"}')
+
+        with patch("produtos.atendimento_whatsapp_util.zapi_cfg", return_value=("https://z", "c", "s", "5513", "t")):
+            with patch("produtos.atendimento_whatsapp_util._jid_envio", return_value="123@lid"):
+                with patch(
+                    "produtos.atendimento_whatsapp_util._audio_pronto_zap",
+                    return_value=(b"OggSvoz", "audio/ogg"),
+                ):
+                    with patch("produtos.atendimento_whatsapp_util.urllib.request.urlopen", side_effect=_abrir):
+                        wa = _enviar_zapi_mensagem(msg)
+        self.assertEqual(wa, "abc")
+        self.assertTrue(pedido["url"].endswith("/send-audio"))
+        self.assertEqual(pedido["corpo"]["phone"], "123@lid")
+        self.assertTrue(pedido["corpo"]["audio"].startswith("data:audio/ogg;base64,"))
+        self.assertTrue(pedido["corpo"]["waveform"])
+
     def test_foto_aceita_ate_5mb_da_zapi(self):
         import base64
 

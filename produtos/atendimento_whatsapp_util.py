@@ -6,6 +6,8 @@ import hashlib
 import hmac
 import json
 import re
+import subprocess
+import tempfile
 import threading
 import time as _tempo
 import unicodedata
@@ -616,6 +618,100 @@ def _corpo_imagem_zapi(m: WhatsAppMensagemAgro, destino: str) -> dict:
     }
 
 
+def _bin_ffmpeg() -> str:
+    base = Path(settings.BASE_DIR) / "whatsapp_atendimento" / "node_modules" / "ffmpeg-static"
+    for nome in ("ffmpeg.exe", "ffmpeg"):
+        caminho = base / nome
+        if caminho.is_file():
+            return str(caminho)
+    return "ffmpeg"
+
+
+def _audio_pronto_zap(raw: bytes) -> tuple[bytes, str]:
+    """Ogg ou MP3 saem como estão. Gravação do celular (webm) vira ogg/opus."""
+    if not raw:
+        raise RuntimeError("Áudio vazio.")
+    if raw[:4] == b"OggS":
+        return raw, "audio/ogg"
+    if raw[:3] == b"ID3" or (len(raw) > 1 and raw[0] == 0xFF and (raw[1] & 0xE0) == 0xE0):
+        return raw, "audio/mpeg"
+    if len(raw) > MAX_SAIDA_MIDIA_BYTES:
+        raise RuntimeError("Áudio grande demais.")
+    import os
+
+    fd_in = fd_out = -1
+    path_in = path_out = ""
+    try:
+        fd_in, path_in = tempfile.mkstemp(suffix=".webm")
+        fd_out, path_out = tempfile.mkstemp(suffix=".ogg")
+        os.write(fd_in, raw)
+        os.close(fd_in)
+        fd_in = -1
+        os.close(fd_out)
+        fd_out = -1
+        proc = subprocess.run(
+            [
+                _bin_ffmpeg(),
+                "-y",
+                "-i",
+                path_in,
+                "-vn",
+                "-ac",
+                "1",
+                "-ar",
+                "48000",
+                "-c:a",
+                "libopus",
+                "-b:a",
+                "32k",
+                "-application",
+                "voip",
+                "-f",
+                "ogg",
+                path_out,
+            ],
+            capture_output=True,
+            timeout=25,
+        )
+        if proc.returncode != 0:
+            raise RuntimeError("Áudio não convertido.")
+        with open(path_out, "rb") as fh:
+            ogg = fh.read()
+    except FileNotFoundError as exc:
+        raise RuntimeError("Áudio não convertido.") from exc
+    except subprocess.TimeoutExpired as exc:
+        raise RuntimeError("Áudio não convertido.") from exc
+    finally:
+        if fd_in >= 0:
+            os.close(fd_in)
+        if fd_out >= 0:
+            os.close(fd_out)
+        for caminho in (path_in, path_out):
+            try:
+                os.unlink(caminho)
+            except OSError:
+                pass
+    if not ogg or ogg[:4] != b"OggS":
+        raise RuntimeError("Áudio não convertido.")
+    return ogg, "audio/ogg"
+
+
+def _corpo_audio_zapi(m: WhatsAppMensagemAgro, destino: str) -> dict:
+    if not str(getattr(m.arquivo, "name", "") or ""):
+        raise RuntimeError("Áudio não ficou salvo.")
+    m.arquivo.open("rb")
+    try:
+        raw = m.arquivo.read()
+    finally:
+        m.arquivo.close()
+    pronto, mime = _audio_pronto_zap(raw)
+    return {
+        "phone": destino,
+        "audio": f"data:{mime};base64," + base64.b64encode(pronto).decode("ascii"),
+        "waveform": True,
+    }
+
+
 def _enviar_zapi_mensagem(m: WhatsAppMensagemAgro) -> str:
     _url, canal, secret, _numero, token = zapi_cfg()
     destino = (_jid_envio(m.conversa) or "").strip()
@@ -623,7 +719,7 @@ def _enviar_zapi_mensagem(m: WhatsAppMensagemAgro) -> str:
     if not numero and destino.endswith("@s.whatsapp.net"):
         numero = _telefone_zapi(destino.split("@")[0])
     tipo = (m.tipo_midia or "").strip().lower()
-    if tipo and tipo not in ("", "text", "chat", "image"):
+    if tipo and tipo not in ("", "text", "chat", "image", "audio"):
         raise RuntimeError("mídia pela Z-API ainda não")
     if not token:
         raise RuntimeError("canal sem token")
@@ -648,6 +744,9 @@ def _enviar_zapi_mensagem(m: WhatsAppMensagemAgro) -> str:
     if tipo == "image":
         corpo = _corpo_imagem_zapi(m, destino_envio)
         caminho = "send-image"
+    elif tipo == "audio":
+        corpo = _corpo_audio_zapi(m, destino_envio)
+        caminho = "send-audio"
     else:
         corpo = {"phone": destino_envio, "message": m.texto or ""}
         caminho = "send-text"
