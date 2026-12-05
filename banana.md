@@ -1727,7 +1727,7 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 🟡 só no teste — **05/12b** · **RT-SN-CAD-FISCAL** · **v27.26.157**
+### 🟡 só no teste — **05/12b** · **RT-SN-CAD-FISCAL** · **v27.26.157** @ `ea93e9b6`
 
 | # | Pacote | Status | Migrate | Prova |
 | - | ------ | ------ | ------- | ----- |
