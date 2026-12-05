@@ -1566,7 +1566,7 @@
         '<p class="wa-resumo-tip" hidden>Tempo médio até a primeira resposta da equipe. Mensagens automáticas ficam fora.' +
         (c.tem_amostra ? '' : ' Hoje não teve caso. O traço não é carregando.') +
         '</p>' +
-        '<p class="wa-resumo-linha"><span>Vendas com conversa</span><b>' +
+        '<p class="wa-resumo-linha"><span>Vendas Fechadas</span><b>' +
         textoVendas(c.vendas_com_conversa) +
         '</b></p>' +
         '<div class="wa-resumo-corte wa-resumo-detalhe"></div>' +

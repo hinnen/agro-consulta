@@ -87,7 +87,7 @@ Aplicado **15/11/2026** no **PC2-Centro** (não é código do Zap; fica no Windo
 
 ## Barra lateral (ensaio · 05/12/2026)
 
-Desktop do ensaio: atalhos Conversas / Ajustes / Reportar no topo da faixa verde; cards Centro/Vila com Respondidos, Vendas com conversa, fila; modo completo e compacto + «Ver detalhes». Joaninha flutuante some no Zap (fica o atalho). Capturas em AgentStores `media/barra-lateral/`.
+Desktop do ensaio: atalhos Conversas / Ajustes / Reportar no topo da faixa verde; cards Centro/Vila com Respondidos, Vendas Fechadas, fila; modo completo e compacto + «Ver detalhes»/«Ocultar detalhes». Sem botão Painel na lateral. Joaninha flutuante some no Zap (fica o atalho). Capturas em AgentStores `media/barra-lateral/`.
 
 ## Conversão venda (ensaio · 05/12/2026)
 
