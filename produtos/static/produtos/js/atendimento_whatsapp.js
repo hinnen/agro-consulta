@@ -466,13 +466,18 @@
     var nCentro = parseInt(n.centro || 0, 10) || 0;
     var nVila = parseInt(n.vila || 0, 10) || 0;
     var somaAtivas = nPendente + nCentro + nVila;
-    n.todas = somaAtivas;
-    n.espera = somaAtivas;
-    n.centro = nCentro + nPendente;
+    var mostrar = {
+      espera: somaAtivas,
+      todas: somaAtivas,
+      pendente: nPendente,
+      centro: nCentro + nPendente,
+      vila: nVila,
+      arquivadas: parseInt(n.arquivadas || 0, 10) || 0,
+    };
     ['espera', 'pendente', 'centro', 'vila', 'arquivadas', 'todas'].forEach(function (k) {
       var el = document.querySelector('[data-badge="' + k + '"]');
       if (!el) return;
-      var v = parseInt(n[k] || 0, 10) || 0;
+      var v = parseInt(mostrar[k] || 0, 10) || 0;
       el.textContent = String(v);
       el.classList.toggle('is-zero', v === 0);
     });
