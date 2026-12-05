@@ -585,6 +585,8 @@ Mesma raiz `48900774` → **mesmo certificado A1 + mesmo CSC**. Cupom segue o **
 
 **Modal cadastro — marca/categoria (08/07):** «Salvar no Agro» grava online (Postgres + overlay). Botão **+** só preenche o campo — **não** substitui salvar. Ao reabrir, detalhe da API prevalece sobre linha da lista (fix bug que «apagava» marca/cat).
 
+**Aba Fiscal — reforma Simples (`RT-SN-CAD-FISCAL` · 05/12b · só no teste):** Código IBS/CBS · Classificação tributária · Atividade Simples. Padrão comércio automático; overlay `cadastro_extras.fiscal`. **Próximo:** Excel / carga em massa (mesmas chaves).
+
 **Validade / lotes na aba 8 (29/08 · `CAD-VAL-ESPELHO`):** mesma fonte da tela Validade (`EstoqueLote`). Se só existia data no resumo (`cadastro_extras`), ao abrir o produto (ou o relatório) cria o lote. Salvar na Validade sempre grava lote (não só extras). NF com etapa 4 também atualiza o resumo.
 
 **Faceta unidade/marca/cat (06/08 · FACETA-CACHE):** lista branca vinha de cache desatualizado (+ PIN não limpava chave `v6`). Corrigido: invalidar cache ao salvar/+ · servidor inclui valores do produto e do PIN · JS não sobrescreve o que já cadastrou na sessão.
@@ -1724,6 +1726,18 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 | 1 | **AJUSTE-QTD-BIP** | 🟢 Pronto | **NÃO** | alterar **6→5** depois soma **7** · −10/+10 só no item da vez |
 
 ## CHECKPOINT DE ATUALIZAÇÃO
+
+### 🟡 só no teste — **05/12b** · **RT-SN-CAD-FISCAL** · **v27.26.157**
+
+| # | Pacote | Status | Migrate | Prova |
+| - | ------ | ------ | ------- | ----- |
+| 1 | **RT-SN-CAD-FISCAL** | 🟡 só no teste | **NÃO** | `tests_rt_sn_cad_fiscal` **4/4** · `verify_rt_sn_cad_fiscal_path` **VERIFY_OK 5** |
+
+**O quê:** na aba **3. Fiscal** do cadastro ERP aparecem **Código IBS/CBS**, **Classificação tributária** e **Atividade Simples**, com padrão automático comércio (`000` / `000001` / `01`). Grava em `cadastro_extras.fiscal` (mesmo caminho do motor). Produto novo / campo vazio → preenche; valor já salvo **não** apaga. Ajuda em «?».
+
+**Próximo (não nesta entrega):** carga em massa / Excel com as **mesmas chaves** (`cst_ibs_cbs`, `c_class_trib`, `c_ativ_sn`).
+
+**Não mexe:** PDV visual · caixa · estoque · Zap · planilha · `AGRO_RT_SN_MODO` (continua off). Sem migrate.
 
 ### 🟡 só no teste — **05/12** · **RT-SN-IBSCBS** · **v27.26.155** @ `77bc7745`
 

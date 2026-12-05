@@ -609,6 +609,36 @@
           <span class="text-base font-black uppercase text-slate-600 mb-1 block">CST PIS/COFINS</span>
           <input type="text" id="edit-pis-cofins" class="w-full min-h-[50px] px-3 rounded-lg border-2 border-slate-200 text-base font-mono font-bold bg-white focus:border-emerald-500 outline-none" value="49" />
         </label>
+        <div class="sm:col-span-2 md:col-span-3 lg:col-span-4 flex flex-wrap items-center gap-2 -mb-1 mt-1">
+          <span class="text-sm font-black uppercase tracking-wide text-emerald-800">Reforma tributária (Simples)</span>
+          <details class="relative shrink-0">
+            <summary class="list-none cursor-pointer px-2.5 py-1 rounded-full bg-white border-2 border-emerald-300 text-sm font-black text-emerald-900 select-none [&::-webkit-details-marker]:hidden" title="Ajuda" aria-label="Ajuda reforma">?</summary>
+            <div class="absolute left-0 top-full mt-2 z-30 w-80 max-w-[90vw] p-3 bg-slate-800 text-white text-sm font-semibold rounded-lg shadow-xl leading-snug">
+              Padrão da loja (comércio). O operador <strong>não precisa digitar</strong> no dia a dia. Contador pode mudar se o produto for especial. Só entra no cupom/nota quando a reforma estiver ligada.
+            </div>
+          </details>
+        </div>
+        <label class="block">
+          <span class="text-base font-black uppercase text-slate-600 mb-1 flex items-center gap-1.5">
+            Código IBS/CBS
+            <span class="inline-flex h-5 w-5 items-center justify-center rounded-full border border-slate-300 bg-slate-50 text-[10px] font-black text-slate-600 cursor-help" title="CST do IBS/CBS. Comércio: 000. Contador altera se precisar.">?</span>
+          </span>
+          <input type="text" id="edit-cst-ibs-cbs" maxlength="3" inputmode="numeric" autocomplete="off" class="w-full min-h-[50px] px-3 rounded-lg border-2 border-slate-200 text-base font-mono font-bold bg-white focus:border-emerald-500 outline-none" value="000" title="CST IBS/CBS (3 dígitos)" />
+        </label>
+        <label class="block">
+          <span class="text-base font-black uppercase text-slate-600 mb-1 flex items-center gap-1.5">
+            Classificação tributária
+            <span class="inline-flex h-5 w-5 items-center justify-center rounded-full border border-slate-300 bg-slate-50 text-[10px] font-black text-slate-600 cursor-help" title="cClassTrib. Comércio interno: 000001.">?</span>
+          </span>
+          <input type="text" id="edit-c-class-trib" maxlength="6" inputmode="numeric" autocomplete="off" class="w-full min-h-[50px] px-3 rounded-lg border-2 border-slate-200 text-base font-mono font-bold bg-white focus:border-emerald-500 outline-none" value="000001" title="cClassTrib (6 dígitos)" />
+        </label>
+        <label class="block">
+          <span class="text-base font-black uppercase text-slate-600 mb-1 flex items-center gap-1.5">
+            Atividade Simples
+            <span class="inline-flex h-5 w-5 items-center justify-center rounded-full border border-slate-300 bg-slate-50 text-[10px] font-black text-slate-600 cursor-help" title="cAtivSN. Comércio: 01.">?</span>
+          </span>
+          <input type="text" id="edit-c-ativ-sn" maxlength="2" inputmode="numeric" autocomplete="off" class="w-full min-h-[50px] px-3 rounded-lg border-2 border-slate-200 text-base font-mono font-bold bg-white focus:border-emerald-500 outline-none" value="01" title="cAtivSN (2 dígitos)" />
+        </label>
       </div>
 
       <div id="tab-custos" class="tab-content tab-fill-stack hidden flex flex-col gap-4 w-full font-['Inter']">
@@ -3475,7 +3505,10 @@
       origem_mercadoria: '0',
       cfop_padrao: '5102',
       csosn: '102',
-      cst_pis_cofins: '49'
+      cst_pis_cofins: '49',
+      cst_ibs_cbs: '000',
+      c_class_trib: '000001',
+      c_ativ_sn: '01'
     };
     if (isNovoProd) {
       Object.keys(fiscalPadrao).forEach(function (k) {
@@ -3484,6 +3517,9 @@
           : k === 'cfop_padrao' ? 'edit-cfop'
           : k === 'csosn' ? 'edit-csosn'
           : k === 'cst_pis_cofins' ? 'edit-pis-cofins'
+          : k === 'cst_ibs_cbs' ? 'edit-cst-ibs-cbs'
+          : k === 'c_class_trib' ? 'edit-c-class-trib'
+          : k === 'c_ativ_sn' ? 'edit-c-ativ-sn'
           : '';
         if (!elId) return;
         var cur = produto[k];
@@ -3593,7 +3629,10 @@
         origem_mercadoria: '0',
         cfop_padrao: '5102',
         csosn: '102',
-        cst_pis_cofins: '49'
+        cst_pis_cofins: '49',
+        cst_ibs_cbs: '000',
+        c_class_trib: '000001',
+        c_ativ_sn: '01'
       };
       function pick(k, elId) {
         var v = produto[k];
@@ -3606,6 +3645,9 @@
       pick('csosn', 'edit-csosn');
       setVal('edit-cest', produto.cest != null ? produto.cest : '');
       pick('cst_pis_cofins', 'edit-pis-cofins');
+      pick('cst_ibs_cbs', 'edit-cst-ibs-cbs');
+      pick('c_class_trib', 'edit-c-class-trib');
+      pick('c_ativ_sn', 'edit-c-ativ-sn');
     })();
 
     setMoeda('edit-custo', produto.preco_custo);
@@ -4002,7 +4044,10 @@
         cfop: gv('edit-cfop'),
         csosn: gv('edit-csosn'),
         origem: gv('edit-origem'),
-        cst_pis_cofins: gv('edit-pis-cofins')
+        cst_pis_cofins: gv('edit-pis-cofins'),
+        cst_ibs_cbs: gv('edit-cst-ibs-cbs'),
+        c_class_trib: gv('edit-c-class-trib'),
+        c_ativ_sn: gv('edit-c-ativ-sn')
       },
       kit: {
         usar: kitUsar,
@@ -5231,6 +5276,9 @@
       csosn: gvForm('edit-csosn'),
       cest: gvForm('edit-cest'),
       cst_pis_cofins: gvForm('edit-pis-cofins'),
+      cst_ibs_cbs: gvForm('edit-cst-ibs-cbs'),
+      c_class_trib: gvForm('edit-c-class-trib'),
+      c_ativ_sn: gvForm('edit-c-ativ-sn'),
       ean_embalagem_nf: gvForm('edit-ean-embalagem-nf'),
       preco_custo: gvForm('edit-custo'),
       preco_custo_com_acrescimos: gvForm('edit-custo-acrescimo'),
@@ -5340,6 +5388,9 @@
     setVal('edit-csosn', snap.csosn || '');
     setVal('edit-cest', snap.cest || '');
     setVal('edit-pis-cofins', snap.cst_pis_cofins || '');
+    setVal('edit-cst-ibs-cbs', snap.cst_ibs_cbs || '000');
+    setVal('edit-c-class-trib', snap.c_class_trib || '000001');
+    setVal('edit-c-ativ-sn', snap.c_ativ_sn || '01');
     setVal('edit-ean-embalagem-nf', snap.ean_embalagem_nf || '');
     setVal('edit-custo', snap.preco_custo || '');
     setVal('edit-custo-acrescimo', snap.preco_custo_com_acrescimos || '');
@@ -5490,14 +5541,20 @@
       origem_mercadoria: '0',
       cfop_padrao: '5102',
       csosn: '102',
-      cst_pis_cofins: '49'
+      cst_pis_cofins: '49',
+      cst_ibs_cbs: '000',
+      c_class_trib: '000001',
+      c_ativ_sn: '01'
     };
     var fiscalMap = {
       ncm: 'edit-ncm',
       origem_mercadoria: 'edit-origem',
       cfop_padrao: 'edit-cfop',
       csosn: 'edit-csosn',
-      cst_pis_cofins: 'edit-pis-cofins'
+      cst_pis_cofins: 'edit-pis-cofins',
+      cst_ibs_cbs: 'edit-cst-ibs-cbs',
+      c_class_trib: 'edit-c-class-trib',
+      c_ativ_sn: 'edit-c-ativ-sn'
     };
     Object.keys(fiscalMap).forEach(function (k) {
       var el = document.getElementById(fiscalMap[k]);

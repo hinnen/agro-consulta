@@ -55,6 +55,10 @@ Outras:
 Cadastro (overlay `cadastro_extras.fiscal`): `cst_ibs_cbs`, `c_class_trib`, `c_ativ_sn`.  
 Vazio → padrão comércio interno `000` / `000001` / `01`.
 
+**UI (05/12b · `RT-SN-CAD-FISCAL`):** aba **3. Fiscal** do cadastro ERP mostra os três campos com rótulos simples + «?». Produto novo / vazio → defaults; valor existente não apaga.
+
+**Próximo:** carga em massa / Excel com as mesmas chaves (ainda não nesta fatia).
+
 ## Schemas
 
 - Pacote ativo: **`produtos/schemas/nfe/PL_010h/`** (preferido pelo validador).

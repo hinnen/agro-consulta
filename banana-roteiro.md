@@ -4,6 +4,8 @@
 
 **Renan:** anexe `@banana-roteiro` (ou só descreva a tarefa — a rule Cursor já puxa este arquivo).
 
+**Só no teste (05/12b):** **RT-SN-CAD-FISCAL** — aba Fiscal do cadastro com Código IBS/CBS, classificação e atividade Simples (padrão comércio). Sem migrate. Ainda não na loja. **Próximo:** carga em massa / Excel.
+
 **Só no teste (05/12):** **RT-SN-IBSCBS** — motor IBS/CBS do Simples no cupom e na nota (desligado por padrão). Schema PL_010h. Sem migrate. Ainda não na loja.
 
 **Loja (04/12b):** **PLANOGRAMA-SAVE-CADASTRO** no ar · **v27.26.154** @ `888b5318`. Sem migrate. Volta: `git push origin fbbaa4ee:producao`.

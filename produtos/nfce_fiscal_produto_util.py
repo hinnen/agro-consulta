@@ -65,7 +65,21 @@ def fiscal_por_produto_id(
                 filt = {"Id": int(pid)}
             else:
                 filt = {"Id": pid}
-            doc = db[col_p].find_one(filt, {"NCM": 1, "CEST": 1, "CFOP": 1, "CfopPadrao": 1, "CSOSN": 1, "OrigemMercadoria": 1, "CstPisCofins": 1})
+            doc = db[col_p].find_one(
+                filt,
+                {
+                    "NCM": 1,
+                    "CEST": 1,
+                    "CFOP": 1,
+                    "CfopPadrao": 1,
+                    "CSOSN": 1,
+                    "OrigemMercadoria": 1,
+                    "CstPisCofins": 1,
+                    "CstIbsCbs": 1,
+                    "CClassTrib": 1,
+                    "CAtivSN": 1,
+                },
+            )
             mongo_fis = _fiscal_de_mongo_doc(doc)
         except Exception:
             mongo_fis = {}

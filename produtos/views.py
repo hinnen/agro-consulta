@@ -2988,6 +2988,9 @@ def _api_produtos_gestao_overlay_salvar_core(request):
             ("csosn", 7),
             ("origem", 4),
             ("cst_pis_cofins", 8),
+            ("cst_ibs_cbs", 3),
+            ("c_class_trib", 6),
+            ("c_ativ_sn", 2),
         ):
             if k in f_in:
                 f_prev[k] = str(f_in.get(k) or "").strip()[:mx]
@@ -3004,6 +3007,9 @@ def _api_produtos_gestao_overlay_salvar_core(request):
             "csosn": mf["csosn"][:7],
             "origem": mf["origem"][:4],
             "cst_pis_cofins": mf.get("cst_pis_cofins", "")[:8],
+            "cst_ibs_cbs": mf.get("cst_ibs_cbs", "")[:3],
+            "c_class_trib": mf.get("c_class_trib", "")[:6],
+            "c_ativ_sn": mf.get("c_ativ_sn", "")[:2],
         }
     if "kit" in payload and isinstance(payload.get("kit"), dict):
         k_in = payload["kit"]
@@ -3386,6 +3392,15 @@ def _api_produtos_gestao_overlay_salvar_core(request):
         cst_f = str(mff.get("cst_pis_cofins") or "").strip()
         if cst_f:
             set_fiscal["CstPisCofins"] = cst_f[:10]
+        cst_ibs = str(mff.get("cst_ibs_cbs") or "").strip()
+        if cst_ibs:
+            set_fiscal["CstIbsCbs"] = cst_ibs[:3]
+        c_class = str(mff.get("c_class_trib") or "").strip()
+        if c_class:
+            set_fiscal["CClassTrib"] = c_class[:6]
+        c_ativ = str(mff.get("c_ativ_sn") or "").strip()
+        if c_ativ:
+            set_fiscal["CAtivSN"] = c_ativ[:2]
         if set_fiscal and mongo_grava:
             try:
                 db[client.col_p].update_one(
@@ -25490,6 +25505,9 @@ def _merge_fiscal_overlay_sobre_row_cadastro(row: dict, ov: ProdutoGestaoOverlay
         ("csosn", "csosn", 10),
         ("origem", "origem_mercadoria", 8),
         ("cst_pis_cofins", "cst_pis_cofins", 8),
+        ("cst_ibs_cbs", "cst_ibs_cbs", 3),
+        ("c_class_trib", "c_class_trib", 6),
+        ("c_ativ_sn", "c_ativ_sn", 2),
     )
     for json_k, row_k, mx in mapping:
         v = str(fis.get(json_k) or "").strip()
@@ -25987,6 +26005,9 @@ def _montar_produto_cadastro_detalhe(db, client_m, p: dict) -> dict:
         "cst_pis_cofins": _mongo_primeiro_texto(
             p, ("CstPisCofins", "CSTPIS", "PisCofinsCST", "CstPis", "CstCofins")
         ),
+        "cst_ibs_cbs": _mongo_primeiro_texto(p, ("CstIbsCbs", "CSTIBSCBS", "CstIbs")),
+        "c_class_trib": _mongo_primeiro_texto(p, ("CClassTrib", "cClassTrib", "ClassTrib")),
+        "c_ativ_sn": _mongo_primeiro_texto(p, ("CAtivSN", "cAtivSN", "AtivSN")),
         "composicao": _composicao_efetiva_produto_agro(ov_det, p),
         "similares": _resolver_similares_produto_mongo(db, client_m, p),
     }
@@ -26688,6 +26709,9 @@ def api_produtos_cadastro_detalhe(request, produto_id: str):
                 ("csosn", "csosn"),
                 ("origem_mercadoria", "origem"),
                 ("cst_pis_cofins", "cst_pis_cofins"),
+                ("cst_ibs_cbs", "cst_ibs_cbs"),
+                ("c_class_trib", "c_class_trib"),
+                ("c_ativ_sn", "c_ativ_sn"),
             ):
                 if not str(stub.get(row_k) or "").strip():
                     stub[row_k] = pad[pad_k]
@@ -26732,6 +26756,9 @@ def api_produtos_cadastro_detalhe(request, produto_id: str):
             ("csosn", "csosn"),
             ("origem_mercadoria", "origem"),
             ("cst_pis_cofins", "cst_pis_cofins"),
+            ("cst_ibs_cbs", "cst_ibs_cbs"),
+            ("c_class_trib", "c_class_trib"),
+            ("c_ativ_sn", "c_ativ_sn"),
         ):
             if not str(detalhe.get(row_k) or "").strip():
                 detalhe[row_k] = pad[pad_k]
@@ -29434,6 +29461,15 @@ def _try_criar_produto_mongo_somente_agro(request, payload: dict) -> tuple[JsonR
     cst_pc = str(fiscal_m.get("cst_pis_cofins") or "").strip()[:10]
     if cst_pc:
         doc["CstPisCofins"] = cst_pc
+    cst_ibs_doc = str(fiscal_m.get("cst_ibs_cbs") or "").strip()[:3]
+    if cst_ibs_doc:
+        doc["CstIbsCbs"] = cst_ibs_doc
+    c_class_doc = str(fiscal_m.get("c_class_trib") or "").strip()[:6]
+    if c_class_doc:
+        doc["CClassTrib"] = c_class_doc
+    c_ativ_doc = str(fiscal_m.get("c_ativ_sn") or "").strip()[:2]
+    if c_ativ_doc:
+        doc["CAtivSN"] = c_ativ_doc
     if cest:
         doc["CEST"] = cest
 

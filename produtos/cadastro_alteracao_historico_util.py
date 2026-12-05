@@ -46,6 +46,9 @@ _CAMPOS_EXTRAS: list[tuple[str, str]] = [
     ("fiscal_csosn", "CSOSN"),
     ("fiscal_origem", "Origem mercadoria"),
     ("fiscal_cst_pis_cofins", "CST PIS/COFINS"),
+    ("fiscal_cst_ibs_cbs", "Código IBS/CBS"),
+    ("fiscal_c_class_trib", "Classificação tributária"),
+    ("fiscal_c_ativ_sn", "Atividade Simples"),
     ("kit_baixa_componentes", "Kit: baixar componentes"),
     ("kit_deposito", "Kit: depósito"),
     ("composicao", "Kit: componentes"),
@@ -142,6 +145,9 @@ def snapshot_overlay(ov) -> dict[str, Any]:
     out["fiscal_csosn"] = fiscal.get("csosn") or ""
     out["fiscal_origem"] = fiscal.get("origem") or ""
     out["fiscal_cst_pis_cofins"] = fiscal.get("cst_pis_cofins") or ""
+    out["fiscal_cst_ibs_cbs"] = fiscal.get("cst_ibs_cbs") or ""
+    out["fiscal_c_class_trib"] = fiscal.get("c_class_trib") or ""
+    out["fiscal_c_ativ_sn"] = fiscal.get("c_ativ_sn") or ""
     out["kit_baixa_componentes"] = kit.get("baixa_componentes")
     out["kit_deposito"] = kit.get("deposito") or ""
     out["composicao"] = ex.get("composicao") if isinstance(ex.get("composicao"), list) else None
@@ -265,6 +271,9 @@ def enriquecer_snapshot_antes_com_catalogo(produto_id: str, snap: dict[str, Any]
         "fiscal_csosn": padrao.get("csosn") or "",
         "fiscal_origem": padrao.get("origem") or "",
         "fiscal_cst_pis_cofins": padrao.get("cst_pis_cofins") or "",
+        "fiscal_cst_ibs_cbs": padrao.get("cst_ibs_cbs") or "",
+        "fiscal_c_class_trib": padrao.get("c_class_trib") or "",
+        "fiscal_c_ativ_sn": padrao.get("c_ativ_sn") or "",
     }
     for k, v in tela.items():
         if _norm_cmp(out.get(k)) == "" and _norm_cmp(v) != "":

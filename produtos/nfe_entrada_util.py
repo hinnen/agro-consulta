@@ -5627,6 +5627,9 @@ def propagar_fiscal_nf_catalogo_entrada_nota(
                 "csosn": mf["csosn"][:7],
                 "origem": mf["origem"][:4],
                 "cst_pis_cofins": str(mf.get("cst_pis_cofins") or "")[:8],
+                "cst_ibs_cbs": str(mf.get("cst_ibs_cbs") or "")[:3],
+                "c_class_trib": str(mf.get("c_class_trib") or "")[:6],
+                "c_ativ_sn": str(mf.get("c_ativ_sn") or "")[:2],
             }
             igual = all(str(fis_prev.get(k) or "").strip() == str(v or "").strip() for k, v in novo_fiscal.items())
             if not igual:
