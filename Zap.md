@@ -131,6 +131,7 @@ Depois de copiar: F5 no computador. Fechar e abrir o aplicativo e o Zap de dentr
 - 30/11 ~12:21: a tela do atendimento mostra o número quando a Evolution está aberta. Se a sessão cair, o QR aparece nessa tela e troca sozinho. Se a Evolution voltar com a sessão viva, liga de novo sem QR. O que ela não guardou no banco dela não volta. Robô não responde esse atraso.
 - 03/12: horário, aviso de fora, ausência e os textos de atendimento podem ser diferentes no Centro e na Vila. Enquanto ninguém salvar diferente, as duas continuam iguais. Ligar o Zap, tempo, menu, fiado, arquivo e nome continuam do número inteiro.
 - 03/12: o atendimento da loja recebe e responde pela Z-API Omni (número 5513997673389). Com a Z-API ligada, a tela mostra o número e esconde o QR. Se cair, mostra Desconectado e o QR da Z-API no meio, grande, e troca sozinho. Evolution e Baileys não foram religadas. O webhook ainda precisa ser colado no painel da Z-API.
+- 05/12: o áudio que a loja manda passa no conversor do PC e sai como nota de voz. Evolution e Baileys continuam desligadas. Nenhum áudio foi enviado para cliente.
 - Loja (`producao` / `teste`) é outro sistema.
 
 ## 1. Todo chat de Zap
