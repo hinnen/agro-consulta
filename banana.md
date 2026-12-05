@@ -1296,25 +1296,39 @@ Rotas: `backup-completo.xlsx` Â· `backup-abertos.zip` Â· `congelamento-statu
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### Zap teste — avisos no celular + gaveta de figurinhas · 29/11/2026
+### Zap ensaio atualizado com a loja · 05/12/2026
 
 | | |
 | --- | --- |
-| **Onde** | Branch `zap-teste` apenas. Não foi para a loja nem para o Zap do PC2. |
-| **Celular** | Botão **Avisos**: ligar/desligar, toque curto, longo ou sem som, só a primeira mensagem de cada conversa (se ficar uns **50 min** sem mensagem, a próxima avisa de novo), silenciar a conversa aberta. Preferência fica no aparelho. |
-| **Computador** | Gaveta de figurinhas fecha ao trocar de chat, ao focar o texto ou ao clicar fora. |
-| **Não comprovado** | Aviso de verdade no celular com o app em segundo plano. Com o aplicativo fechado de vez, não avisa. |
+| **Onde** | Branch `zap-teste` no PC Renan (`E:\projetos\GitHub\agro-consulta`). Merge de `origin/whatsapp` @ `5e3520e9`. |
+| **Preservado** | `run_zap_teste.py`, `AGRO_WA_TESTE`, CONN_MAX_AGE=0 (teto), barra lateral, conversão venda, CSRF túnel. |
+| **Veio da loja** | Citação, figurinha, avisos 50 min, buraco ao reconectar, sessão «future»/Bad MAC, LID no receive. |
 
-### Zap teste neste PC · 20/11/2026
+### Zap ensaio neste PC · 20/11/2026
 
 | | |
 | --- | --- |
-| **Onde** | Disco E: deste PC. Branch `zap-teste`, tirada da `whatsapp` @ `c9a04123`. O Zap da loja continua no outro PC. |
-| **Docs** | `Zap.md` e `Zap-documentacao.md` vieram juntos dessa `whatsapp`. |
-| **Sobe** | `python run_zap_teste.py` → `http://127.0.0.1:8011`. Postgres local, schema `zapteste`, sem segurar conexão. Mídia e sessão de teste só no E:. |
-| **Painel** | `/atendimento-whatsapp/painel/` — CRM visual (fila, Centro, Vila, resolvidas). No teste, se o banco está vazio, cria exemplos de demonstração. |
-| **Não** | Não usa sessão, mídia nem senha da loja. Não liga no número da loja. Não grava no disco C:. Não mexe em `producao` nem no Zap que está no ar. |
-| **Você** | `/entrar/` com `renan` / `zapteste`. Painel primeiro; no Zap, o QR é de **outro** WhatsApp. |
+| **Onde** | Disco E: deste PC. Branch `zap-teste`. O Zap da loja continua no outro PC. |
+| **Sobe** | `python run_zap_teste.py` → `http://127.0.0.1:8011`. Postgres local, schema `zapteste`, sem segurar conexão. |
+| **Painel** | `/atendimento-whatsapp/painel/` — CRM visual. |
+| **Não** | Não usa sessão/mídia/senha da loja. Não mexe em `producao` nem no Zap no ar. |
+| **Você** | `/entrar/` com `renan` / `zapteste`. QR de **outro** WhatsApp. |
+
+### Zap loja — avisos no celular + gaveta fecha · 29/11/2026
+
+| | |
+| --- | --- |
+| **Onde** | Zap das lojas (branch `whatsapp`). |
+| **Celular** | Botão **Avisos**: toque curto/longo/sem som, só a primeira (50 min), silenciar conversa aberta. |
+| **Computador** | Gaveta de figurinhas fecha ao trocar de chat / focar texto / clicar fora. |
+| **Commits** | Até `e67585a7` e seguintes do buraco/future. |
+
+### Zap loja — citação + figurinha · 28/11/2026
+
+| | |
+| --- | --- |
+| **Entrou** | Responder cita a mensagem. Figurinha só entra quando a pessoa salva. |
+| **Commits** | `whatsapp` a partir de `355e1bcb` · migrate `0157`. |
 
 ### Git Zap — uma branch só · 14/11/2026
 

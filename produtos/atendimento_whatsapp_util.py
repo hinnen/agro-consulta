@@ -1747,6 +1747,8 @@ def processar_entrada(
     nome_loja: str = "",
     reply_wa_id: str = "",
     reply_texto: str = "",
+    buraco: bool = False,
+    buraco_desde=0,
 ) -> tuple[WhatsAppMensagemAgro | None, str]:
     jid_n = (jid or "").strip()
     bruto = f"{jid_n} {jid_lid or ''}".lower()
@@ -1781,6 +1783,8 @@ def processar_entrada(
 
     quando = _ts_aware(ts)
     idade_seg = (timezone.now() - quando).total_seconds() if ts not in (None, "", 0, "0") else 0
+    if buraco:
+        historico = True
     # Rede/reconnect do Zap manda msgs antigas como “ao vivo” → bot disparava sozinho.
     if not historico and idade_seg > BOT_AO_VIVO_SEG:
         historico = True
@@ -1802,13 +1806,14 @@ def processar_entrada(
         conv = _achar_conversa(jid_n=jid_n, telefone=tel_limpo, nome=nome, jid_lid=lid)
         if conv is None:
             return None, "ignorado"
-    elif historico and idade_seg > BOT_AO_VIVO_SEG:
+    elif historico and idade_seg > BOT_AO_VIVO_SEG and not buraco:
         conv = _achar_conversa(jid_n=jid_n, telefone=tel_limpo, nome=nome, jid_lid=lid)
         if conv is None:
             return None, "ignorado"
     else:
         conv = _achar_ou_criar_conversa(jid_n=jid_n, telefone=tel_limpo, nome=nome, jid_lid=lid)
-        historico = False
+        if not buraco:
+            historico = False
     if not conv.telefone and tel_limpo:
         conv.telefone = tel_limpo[:32]
     if not _telefone_real(conv.telefone):
@@ -1898,6 +1903,51 @@ def processar_entrada(
     except IntegrityError:
         return None, "duplicada"
     conv.ultima_preview = _preview(t)
+    if buraco:
+        era_ultima = not conv.ultima_em or quando >= conv.ultima_em
+        if era_ultima:
+            conv.ultima_em = quando
+        if de_mim:
+            loja_mais_nova = not WhatsAppMensagemAgro.objects.filter(
+                conversa=conv,
+                direcao__in=(
+                    WhatsAppMensagemAgro.DIRECAO_OUT,
+                    WhatsAppMensagemAgro.DIRECAO_BOT,
+                ),
+                apagada=False,
+                criado_em__gt=quando,
+            ).exists()
+            if loja_mais_nova:
+                desde = _ts_aware(buraco_desde) if buraco_desde else quando
+                novo = WhatsAppMensagemAgro.objects.filter(
+                    conversa=conv,
+                    direcao=WhatsAppMensagemAgro.DIRECAO_IN,
+                    apagada=False,
+                    criado_em__gt=quando,
+                    criado_em__gte=desde,
+                ).count()
+                atual = int(conv.nao_lidas or 0)
+                if novo < atual:
+                    conv.nao_lidas = novo
+                if novo == 0:
+                    conv.aguardando_loja = False
+                    _marcar_ultima_saida(conv, direcao=direcao, ack=2, zerar_nao_lidas=True)
+                elif novo < atual:
+                    conv.aguardando_loja = True
+        else:
+            loja_depois = WhatsAppMensagemAgro.objects.filter(
+                conversa=conv,
+                direcao__in=(
+                    WhatsAppMensagemAgro.DIRECAO_OUT,
+                    WhatsAppMensagemAgro.DIRECAO_BOT,
+                ),
+                apagada=False,
+                criado_em__gt=quando,
+            ).exists()
+            if not loja_depois:
+                conv.nao_lidas = int(conv.nao_lidas or 0) + 1
+                conv.aguardando_loja = True
+                _marcar_ultima_saida(conv, direcao=direcao, ack=0, zerar_nao_lidas=False)
     if not historico:
         conv.ultima_em = timezone.now()
         if not de_mim:
@@ -1927,7 +1977,7 @@ def processar_entrada(
         "extras",
     ]
     # Qualquer msg ao vivo (cliente OU loja no celular/Web) tira de Resolvidas.
-    if not historico:
+    if not historico or buraco:
         campos_base.extend(_desarquivar_por_atividade(conv))
     if not fora_do_horario(cfg) and conv.aviso_fora_em:
         conv.aviso_fora_em = None
@@ -2994,16 +3044,6 @@ def atualizar_ponte(
     ):
         st = WhatsAppPonteEstadoAgro.STATUS_DESCONECTADO
     obj = obter_ponte()
-    if st == WhatsAppPonteEstadoAgro.STATUS_QR:
-        recente = WhatsAppMensagemAgro.objects.filter(
-            criado_em__gte=timezone.now() - timedelta(minutes=15),
-            erro_envio="",
-        ).exists()
-        if recente:
-            st = WhatsAppPonteEstadoAgro.STATUS_CONECTADO
-            qr = ""
-            aviso = ""
-            numero = numero or obj.numero or ("" if os.environ.get("AGRO_WA_TESTE") == "1" else "5513997673389")
     obj.status = st
     obj.heartbeat_em = timezone.now()
     if st == WhatsAppPonteEstadoAgro.STATUS_QR:

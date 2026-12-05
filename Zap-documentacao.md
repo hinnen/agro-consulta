@@ -31,6 +31,8 @@ No login do Windows sobe o Django (porta 8000) e a ponte. A tarefa `AgroZapTunel
 
 O Cursor remoto deste PC também sobe sozinho, na pasta `C:\AgroWhatsApp\repo`.
 
+Quando a ponte volta (sem QR), ela grava o que chegou no tempo caída: no máximo 7 dias, ou 6 horas se o PC reiniciou sem anotar a queda, até 800 mensagens nos 3 minutos seguintes. O robô não responde essas. O WhatsApp não devolve conversa antiga inteira; o que ele não mandar na volta não aparece.
+
 ## PIN e clientes
 
 O código que lê PIN, nome de quem respondeu, cliente, fiado, vale e cashback **continua**. Conversas ficam no `agro_wa`. A segunda conexão `loja` (`AGRO_LOJA_DATABASE_URL`, router `config.loja_leitura`) está no programa e **não migra** a loja. Em 12/11 **ligada**: a senha ficou só no `.env.wa-servidor` deste PC (endereço externo do banco da loja). Conferido: 12 PINs e 2326 clientes. Em qualquer computador: sem PIN fresco o Zap **não deixa atender** e abre o teclado. O PIN vale **45 segundos** como no PDV e renova a cada mensagem. Abrir pelo botão do PDV já no PIN daquele computador só funciona quando a **loja** tiver esta atualização e a mesma chave `AGRO_WA_PIN_HANDOFF_KEY` (não vai no Git). Até lá, o Zap pede o PIN. O Zap antigo no Render é o serviço **agro-consulta-wa** (Renan suspendeu). A loja **Sistvale - Produção** continua no ar.
@@ -103,7 +105,10 @@ Fora do ensaio esses URLs respondem 404. Status no quadro: **só no ensaio** (sm
 ## Cuidado
 
 - Dois processos da ponte ao mesmo tempo derrubam o envio (conflito 440).
+- 29/11: a tela caiu com o número ainda conectado. Várias tarefas travavam a mesma conversa e o Postgres (teto 100) encheu; a ponte recebia 500. Memória sobrava. Bad MAC no log é mensagem que não abre, não derruba o Zap. O banco agora solta trava parada em 20s e espera de trava em 4s. Django sobe sem o recarregador duplicado.
 - Túnel no ar com o Django desligado = 503. Religar o túnel **depois** do healthz.
 - Mudança no programa deste PC a loja vê na hora, porque o endereço aponta para cá. Commit no Git, sozinho, não muda o que está ligado.
 - Enquanto as lojas testam: não aplicar mudança no Zap ligado sem o Renan escrever, na mesma mensagem, que pode mudar o Zap e a senha. Ver a primeira parte do `Zap.md`.
-- 29/11 (teste, ainda não na loja): a ponte não chama mais getPNForLID/getLIDForPN no recebimento (isso trava o cadeado da sessão). Se a sessão não abre mensagem («future» / Bad MAC) várias vezes em 3 min, a tela deixa de ficar verde. Não pede QR sozinha. Antes de escanear: `whatsapp_atendimento\preparar-qr.ps1` (só copia a auth).
+- 29/11, fim da tarde: a ponte da loja não chama mais getPNForLID/getLIDForPN ao receber. Se a sessão não abre mensagem («future» / Bad MAC) várias vezes em 3 min, a tela deixa de ficar verde. Não pede QR sozinha. A pasta `auth` não foi apagada. No ensaio: antes de escanear, `whatsapp_atendimento\preparar-qr.ps1` (só copia a auth).
+- 30/11 ~08:51: tela verde, número 5513997673389, filas em 0, última mensagem recebida 29/11 12:19 e enviada 16:24. A ponte está ligada (uma só, desde 29/11 18:34) e o Django responde, mas a chave não abre mensagem («mais de 2000 no futuro»). Sem QR o recebimento não volta. A sessão não foi apagada e o QR não foi pedido.
+- 30/11: o texto «Over 2000 messages into the future» (e «into the future» / «over N») passa a contar como sessão cega e tira o verde, sem abrir QR. A ponte que já está no ar não recarrega sozinha.

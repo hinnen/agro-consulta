@@ -72,6 +72,7 @@ const AUTH = resolverPastaSessao();
 const AGENDA_FILE = path.join(__dirname, "contatos_agenda.json");
 const LID_FILE = path.join(__dirname, "lid_map.json");
 const SYNC_FILE = path.join(__dirname, "last_agenda_foto_sync.txt");
+const CAIU_FILE = path.join(AUTH, "caiu-em.txt");
 const LOCK_FILE = path.join(__dirname, ".ponte.lock");
 const logger = pino({ level: "silent" });
 // Só esta função. Não chama o trace original (ele imprime chave de sessão).
@@ -294,13 +295,17 @@ let sessaoRuim = false;
 const falhasCripto = [];
 function notaCripto(motivo) {
   const t = String(motivo || "");
-  if (!/future|bad mac|over 2000|no session record/i.test(t)) return;
+  if (!/future|into the future|over\s+\d+|bad mac|no session record/i.test(t)) return;
+  // Logo após o QR, o WhatsApp reenvia texto da chave antiga. Isso não condena a sessão nova.
+  if (connOpenAt && Date.now() - connOpenAt < BURACO_JANELA_MS) return;
   const agora = Date.now();
   falhasCripto.push(agora);
   while (falhasCripto.length && agora - falhasCripto[0] > 3 * 60 * 1000) falhasCripto.shift();
   if (sessaoRuim || falhasCripto.length < 8) return;
   sessaoRuim = true;
-  console.error("Sessao nao abre mensagem:", t.slice(0, 160));
+  const linha = "Sessao nao abre mensagem: " + t.slice(0, 160);
+  if (typeof _consoleError === "function") _consoleError(linha);
+  else console.error(linha);
   estado({ status: "desconectado", numero: numeroZap, aviso: AVISO_SESSAO }).catch(() => {});
 }
 function notaEntradaCliente() {
@@ -323,7 +328,17 @@ const LIVE_MS = 3 * 60 * 1000;
 const APPEND_LIVE_MS = 90 * 1000;
 /** Quarentena pós-conexão: notify nos primeiros segundos = msg velha reenviada. */
 const CONN_QUARANTINE_MS = 15000;
+/** Depois de abrir, só este tempo aceita o replay do buraco. */
+const BURACO_JANELA_MS = 3 * 60 * 1000;
+/** PC reiniciou sem anotar a queda: puxa no máximo estas horas. */
+const BURACO_FRIO_MS = 6 * 60 * 60 * 1000;
+const BURACO_FOLGA_MS = 2 * 60 * 1000;
+const BURACO_TETO = 800;
 let connOpenAt = 0;
+let desconectouEm = 0;
+let buracoDesde = 0;
+let buracoAceitaAte = 0;
+let buracoGravadas = 0;
 let waAberto = false;
 let ligando = false;
 let religarTimer = 0;
@@ -373,6 +388,48 @@ function historicoPermitido(jid) {
 
 function histJanelaAberta() {
   return histJids.size > 0 && Date.now() < histAte;
+}
+
+function anotarQueda() {
+  desconectouEm = Date.now();
+  try {
+    fs.mkdirSync(AUTH, { recursive: true });
+    fs.writeFileSync(CAIU_FILE, String(desconectouEm));
+  } catch {
+    /* ignore */
+  }
+}
+
+function abrirBuraco() {
+  let t = desconectouEm;
+  try {
+    const n = Number(fs.readFileSync(CAIU_FILE, "utf8"));
+    if (n > 0) t = t ? Math.min(t, n) : n;
+  } catch {
+    /* sem arquivo: queda não anotada */
+  }
+  const agora = Date.now();
+  if (!t || t > agora) t = agora - BURACO_FRIO_MS;
+  if (agora - t > HIST_MS) t = agora - HIST_MS;
+  buracoDesde = Math.max(0, t - BURACO_FOLGA_MS);
+  buracoAceitaAte = agora + BURACO_JANELA_MS;
+  buracoGravadas = 0;
+  desconectouEm = 0;
+  try {
+    fs.rmSync(CAIU_FILE, { force: true });
+  } catch {
+    /* ignore */
+  }
+  console.log("Buraco desde", new Date(buracoDesde).toISOString(), "ate", new Date(buracoAceitaAte).toISOString());
+}
+
+function noBuraco(m) {
+  if (!buracoAceitaAte || Date.now() > buracoAceitaAte) return false;
+  if (buracoGravadas >= BURACO_TETO) return false;
+  const quando = tsMs(m);
+  if (!quando) return false;
+  if (Date.now() - quando > HIST_MS) return false;
+  return quando >= buracoDesde;
 }
 
 function tsMs(m) {
@@ -1237,6 +1294,8 @@ async function enviarEntrada(m, extra) {
       nome_arquivo: String((conteudoDe(m) && conteudoDe(m).documentMessage && conteudoDe(m).documentMessage.fileName) || ""),
       reply_wa_id: quote.reply_wa_id || "",
       reply_texto: quote.reply_texto || "",
+      buraco: !!(extra && extra.buraco),
+      buraco_desde: extra && extra.buraco ? buracoDesde : 0,
     });
   } catch (e) {
     if (waId) entradaJaPostada.delete(waId);
@@ -1506,12 +1565,11 @@ async function ligar() {
       if (nomeConta) nomeLojaZap = nomeConta;
       connOpenAt = Date.now();
       numeroZap = numero;
-      if (sessaoRuim) {
-        await estado({ status: "desconectado", numero, aviso: AVISO_SESSAO });
-      } else {
-        await estado({ status: "conectado", numero, aviso: "" });
-      }
+      sessaoRuim = false;
+      falhasCripto.length = 0;
+      await estado({ status: "conectado", numero, aviso: "" });
       console.log("WhatsApp conectado", numero);
+      abrirBuraco();
       enviarLidMap();
       // Sem history sync o Baileys pula o app-state inicial — aí arquivar no Web/celular
       // não vira chats.update. Sync 1× após conexão estável (não a cada reconnect).
@@ -1541,6 +1599,7 @@ async function ligar() {
       const err = lastDisconnect && lastDisconnect.error;
       const code = err instanceof Boom ? err.output.statusCode : 0;
       const loggedOut = code === DisconnectReason.loggedOut;
+      anotarQueda();
       console.error("WhatsApp caiu", code || "", err && (err.message || err), new Date().toISOString());
       estado({
         status: "desconectado",
@@ -1622,11 +1681,16 @@ async function ligar() {
         const raw = String((m && m.key && m.key.remoteJid) || "");
         if (ehStatusOuGrupo(raw)) continue;
         const jid = jidDaMensagem(m);
-        if (!histJanelaAberta()) continue;
-        if (!historicoPermitido(jid) && !historicoPermitido(raw)) continue;
         const quando = tsMs(m);
         if (Date.now() - quando > HIST_MS) continue;
-        await enviarEntrada(m, { historico: true });
+        const gap = noBuraco(m);
+        if (!gap) {
+          if (!histJanelaAberta()) continue;
+          if (!historicoPermitido(jid) && !historicoPermitido(raw)) continue;
+        } else {
+          buracoGravadas += 1;
+        }
+        await enviarEntrada(m, { historico: true, buraco: gap });
       } catch (e) {
         console.error("hist set:", e.message || e);
       }
@@ -1655,9 +1719,18 @@ async function ligar() {
           const quando = tsMs(m);
           const idade = quando ? Date.now() - quando : 0;
           if (emQuarentena && idade > 60000) {
+            if (noBuraco(m)) {
+              buracoGravadas += 1;
+              await enviarEntrada(m, { historico: true, buraco: true });
+            }
             continue;
           }
           await enviarEntrada(m, { historico: false });
+          continue;
+        }
+        if (noBuraco(m)) {
+          buracoGravadas += 1;
+          await enviarEntrada(m, { historico: true, buraco: true });
           continue;
         }
         // append = sync histórico (só janela pedida)
@@ -2358,7 +2431,8 @@ const _consoleError = console.error;
 console.error = (...args) => {
   try {
     const texto = args.map((a) => (a && a.stack) || (a && a.message) || String(a)).join(" ");
-    if (texto.includes("Bad MAC")) {
+    notaCripto(texto);
+    if (texto.includes("Bad MAC") && !(connOpenAt && Date.now() - connOpenAt < BURACO_JANELA_MS)) {
       const agora = Date.now();
       badMacRecente.push(agora);
       badMacRecente = badMacRecente.filter((t) => agora - t < 60000);

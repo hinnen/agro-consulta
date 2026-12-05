@@ -122,11 +122,15 @@ Depois de copiar: F5 no computador. Fechar e abrir o aplicativo e o Zap de dentr
 - Ao ligar o Windows sobe sozinho. Túnel só depois do Zap responder. Duas pontes juntas derrubam o envio.
 - Login: `renan` e `agromais`, em `/entrar/`. Sem PIN fresco não atende. PIN vale 45 segundos.
 - Arquivar entre aparelhos: encerrado. Não tentar de novo com a loja no ar.
-- Painel CRM dos atendimentos: `/atendimento-whatsapp/painel/` (no teste deste PC: `http://127.0.0.1:8011/atendimento-whatsapp/painel/`).
-- 29/11, só no teste: no celular, botão **Avisos** (ligar, toque curto/longo/sem som, só a primeira de cada conversa, silenciar a conversa aberta). Com «só a primeira», se a conversa ficar uns **50 min** sem mensagem, a próxima avisa de novo. O aviso sai com o Zap aberto ou em segundo plano. Aplicativo fechado de vez não avisa.
-- 29/11, só no teste: no computador, a gaveta de figurinhas fecha ao trocar de conversa, ao clicar para escrever ou ao clicar fora.
-- 28/11, só no teste do disco E: responder cita a mensagem. Seta ao lado ou botão direito → Responder.
-- 28/11, só no teste: figurinhas no botão ao lado do emoji. Não entram sozinhas. A setinha só aparece na figurinha, em cima, com o mouse em cima, e abre o menu (Responder, Salvar). O botão direito continua. Um toque na gaveta envia de novo.
+- Painel CRM dos atendimentos: `/atendimento-whatsapp/painel/` (no ensaio: `http://127.0.0.1:8011/atendimento-whatsapp/painel/`).
+- 28/11, na loja (e no ensaio): responder cita a mensagem. Seta ao lado ou botão direito → Responder.
+- 28/11, na loja (e no ensaio): figurinhas no botão ao lado do emoji. Não entram sozinhas. A setinha só aparece na figurinha, em cima, com o mouse em cima, e abre o menu (Responder, Salvar). O botão direito continua. Um toque na gaveta envia de novo.
+- 29/11, na loja (e no ensaio): no celular, botão **Avisos** (ligar, toque curto/longo/sem som, só a primeira de cada conversa, silenciar a conversa aberta). Com «só a primeira», se a conversa ficar uns **50 min** sem mensagem, a próxima avisa de novo. O aviso sai com o Zap aberto ou em segundo plano. Aplicativo fechado de vez não avisa.
+- 29/11, na loja (e no ensaio): no computador, a gaveta de figurinhas fecha ao trocar de conversa, ao clicar para escrever ou ao clicar fora.
+- 29/11, na loja (e no ensaio): a ponte não consulta o mapa LID do Baileys ao receber (isso travava a sessão). Se a sessão não abre mensagem, a tela deixa de ficar verde e não pede QR sozinha.
+- 29/11: ao reconectar, a ponte grava o buraco do tempo caída (sem QR, sem o robô responder). Teto do WhatsApp: só o que ele reenvia, no máximo 7 dias e 800 mensagens.
+- 30/11: «Over 2000 messages into the future» conta como sessão cega e tira o verde. Não pede QR. A ponte que já está ligada não pega isso até reiniciar.
+- 05/12, só no ensaio: barra lateral (atalhos, Vendas com conversa, modo compacto) + conversão venda simulada.
 - Loja (`producao` / `teste`) é outro sistema.
 
 ## 1. Todo chat de Zap
