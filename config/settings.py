@@ -285,9 +285,24 @@ DATABASES = {
         conn_health_checks=True,
     )
 }
-# Zap teste neste PC. Nao segura conexao: o teste nao enche o Postgres.
+# Zap ensaio neste PC. Nao segura conexao: o ensaio nao enche o Postgres.
 if os.environ.get("AGRO_WA_TESTE") == "1":
     DATABASES["default"]["CONN_MAX_AGE"] = 0
+    # Túnel trycloudflare do ensaio (login CSRF). Não vale na loja.
+    if ".trycloudflare.com" not in ALLOWED_HOSTS:
+        ALLOWED_HOSTS.append(".trycloudflare.com")
+    if "https://*.trycloudflare.com" not in CSRF_TRUSTED_ORIGINS:
+        CSRF_TRUSTED_ORIGINS.append("https://*.trycloudflare.com")
+    _ensaio_orig = (os.environ.get("AGRO_WA_ENSAIO_ORIGIN") or "").strip().rstrip("/")
+    if _ensaio_orig:
+        from urllib.parse import urlparse as _urlparse_ensaio
+
+        _eh = (_urlparse_ensaio(_ensaio_orig if "://" in _ensaio_orig else "https://" + _ensaio_orig).hostname or "").strip()
+        if _eh and _eh not in ALLOWED_HOSTS:
+            ALLOWED_HOSTS.append(_eh)
+        _eo = _ensaio_orig if _ensaio_orig.startswith("http") else "https://" + _ensaio_orig
+        if _eo not in CSRF_TRUSTED_ORIGINS:
+            CSRF_TRUSTED_ORIGINS.append(_eo)
 # Ficha da loja (PIN, cliente, fiado, vale, cashback). Não migrar este banco.
 # No PC do Zap a senha fica em .env.wa-servidor. Sem isso o PIN lê o banco local e dá incorreto.
 _env_wa = BASE_DIR / ".env.wa-servidor"

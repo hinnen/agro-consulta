@@ -45,6 +45,12 @@ def main() -> None:
     os.environ["AGRO_WA_DJANGO_URL"] = "http://127.0.0.1:8011"
     os.environ["AGRO_WA_MEDIA_ROOT"] = str(media)
     os.environ["AGRO_WA_AUTH_DIR"] = str(base / "whatsapp_atendimento" / "auth-zap-teste")
+    # Túnel ensaio: CSRF/host do trycloudflare (só neste processo).
+    os.environ.setdefault("ALLOWED_HOSTS_EXTRA", "127.0.0.1,localhost,.trycloudflare.com")
+    os.environ.setdefault(
+        "CSRF_TRUSTED_ORIGINS_EXTRA",
+        "http://127.0.0.1:8011,https://*.trycloudflare.com",
+    )
     os.environ["PDV_ENTREGA_WHATSAPP"] = ""
     os.environ.pop("AGRO_LOJA_DATABASE_URL", None)
     os.environ["TEMP"] = str(tmp)
