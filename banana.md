@@ -1727,6 +1727,18 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### 🟡 só no teste — **07/12** · **LINK-CURTO-CENTRO** · **v27.26.158** @ `9d63d1eb`
+
+| # | Pacote | Status | Migrate | Prova |
+| - | ------ | ------ | ------- | ----- |
+| 1 | **LINK-CURTO-CENTRO** | 🟡 só no teste | **NÃO** | `tests_link_curto_centro` **2/2** · `verify_link_curto_centro_path` **VERIFY_OK** |
+
+**O quê:** link curto permanente da **unidade Centro** — `https://sistvale.com.br/centro` (rota `/centro` e `/centro/`). Página HTML pública SSR **HTTP 200** com Open Graph; auto-encaminha ao Google Maps (`destination=-24.6939103,-48.0030368`, sem origin); botão **Abrir rota** para WhatsApp in-app. `og:image` = logo da loja (`logo_agro_mais.png`) — pedido sem arte específica. Não pede geolocation no SistVale. Sem encurtador externo.
+
+**Não mexe:** `/qr/` (flyer + Como chegar Vila) · PDV · caixa · venda · Zap.
+
+**Como testar no PC:** `iniciar.bat` → abrir `http://127.0.0.1:8000/centro` → deve mostrar a página e tentar abrir o Maps; botão «Abrir rota» funciona se o auto falhar.
+
 ### 🟡 só no teste — **05/12b** · **RT-SN-CAD-FISCAL** · **v27.26.157** @ `ea93e9b6`
 
 | # | Pacote | Status | Migrate | Prova |

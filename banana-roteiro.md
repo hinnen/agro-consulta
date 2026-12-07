@@ -4,6 +4,8 @@
 
 **Renan:** anexe `@banana-roteiro` (ou só descreva a tarefa — a rule Cursor já puxa este arquivo).
 
+**Só no teste (07/12):** **LINK-CURTO-CENTRO** — `https://sistvale.com.br/centro` página SSR 200 → Maps Centro (GPS do aparelho). OG + botão «Abrir rota». Sem migrate. Ainda não na loja.
+
 **Só no teste (05/12b):** **RT-SN-CAD-FISCAL** — aba Fiscal do cadastro com Código IBS/CBS, classificação e atividade Simples (padrão comércio). Sem migrate. Ainda não na loja. **Próximo:** carga em massa / Excel.
 
 **Só no teste (05/12):** **RT-SN-IBSCBS** — motor IBS/CBS do Simples no cupom e na nota (desligado por padrão). Schema PL_010h. Sem migrate. Ainda não na loja.
