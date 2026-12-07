@@ -229,10 +229,15 @@ class AvisoForaLojaTests(SimpleTestCase):
         self.assertEqual(txt, "8h às 18h|fechado|8h às 18h|8h às 18h")
 
     def test_feriado_nao_fecha_sozinho_e_escolha_entra_no_texto(self):
+        from datetime import datetime
+
         from produtos.atendimento_whatsapp_bot_config import (
             FERIADOS_2026,
+            _combinar_feriados,
             _merge,
             aviso_fora_da_conversa,
+            calendario_feriados,
+            feriados_do_ano,
             textos_aviso_para_tela,
         )
 
@@ -242,6 +247,29 @@ class AvisoForaLojaTests(SimpleTestCase):
         self.assertIn(("2026-07-09", "Feriado estadual", "Data Magna do Estado de São Paulo"), FERIADOS_2026)
         self.assertIn(("2026-12-08", "Feriado municipal", "Nossa Senhora da Conceição"), FERIADOS_2026)
         self.assertIn(("2026-02-17", "Ponto facultativo", "Carnaval"), FERIADOS_2026)
+        self.assertIn(("2026-04-03", "Feriado nacional", "Paixão de Cristo"), FERIADOS_2026)
+        self.assertIn(("2026-06-04", "Ponto facultativo", "Corpus Christi"), FERIADOS_2026)
+        ano_2027 = [item[0] for item in feriados_do_ano(2027)]
+        self.assertEqual(len(ano_2027), 14)
+        self.assertIn("2027-01-01", ano_2027)
+        self.assertIn("2027-03-26", ano_2027)
+        self.assertIn("2027-05-27", ano_2027)
+        self.assertNotIn("2027-02-17", ano_2027)
+        self.assertNotIn("2027-01-02", ano_2027)
+        self.assertNotIn("2027-12-07", ano_2027)
+        novembro = [item[0] for item in calendario_feriados(datetime(2026, 11, 1, 10, 0))]
+        self.assertEqual(novembro[0], "2026-01-01")
+        self.assertEqual(novembro[-1], "2026-12-25")
+        self.assertNotIn("2027-01-01", novembro)
+        dezembro = [item[0] for item in calendario_feriados(datetime(2026, 12, 7, 10, 0))]
+        self.assertIn("2026-02-17", dezembro)
+        self.assertIn("2027-01-01", dezembro)
+        self.assertIn("2027-03-26", dezembro)
+        self.assertNotIn("2027-02-17", dezembro)
+        janeiro = [item[0] for item in calendario_feriados(datetime(2027, 1, 10, 10, 0))]
+        self.assertEqual(len(janeiro), 14)
+        self.assertNotIn("2026-12-25", janeiro)
+        self.assertIn("2027-12-25", janeiro)
         self.assertEqual(self._txt("centro", _dt(2026, 1, 1, 10, 0)), "")
         self.assertEqual(self._txt("vila", _dt(2026, 9, 7, 10, 0)), "")
 
@@ -252,7 +280,8 @@ class AvisoForaLojaTests(SimpleTestCase):
                     "2026-12-08": {"modo": "aberto"},
                     "2026-12-07": {"modo": "fechado"},
                     "2026-12-08b": {"modo": "fechado"},
-                    "2099-01-01": {"modo": "fechado"},
+                    "2026-01-03": {"modo": "fechado"},
+                    "2027-02-17": {"modo": "fechado"},
                 },
                 "feriados_centro": {
                     "2026-07-10": {"modo": "outro", "ini": "10:00", "fim": "12:00"},
@@ -280,9 +309,22 @@ class AvisoForaLojaTests(SimpleTestCase):
         )
         sabado = aviso_fora_da_conversa(pula, "vila", _dt(2026, 12, 5, 18, 30)) or ""
         self.assertIn("• Hoje: 8h às 18h\n• Próximo dia: 9h às 12h", sabado)
-        tela = textos_aviso_para_tela(cfg)
+        tela = textos_aviso_para_tela(cfg, datetime(2026, 11, 2, 10, 0))
         self.assertEqual(len(tela["feriados_calendario"]), 24)
         self.assertEqual(tela["feriados_calendario"][0]["data"], "2026-01-01")
+        tela_dez = textos_aviso_para_tela(cfg, datetime(2026, 12, 7, 10, 0))
+        self.assertGreater(len(tela_dez["feriados_calendario"]), 24)
+        guardada = _combinar_feriados(
+            {
+                "2026-12-25": {"modo": "fechado"},
+                "2027-01-01": {"modo": "outro", "ini": "10:00", "fim": "12:00"},
+            },
+            {"2027-04-21": {"modo": "fechado"}},
+            set(janeiro),
+        )
+        self.assertEqual(guardada["2026-12-25"]["modo"], "fechado")
+        self.assertNotIn("2027-01-01", guardada)
+        self.assertEqual(guardada["2027-04-21"]["modo"], "fechado")
 
 
 class InterpretarLojaTests(SimpleTestCase):

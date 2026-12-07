@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import copy
 import re
-from datetime import datetime, time
+from datetime import datetime, time, timedelta
 
 from django.utils import timezone
 
@@ -66,35 +66,102 @@ HORARIO_CENTRO = _grade_horario(
     }
 )
 
-# Decreto 2.444, de 19/11/2025, da Prefeitura de Jacupiranga (calendário de 2026).
-# Feriado e ponto facultativo entram na lista. O padrão de cada data é aberto.
-FERIADOS_2026 = (
-    ("2026-01-01", "Feriado nacional", "Confraternização Universal"),
+# Datas que se repetem todo ano. O padrão de cada uma é aberto.
+_FERIADOS_FIXOS = (
+    (1, 1, "Feriado nacional", "Confraternização Universal"),
+    (4, 21, "Feriado nacional", "Tiradentes"),
+    (5, 1, "Feriado nacional", "Dia do Trabalhador"),
+    (6, 23, "Feriado municipal", "Aniversário de Jacupiranga"),
+    (7, 9, "Feriado estadual", "Data Magna do Estado de São Paulo"),
+    (9, 7, "Feriado nacional", "Independência do Brasil"),
+    (10, 12, "Feriado nacional", "Nossa Senhora Aparecida"),
+    (11, 2, "Feriado nacional", "Finados"),
+    (11, 15, "Feriado nacional", "Proclamação da República"),
+    (11, 20, "Feriado estadual", "Dia da Consciência Negra"),
+    (12, 8, "Feriado municipal", "Nossa Senhora da Conceição"),
+    (12, 25, "Feriado nacional", "Natal"),
+)
+# Decreto 2.444, de 19/11/2025, só o calendário de 2026.
+# Ponte e ponto facultativo desse decreto não são inventados em outro ano.
+_PONTOS_SO_2026 = (
     ("2026-01-02", "Ponto facultativo", "Ponte Ano Novo"),
     ("2026-02-16", "Ponto facultativo", "Ponte de Carnaval"),
     ("2026-02-17", "Ponto facultativo", "Carnaval"),
     ("2026-02-18", "Ponto facultativo", "Cinzas"),
-    ("2026-04-03", "Feriado nacional", "Paixão de Cristo"),
     ("2026-04-20", "Ponto facultativo", "Ponte de Tiradentes"),
-    ("2026-04-21", "Feriado nacional", "Tiradentes"),
-    ("2026-05-01", "Feriado nacional", "Dia do Trabalhador"),
-    ("2026-06-04", "Ponto facultativo", "Corpus Christi"),
     ("2026-06-05", "Ponto facultativo", "Ponte de Corpus Christi"),
     ("2026-06-22", "Ponto facultativo", "Ponte do aniversário do município"),
-    ("2026-06-23", "Feriado municipal", "Aniversário de Jacupiranga"),
-    ("2026-07-09", "Feriado estadual", "Data Magna do Estado de São Paulo"),
     ("2026-07-10", "Ponto facultativo", "Ponte da Data Magna"),
-    ("2026-09-07", "Feriado nacional", "Independência do Brasil"),
-    ("2026-10-12", "Feriado nacional", "Nossa Senhora Aparecida"),
     ("2026-10-28", "Ponto facultativo", "Dia do Servidor Público"),
-    ("2026-11-02", "Feriado nacional", "Finados"),
-    ("2026-11-15", "Feriado nacional", "Proclamação da República"),
-    ("2026-11-20", "Feriado estadual", "Dia da Consciência Negra"),
     ("2026-12-07", "Ponto facultativo", "Ponte de Nossa Senhora da Conceição"),
-    ("2026-12-08", "Feriado municipal", "Nossa Senhora da Conceição"),
-    ("2026-12-25", "Feriado nacional", "Natal"),
 )
-_FERIADOS_DATAS = {item[0] for item in FERIADOS_2026}
+
+
+def _pascoa(ano: int):
+    """Domingo de Páscoa, calendário gregoriano."""
+    a = ano % 19
+    b = ano // 100
+    c = ano % 100
+    d = b // 4
+    e = b % 4
+    f = (b + 8) // 25
+    g = (b - f + 1) // 3
+    h = (19 * a + b - d - g + 15) % 30
+    i = c // 4
+    k = c % 4
+    ell = (32 + 2 * e + 2 * i - h - k) % 7
+    m = (a + 11 * h + 22 * ell) // 451
+    mes = (h + ell - 7 * m + 114) // 31
+    dia = ((h + ell - 7 * m + 114) % 31) + 1
+    return datetime(ano, mes, dia)
+
+
+def feriados_do_ano(ano: int) -> list[tuple[str, str, str]]:
+    """Fixos, Paixão e Corpus Christi. Em 2026, também o decreto daquele ano."""
+    por_data: dict[str, tuple[str, str, str]] = {}
+
+    def add(iso: str, tipo: str, nome: str) -> None:
+        por_data.setdefault(iso, (iso, tipo, nome))
+
+    for mes, dia, tipo, nome in _FERIADOS_FIXOS:
+        add(f"{int(ano):04d}-{int(mes):02d}-{int(dia):02d}", tipo, nome)
+    pascoa = _pascoa(int(ano))
+    add((pascoa - timedelta(days=2)).date().isoformat(), "Feriado nacional", "Paixão de Cristo")
+    add((pascoa + timedelta(days=60)).date().isoformat(), "Ponto facultativo", "Corpus Christi")
+    if int(ano) == 2026:
+        for iso, tipo, nome in _PONTOS_SO_2026:
+            add(iso, tipo, nome)
+    return [por_data[chave] for chave in sorted(por_data)]
+
+
+def anos_na_tela(agora: datetime | None = None) -> list[int]:
+    """Ano corrente. Em dezembro, também o seguinte."""
+    momento = agora or datetime.now()
+    ano = int(momento.year)
+    if int(momento.month) >= 12:
+        return [ano, ano + 1]
+    return [ano]
+
+
+def calendario_feriados(agora: datetime | None = None) -> list[tuple[str, str, str]]:
+    itens: list[tuple[str, str, str]] = []
+    for ano in anos_na_tela(agora):
+        itens.extend(feriados_do_ano(ano))
+    itens.sort(key=lambda item: item[0])
+    return itens
+
+
+def _eh_data_catalogo(iso: str) -> bool:
+    m = re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})", str(iso or ""))
+    if not m:
+        return False
+    ano = int(m.group(1))
+    if ano < 2000 or ano > 2100:
+        return False
+    return any(item[0] == iso for item in feriados_do_ano(ano))
+
+
+FERIADOS_2026 = tuple(feriados_do_ano(2026))
 
 # Textos atuais da GM Agro — viram o padrão se o campo ficar vazio.
 BOT_DEFAULT: dict = {
@@ -328,7 +395,7 @@ def _normalizar_feriados(raw) -> dict:
     out: dict = {}
     for chave, item in raw.items():
         dia = str(chave or "")
-        if dia not in _FERIADOS_DATAS or not isinstance(item, dict):
+        if not _eh_data_catalogo(dia) or not isinstance(item, dict):
             continue
         modo = str(item.get("modo") or "aberto").strip().lower()
         if modo == "fechado":
@@ -339,6 +406,18 @@ def _normalizar_feriados(raw) -> dict:
                 "ini": _parse_hm_str(item.get("ini"), "08:00"),
                 "fim": _parse_hm_str(item.get("fim"), "18:00"),
             }
+    return out
+
+
+def _combinar_feriados(anterior, enviado, datas_tela: set[str]) -> dict:
+    """A tela manda o ano visível. Escolha de data que não está na tela continua salva."""
+    prev = _normalizar_feriados(anterior)
+    novo = _normalizar_feriados(enviado)
+    tela = {str(dia) for dia in datas_tela}
+    out = {dia: item for dia, item in prev.items() if dia not in tela}
+    for dia, item in novo.items():
+        if dia in tela:
+            out[dia] = item
     return out
 
 
@@ -493,6 +572,11 @@ def salvar_bot(dados: dict, *, chave: str = CHAVE_DEFAULT, usuario: str = "") ->
         limpo["msg_pix_chave"] = str(BOT_DEFAULT.get("msg_pix_chave") or "")
     obj, _ = WhatsAppBotConfigAgro.objects.get_or_create(chave=(chave or CHAVE_DEFAULT)[:32])
     prev = obj.dados if isinstance(obj.dados, dict) else {}
+    datas_tela = dados.get("feriados_datas_tela") if isinstance(dados, dict) else None
+    if isinstance(datas_tela, list):
+        tela = {str(dia) for dia in datas_tela}
+        for chave_f in ("feriados_centro", "feriados_vila"):
+            limpo[chave_f] = _combinar_feriados(prev.get(chave_f), limpo.get(chave_f), tela)
     if not str(limpo.get("nome_zap_loja") or "").strip():
         limpo["nome_zap_loja"] = str(prev.get("nome_zap_loja") or "")[:120]
     obj.dados = limpo
@@ -632,7 +716,7 @@ def _texto_situacao(cfg: dict | None, loja: str, situacao: str) -> str:
     return raw
 
 
-def textos_aviso_para_tela(bot: dict | None) -> dict:
+def textos_aviso_para_tela(bot: dict | None, agora: datetime | None = None) -> dict:
     """Na tela, texto vazio ou o aviso antigo vira o padrão editável."""
     out = dict(bot or {})
     if _e_modelo_aviso_antigo(str(out.get("msg_fora_horario") or "")):
@@ -649,7 +733,7 @@ def textos_aviso_para_tela(bot: dict | None) -> dict:
         if _e_modelo_aviso_antigo(str(out.get(chave) or "")):
             out[chave] = padrao
     out["feriados_calendario"] = [
-        {"data": data, "tipo": tipo, "nome": nome} for data, tipo, nome in FERIADOS_2026
+        {"data": data, "tipo": tipo, "nome": nome} for data, tipo, nome in calendario_feriados(agora)
     ]
     return out
 

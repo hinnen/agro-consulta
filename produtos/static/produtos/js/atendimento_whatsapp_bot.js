@@ -364,7 +364,7 @@
         row.setAttribute('data-feriado', data);
         row.innerHTML =
           '<div class="wa-feriado-quando"><b>' +
-          textoHtml(partes[2] + '/' + partes[1]) +
+          textoHtml(partes[2] + '/' + partes[1] + '/' + partes[0]) +
           '</b><span>' +
           textoHtml(nomes[dt.getDay()] || '') +
           '</span></div>' +
@@ -396,6 +396,26 @@
         box.appendChild(row);
       });
     });
+    var anos = [];
+    lista.forEach(function (item) {
+      var ano = String(item.data || '').slice(0, 4);
+      if (ano && anos.indexOf(ano) < 0) anos.push(ano);
+    });
+    var titulo = anos.length > 1 ? 'Feriados de ' + anos.join(' e ') : anos.length ? 'Feriados de ' + anos[0] : 'Feriados';
+    Array.prototype.forEach.call(document.querySelectorAll('.wa-feriados-titulo'), function (el) {
+      el.textContent = titulo;
+    });
+  }
+
+  function lerDatasFeriados() {
+    var box = document.getElementById('wa-feriados-centro') || document.getElementById('wa-feriados-vila');
+    var datas = [];
+    if (!box) return datas;
+    Array.prototype.forEach.call(box.querySelectorAll('[data-feriado]'), function (row) {
+      var data = row.getAttribute('data-feriado');
+      if (data) datas.push(data);
+    });
+    return datas;
   }
 
   function lerFeriados(loja) {
@@ -458,6 +478,7 @@
     o.nome_fontes = lerFontes();
     o.feriados_centro = lerFeriados('centro');
     o.feriados_vila = lerFeriados('vila');
+    o.feriados_datas_tela = lerDatasFeriados();
     o.loja1_id = 'centro';
     o.loja2_id = 'vila';
     return o;
