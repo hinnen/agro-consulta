@@ -10,15 +10,15 @@ from django.utils import timezone
 CHAVE_DEFAULT = "default"
 
 # 0=Dom … 6=Sáb (igual JS getDay).
-_NOMES_DIA = ("domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado")
 LINK_CENTRO = "https://sistvale.com.br/centro"
+_LINHAS_HORARIO = "• Hoje: {horarioatual}\n• Próximo dia: {horariodiaseguinte}"
 TOM_AVISO_NORMAL = (
     "Olá! 👋 Você falou com a GM Agro Mais da {loja}.\n"
     "\n"
     "🔔 Agora estamos fora do horário de atendimento.\n"
     "\n"
     "🕒 *Horário*\n"
-    "{horarios}\n"
+    f"{_LINHAS_HORARIO}\n"
     "\n"
     "💬 Pode deixar seu pedido ou sua dúvida aqui. A gente responde quando voltar!"
 )
@@ -29,12 +29,15 @@ TOM_AVISO_VILA_CENTRO = (
     "🔔 A Vila está fechada agora. O Centro ainda atende hoje, até às {fecha}.\n"
     "\n"
     "🕒 *Horário*\n"
-    "{horarios}\n"
+    f"{_LINHAS_HORARIO}\n"
     "\n"
     "💬 Pode deixar seu pedido ou sua dúvida aqui. A gente responde quando voltar.\n"
     "\n"
     f"📍 Como chegar no Centro: {LINK_CENTRO}"
 )
+# Textos da versão com {horarios}. Na tela e no envio voltam ao padrão com variáveis.
+_TOM_BLOCO_ANTIGO = TOM_AVISO_NORMAL.replace(_LINHAS_HORARIO, "{horarios}")
+_TOM_VILA_ANTIGO = TOM_AVISO_VILA_CENTRO.replace(_LINHAS_HORARIO, "{horarios}")
 
 
 def _grade_horario(ativos: dict[int, tuple[str, str]]) -> dict:
@@ -541,6 +544,9 @@ def _e_modelo_aviso_antigo(raw: str) -> bool:
         return True
     if "{horarios}" in texto and "horarios da loja" in base:
         return True
+    bruto = texto.strip()
+    if bruto in {_TOM_BLOCO_ANTIGO.strip(), _TOM_VILA_ANTIGO.strip()}:
+        return True
     return False
 
 
@@ -617,45 +623,41 @@ def _faixa_dia(dia: dict) -> str:
     return f"{_fmt_hora_fala(str(dia.get('ini') or ''))} às {_fmt_hora_fala(str(dia.get('fim') or ''))}"
 
 
-def linhas_hoje_proximo(hpd: dict | None, agora: datetime) -> str:
-    """Só o horário de hoje e o do próximo dia em que a loja abre."""
+_VARS_DIA = {
+    "{horariodomingo}": 0,
+    "{horariosegundafeira}": 1,
+    "{horariotercafeira}": 2,
+    "{horarioquartafeira}": 3,
+    "{horarioquintafeira}": 4,
+    "{horariosextafeira}": 5,
+    "{horariosabado}": 6,
+}
+
+
+def _valor_dia(hpd: dict | None, js: int) -> str:
+    dia = (hpd or {}).get(str(js)) or {}
+    if not dia.get("ativo"):
+        return "fechado"
+    return _faixa_dia(dia)
+
+
+def _valor_seguinte(hpd: dict | None, agora: datetime) -> str:
     js = _js_day(agora)
-    hoje = (hpd or {}).get(str(js)) or {}
-    nome_hoje = _NOMES_DIA[js]
-    hh = agora.time().replace(second=0, microsecond=0)
-    antes = False
-    if hoje.get("ativo"):
-        ini = _hm_time(str(hoje.get("ini") or "08:00"))
-        if hh < ini:
-            antes = True
-            linhas = [
-                "• Hoje: abre às "
-                f"{_fmt_hora_fala(str(hoje.get('ini') or ''))} "
-                f"(até {_fmt_hora_fala(str(hoje.get('fim') or ''))})"
-            ]
-        else:
-            linhas = [f"• Hoje ({nome_hoje}): até {_fmt_hora_fala(str(hoje.get('fim') or ''))}"]
-    else:
-        linhas = [f"• Hoje ({nome_hoje}): fechado"]
-
-    amanha_j = (js + 1) % 7
-    amanha = (hpd or {}).get(str(amanha_j)) or {}
-    if amanha.get("ativo"):
-        faixa = _faixa_dia(amanha)
-        if antes:
-            linhas.append(f"• Amanhã: {faixa}")
-        else:
-            linhas.append(f"• Amanhã ({_NOMES_DIA[amanha_j]}): {faixa}")
-        return "\n".join(linhas)
-
-    linhas.append(f"• Amanhã ({_NOMES_DIA[amanha_j]}): fechado")
-    for delta in range(2, 8):
+    for delta in range(1, 8):
         j = (js + delta) % 7
         dia = (hpd or {}).get(str(j)) or {}
         if dia.get("ativo"):
-            linhas.append(f"• {_NOMES_DIA[j].capitalize()}: {_faixa_dia(dia)}")
-            break
-    return "\n".join(linhas)
+            return _faixa_dia(dia)
+    return "fechado"
+
+
+def _substituir_variaveis(texto: str, hpd: dict | None, agora: datetime) -> str:
+    t = str(texto or "").replace("{horarios}", "{horarioatual}\n{horariodiaseguinte}")
+    t = t.replace("{horarioatual}", _valor_dia(hpd, _js_day(agora)))
+    t = t.replace("{horariodiaseguinte}", _valor_seguinte(hpd, agora))
+    for nome, js in _VARS_DIA.items():
+        t = t.replace(nome, _valor_dia(hpd, js))
+    return t
 
 
 def _quebrar_bullets(texto: str) -> str:
@@ -664,12 +666,31 @@ def _quebrar_bullets(texto: str) -> str:
     return re.sub(r"[ \t]+•", "\n•", t)
 
 
-def _montar_aviso(modelo: str, loja_lbl: str, horarios: str, fecha: str = "") -> str:
+def _tem_variavel_horario(texto: str) -> bool:
+    if "{horarios}" in texto or "{horarioatual}" in texto or "{horariodiaseguinte}" in texto:
+        return True
+    return any(nome in texto for nome in _VARS_DIA)
+
+
+def _montar_aviso(
+    modelo: str,
+    loja_lbl: str,
+    hpd: dict | None,
+    agora: datetime,
+    fecha: str = "",
+    bloco: str = "",
+) -> str:
     t = str(modelo or TOM_AVISO_NORMAL).replace("\r\n", "\n").replace("\r", "\n")
-    if "{horarios}" in t:
-        t = t.replace("{horarios}", horarios)
-    else:
-        t = t.rstrip() + "\n\n🕒 *Horário*\n" + horarios
+    if bloco:
+        if _LINHAS_HORARIO in t:
+            t = t.replace(_LINHAS_HORARIO, bloco)
+        elif "{horarios}" in t:
+            t = t.replace("{horarios}", bloco)
+        elif not _tem_variavel_horario(t):
+            t = t.rstrip() + "\n\n🕒 *Horário*\n" + bloco
+    elif not _tem_variavel_horario(t):
+        t = t.rstrip() + "\n\n🕒 *Horário*\n" + _LINHAS_HORARIO
+    t = _substituir_variaveis(t, hpd, agora)
     t = t.replace("{fecha}", fecha)
     if loja_lbl:
         t = t.replace("{loja}", loja_lbl)
@@ -704,21 +725,22 @@ def aviso_fora_da_conversa(cfg: dict | None, loja: str, agora: datetime | None =
     if loja_n == "vila":
         if loja_esta_aberta(hv, agora):
             return None
-        horas = linhas_hoje_proximo(hv, agora)
         if loja_esta_aberta(hc, agora):
             centro = (hc or {}).get(str(_js_day(agora))) or {}
             fecha = _fmt_hora_fala(str(centro.get("fim") or ""))
             return _montar_aviso(
                 _texto_situacao(cfg, "vila", "vila_centro"),
                 _rotulo_aviso(cfg, "vila"),
-                horas,
+                hv,
+                agora,
                 fecha,
             )
         situacao = "antes" if _antes_de_abrir(hv, agora) else "fora"
         return _montar_aviso(
             _texto_situacao(cfg, "vila", situacao),
             _rotulo_aviso(cfg, "vila"),
-            horas,
+            hv,
+            agora,
         )
     if loja_n == "centro":
         if loja_esta_aberta(hc, agora):
@@ -727,16 +749,21 @@ def aviso_fora_da_conversa(cfg: dict | None, loja: str, agora: datetime | None =
         return _montar_aviso(
             _texto_situacao(cfg, "centro", situacao),
             _rotulo_aviso(cfg, "centro"),
-            linhas_hoje_proximo(hc, agora),
+            hc,
+            agora,
         )
     if loja_esta_aberta(hc, agora) or loja_esta_aberta(hv, agora):
         return None
     situacao = "antes" if _antes_de_abrir(hc, agora) and _antes_de_abrir(hv, agora) else "fora"
-    horarios = (
-        f"*{_rotulo_aviso(cfg, 'centro')}*\n{linhas_hoje_proximo(hc, agora)}\n"
-        f"\n*{_rotulo_aviso(cfg, 'vila')}*\n{linhas_hoje_proximo(hv, agora)}"
+    bloco = (
+        f"*{_rotulo_aviso(cfg, 'centro')}*\n"
+        f"• Hoje: {_valor_dia(hc, _js_day(agora))}\n"
+        f"• Próximo dia: {_valor_seguinte(hc, agora)}\n"
+        f"\n*{_rotulo_aviso(cfg, 'vila')}*\n"
+        f"• Hoje: {_valor_dia(hv, _js_day(agora))}\n"
+        f"• Próximo dia: {_valor_seguinte(hv, agora)}"
     )
-    return _montar_aviso(_texto_situacao(cfg, "", situacao), "", horarios)
+    return _montar_aviso(_texto_situacao(cfg, "", situacao), "", hc, agora, bloco=bloco)
 
 
 def delays_bot(cfg: dict, n_msgs: int) -> list[int]:
