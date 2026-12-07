@@ -68,18 +68,24 @@
     return document.getElementById(id);
   }
 
+  function marcarAtalho(qual) {
+    var bConv = $('wa-btn-conversas');
+    var bBot = $('wa-btn-bot');
+    var bRep = $('wa-btn-reportar');
+    if (bConv) bConv.classList.toggle('is-on', qual === 'conversas');
+    if (bBot) bBot.classList.toggle('is-on', qual === 'ajustes');
+    if (bRep) bRep.classList.toggle('is-on', qual === 'reportar');
+  }
   function mostrarPainelBot(on) {
     var app = $('wa-app');
     var painel = $('wa-painel-bot');
     if (!app || !painel) return;
     app.classList.toggle('hidden', !!on);
     painel.classList.toggle('hidden', !on);
-    var bBot = $('wa-btn-bot');
-    var bChat = $('wa-btn-chat');
-    var bConv = $('wa-btn-conversas');
-    if (bChat) bChat.classList.toggle('hidden', !on);
-    if (bConv) bConv.classList.toggle('is-on', !on);
-    if (bBot) bBot.classList.toggle('is-on', !!on);
+    marcarAtalho(on ? 'ajustes' : 'conversas');
+    window.requestAnimationFrame(function () {
+      if (typeof ajustarModoResumo === 'function') ajustarModoResumo();
+    });
   }
   var botJsPedido = false;
   function garantirBotJs() {
@@ -101,21 +107,23 @@
       mostrarPainelBot(true);
     });
   }
-  var btnVoltarChat = $('wa-btn-chat');
-  if (btnVoltarChat) {
-    btnVoltarChat.addEventListener('click', function () {
-      mostrarPainelBot(false);
-    });
-  }
   var btnConversas = $('wa-btn-conversas');
   if (btnConversas) {
     btnConversas.addEventListener('click', function () {
       mostrarPainelBot(false);
     });
   }
+  var btnVoltarLista = document.getElementById('wa-voltar-conversas');
+  if (btnVoltarLista && $('wa-painel-bot')) {
+    btnVoltarLista.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      mostrarPainelBot(false);
+    });
+  }
   var btnReportar = $('wa-btn-reportar');
   if (btnReportar) {
     btnReportar.addEventListener('click', function () {
+      marcarAtalho('reportar');
       try {
         if (window.AgroBugReport && typeof window.AgroBugReport.open === 'function') {
           window.AgroBugReport.open();
@@ -126,6 +134,22 @@
         window.postMessage({ type: 'agro-bug-report-open' }, window.location.origin);
       } catch (_) {}
     });
+  }
+  if (document.body && window.MutationObserver) {
+    try {
+      new MutationObserver(function () {
+        var aberto = !!document.getElementById('agro-bug-report-root');
+        var rep = $('wa-btn-reportar');
+        if (!rep) return;
+        if (aberto) {
+          marcarAtalho('reportar');
+          return;
+        }
+        if (!rep.classList.contains('is-on')) return;
+        var painel = $('wa-painel-bot');
+        marcarAtalho(painel && !painel.classList.contains('hidden') ? 'ajustes' : 'conversas');
+      }).observe(document.body, { childList: true });
+    } catch (_) {}
   }
 
   function lerAvisoCel() {
