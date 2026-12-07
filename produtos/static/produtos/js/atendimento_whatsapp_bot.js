@@ -123,8 +123,8 @@
     box.className = 'wa-toast show ' + (ok ? 'ok' : 'bad');
   }
 
-  function montarHorarioPorDia(mapa) {
-    var box = $('wa-bot-horario-dias');
+  function montarHorarioPorDia(mapa, boxId) {
+    var box = $(boxId || 'wa-bot-horario-dias');
     if (!box) return;
     box.innerHTML = '';
     var src = mapa && typeof mapa === 'object' ? mapa : {};
@@ -175,9 +175,10 @@
     });
   }
 
-  function lerHorarioPorDia() {
+  function lerHorarioPorDia(boxId) {
     var out = {};
-    document.querySelectorAll('#wa-bot-horario-dias .wa-horario-dia').forEach(function (row) {
+    var root = '#' + (boxId || 'wa-bot-horario-dias');
+    document.querySelectorAll(root + ' .wa-horario-dia').forEach(function (row) {
       var d = row.getAttribute('data-dia');
       if (d == null) return;
       var chk = row.querySelector('[data-hpd-ativo]');
@@ -303,7 +304,8 @@
       var pv = parseInt(pollEl.value || '5', 10);
       if (!(pv >= 3 && pv <= 15)) pollEl.value = '5';
     }
-    montarHorarioPorDia(bot.horario_por_dia || {});
+    montarHorarioPorDia(bot.horario_por_dia_centro || {}, 'wa-bot-horario-centro');
+    montarHorarioPorDia(bot.horario_por_dia_vila || bot.horario_por_dia || {});
     montarFontes(bot.nome_fontes || '');
   }
 
@@ -322,6 +324,8 @@
       else o[n] = el.value;
     });
     o.horario_por_dia = lerHorarioPorDia();
+    o.horario_por_dia_vila = o.horario_por_dia;
+    o.horario_por_dia_centro = lerHorarioPorDia('wa-bot-horario-centro');
     o.horario_dias = lerDias();
     o.nome_fontes = lerFontes();
     o.loja1_id = 'centro';
