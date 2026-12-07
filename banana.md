@@ -1727,7 +1727,7 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 🟡 só no teste — **07/12** · **LINK-CURTO-CENTRO** · **v27.26.158** @ `9d63d1eb`
+### 🟡 só no teste — **07/12** · **LINK-CURTO-CENTRO** · **v27.26.158** @ `bf70770b`
 
 | # | Pacote | Status | Migrate | Prova |
 | - | ------ | ------ | ------- | ----- |
