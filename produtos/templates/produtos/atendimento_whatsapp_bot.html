@@ -32,5 +32,5 @@
 {% block pdv_content %}
 {% csrf_token %}
 {% include "produtos/_wa_bot_painel.html" %}
-<script src="{% static 'produtos/js/atendimento_whatsapp_bot.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'1' }}"></script>
+<script src="{% static 'produtos/js/atendimento_whatsapp_bot.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'1' }}-horloja1"></script>
 {% endblock %}

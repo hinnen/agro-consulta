@@ -77,12 +77,21 @@
       <input type="number" min="0" max="1440" name="aviso_fora_minutos" />
       <p class="wa-lab" style="margin-top:.75rem">Horário por dia</p>
       <p class="wa-hint" style="margin-top:0">Cada loja tem o seu. O aviso fora do horário usa o que está salvo aqui: o de hoje e o do próximo dia em que essa loja abre.</p>
-      <p class="wa-lab">Centro</p>
-      <div id="wa-bot-horario-centro" class="wa-horario-dias"></div>
-      <p class="wa-lab">Vila</p>
-      <div id="wa-bot-horario-dias" class="wa-horario-dias"></div>
-      <label class="wa-lab" style="margin-top:.75rem">Aviso fora do horário</label>
-      <textarea name="msg_fora_horario" rows="3"></textarea>
+      <div class="wa-hor-lojas" id="wa-hor-lojas" role="tablist" aria-label="Loja do horário">
+        <button type="button" class="is-on" data-hor-loja="centro" role="tab" aria-selected="true">Centro</button>
+        <button type="button" data-hor-loja="vila" role="tab" aria-selected="false">Vila Elias</button>
+      </div>
+      <div id="wa-hor-pane-centro" class="wa-hor-pane" data-hor-pane="centro">
+        <div id="wa-bot-horario-centro" class="wa-horario-dias"></div>
+        <label class="wa-lab" style="margin-top:.75rem">Aviso fora do horário</label>
+        <textarea name="msg_fora_horario_centro" rows="3"></textarea>
+      </div>
+      <div id="wa-hor-pane-vila" class="wa-hor-pane" data-hor-pane="vila" hidden>
+        <div id="wa-bot-horario-dias" class="wa-horario-dias"></div>
+        <label class="wa-lab" style="margin-top:.75rem">Aviso fora do horário</label>
+        <textarea name="msg_fora_horario_vila" rows="3"></textarea>
+      </div>
+      <input type="hidden" name="msg_fora_horario" />
       <p class="wa-hint">Códigos: <b>{empresa}</b> · <b>{cliente}</b> / <b>{nome}</b> (ordem do nome na aba Menu). O horário do dia entra sozinho. O link do Centro só sai na Vila, quando o Centro ainda está aberto.</p>
     </section>
 

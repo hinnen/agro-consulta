@@ -306,7 +306,31 @@
     }
     montarHorarioPorDia(bot.horario_por_dia_centro || {}, 'wa-bot-horario-centro');
     montarHorarioPorDia(bot.horario_por_dia_vila || bot.horario_por_dia || {});
+    var baseFora = bot.msg_fora_horario || '';
+    var elForaC = f.querySelector('[name="msg_fora_horario_centro"]');
+    var elForaV = f.querySelector('[name="msg_fora_horario_vila"]');
+    if (elForaC) {
+      elForaC.value = String(bot.msg_fora_horario_centro || '').trim() ? bot.msg_fora_horario_centro : baseFora;
+    }
+    if (elForaV) {
+      elForaV.value = String(bot.msg_fora_horario_vila || '').trim() ? bot.msg_fora_horario_vila : baseFora;
+    }
     montarFontes(bot.nome_fontes || '');
+  }
+
+  function mostrarHorarioLoja(qual) {
+    var loja = qual === 'vila' ? 'vila' : 'centro';
+    var paneC = $('wa-hor-pane-centro');
+    var paneV = $('wa-hor-pane-vila');
+    if (paneC) paneC.hidden = loja !== 'centro';
+    if (paneV) paneV.hidden = loja !== 'vila';
+    var bar = $('wa-hor-lojas');
+    if (!bar) return;
+    Array.prototype.forEach.call(bar.querySelectorAll('button[data-hor-loja]'), function (btn) {
+      var on = btn.getAttribute('data-hor-loja') === loja;
+      btn.classList.toggle('is-on', on);
+      btn.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
   }
 
   function coletar() {
@@ -499,11 +523,20 @@
   }
   try {
     montarRecursos();
+    montarHorarioPorDia({}, 'wa-bot-horario-centro');
     montarHorarioPorDia({});
   } catch (eUi) {
     aviso(false, 'Tela do Bot com falha parcial — Salvar ainda deve funcionar.');
   }
   carregar();
+  var horLojas = $('wa-hor-lojas');
+  if (horLojas) {
+    horLojas.addEventListener('click', function (ev) {
+      var b = ev.target.closest('button[data-hor-loja]');
+      if (!b) return;
+      mostrarHorarioLoja(b.getAttribute('data-hor-loja'));
+    });
+  }
   var nav = $('wa-bot-nav');
   if (nav) {
     nav.addEventListener('click', function (ev) {

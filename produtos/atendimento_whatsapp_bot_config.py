@@ -66,6 +66,8 @@ BOT_DEFAULT: dict = {
     "horario_por_dia_vila": copy.deepcopy(HORARIO_VILA),
     "horario_por_dia_centro": copy.deepcopy(HORARIO_CENTRO),
     "msg_fora_horario": TOM_AVISO_NORMAL,
+    "msg_fora_horario_centro": "",
+    "msg_fora_horario_vila": "",
     "ainda_atende_fora": False,
     "aviso_fora_ligado": True,
     "aviso_fora_minutos": 60,
@@ -505,8 +507,15 @@ def fora_do_horario(cfg: dict, agora: datetime | None = None) -> bool:
     return not loja_esta_aberta(normalizar_horario_por_dia(cfg), agora)
 
 
-def _prefixo_aviso_normal(cfg: dict | None) -> str:
-    raw = str((cfg or {}).get("msg_fora_horario") or "").strip()
+def _prefixo_aviso_normal(cfg: dict | None, loja: str = "") -> str:
+    c = cfg or {}
+    loja_n = (loja or "").strip().lower()
+    proprio = ""
+    if loja_n == "vila":
+        proprio = str(c.get("msg_fora_horario_vila") or "").strip()
+    elif loja_n == "centro":
+        proprio = str(c.get("msg_fora_horario_centro") or "").strip()
+    raw = proprio or str(c.get("msg_fora_horario") or "").strip()
     base = _sem_acento(raw).lower()
     if (not raw) or ("proximo expediente" in base) or (
         "fora do horario" in base and "deixe sua mensagem" in base
@@ -595,11 +604,11 @@ def aviso_fora_da_conversa(cfg: dict | None, loja: str, agora: datetime | None =
             return None
         if loja_esta_aberta(hc, agora):
             return _aviso_especial_vila(hv, hc, agora)
-        return _prefixo_aviso_normal(cfg) + "\n" + "\n".join(linhas_horario_loja(hv, agora))
+        return _prefixo_aviso_normal(cfg, "vila") + "\n" + "\n".join(linhas_horario_loja(hv, agora))
     if loja_n == "centro":
         if loja_esta_aberta(hc, agora):
             return None
-        return _prefixo_aviso_normal(cfg) + "\n" + "\n".join(linhas_horario_loja(hc, agora))
+        return _prefixo_aviso_normal(cfg, "centro") + "\n" + "\n".join(linhas_horario_loja(hc, agora))
     if loja_esta_aberta(hc, agora) or loja_esta_aberta(hv, agora):
         return None
     return (
