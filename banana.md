@@ -1727,33 +1727,24 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 🟢 CHECKLIST ÚNICO — **07/12b** · **LINK-CURTO-CENTRO-VILA** · 🟢 pronto para envio à produção
+### ✅ CHECKLIST ÚNICO — **07/12b** · **LINK-CURTO-CENTRO-VILA** · ✅ no ar · **v27.26.159** @ `4c081ae5`
 
 | # | Pacote | Status | Migrate | Prova |
 | - | ------ | ------ | ------- | ----- |
-| 1 | **LINK-CURTO-CENTRO** | 🟢 pronto para envio | **NÃO** | `tests_link_curto_centro` **2/2** · verify Centro **VERIFY_OK** |
-| 2 | **LINK-CURTO-VILA** | 🟢 pronto para envio | **NÃO** | `tests_link_curto_vila` **2/2** · verify Vila **VERIFY_OK** · pacote **VERIFY_OK_PACOTE** |
+| 1 | **LINK-CURTO-CENTRO** | ✅ Live | **NÃO** | `/centro` 200 · OG · Maps coords Centro · healthz ok |
+| 2 | **LINK-CURTO-VILA** | ✅ Live | **NÃO** | `/vila` 200 · OG · Maps coords Vila · `/qr/` intacto |
 
-**O quê:** links curtos permanentes das duas unidades — `https://sistvale.com.br/centro` e `https://sistvale.com.br/vila` (`/centro`, `/centro/`, `/vila`, `/vila/`). Página HTML pública SSR **HTTP 200** com Open Graph; auto-encaminha ao Google Maps (**sem origin** = GPS do aparelho); botão **Abrir rota**. `og:image` = logo da loja. Sem encurtador externo.
+**Enviado** com frase+senha. Render `dep-dcbdena9lscs73bnca6g` **Live**.  
+**Entra:** links curtos `https://sistvale.com.br/centro` e `https://sistvale.com.br/vila` — SSR 200 + Open Graph + auto Maps (sem origin) + botão **Abrir rota**.  
+**Não mexe:** `/qr/` · PDV · caixa · venda · Zap. Sem migrate.  
+**Não subiu:** RT-SN-CAD-FISCAL · RT-SN-IBSCBS · ZAP-HORARIO-LOJA · AGENTS-AT-CLOUD · merge `teste`.
 
-| Unidade | Destino Maps | OG |
-| ------- | ------------ | -- |
-| **Centro** | `-24.6939103,-48.0030368` (Av. Adhemar de Barros, 230) | GM Agro Mais \| Centro |
-| **Vila Elias** | `-24.7022751,-48.0029425` — fonte `LOJA_MAPS_ORIGEM_VILA` / `LOJA_MAPS_LINK_VILA` em `config/settings.py` (Joaquim Mauricio Grothe, 173 · Vila Elias · CEP 11940-000) | GM Agro Mais \| Vila Elias |
-
-**Não mexe:** `/qr/` (flyer + Como chegar) · PDV · caixa · venda · Zap. Sem migrate.
-
-**Não sobe neste corte:** RT-SN-CAD-FISCAL · RT-SN-IBSCBS · ZAP-HORARIO-LOJA · AGENTS-AT-CLOUD · merge completo de `teste`.
-
-**PREP:** base loja **v27.26.154** @ `888b5318` · alvo **v27.26.159** · commit pronto `c6a161fd` · patch `scripts/prep_patch_checklist_0712b_link_curto_centro_vila.patch` · docs `docs/DEPLOY-PREP-CHECKLIST-0712b-link-curto-centro-vila.md` · `docs/ROLLBACK-CHECKLIST-0712b-link-curto-centro-vila.md`.
-
-**Pausa mínima:** **~1–2 min** (só páginas públicas; sem migrate).
-
-**Na senha (passo 3):** `bash scripts/cutover_loja_checklist_0712b_link_curto_centro_vila.sh --exec "manda pra loja" SENHA` · dry sem `--exec` já confere (DRY_OK). Volta: `git push origin 888b5318:producao`.
-
-**Como testar no PC:** `iniciar.bat` → `/centro` e `/vila` → página + Maps; botão «Abrir rota» se o auto falhar.
-
-**Versão teste (código):** **v27.26.159** @ `7f60c3e6` · Centro base **v27.26.158** @ `bf70770b`. Prep/docs no tip após bump. Ainda **não** na loja.
+| Campo | Valor |
+| ----- | ----- |
+| **Loja git** | `producao` @ **`4c081ae5`** · em cima de **v27.26.154** @ `888b5318` |
+| **Render** | `dep-dcbdena9lscs73bnca6g` **Live** |
+| **Volta** | `git push origin 888b5318:producao` · `docs/ROLLBACK-CHECKLIST-0712b-link-curto-centro-vila.md` |
+| **Smoke** | `/healthz` ok · `/centro` 200 · `/vila` 200 · `/qr/` Como chegar ok |
 
 ### 🟡 só no teste — **05/12b** · **RT-SN-CAD-FISCAL** · **v27.26.157** @ `ea93e9b6`
 
