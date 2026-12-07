@@ -1,0 +1,791 @@
+diff --git a/VERSION b/VERSION
+index 7e2ef689..15c9a2ca 100644
+--- a/VERSION
++++ b/VERSION
+@@ -1 +1 @@
+-27.26.154
++27.26.159
+diff --git a/produtos/link_curto_centro_util.py b/produtos/link_curto_centro_util.py
+new file mode 100644
+index 00000000..b46da368
+--- /dev/null
++++ b/produtos/link_curto_centro_util.py
+@@ -0,0 +1,53 @@
++"""Link curto permanente da unidade Centro — /centro → Google Maps (rota GPS)."""
++from __future__ import annotations
++
++from django.templatetags.static import static
++
++# URL pública impressa / compartilhada (sem www — pedido Renan).
++PUBLIC_CANONICAL_URL = "https://sistvale.com.br/centro"
++
++# Destino fixo Centro (Av. Adhemar de Barros, 230). Sem origin = Maps usa GPS do aparelho.
++MAPS_DESTINO_LAT = "-24.6939103"
++MAPS_DESTINO_LNG = "-48.0030368"
++MAPS_ROTA_URL = (
++    "https://www.google.com/maps/dir/?api=1"
++    f"&destination={MAPS_DESTINO_LAT},{MAPS_DESTINO_LNG}"
++)
++
++OG_TITLE = "GM Agro Mais | Centro"
++OG_DESCRIPTION = (
++    "Av. Adhemar de Barros, 230 – Jacupiranga/SP. Toque para traçar sua rota."
++)
++# Pedido não trouxe arte específica → logo existente da loja (static).
++OG_IMAGE_STATIC = "produtos/img/logo_agro_mais.png"
++OG_IMAGE_TYPE = "image/png"
++OG_IMAGE_WIDTH = 912
++OG_IMAGE_HEIGHT = 808
++
++
++def maps_rota_centro_url() -> str:
++    return MAPS_ROTA_URL
++
++
++def og_image_public_url() -> str:
++    """URL https absoluta da imagem OG (WhatsApp / preview)."""
++    path = static(OG_IMAGE_STATIC)
++    if path.startswith("http://") or path.startswith("https://"):
++        return path
++    if not path.startswith("/"):
++        path = "/" + path
++    return "https://sistvale.com.br" + path
++
++
++def contexto_pagina() -> dict[str, str | int]:
++    return {
++        "canonical_url": PUBLIC_CANONICAL_URL,
++        "maps_url": maps_rota_centro_url(),
++        "og_title": OG_TITLE,
++        "og_description": OG_DESCRIPTION,
++        "og_url": PUBLIC_CANONICAL_URL,
++        "og_image_url": og_image_public_url(),
++        "og_image_type": OG_IMAGE_TYPE,
++        "og_image_width": OG_IMAGE_WIDTH,
++        "og_image_height": OG_IMAGE_HEIGHT,
++    }
+diff --git a/produtos/link_curto_vila_util.py b/produtos/link_curto_vila_util.py
+new file mode 100644
+index 00000000..f273f479
+--- /dev/null
++++ b/produtos/link_curto_vila_util.py
+@@ -0,0 +1,56 @@
++"""Link curto permanente da unidade Vila Elias — /vila → Google Maps (rota GPS)."""
++from __future__ import annotations
++
++from django.templatetags.static import static
++
++# URL pública impressa / compartilhada (sem www — pedido Renan).
++PUBLIC_CANONICAL_URL = "https://sistvale.com.br/vila"
++
++# Destino fixo Vila Elias (Joaquim Mauricio Grothe, 173).
++# Fonte: config/settings.py LOJA_MAPS_ORIGEM_VILA / LOJA_MAPS_LINK_VILA
++# (= coords do pin Maps da filial). Sem origin = Maps usa GPS do aparelho.
++MAPS_DESTINO_LAT = "-24.7022751"
++MAPS_DESTINO_LNG = "-48.0029425"
++MAPS_ROTA_URL = (
++    "https://www.google.com/maps/dir/?api=1"
++    f"&destination={MAPS_DESTINO_LAT},{MAPS_DESTINO_LNG}"
++)
++
++OG_TITLE = "GM Agro Mais | Vila Elias"
++OG_DESCRIPTION = (
++    "Joaquim Mauricio Grothe, 173 – Vila Elias – Jacupiranga/SP. "
++    "Toque para traçar sua rota."
++)
++# Mesma arte do /centro (logo da loja).
++OG_IMAGE_STATIC = "produtos/img/logo_agro_mais.png"
++OG_IMAGE_TYPE = "image/png"
++OG_IMAGE_WIDTH = 912
++OG_IMAGE_HEIGHT = 808
++
++
++def maps_rota_vila_url() -> str:
++    return MAPS_ROTA_URL
++
++
++def og_image_public_url() -> str:
++    """URL https absoluta da imagem OG (WhatsApp / preview)."""
++    path = static(OG_IMAGE_STATIC)
++    if path.startswith("http://") or path.startswith("https://"):
++        return path
++    if not path.startswith("/"):
++        path = "/" + path
++    return "https://sistvale.com.br" + path
++
++
++def contexto_pagina() -> dict[str, str | int]:
++    return {
++        "canonical_url": PUBLIC_CANONICAL_URL,
++        "maps_url": maps_rota_vila_url(),
++        "og_title": OG_TITLE,
++        "og_description": OG_DESCRIPTION,
++        "og_url": PUBLIC_CANONICAL_URL,
++        "og_image_url": og_image_public_url(),
++        "og_image_type": OG_IMAGE_TYPE,
++        "og_image_width": OG_IMAGE_WIDTH,
++        "og_image_height": OG_IMAGE_HEIGHT,
++    }
+diff --git a/produtos/templates/produtos/link_curto_centro.html b/produtos/templates/produtos/link_curto_centro.html
+new file mode 100644
+index 00000000..4de87ec6
+--- /dev/null
++++ b/produtos/templates/produtos/link_curto_centro.html
+@@ -0,0 +1,115 @@
++<!DOCTYPE html>
++<html lang="pt-BR">
++<head>
++  <meta charset="utf-8">
++  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
++  <meta name="theme-color" content="#004d2c">
++  <title>{{ og_title }}</title>
++  <meta name="description" content="{{ og_description }}">
++  <link rel="canonical" href="{{ og_url }}">
++  <meta property="og:type" content="website">
++  <meta property="og:title" content="{{ og_title }}">
++  <meta property="og:description" content="{{ og_description }}">
++  <meta property="og:url" content="{{ og_url }}">
++  <meta property="og:image" content="{{ og_image_url }}">
++  <meta property="og:image:secure_url" content="{{ og_image_url }}">
++  <meta property="og:image:type" content="{{ og_image_type }}">
++  <meta property="og:image:width" content="{{ og_image_width }}">
++  <meta property="og:image:height" content="{{ og_image_height }}">
++  <meta property="og:image:alt" content="{{ og_title }}">
++  <meta name="twitter:card" content="summary_large_image">
++  <meta name="twitter:title" content="{{ og_title }}">
++  <meta name="twitter:description" content="{{ og_description }}">
++  <meta name="twitter:image" content="{{ og_image_url }}">
++  {# Auto Maps sem clique; WebView do Zap pode bloquear — botão abaixo. #}
++  <meta http-equiv="refresh" content="0;url={{ maps_url }}">
++  <style>
++    html, body {
++      margin: 0;
++      padding: 0;
++      min-height: 100%;
++      min-height: 100dvh;
++      background: #0b1f14;
++      color: #ecfdf5;
++      font-family: Arial, Helvetica, sans-serif;
++      -webkit-text-size-adjust: 100%;
++    }
++    body {
++      display: flex;
++      flex-direction: column;
++      align-items: center;
++      justify-content: center;
++      box-sizing: border-box;
++      padding: 1.25rem 1rem calc(1.5rem + env(safe-area-inset-bottom, 0px));
++      text-align: center;
++    }
++    h1 {
++      margin: 0 0 0.45rem;
++      font-size: clamp(1.2rem, 4.5vw, 1.55rem);
++      font-weight: 800;
++      letter-spacing: 0.01em;
++      color: #fff;
++    }
++    p {
++      margin: 0 0 1.25rem;
++      max-width: 22rem;
++      font-size: clamp(0.92rem, 3.4vw, 1.02rem);
++      line-height: 1.35;
++      color: #a7f3d0;
++    }
++    a.btn-rota {
++      display: inline-flex;
++      align-items: center;
++      justify-content: center;
++      gap: 0.45rem;
++      min-height: 3.35rem;
++      min-width: min(100%, 18rem);
++      padding: 0.85rem 1.25rem;
++      border-radius: 1rem;
++      background: #ea580c;
++      color: #fff;
++      font-size: clamp(1rem, 3.8vw, 1.12rem);
++      font-weight: 800;
++      text-decoration: none;
++      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
++      -webkit-tap-highlight-color: transparent;
++    }
++    a.btn-rota svg {
++      width: 1.35rem;
++      height: 1.35rem;
++      flex: 0 0 auto;
++    }
++    .hint {
++      margin-top: 0.9rem;
++      font-size: 0.82rem;
++      color: #6ee7b7;
++    }
++  </style>
++  <script>
++    (function () {
++      var u = "{{ maps_url|escapejs }}";
++      try {
++        window.location.replace(u);
++      } catch (e) {
++        window.location.href = u;
++      }
++    })();
++  </script>
++</head>
++<body>
++  <h1>{{ og_title }}</h1>
++  <p>{{ og_description }}</p>
++  <a
++    class="btn-rota"
++    href="{{ maps_url }}"
++    target="_blank"
++    rel="noopener noreferrer"
++  >
++    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
++      <path fill="currentColor" d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6a2.5 2.5 0 0 1 0 5.5z"/>
++    </svg>
++    Abrir rota
++  </a>
++  <p class="hint">Se não abrir sozinho, toque no botão.</p>
++</body>
++</html>
+diff --git a/produtos/templates/produtos/link_curto_vila.html b/produtos/templates/produtos/link_curto_vila.html
+new file mode 100644
+index 00000000..4de87ec6
+--- /dev/null
++++ b/produtos/templates/produtos/link_curto_vila.html
+@@ -0,0 +1,115 @@
++<!DOCTYPE html>
++<html lang="pt-BR">
++<head>
++  <meta charset="utf-8">
++  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
++  <meta name="theme-color" content="#004d2c">
++  <title>{{ og_title }}</title>
++  <meta name="description" content="{{ og_description }}">
++  <link rel="canonical" href="{{ og_url }}">
++  <meta property="og:type" content="website">
++  <meta property="og:title" content="{{ og_title }}">
++  <meta property="og:description" content="{{ og_description }}">
++  <meta property="og:url" content="{{ og_url }}">
++  <meta property="og:image" content="{{ og_image_url }}">
++  <meta property="og:image:secure_url" content="{{ og_image_url }}">
++  <meta property="og:image:type" content="{{ og_image_type }}">
++  <meta property="og:image:width" content="{{ og_image_width }}">
++  <meta property="og:image:height" content="{{ og_image_height }}">
++  <meta property="og:image:alt" content="{{ og_title }}">
++  <meta name="twitter:card" content="summary_large_image">
++  <meta name="twitter:title" content="{{ og_title }}">
++  <meta name="twitter:description" content="{{ og_description }}">
++  <meta name="twitter:image" content="{{ og_image_url }}">
++  {# Auto Maps sem clique; WebView do Zap pode bloquear — botão abaixo. #}
++  <meta http-equiv="refresh" content="0;url={{ maps_url }}">
++  <style>
++    html, body {
++      margin: 0;
++      padding: 0;
++      min-height: 100%;
++      min-height: 100dvh;
++      background: #0b1f14;
++      color: #ecfdf5;
++      font-family: Arial, Helvetica, sans-serif;
++      -webkit-text-size-adjust: 100%;
++    }
++    body {
++      display: flex;
++      flex-direction: column;
++      align-items: center;
++      justify-content: center;
++      box-sizing: border-box;
++      padding: 1.25rem 1rem calc(1.5rem + env(safe-area-inset-bottom, 0px));
++      text-align: center;
++    }
++    h1 {
++      margin: 0 0 0.45rem;
++      font-size: clamp(1.2rem, 4.5vw, 1.55rem);
++      font-weight: 800;
++      letter-spacing: 0.01em;
++      color: #fff;
++    }
++    p {
++      margin: 0 0 1.25rem;
++      max-width: 22rem;
++      font-size: clamp(0.92rem, 3.4vw, 1.02rem);
++      line-height: 1.35;
++      color: #a7f3d0;
++    }
++    a.btn-rota {
++      display: inline-flex;
++      align-items: center;
++      justify-content: center;
++      gap: 0.45rem;
++      min-height: 3.35rem;
++      min-width: min(100%, 18rem);
++      padding: 0.85rem 1.25rem;
++      border-radius: 1rem;
++      background: #ea580c;
++      color: #fff;
++      font-size: clamp(1rem, 3.8vw, 1.12rem);
++      font-weight: 800;
++      text-decoration: none;
++      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
++      -webkit-tap-highlight-color: transparent;
++    }
++    a.btn-rota svg {
++      width: 1.35rem;
++      height: 1.35rem;
++      flex: 0 0 auto;
++    }
++    .hint {
++      margin-top: 0.9rem;
++      font-size: 0.82rem;
++      color: #6ee7b7;
++    }
++  </style>
++  <script>
++    (function () {
++      var u = "{{ maps_url|escapejs }}";
++      try {
++        window.location.replace(u);
++      } catch (e) {
++        window.location.href = u;
++      }
++    })();
++  </script>
++</head>
++<body>
++  <h1>{{ og_title }}</h1>
++  <p>{{ og_description }}</p>
++  <a
++    class="btn-rota"
++    href="{{ maps_url }}"
++    target="_blank"
++    rel="noopener noreferrer"
++  >
++    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
++      <path fill="currentColor" d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6a2.5 2.5 0 0 1 0 5.5z"/>
++    </svg>
++    Abrir rota
++  </a>
++  <p class="hint">Se não abrir sozinho, toque no botão.</p>
++</body>
++</html>
+diff --git a/produtos/tests_link_curto_centro.py b/produtos/tests_link_curto_centro.py
+new file mode 100644
+index 00000000..fc21dc5d
+--- /dev/null
++++ b/produtos/tests_link_curto_centro.py
+@@ -0,0 +1,42 @@
++"""Link curto permanente /centro — SSR 200, OG, Maps Centro."""
++from __future__ import annotations
++
++from django.test import Client, SimpleTestCase, override_settings
++
++from produtos.link_curto_centro_util import (
++    MAPS_ROTA_URL,
++    OG_DESCRIPTION,
++    OG_TITLE,
++    PUBLIC_CANONICAL_URL,
++)
++
++
++@override_settings(STATIC_URL="/static/")
++class LinkCurtoCentroTests(SimpleTestCase):
++    def setUp(self):
++        self.client = Client()
++
++    def test_pagina_200_sem_login(self):
++        for path in ("/centro", "/centro/"):
++            with self.subTest(path=path):
++                resp = self.client.get(path)
++                self.assertEqual(resp.status_code, 200)
++                body = resp.content.decode("utf-8")
++                self.assertIn(OG_TITLE, body)
++                self.assertIn(OG_DESCRIPTION, body)
++                self.assertIn('property="og:type" content="website"', body)
++                self.assertIn(f'property="og:url" content="{PUBLIC_CANONICAL_URL}"', body)
++                self.assertIn('property="og:image"', body)
++                self.assertIn("logo_agro_mais.png", body)
++                # HTML escapa & → &amp; (correto em meta/href).
++                self.assertIn("destination=-24.6939103,-48.0030368", body)
++                self.assertIn("maps/dir/?api=1", body)
++                self.assertIn("Abrir rota", body)
++                self.assertIn("location.replace", body)
++                self.assertIn('http-equiv="refresh"', body)
++                self.assertNotIn("getCurrentPosition", body)
++                self.assertNotIn("geolocation", body.lower())
++
++    def test_destino_maps_centro_coords(self):
++        self.assertIn("destination=-24.6939103,-48.0030368", MAPS_ROTA_URL)
++        self.assertNotIn("origin=", MAPS_ROTA_URL)
+diff --git a/produtos/tests_link_curto_vila.py b/produtos/tests_link_curto_vila.py
+new file mode 100644
+index 00000000..a57b4db4
+--- /dev/null
++++ b/produtos/tests_link_curto_vila.py
+@@ -0,0 +1,42 @@
++"""Link curto permanente /vila — SSR 200, OG, Maps Vila Elias."""
++from __future__ import annotations
++
++from django.test import Client, SimpleTestCase, override_settings
++
++from produtos.link_curto_vila_util import (
++    MAPS_ROTA_URL,
++    OG_DESCRIPTION,
++    OG_TITLE,
++    PUBLIC_CANONICAL_URL,
++)
++
++
++@override_settings(STATIC_URL="/static/")
++class LinkCurtoVilaTests(SimpleTestCase):
++    def setUp(self):
++        self.client = Client()
++
++    def test_pagina_200_sem_login(self):
++        for path in ("/vila", "/vila/"):
++            with self.subTest(path=path):
++                resp = self.client.get(path)
++                self.assertEqual(resp.status_code, 200)
++                body = resp.content.decode("utf-8")
++                self.assertIn(OG_TITLE, body)
++                self.assertIn(OG_DESCRIPTION, body)
++                self.assertIn('property="og:type" content="website"', body)
++                self.assertIn(f'property="og:url" content="{PUBLIC_CANONICAL_URL}"', body)
++                self.assertIn('property="og:image"', body)
++                self.assertIn("logo_agro_mais.png", body)
++                # HTML escapa & → &amp; (correto em meta/href).
++                self.assertIn("destination=-24.7022751,-48.0029425", body)
++                self.assertIn("maps/dir/?api=1", body)
++                self.assertIn("Abrir rota", body)
++                self.assertIn("location.replace", body)
++                self.assertIn('http-equiv="refresh"', body)
++                self.assertNotIn("getCurrentPosition", body)
++                self.assertNotIn("geolocation", body.lower())
++
++    def test_destino_maps_vila_coords(self):
++        self.assertIn("destination=-24.7022751,-48.0029425", MAPS_ROTA_URL)
++        self.assertNotIn("origin=", MAPS_ROTA_URL)
+diff --git a/produtos/urls.py b/produtos/urls.py
+index 283aa419..6e7a0d61 100644
+--- a/produtos/urls.py
++++ b/produtos/urls.py
+@@ -25,6 +25,8 @@ from . import views_cliente_cadastro
+ from . import views_cliente_cartao
+ from . import views_qr_publico
+ from . import views_cliente_planilha
++from . import views_link_curto_centro
++from . import views_link_curto_vila
+ from . import bug_report_views
+ from . import ajuste_codigo_pendente_views
+ from . import views_planos_conta
+@@ -987,6 +989,28 @@ urlpatterns = [
+     path('qr/', views_qr_publico.qr_publico_pagina, name='qr_publico_pagina'),
+     path('qr/imagem/', views_qr_publico.qr_publico_imagem, name='qr_publico_imagem'),
+     path('qr/admin/', views_qr_publico.qr_publico_admin, name='qr_publico_admin'),
++    # Link curto permanente unidade Centro → Maps (rota GPS). /centro e /centro/ = 200.
++    path(
++        'centro',
++        views_link_curto_centro.link_curto_centro,
++        name='link_curto_centro',
++    ),
++    path(
++        'centro/',
++        views_link_curto_centro.link_curto_centro,
++        name='link_curto_centro_slash',
++    ),
++    # Link curto permanente unidade Vila Elias → Maps (rota GPS). /vila e /vila/ = 200.
++    path(
++        'vila',
++        views_link_curto_vila.link_curto_vila,
++        name='link_curto_vila',
++    ),
++    path(
++        'vila/',
++        views_link_curto_vila.link_curto_vila,
++        name='link_curto_vila_slash',
++    ),
+     path('caixa/saida/', views.caixa_saida_view, name='caixa_saida'),
+     path('caixa/abrir/', views.caixa_abrir, name='caixa_abrir'),
+     path('caixa/fechar/', views.caixa_fechar, name='caixa_fechar'),
+diff --git a/produtos/views_link_curto_centro.py b/produtos/views_link_curto_centro.py
+new file mode 100644
+index 00000000..04e5712c
+--- /dev/null
++++ b/produtos/views_link_curto_centro.py
+@@ -0,0 +1,24 @@
++"""Página pública permanente /centro — SSR 200 + Open Graph + auto Maps."""
++from __future__ import annotations
++
++from django.shortcuts import render
++from django.views.decorators.http import require_GET
++
++from produtos.link_curto_centro_util import contexto_pagina
++
++
++@require_GET
++def link_curto_centro(request):
++    """
++    Link curto da unidade Centro.
++    HTTP 200 (não 301/302) para WhatsApp/OG lerem meta tags.
++    Auto-encaminha ao Maps; botão fallback para WebView.
++    Não pede geolocation no SistVale.
++    """
++    resp = render(
++        request,
++        "produtos/link_curto_centro.html",
++        contexto_pagina(),
++    )
++    resp["Cache-Control"] = "public, max-age=300"
++    return resp
+diff --git a/produtos/views_link_curto_vila.py b/produtos/views_link_curto_vila.py
+new file mode 100644
+index 00000000..dfcaf9c4
+--- /dev/null
++++ b/produtos/views_link_curto_vila.py
+@@ -0,0 +1,24 @@
++"""Página pública permanente /vila — SSR 200 + Open Graph + auto Maps."""
++from __future__ import annotations
++
++from django.shortcuts import render
++from django.views.decorators.http import require_GET
++
++from produtos.link_curto_vila_util import contexto_pagina
++
++
++@require_GET
++def link_curto_vila(request):
++    """
++    Link curto da unidade Vila Elias.
++    HTTP 200 (não 301/302) para WhatsApp/OG lerem meta tags.
++    Auto-encaminha ao Maps; botão fallback para WebView.
++    Não pede geolocation no SistVale.
++    """
++    resp = render(
++        request,
++        "produtos/link_curto_vila.html",
++        contexto_pagina(),
++    )
++    resp["Cache-Control"] = "public, max-age=300"
++    return resp
+diff --git a/scripts/verify_link_curto_centro_path.py b/scripts/verify_link_curto_centro_path.py
+new file mode 100644
+index 00000000..0bf0f8dc
+--- /dev/null
++++ b/scripts/verify_link_curto_centro_path.py
+@@ -0,0 +1,72 @@
++#!/usr/bin/env python3
++"""Prova estática do path LINK-CURTO-CENTRO (/centro → Maps Centro)."""
++from __future__ import annotations
++
++import sys
++from pathlib import Path
++
++ROOT = Path(__file__).resolve().parents[1]
++fails = 0
++
++
++def check(nome: str, ok: bool, detalhe: str = "") -> None:
++    global fails
++    if ok:
++        print(f"OK  {nome}" + (f" · {detalhe}" if detalhe else ""))
++    else:
++        fails += 1
++        print(f"FAIL {nome}" + (f" · {detalhe}" if detalhe else ""))
++
++
++def main() -> int:
++    urls = (ROOT / "produtos" / "urls.py").read_text(encoding="utf-8")
++    views = (ROOT / "produtos" / "views_link_curto_centro.py").read_text(
++        encoding="utf-8"
++    )
++    util = (ROOT / "produtos" / "link_curto_centro_util.py").read_text(
++        encoding="utf-8"
++    )
++    tpl = (
++        ROOT / "produtos" / "templates" / "produtos" / "link_curto_centro.html"
++    ).read_text(encoding="utf-8")
++    logo = ROOT / "produtos" / "static" / "produtos" / "img" / "logo_agro_mais.png"
++    # /qr/ maps (Vila) não pode ser alterado por este pacote.
++    qr_util = (ROOT / "produtos" / "qr_publico_util.py").read_text(encoding="utf-8")
++
++    check("url_centro_sem_barra", "path(\n        'centro'," in urls or "path('centro'" in urls or 'path("centro"' in urls or "path(\n        'centro'" in urls)
++    check("url_centro_com_barra", "centro/" in urls and "link_curto_centro" in urls)
++    check("view_publica", "def link_curto_centro" in views and "@login_required" not in views)
++    check("view_render_200", "render(" in views and "HttpResponseRedirect" not in views)
++    check(
++        "maps_destino_coords",
++        "destination=-24.6939103,-48.0030368" in util
++        or ("-24.6939103" in util and "-48.0030368" in util and "destination=" in util),
++    )
++    check("maps_sem_origin", "origin=" not in util.split("MAPS_ROTA_URL", 1)[-1][:400])
++    check("og_title", "GM Agro Mais | Centro" in util and "og:title" in tpl)
++    check(
++        "og_description",
++        "Av. Adhemar de Barros, 230" in util and "og:description" in tpl,
++    )
++    check("og_url", "https://sistvale.com.br/centro" in util and "og:url" in tpl)
++    check("og_type_website", 'og:type" content="website"' in tpl)
++    check("og_image_logo", logo.is_file() and "logo_agro_mais.png" in util and "og:image" in tpl)
++    check("meta_refresh", 'http-equiv="refresh"' in tpl and "maps_url" in tpl)
++    check("js_location", "location.replace" in tpl)
++    check("botao_fallback", "Abrir rota" in tpl)
++    check("sem_geolocation_api", "geolocation" not in tpl.lower() and "getCurrentPosition" not in tpl)
++    check(
++        "qr_maps_intacta",
++        "Vila Elias" in qr_util and "maps_como_chegar_url" in qr_util,
++    )
++
++    print("---")
++    if fails:
++        print(f"VERIFY_FAIL {fails}")
++        return 1
++    print("VERIFY_OK")
++    return 0
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+diff --git a/scripts/verify_link_curto_centro_vila_path.py b/scripts/verify_link_curto_centro_vila_path.py
+new file mode 100644
+index 00000000..cea3dbb8
+--- /dev/null
++++ b/scripts/verify_link_curto_centro_vila_path.py
+@@ -0,0 +1,40 @@
++#!/usr/bin/env python3
++"""Prova conjunta LINK-CURTO Centro + Vila (pacote pronto para envio)."""
++from __future__ import annotations
++
++import importlib.util
++import sys
++from pathlib import Path
++
++ROOT = Path(__file__).resolve().parents[1]
++
++
++def _load_main(path: Path):
++    spec = importlib.util.spec_from_file_location(path.stem, path)
++    if spec is None or spec.loader is None:
++        raise RuntimeError(f"não carregou {path}")
++    mod = importlib.util.module_from_spec(spec)
++    spec.loader.exec_module(mod)
++    return mod.main
++
++
++def main() -> int:
++    scripts = [
++        ROOT / "scripts" / "verify_link_curto_centro_path.py",
++        ROOT / "scripts" / "verify_link_curto_vila_path.py",
++    ]
++    rc = 0
++    for script in scripts:
++        print(f"=== {script.name} ===")
++        code = int(_load_main(script)() or 0)
++        if code:
++            rc = code
++    if rc:
++        print("VERIFY_FAIL_PACOTE")
++        return rc
++    print("VERIFY_OK_PACOTE Centro+Vila")
++    return 0
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+diff --git a/scripts/verify_link_curto_vila_path.py b/scripts/verify_link_curto_vila_path.py
+new file mode 100644
+index 00000000..052cb6d0
+--- /dev/null
++++ b/scripts/verify_link_curto_vila_path.py
+@@ -0,0 +1,93 @@
++#!/usr/bin/env python3
++"""Prova estática do path LINK-CURTO-VILA (/vila → Maps Vila Elias)."""
++from __future__ import annotations
++
++import sys
++from pathlib import Path
++
++ROOT = Path(__file__).resolve().parents[1]
++fails = 0
++
++
++def check(nome: str, ok: bool, detalhe: str = "") -> None:
++    global fails
++    if ok:
++        print(f"OK  {nome}" + (f" · {detalhe}" if detalhe else ""))
++    else:
++        fails += 1
++        print(f"FAIL {nome}" + (f" · {detalhe}" if detalhe else ""))
++
++
++def main() -> int:
++    urls = (ROOT / "produtos" / "urls.py").read_text(encoding="utf-8")
++    views = (ROOT / "produtos" / "views_link_curto_vila.py").read_text(
++        encoding="utf-8"
++    )
++    util = (ROOT / "produtos" / "link_curto_vila_util.py").read_text(
++        encoding="utf-8"
++    )
++    tpl = (
++        ROOT / "produtos" / "templates" / "produtos" / "link_curto_vila.html"
++    ).read_text(encoding="utf-8")
++    logo = ROOT / "produtos" / "static" / "produtos" / "img" / "logo_agro_mais.png"
++    settings_txt = (ROOT / "config" / "settings.py").read_text(encoding="utf-8")
++    # /qr/ maps (ficha textual Vila) não pode ser alterado por este pacote.
++    qr_util = (ROOT / "produtos" / "qr_publico_util.py").read_text(encoding="utf-8")
++    # /centro continua intacto.
++    centro_util = (ROOT / "produtos" / "link_curto_centro_util.py").read_text(
++        encoding="utf-8"
++    )
++
++    check(
++        "url_vila_sem_barra",
++        "path(\n        'vila'," in urls
++        or "path('vila'" in urls
++        or 'path("vila"' in urls,
++    )
++    check("url_vila_com_barra", "vila/" in urls and "link_curto_vila" in urls)
++    check("view_publica", "def link_curto_vila" in views and "@login_required" not in views)
++    check("view_render_200", "render(" in views and "HttpResponseRedirect" not in views)
++    check(
++        "maps_destino_coords",
++        "destination=-24.7022751,-48.0029425" in util
++        or ("-24.7022751" in util and "-48.0029425" in util and "destination=" in util),
++    )
++    check(
++        "coords_iguais_settings",
++        "-24.7022751,-48.0029425" in settings_txt
++        and "LOJA_MAPS_ORIGEM_VILA" in settings_txt,
++        "LOJA_MAPS_ORIGEM_VILA",
++    )
++    check("maps_sem_origin", "origin=" not in util.split("MAPS_ROTA_URL", 1)[-1][:400])
++    check("og_title", "GM Agro Mais | Vila Elias" in util and "og:title" in tpl)
++    check(
++        "og_description",
++        "Joaquim Mauricio Grothe, 173" in util and "og:description" in tpl,
++    )
++    check("og_url", "https://sistvale.com.br/vila" in util and "og:url" in tpl)
++    check("og_type_website", 'og:type" content="website"' in tpl)
++    check("og_image_logo", logo.is_file() and "logo_agro_mais.png" in util and "og:image" in tpl)
++    check("meta_refresh", 'http-equiv="refresh"' in tpl and "maps_url" in tpl)
++    check("js_location", "location.replace" in tpl)
++    check("botao_fallback", "Abrir rota" in tpl)
++    check("sem_geolocation_api", "geolocation" not in tpl.lower() and "getCurrentPosition" not in tpl)
++    check(
++        "qr_maps_intacta",
++        "Vila Elias" in qr_util and "maps_como_chegar_url" in qr_util,
++    )
++    check(
++        "centro_intacta",
++        "destination=-24.6939103,-48.0030368" in centro_util
++        or ("-24.6939103" in centro_util and "-48.0030368" in centro_util),
++    )
++
++    print("---")
++    if fails:
++        print(f"VERIFY_FAIL {fails}")
++        return 1
++    print("VERIFY_OK")
++    return 0
++
++
++if __name__ == "__main__":
++    sys.exit(main())

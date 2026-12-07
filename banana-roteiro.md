@@ -4,7 +4,7 @@
 
 **Renan:** anexe `@banana-roteiro` (ou só descreva a tarefa — a rule Cursor já puxa este arquivo).
 
-**🟢 Pronto p/ envio (07/12b):** **LINK-CURTO-CENTRO-VILA** — `/centro` + `/vila` SSR 200 → Maps (GPS do aparelho). OG + botão «Abrir rota». Pacote junto. Sem migrate. Ainda não na loja.
+**🟢 Pronto p/ envio (07/12b):** **LINK-CURTO-CENTRO-VILA** — `/centro` + `/vila` SSR 200 → Maps. Sem migrate. Base loja `888b5318`. **Na senha:** `bash scripts/cutover_loja_checklist_0712b_link_curto_centro_vila.sh --exec` + frase + senha. Pausa **~1–2 min**. Ainda não na loja.
 
 **Só no teste (05/12b):** **RT-SN-CAD-FISCAL** — aba Fiscal do cadastro com Código IBS/CBS, classificação e atividade Simples (padrão comércio). Sem migrate. Ainda não na loja. **Próximo:** carga em massa / Excel.
 

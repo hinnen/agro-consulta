@@ -1743,9 +1743,17 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 **Não mexe:** `/qr/` (flyer + Como chegar) · PDV · caixa · venda · Zap. Sem migrate.
 
+**Não sobe neste corte:** RT-SN-CAD-FISCAL · RT-SN-IBSCBS · ZAP-HORARIO-LOJA · AGENTS-AT-CLOUD · merge completo de `teste`.
+
+**PREP:** base loja **v27.26.154** @ `888b5318` · alvo **v27.26.159** · commit pronto `c6a161fd` · patch `scripts/prep_patch_checklist_0712b_link_curto_centro_vila.patch` · docs `docs/DEPLOY-PREP-CHECKLIST-0712b-link-curto-centro-vila.md` · `docs/ROLLBACK-CHECKLIST-0712b-link-curto-centro-vila.md`.
+
+**Pausa mínima:** **~1–2 min** (só páginas públicas; sem migrate).
+
+**Na senha (passo 3):** `bash scripts/cutover_loja_checklist_0712b_link_curto_centro_vila.sh --exec "manda pra loja" SENHA` · dry sem `--exec` já confere (DRY_OK). Volta: `git push origin 888b5318:producao`.
+
 **Como testar no PC:** `iniciar.bat` → `/centro` e `/vila` → página + Maps; botão «Abrir rota» se o auto falhar.
 
-**Versão teste:** **v27.26.159** @ `7f60c3e6` · Centro base **v27.26.158** @ `bf70770b`. Ainda **não** na loja.
+**Versão teste (código):** **v27.26.159** @ `7f60c3e6` · Centro base **v27.26.158** @ `bf70770b`. Prep/docs no tip após bump. Ainda **não** na loja.
 
 ### 🟡 só no teste — **05/12b** · **RT-SN-CAD-FISCAL** · **v27.26.157** @ `ea93e9b6`
 
