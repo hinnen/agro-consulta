@@ -25,6 +25,8 @@ from . import views_cliente_cadastro
 from . import views_cliente_cartao
 from . import views_qr_publico
 from . import views_cliente_planilha
+from . import views_link_curto_centro
+from . import views_link_curto_vila
 from . import bug_report_views
 from . import ajuste_codigo_pendente_views
 from . import views_planos_conta
@@ -987,6 +989,28 @@ urlpatterns = [
     path('qr/', views_qr_publico.qr_publico_pagina, name='qr_publico_pagina'),
     path('qr/imagem/', views_qr_publico.qr_publico_imagem, name='qr_publico_imagem'),
     path('qr/admin/', views_qr_publico.qr_publico_admin, name='qr_publico_admin'),
+    # Link curto permanente unidade Centro → Maps (rota GPS). /centro e /centro/ = 200.
+    path(
+        'centro',
+        views_link_curto_centro.link_curto_centro,
+        name='link_curto_centro',
+    ),
+    path(
+        'centro/',
+        views_link_curto_centro.link_curto_centro,
+        name='link_curto_centro_slash',
+    ),
+    # Link curto permanente unidade Vila Elias → Maps (rota GPS). /vila e /vila/ = 200.
+    path(
+        'vila',
+        views_link_curto_vila.link_curto_vila,
+        name='link_curto_vila',
+    ),
+    path(
+        'vila/',
+        views_link_curto_vila.link_curto_vila,
+        name='link_curto_vila_slash',
+    ),
     path('caixa/saida/', views.caixa_saida_view, name='caixa_saida'),
     path('caixa/abrir/', views.caixa_abrir, name='caixa_abrir'),
     path('caixa/fechar/', views.caixa_fechar, name='caixa_fechar'),

@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#004d2c">
+  <title>{{ og_title }}</title>
+  <meta name="description" content="{{ og_description }}">
+  <link rel="canonical" href="{{ og_url }}">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="{{ og_title }}">
+  <meta property="og:description" content="{{ og_description }}">
+  <meta property="og:url" content="{{ og_url }}">
+  <meta property="og:image" content="{{ og_image_url }}">
+  <meta property="og:image:secure_url" content="{{ og_image_url }}">
+  <meta property="og:image:type" content="{{ og_image_type }}">
+  <meta property="og:image:width" content="{{ og_image_width }}">
+  <meta property="og:image:height" content="{{ og_image_height }}">
+  <meta property="og:image:alt" content="{{ og_title }}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{ og_title }}">
+  <meta name="twitter:description" content="{{ og_description }}">
+  <meta name="twitter:image" content="{{ og_image_url }}">
+  {# Auto Maps sem clique; WebView do Zap pode bloquear — botão abaixo. #}
+  <meta http-equiv="refresh" content="0;url={{ maps_url }}">
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      min-height: 100dvh;
+      background: #0b1f14;
+      color: #ecfdf5;
+      font-family: Arial, Helvetica, sans-serif;
+      -webkit-text-size-adjust: 100%;
+    }
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-sizing: border-box;
+      padding: 1.25rem 1rem calc(1.5rem + env(safe-area-inset-bottom, 0px));
+      text-align: center;
+    }
+    h1 {
+      margin: 0 0 0.45rem;
+      font-size: clamp(1.2rem, 4.5vw, 1.55rem);
+      font-weight: 800;
+      letter-spacing: 0.01em;
+      color: #fff;
+    }
+    p {
+      margin: 0 0 1.25rem;
+      max-width: 22rem;
+      font-size: clamp(0.92rem, 3.4vw, 1.02rem);
+      line-height: 1.35;
+      color: #a7f3d0;
+    }
+    a.btn-rota {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      min-height: 3.35rem;
+      min-width: min(100%, 18rem);
+      padding: 0.85rem 1.25rem;
+      border-radius: 1rem;
+      background: #ea580c;
+      color: #fff;
+      font-size: clamp(1rem, 3.8vw, 1.12rem);
+      font-weight: 800;
+      text-decoration: none;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
+      -webkit-tap-highlight-color: transparent;
+    }
+    a.btn-rota svg {
+      width: 1.35rem;
+      height: 1.35rem;
+      flex: 0 0 auto;
+    }
+    .hint {
+      margin-top: 0.9rem;
+      font-size: 0.82rem;
+      color: #6ee7b7;
+    }
+  </style>
+  <script>
+    (function () {
+      var u = "{{ maps_url|escapejs }}";
+      try {
+        window.location.replace(u);
+      } catch (e) {
+        window.location.href = u;
+      }
+    })();
+  </script>
+</head>
+<body>
+  <h1>{{ og_title }}</h1>
+  <p>{{ og_description }}</p>
+  <a
+    class="btn-rota"
+    href="{{ maps_url }}"
+    target="_blank"
+    rel="noopener noreferrer"
+  >
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path fill="currentColor" d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6a2.5 2.5 0 0 1 0 5.5z"/>
+    </svg>
+    Abrir rota
+  </a>
+  <p class="hint">Se não abrir sozinho, toque no botão.</p>
+</body>
+</html>
