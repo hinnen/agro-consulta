@@ -306,15 +306,18 @@
     }
     montarHorarioPorDia(bot.horario_por_dia_centro || {}, 'wa-bot-horario-centro');
     montarHorarioPorDia(bot.horario_por_dia_vila || bot.horario_por_dia || {});
-    var baseFora = bot.msg_fora_horario || '';
-    var elForaC = f.querySelector('[name="msg_fora_horario_centro"]');
-    var elForaV = f.querySelector('[name="msg_fora_horario_vila"]');
-    if (elForaC) {
-      elForaC.value = String(bot.msg_fora_horario_centro || '').trim() ? bot.msg_fora_horario_centro : baseFora;
-    }
-    if (elForaV) {
-      elForaV.value = String(bot.msg_fora_horario_vila || '').trim() ? bot.msg_fora_horario_vila : baseFora;
-    }
+    [
+      ['msg_fora_horario_centro', bot.msg_fora_horario || ''],
+      ['msg_fora_horario_vila', bot.msg_fora_horario || ''],
+      ['msg_antes_abrir_centro', ''],
+      ['msg_antes_abrir_vila', ''],
+      ['msg_vila_centro_aberto', ''],
+    ].forEach(function (par) {
+      var el = f.querySelector('[name="' + par[0] + '"]');
+      if (!el) return;
+      var valor = bot[par[0]];
+      el.value = String(valor || '').trim() ? valor : par[1];
+    });
     montarFontes(bot.nome_fontes || '');
   }
 

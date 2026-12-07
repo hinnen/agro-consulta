@@ -187,6 +187,38 @@ class AvisoForaLojaTests(SimpleTestCase):
         self.assertIn("até às 19h30.", txt)
         self.assertIn("https://sistvale.com.br/centro", txt)
 
+    def test_cada_situacao_tem_texto_proprio(self):
+        from produtos.atendimento_whatsapp_bot_config import (
+            _merge,
+            aviso_fora_da_conversa,
+            textos_aviso_para_tela,
+        )
+
+        cfg = _merge(
+            BOT_DEFAULT,
+            {
+                "msg_fora_horario_centro": "FORA {loja}\n{horarios}",
+                "msg_antes_abrir_centro": "ANTES {loja}\n{horarios}",
+                "msg_vila_centro_aberto": "ESPECIAL até às {fecha}\n{horarios}",
+            },
+        )
+        fora = aviso_fora_da_conversa(cfg, "centro", _dt(2026, 12, 8, 19, 30))
+        antes = aviso_fora_da_conversa(cfg, "centro", _dt(2026, 12, 8, 7, 30))
+        self.assertTrue(fora.startswith("FORA "))
+        self.assertIn("\n• Hoje (terça): até 19h\n• Amanhã (quarta): 8h às 19h", fora)
+        self.assertTrue(antes.startswith("ANTES "))
+        self.assertIn("\n• Hoje: abre às 8h (até 19h)\n• Amanhã: 8h às 19h", antes)
+        vila_antes = aviso_fora_da_conversa(cfg, "vila", _dt(2026, 12, 8, 7, 30))
+        self.assertIn("fora do horário", vila_antes)
+        self.assertNotIn("ESPECIAL", vila_antes)
+        especial = aviso_fora_da_conversa(cfg, "vila", _dt(2026, 12, 8, 18, 30))
+        self.assertTrue(especial.startswith("ESPECIAL até às 19h"))
+        self.assertIn("\n• Hoje (terça): até 18h\n• Amanhã (quarta): 8h às 18h", especial)
+        tela = textos_aviso_para_tela({})
+        self.assertIn("{horarios}", tela["msg_antes_abrir_centro"])
+        self.assertIn("https://sistvale.com.br/centro", tela["msg_vila_centro_aberto"])
+        self.assertIn("{fecha}", tela["msg_vila_centro_aberto"])
+
 
 class InterpretarLojaTests(SimpleTestCase):
     def test_centro_e_vila(self):
