@@ -744,6 +744,7 @@ Env opcional: `AGRO_NOVO_PRODUTO_COD_MIN` (piso da sequÃªncia; padrÃ£o **401
 ### 4.16 WhatsApp lojas (`/atendimento-whatsapp/`)
 
 - Uso próprio · **QR no celular** (não API Meta) · 1 número · bot pergunta **Centro ou Vila** · duas filas no Agro.
+- **07/12 na loja (`90960bf6`):** aviso fora do horário com variáveis e feriados, Centro e Vila separados. Barra lateral com Vendas Fechadas e botão Voltar/Conversas. Aviso no celular continua. Conversão de venda grava casado ou fora (migrate `0158`). O gancho simulado fica fechado.
 - Ponte Node: `whatsapp_atendimento/iniciar.bat` (PC ligado). Postgres = conversas.
 - **Servidor no PC (`WA-SERVIDOR-PC` · 02/11 lab):** Django+mídia+Postgres `agro_wa` **neste Windows** (não Render WA). Scripts `whatsapp_atendimento/servidor_pc/` · doc `docs/WHATSAPP-SERVIDOR-PC.md` · internet = Cloudflare Tunnel. **Não** aponta `DATABASE_URL` do PDV loja.
 - **Visual Zap Web (`WA-SKIN-V2` · 02/11):** `html[data-wa-skin=v2]` + `wa_desktop_v2.css` · `?skin=v1` reverte. **Etapa 2**: Bot tela cheia escura + QR/ficha/dlg. **Etapas 3–4**: separador Hoje/Ontem · emoji na barra · scroll ↓ · Status/⋮ escuro · citar resposta · reações (API+ponte) · ✓/✓✓ (ack) · “digitando…” · migrate **`0154`**.
@@ -1295,6 +1296,16 @@ Rotas: `backup-completo.xlsx` Â· `backup-abertos.zip` Â· `congelamento-statu
 ---
 
 ## CHECKPOINT DE ATUALIZAÇÃO
+
+### Zap loja — aviso fora do horário, barra e conversão · 07/12/2026
+
+| | |
+| --- | --- |
+| **Onde** | Zap das lojas neste PC (branch `whatsapp`). |
+| **Entrou** | Aviso fora do horário com variáveis e feriados (Centro e Vila). Barra lateral Vendas Fechadas e botão Voltar/Conversas. Aviso no celular continua. Conversão de venda grava casado ou fora. |
+| **Não entrou** | Modo de ensaio, túnel de teste, porta 8011, schema de teste, telefone de teste, CRM, segunda ponte. O gancho simulado responde 404. |
+| **Commit** | `90960bf6` em cima de `3e589cef`. Migrate `0158` no `agro_wa` deste PC. |
+| **Subiu** | Django reiniciado em 127.0.0.1:8000. healthz 200. A tela do atendimento responde 302 (pede login). Ponte e túnel não foram reiniciados. |
 
 ### Zap loja — avisos no celular + gaveta fecha · 29/11/2026
 
