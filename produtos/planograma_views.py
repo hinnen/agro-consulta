@@ -8,12 +8,14 @@ from pathlib import Path
 
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
+from django.db import transaction
 from django.http import HttpResponse, JsonResponse
 from django.views.decorators.csrf import ensure_csrf_cookie
-from django.views.decorators.http import require_GET, require_POST
+from django.views.decorators.http import require_GET, require_POST, require_http_methods
 
 from produtos.agro_codigo_barras_loja_util import normalizar_scan_ean_loja_bip
 from produtos.catalogo_agro import buscar
+from produtos.models import PlanogramaExpositor
 from produtos.planograma_medidas import gravar_medidas_planograma, ler_planograma
 
 _GM = re.compile(r"^GM\d{1,20}(?:-[A-Z0-9]{1,12})?$")
@@ -175,3 +177,101 @@ def api_planograma_medidas(request):
     if erro:
         return JsonResponse({"erro": erro}, status=400)
     return JsonResponse({"ok": True})
+
+
+def _json_objeto(request):
+    try:
+        payload = json.loads(request.body)
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return None
+    return payload if isinstance(payload, dict) else None
+
+
+def _item_expositor(raw):
+    if not isinstance(raw, dict):
+        return None
+    agro_id = raw.get("agroId")
+    nome = _texto(raw.get("name"))
+    codigo = _texto(raw.get("barcode"), 40)
+    medidas = ler_planograma({"planograma": {
+        "largura_cm": raw.get("width"),
+        "altura_cm": raw.get("height"),
+        "profundidade_cm": raw.get("depth"),
+        "exposicao": raw.get("display"),
+        "unidades": raw.get("quantity"),
+    }})
+    if not isinstance(agro_id, str) or not agro_id.strip() or len(agro_id.strip()) > 64:
+        return None
+    if not nome or not medidas or (codigo and not normalizar_codigo_planograma(codigo)):
+        return None
+    agro_id = agro_id.strip()
+    return {
+        "id": agro_id, "agroId": agro_id, "barcode": codigo, "name": nome,
+        "category": _texto(raw.get("category"), 80) or "Sem categoria",
+        "width": medidas["largura_cm"], "height": medidas["altura_cm"],
+        "depth": medidas["profundidade_cm"], "display": medidas["exposicao"],
+        "quantity": medidas["unidades"], "source": _texto(raw.get("source"), 160),
+    }, medidas
+
+
+def _resposta_expositor(expositor):
+    return JsonResponse({
+        "id": expositor.pk, "nome": expositor.nome, "produtos": expositor.produtos,
+    }, headers={"Cache-Control": "no-store"})
+
+
+@login_required(login_url="/entrar/")
+@require_http_methods(["GET", "POST"])
+def api_planograma_expositores(request):
+    if request.method == "GET":
+        expositores = PlanogramaExpositor.objects.filter(usuario=request.user)
+        return JsonResponse({
+            "expositores": list(expositores.order_by("nome").values("id", "nome")),
+        }, headers={"Cache-Control": "no-store"})
+    payload = _json_objeto(request)
+    nome = payload.get("nome") if payload else None
+    if not isinstance(nome, str) or not 1 <= len(nome.strip()) <= 80:
+        return JsonResponse({"erro": "Informe o nome do expositor."}, status=400)
+    expositor, _ = PlanogramaExpositor.objects.get_or_create(usuario=request.user, nome=nome.strip())
+    return _resposta_expositor(expositor)
+
+
+@login_required(login_url="/entrar/")
+@require_http_methods(["GET", "POST"])
+@transaction.atomic
+def api_planograma_expositor(request, pk):
+    expositores = PlanogramaExpositor.objects.filter(usuario=request.user)
+    if request.method == "POST":
+        expositores = expositores.select_for_update()
+    expositor = expositores.filter(pk=pk).first()
+    if expositor is None:
+        return JsonResponse({"erro": "Expositor não encontrado."}, status=404)
+    if request.method == "GET":
+        return _resposta_expositor(expositor)
+
+    payload = _json_objeto(request)
+    itens = {item["agroId"]: item for item in expositor.produtos}
+    if payload and isinstance(payload.get("produtos"), list):
+        registros = payload["produtos"]
+        if len(registros) > 1000:
+            return JsonResponse({"erro": "Importe até 1.000 produtos por vez."}, status=400)
+        for raw in registros:
+            registro = _item_expositor(raw)
+            if registro is None:
+                return JsonResponse({"erro": "O arquivo contém uma ficha sem vínculo ou com dados inválidos."}, status=400)
+            item, _ = registro
+            itens.setdefault(item["agroId"], item)
+    else:
+        registro = _item_expositor(payload.get("produto") if payload else None)
+        if registro is None:
+            return JsonResponse({"erro": "Confira o produto, as medidas, a exposição e as unidades."}, status=400)
+        item, medidas = registro
+        erro = gravar_medidas_planograma(item["agroId"], medidas)
+        if erro:
+            transaction.set_rollback(True)
+            return JsonResponse({"erro": erro}, status=400)
+        itens[item["agroId"]] = item
+
+    expositor.produtos = list(itens.values())
+    expositor.save(update_fields=["produtos"])
+    return _resposta_expositor(expositor)

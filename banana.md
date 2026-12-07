@@ -1727,6 +1727,14 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### 🟡 só no teste — **07/12** · **PLANOGRAMA-EXPOSITOR**
+
+| Pacote | Status | Migrate | Prova |
+| ------ | ------ | ------- | ----- |
+| **PLANOGRAMA-EXPOSITOR** | 🟡 só no teste | **SIM** `0163_planograma_expositor` | 13 testes, migração 0163 isolada e reabertura pelo navegador sem armazenamento local |
+
+`/planograma/` guarda a lista por expositor e usuário no servidor. A confirmação inclui a gravação no expositor e na aba 8 em uma transação. A lista antiga que ainda estiver no navegador ou em um backup pode ser importada. Testes de integração em base local, sem acesso ao banco da loja.
+
 ### ✅ CHECKLIST ÚNICO — **07/12b** · **LINK-CURTO-CENTRO-VILA** · ✅ no ar · **v27.26.159** @ `4c081ae5`
 
 | # | Pacote | Status | Migrate | Prova |

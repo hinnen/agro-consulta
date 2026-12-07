@@ -10,8 +10,13 @@
 </style>
 </head>
 <body>
-<header><div class="wrap"><h1>Cadastro do planograma</h1><p>Bipe o produto do AgroConsulta. As medidas gravam na aba 8 do cadastro e voltam preenchidas na próxima busca.</p></div></header>
+<header><div class="wrap"><h1>Cadastro do planograma</h1><p>Escolha o expositor, bipe o produto e salve na lista que você vai montar.</p></div></header>
 <main>
+<section class="finder stack" aria-label="Expositor">
+  <div class="row"><label>Abrir expositor<select id="expositor"><option value="">Escolha um expositor</option></select></label></div>
+  <form class="row" id="create-expositor"><label>Nome do novo expositor<input id="expositor-name" maxlength="80" required placeholder="Ex.: Expositor Pet"></label><button type="submit" id="expositor-create">Criar expositor</button></form>
+  <p class="notice" id="expositor-status" role="status"></p>
+</section>
 <section class="finder stack">
   <form id="lookup-form" class="row"><div class="suggest-wrap"><label>Buscar no cadastro<input id="barcode" autocomplete="off" maxlength="80" placeholder="Nome, código GM ou código de barras" role="combobox" aria-autocomplete="list" aria-controls="suggest" aria-expanded="false"></label><div id="suggest" class="suggest" role="listbox" hidden></div></div><button id="lookup" type="submit">Buscar</button><button id="camera" type="button">Usar câmera</button></form>
   <div id="scanner" class="stack" hidden><video id="video" muted playsinline></video><button id="close-camera" type="button">Fechar câmera</button></div>
@@ -38,16 +43,16 @@
     <label class="check" id="review-label" hidden><input type="checkbox" id="review">Conferi que são as medidas da embalagem que vai para o expositor.</label>
     <label>Unidades para expor<input id="quantity" inputmode="numeric" required placeholder="Ex.: 3"></label>
     <p id="estimate" class="notice" aria-live="polite"></p>
-    <div class="row"><button class="primary" type="submit">Salvar produto</button><button id="clear-form" type="button">Limpar ficha</button></div>
+    <div class="row"><button class="primary" id="save-product" type="submit" disabled>Salvar produto</button><button id="clear-form" type="button">Limpar ficha</button></div>
     <p id="save-status" class="notice" role="status"></p>
   </form>
 </section>
 <aside class="stack" aria-labelledby="catalog-title">
-  <h2 id="catalog-title">Produtos cadastrados <span id="count" class="meta"></span></h2>
+  <h2 id="catalog-title">Produtos do expositor <span id="count" class="meta"></span></h2>
   <label>Filtrar produtos<input id="filter" type="search" placeholder="Nome, categoria ou código"></label>
   <div id="catalog" class="scroll"></div>
   <details><summary>Medidas do módulo</summary><p class="note">Vão de 97 × 173 cm. Grade com 19 colunas e 35 fileiras centrais utilizáveis. Gancho de aproximadamente 15 cm. Bandeja útil de 98,5 × 31 cm, com posições de encaixe a cada 3 cm.</p><p class="note">A capacidade por frente é estimada pelas medidas externas do produto. Reserve espaço para pegar os itens e confira o encaixe e o peso na montagem.</p></details>
-  <details><summary>Backup do cadastro</summary><p class="note">As medidas gravam no cadastro do AgroConsulta (aba 8). A lista desta página também tenta ficar neste navegador; se o Chrome bloquear, as medidas do produto continuam no sistema. O JSON serve só para levar a lista de fichas a outro aparelho.</p><div class="row" style="margin-top:.55rem"><button id="export" type="button">Exportar</button><button id="import" type="button">Importar</button></div><input type="file" id="backup-file" accept="application/json,.json" hidden><p id="backup-status" class="note" role="status"></p></details>
+  <details><summary>Backup do cadastro</summary><p class="note">Exporte o arquivo para compartilhar o planograma ou importe uma lista anterior para o expositor aberto.</p><div class="row" style="margin-top:.55rem"><button id="export" type="button" disabled>Exportar</button><button id="import" type="button" disabled>Importar arquivo</button><button id="recover-local" type="button" hidden disabled>Recuperar lista deste navegador</button></div><input type="file" id="backup-file" accept="application/json,.json" hidden><p id="backup-status" class="note" role="status"></p></details>
 </aside>
 </main>
 <!-- ZXing for JS
@@ -83,8 +88,10 @@ const mountNames = {tray:'Bandeja', hook:'Gancho', either:'Pode usar os dois'};
 const fits = {tray:{width:98.5,depth:31}, hook:{width:97,depth:15}};
 const storageKey = 'cadastro-planograma-v1';
 const format = new Intl.NumberFormat('pt-BR', {maximumFractionDigits:2,useGrouping:false});
-let storageError = '';
-let products = load();
+const expApi = '/api/planograma/expositores';
+let products = [];
+let activeExpositor = null;
+let saving = false;
 let editing = null;
 let measureSource = '';
 let pendingLookup;
@@ -94,27 +101,19 @@ let cameraSession = 0;
 let cameraControls;
 let cameraStream;
 
-function load() {
+function loadLegacyProducts() {
   try {
     const saved = localStorage.getItem(storageKey);
-    if (saved === null) return [];
-    const records = JSON.parse(saved);
-    if (!Array.isArray(records) || !records.every(validRecord)) throw Error('Cadastro inválido');
-    return records;
-  }
-  catch {
-    storageError = 'Lista local indisponível neste navegador. As medidas continuam no cadastro do produto (aba 8).';
-    return [];
-  }
+    const records = JSON.parse(saved || '[]');
+    return Array.isArray(records) ? records.filter(record => validRecord(record) && record.agroId) : [];
+  } catch { return []; }
 }
 
-function store(next) {
-  products = next;
-  try {
-    localStorage.setItem(storageKey, JSON.stringify(next));
-    storageError = '';
-  } catch {
-    storageError = 'Lista local indisponível neste navegador. As medidas continuam no cadastro do produto (aba 8).';
+function lockExpositor(locked) {
+  saving = locked;
+  for (const id of ['expositor','expositor-create']) $(id).disabled = locked;
+  for (const id of ['save-product','export','import','recover-local']) {
+    $(id).disabled = locked || !activeExpositor;
   }
 }
 
@@ -168,19 +167,64 @@ function csrfToken() {
   return match ? decodeURIComponent(match[1]) : '';
 }
 
-async function saveMeasuresToCatalog(record) {
-  if (!record.agroId) return '';
-  const response = await fetch('/api/planograma/medidas', {
-    method: 'POST',
+async function expositorRequest(url, payload) {
+  const response = await fetch(url, {
+    method: payload ? 'POST' : 'GET',
+    cache: 'no-store',
     credentials: 'same-origin',
-    headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrfToken()},
-    body: JSON.stringify({id: record.agroId, medidas: {largura_cm: record.width, altura_cm: record.height, profundidade_cm: record.depth, exposicao: record.display, unidades: record.quantity}}),
+    ...(payload ? {headers:{'Content-Type':'application/json','X-CSRFToken':csrfToken()},body:JSON.stringify(payload)} : {}),
+    signal:AbortSignal.timeout(15000),
   });
-  if (!response.ok) {
-    const data = await response.json().catch(() => ({}));
-    throw Error(data.erro || 'Não foi possível gravar as medidas no cadastro.');
+  const data = await response.json().catch(() => null);
+  if (!response.ok || !data) throw Error(data?.erro || 'Não foi possível confirmar a operação. Confira a conexão e a sessão.');
+  return data;
+}
+
+function showExpositor(data) {
+  activeExpositor = data.id;
+  if (![...$('expositor').options].some(option => Number(option.value) === data.id)) {
+    $('expositor').add(new Option(data.nome, data.id));
   }
-  return ' Medidas gravadas no cadastro.';
+  $('expositor').value = data.id;
+  clearForm();
+  products = data.produtos;
+  $('expositor-status').textContent = `Expositor aberto: ${data.nome}.`;
+  render();
+}
+
+async function openExpositor(id) {
+  if (saving || !id) { $('expositor').value = activeExpositor ?? ''; return; }
+  lockExpositor(true);
+  try { showExpositor(await expositorRequest(`${expApi}/${id}`)); }
+  catch (error) {
+    $('expositor').value = activeExpositor ?? '';
+    $('expositor-status').textContent = error.message;
+  } finally { lockExpositor(false); }
+}
+
+async function loadExpositores() {
+  lockExpositor(true);
+  let onlyExpositor;
+  try {
+    const {expositores} = await expositorRequest(expApi);
+    for (const item of expositores) $('expositor').add(new Option(item.nome,item.id));
+    if (expositores.length === 1) onlyExpositor = expositores[0].id;
+    else $('expositor-status').textContent = 'Abra um expositor ou crie um novo.';
+  } catch (error) { $('expositor-status').textContent = error.message; }
+  finally { lockExpositor(false); }
+  if (onlyExpositor) await openExpositor(onlyExpositor);
+}
+
+async function createExpositor(event) {
+  event.preventDefault();
+  if (saving) return;
+  lockExpositor(true);
+  try {
+    showExpositor(await expositorRequest(expApi,{nome:$('expositor-name').value.trim()}));
+    $('expositor-name').value = '';
+    $('barcode').focus();
+  } catch (error) { $('expositor-status').textContent = error.message; }
+  finally { lockExpositor(false); }
 }
 
 function clearForm(keepCode = false) {
@@ -285,18 +329,19 @@ function selectAgroProduct(product) {
   hideSuggest();
   editing = saved?.id || null;
   agroId = product.id;
-  if (product.codigoBarras) $('barcode').value = product.codigoBarras;
+  if (saved?.barcode) $('barcode').value = saved.barcode;
+  else if (product.codigoBarras) $('barcode').value = product.codigoBarras;
   else if (product.codigo) $('barcode').value = product.codigo;
-  else if (saved?.barcode) $('barcode').value = saved.barcode;
-  $('name').value = product.nome || saved?.name || '';
-  $('category').value = product.categoria || saved?.category || 'Sem categoria';
+  else $('barcode').value = '';
+  $('name').value = saved?.name || product.nome || '';
+  $('category').value = saved?.category || product.categoria || 'Sem categoria';
   catalogMeta(product);
-  const fromCatalog = applyMeasures(product);
-  if (!fromCatalog && saved) {
+  const fromCatalog = !saved && applyMeasures(product);
+  if (saved) {
     fillDimensions(saved);
     $('display').value = saved.display;
     $('quantity').value = saved.quantity;
-    setSource(saved.source || 'Medidas deste navegador');
+    setSource('Medidas salvas neste expositor.');
     updateEstimate();
   } else if (!fromCatalog) {
     for (const key of fields) $(key).value = '';
@@ -306,7 +351,7 @@ function selectAgroProduct(product) {
     updateEstimate();
   }
   $('form-title').textContent = fromCatalog || saved ? 'Editar produto' : 'Cadastrar produto';
-  status(fromCatalog ? 'Medidas do cadastro (aba 8) carregadas. Confira e salve se alterar.' : (saved ? 'Produto encontrado na lista local. Informe ou confira as medidas.' : 'Produto do cadastro encontrado. Informe as medidas e a quantidade para expor.'));
+  status(fromCatalog ? 'Medidas do cadastro (aba 8) carregadas. Confira e salve se alterar.' : (saved ? 'Produto encontrado neste expositor.' : 'Produto do cadastro encontrado. Informe as medidas e a quantidade para expor.'));
   $(hasDimensions(dimensions()) ? 'quantity' : 'width').focus();
 }
 
@@ -406,11 +451,12 @@ function render() {
     card.append(title, meta, button);
     $('catalog').append(card);
   }
-  if (!$('catalog').children.length) $('catalog').textContent = query ? 'Nenhum produto corresponde ao filtro.' : 'Nenhum produto cadastrado.';
+  if (!$('catalog').children.length) $('catalog').textContent = query ? 'Nenhum produto corresponde ao filtro.' : (activeExpositor ? 'Nenhum produto neste expositor.' : 'Escolha um expositor para ver os produtos.');
 }
 
 async function saveProduct(event) {
   event.preventDefault();
+  if (saving || !activeExpositor) return;
   const barcode = barcodeValue();
   const previous = products.find(item => item.id === editing);
   if (previous?.agroId && previous.barcode !== barcode && previous.agroId === agroId) { $('save-status').textContent = 'Use Buscar para conferir o novo código antes de salvar.'; return; }
@@ -425,18 +471,20 @@ async function saveProduct(event) {
   if (products.some(item => item.id !== editing && item.agroId === agroId)) { $('save-status').textContent = 'Este produto já está no planograma. Use Buscar para abrir a ficha.'; return; }
   if (barcode && products.some(item => item.id !== editing && item.barcode === barcode)) { $('save-status').textContent = 'Esse código já está cadastrado. Use Buscar para abrir a ficha existente.'; return; }
   stopLookup();
-  store([...products.filter(item => item.id !== record.id), record]);
-  editing = record.id;
-  $('form-title').textContent = 'Editar produto';
-  render();
-  $('save-status').textContent = `Gravando no cadastro: ${record.name}…`;
+  lockExpositor(true);
+  $('save-status').textContent = `Salvando ${record.name}…`;
   try {
-    await saveMeasuresToCatalog(record);
-    const localNote = storageError ? ' Lista deste navegador não ficou salva.' : '';
-    $('save-status').textContent = `Salvo no cadastro (aba 8): ${record.name}.${localNote}`;
+    const data = await expositorRequest(`${expApi}/${activeExpositor}`,{produto:record});
+    products = data.produtos;
+    if (agroId === record.agroId) {
+      editing = record.agroId;
+      $('form-title').textContent = 'Editar produto';
+    }
+    render();
+    $('save-status').textContent = `${record.name} salvo no expositor ${data.nome}.`;
   } catch (error) {
-    $('save-status').textContent = error.message || 'Não gravou no cadastro.';
-  }
+    $('save-status').textContent = error.message;
+  } finally { lockExpositor(false); }
 }
 
 function validRecord(record) {
@@ -446,7 +494,8 @@ function validRecord(record) {
 }
 
 function exportBackup() {
-  const blob = new Blob([JSON.stringify({version:1,products}, null, 2)], {type:'application/json'});
+  const expositor = $('expositor').selectedOptions[0].textContent;
+  const blob = new Blob([JSON.stringify({version:1,expositor,products}, null, 2)], {type:'application/json'});
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
@@ -460,24 +509,25 @@ async function importBackup(event) {
   if (!file) return;
   try {
     const backup = JSON.parse(await file.text());
-    if (backup.version !== 1 || !Array.isArray(backup.products) || !backup.products.every(validRecord)) throw Error('Arquivo inválido');
-    const merged = [...products];
-    const ids = new Set(products.map(item => item.id));
-    const barcodes = new Set(products.map(item => item.barcode).filter(Boolean));
-    const agroIds = new Set(products.map(item => item.agroId).filter(Boolean));
-    for (const item of backup.products) {
-      if (ids.has(item.id) || (item.barcode && barcodes.has(item.barcode)) || (item.agroId && agroIds.has(item.agroId))) continue;
-      merged.push(item);
-      ids.add(item.id);
-      if (item.barcode) barcodes.add(item.barcode);
-      if (item.agroId) agroIds.add(item.agroId);
-    }
-    const imported = merged.length - products.length;
-    store(merged);
+    if (backup.version !== 1 || !Array.isArray(backup.products) || !backup.products.every(validRecord)) throw Error('Use um backup exportado por este cadastro.');
+    await importProducts(backup.products);
+  } catch (error) { $('backup-status').textContent = error.message; }
+  finally { event.target.value = ''; }
+}
+
+async function importProducts(records) {
+  if (saving || !activeExpositor) return;
+  const linked = records.filter(item => item.agroId);
+  if (!linked.length) { $('backup-status').textContent = 'O arquivo não contém produtos vinculados ao AgroConsulta.'; return; }
+  lockExpositor(true);
+  try {
+    const data = await expositorRequest(`${expApi}/${activeExpositor}`,{produtos:linked});
+    products = data.produtos;
     render();
-    $('backup-status').textContent = `${imported} adicionados. ${backup.products.length - imported} já cadastrados foram mantidos.`;
-  } catch { $('backup-status').textContent = 'Não foi possível importar. Use um backup exportado por este cadastro.'; }
-  event.target.value = '';
+    const skipped = records.length - linked.length;
+    $('backup-status').textContent = `Lista confirmada em ${data.nome}. ${products.length} produto(s) no expositor.${skipped ? ` ${skipped} sem vínculo ficaram fora.` : ''}`;
+  } catch (error) { $('backup-status').textContent = error.message; }
+  finally { lockExpositor(false); }
 }
 
 $('lookup-form').addEventListener('submit', event => {
@@ -522,8 +572,12 @@ $('filter').addEventListener('input', render);
 $('export').addEventListener('click', exportBackup);
 $('import').addEventListener('click', () => $('backup-file').click());
 $('backup-file').addEventListener('change', importBackup);
+$('expositor').addEventListener('change', () => void openExpositor($('expositor').value));
+$('create-expositor').addEventListener('submit', createExpositor);
+$('recover-local').hidden = !loadLegacyProducts().length;
+$('recover-local').addEventListener('click', () => void importProducts(loadLegacyProducts()));
 render();
-if (storageError) $('save-status').textContent = storageError;
+void loadExpositores();
 </script>
 </body>
 </html>

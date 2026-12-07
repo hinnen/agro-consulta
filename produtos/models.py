@@ -4347,3 +4347,16 @@ class QrPublicoConteudoAgro(models.Model):
 
     def __str__(self):
         return f"qr:{self.chave}:{self.modo}"
+
+
+class PlanogramaExpositor(models.Model):
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    nome = models.CharField(max_length=80)
+    produtos = models.JSONField(default=list, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["usuario", "nome"], name="planograma_expositor_usuario_nome_uniq"
+            ),
+        ]

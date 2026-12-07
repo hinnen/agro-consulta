@@ -4,6 +4,8 @@
 
 **Renan:** anexe `@banana-roteiro` (ou só descreva a tarefa — a rule Cursor já puxa este arquivo).
 
+**Só no teste (07/12):** **PLANOGRAMA-EXPOSITOR** — lista no servidor por expositor e usuário, gravação junto com a aba 8, reabertura em outra sessão e importação de listas antigas. Migrate **0163**. Validação local concluída.
+
 **Loja (07/12b):** **LINK-CURTO-CENTRO-VILA** no ar · **v27.26.159** @ `4c081ae5`. Sem migrate. Render `dep-dcbdena9lscs73bnca6g` **Live**. `/centro` + `/vila` → Maps. Volta: `git push origin 888b5318:producao`.
 
 **Só no teste (05/12b):** **RT-SN-CAD-FISCAL** — aba Fiscal do cadastro com Código IBS/CBS, classificação e atividade Simples (padrão comércio). Sem migrate. Ainda não na loja. **Próximo:** carga em massa / Excel.
