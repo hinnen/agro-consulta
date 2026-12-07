@@ -5,6 +5,7 @@ import base64
 import hashlib
 import hmac
 import json
+import os
 import re
 import subprocess
 import tempfile
@@ -2803,6 +2804,31 @@ def _centro_se_resposta_fora(conv: WhatsAppConversaAgro) -> bool:
         return False
     conv.loja = WhatsAppConversaAgro.LOJA_CENTRO
     return True
+def _loja_para_aviso(conv: WhatsAppConversaAgro, texto: str, cfg: dict) -> str:
+    """Loja desta conversa. Sem escolha, vazio — o aviso especial não sai no escuro."""
+    from produtos.atendimento_whatsapp_bot_config import cfg_flag
+
+    atual = (getattr(conv, "loja", "") or "").strip().lower()
+    if atual in (WhatsAppConversaAgro.LOJA_CENTRO, WhatsAppConversaAgro.LOJA_VILA):
+        return atual
+    if not cfg_flag(cfg, "separar_lojas"):
+        return WhatsAppConversaAgro.LOJA_CENTRO
+    escolha = interpretar_loja(texto, cfg)
+    if escolha in (WhatsAppConversaAgro.LOJA_CENTRO, WhatsAppConversaAgro.LOJA_VILA):
+        return escolha
+    return ""
+
+
+def _pode_limpar_aviso_fora(cfg: dict, loja: str, agora) -> bool:
+    from produtos.atendimento_whatsapp_bot_config import cfg_flag, loja_aberta_com_escolha
+
+    if not cfg_flag(cfg, "horario_ativo"):
+        return True
+    if loja in (WhatsAppConversaAgro.LOJA_CENTRO, WhatsAppConversaAgro.LOJA_VILA):
+        return loja_aberta_com_escolha(cfg, loja, agora)
+    return loja_aberta_com_escolha(cfg, "centro", agora) or loja_aberta_com_escolha(
+        cfg, "vila", agora
+    )
 
 
 @transaction.atomic
@@ -2912,6 +2938,7 @@ def processar_entrada(
             if outro:
                 conv = _fundir_conversas(outro, conv)
     from produtos.atendimento_whatsapp_bot_config import (
+        aviso_fora_da_conversa,
         carregar_bot,
         cfg_da_loja,
         cfg_flag,
@@ -3073,7 +3100,9 @@ def processar_entrada(
     # Qualquer msg ao vivo (cliente OU loja no celular/Web) tira de Resolvidas.
     if not historico or buraco:
         campos_base.extend(_desarquivar_por_atividade(conv))
-    if not fora_do_horario(_cfg_loja()) and conv.aviso_fora_em:
+    agora_local = timezone.localtime()
+    loja_aviso = _loja_para_aviso(conv, t, cfg)
+    if conv.aviso_fora_em and _pode_limpar_aviso_fora(cfg, loja_aviso, agora_local):
         conv.aviso_fora_em = None
     fone = _telefone_real(conv.telefone) or tel_limpo or _telefone_real(conv.jid)
     if not fone:
@@ -3220,23 +3249,24 @@ def processar_entrada(
         return msg, ""
 
     lote: list[str] = []
-    cfg_hora = _cfg_loja()
-    if fora_do_horario(cfg_hora):
+    cfg_hora = _cfg_loja(loja_aviso or None)
+    aviso = aviso_fora_da_conversa(cfg, loja_aviso, agora_local)
+    if aviso:
         if eh_fiado and cfg_flag(cfg, "fiado_ligado"):
             conv.save(update_fields=campos_base)
             _enviar_lote_bot(conv, [montar_texto_fiado(fone, cfg)], cfg)
             return msg, ""
         if _pode_aviso_fora(conv, cfg_hora, texto=t, tipo_midia=tipo_n):
-            fh = str(cfg_hora.get("msg_fora_horario") or "").strip()
-            if fh:
-                from produtos.atendimento_whatsapp_recursos import recurso_on as _recurso_on
-                from produtos.atendimento_whatsapp_recursos import texto_horario_claro
-
-                if _recurso_on(cfg, "feat_horario_bot"):
-                    fh = fh + "\n\n" + texto_horario_claro(cfg_hora)
-                lote.append(fh)
-                conv.aviso_fora_em = timezone.now()
+            lote.append(aviso)
+            conv.aviso_fora_em = timezone.now()
         if not cfg_flag(cfg_hora, "ainda_atende_fora"):
+            if (
+                loja_aviso in (WhatsAppConversaAgro.LOJA_CENTRO, WhatsAppConversaAgro.LOJA_VILA)
+                and conv.loja == WhatsAppConversaAgro.LOJA_PENDENTE
+            ):
+                conv.loja = loja_aviso
+                if "loja" not in campos_base:
+                    campos_base.append("loja")
             conv.save(update_fields=campos_base)
             _enviar_lote_bot(conv, lote, cfg)
             return msg, ""

@@ -143,6 +143,277 @@ class BotConfigPadraoTests(SimpleTestCase):
         self.assertIn("POR_LOJA", js)
 
 
+def _dt(y, m, d, hh, mm=0):
+    return timezone.make_aware(datetime(y, m, d, hh, mm, 0))
+
+
+class AvisoForaLojaTests(SimpleTestCase):
+    """Aviso usa o horário salvo de cada loja. Especial só Vila com Centro aberto."""
+
+    def setUp(self):
+        from produtos.atendimento_whatsapp_bot_config import _merge
+
+        # Como o ensaio gravou: um horário só (o da Vila) e o texto fixo antigo.
+        self.cfg = _merge(
+            BOT_DEFAULT,
+            {
+                "horario_por_dia": {
+                    "0": {"ativo": False, "ini": "08:00", "fim": "18:00"},
+                    "1": {"ativo": True, "ini": "08:00", "fim": "18:00"},
+                    "2": {"ativo": True, "ini": "08:00", "fim": "18:00"},
+                    "3": {"ativo": True, "ini": "08:00", "fim": "18:00"},
+                    "4": {"ativo": True, "ini": "08:00", "fim": "18:00"},
+                    "5": {"ativo": True, "ini": "08:00", "fim": "18:00"},
+                    "6": {"ativo": True, "ini": "08:00", "fim": "18:00"},
+                },
+                "msg_fora_horario": (
+                    "Olá! Agora estamos *fora do horário* (seg–sáb 8h–18h).\n"
+                    "Deixe sua mensagem que a loja responde no próximo expediente."
+                ),
+            },
+        )
+
+    def _txt(self, loja, quando):
+        from produtos.atendimento_whatsapp_bot_config import aviso_fora_da_conversa
+
+        return aviso_fora_da_conversa(self.cfg, loja, quando) or ""
+
+    def test_horario_salvo_da_vila_e_centro_padrao(self):
+        self.assertEqual(self.cfg["horario_por_dia_vila"]["1"]["fim"], "18:00")
+        self.assertFalse(self.cfg["horario_por_dia_vila"]["0"]["ativo"])
+        self.assertEqual(self.cfg["horario_por_dia_centro"]["1"]["fim"], "19:00")
+        self.assertEqual(self.cfg["horario_por_dia_centro"]["6"]["fim"], "17:00")
+        self.assertEqual(self.cfg["horario_por_dia_centro"]["0"]["ini"], "09:00")
+        self.assertEqual(self.cfg["horario_por_dia_centro"]["0"]["fim"], "13:00")
+
+    def test_cenarios(self):
+        from produtos.atendimento_whatsapp_bot_config import LINK_CENTRO
+
+        casos = {
+            "vila_semana_18": self._txt("vila", _dt(2026, 12, 8, 18, 30)),
+            "vila_domingo_centro": self._txt("vila", _dt(2026, 12, 6, 10, 0)),
+            "vila_depois_19": self._txt("vila", _dt(2026, 12, 8, 19, 30)),
+            "vila_sabado_depois_18": self._txt("vila", _dt(2026, 12, 5, 18, 30)),
+            "vila_domingo_fora": self._txt("vila", _dt(2026, 12, 6, 14, 0)),
+            "vila_antes_8": self._txt("vila", _dt(2026, 12, 8, 7, 30)),
+            "centro_depois_19": self._txt("centro", _dt(2026, 12, 8, 19, 30)),
+            "centro_sabado_depois_17": self._txt("centro", _dt(2026, 12, 5, 17, 30)),
+            "centro_domingo_depois_13": self._txt("centro", _dt(2026, 12, 6, 14, 0)),
+            "centro_antes_abrir": self._txt("centro", _dt(2026, 12, 8, 7, 30)),
+        }
+        especial = casos["vila_semana_18"]
+        self.assertIn(LINK_CENTRO, especial)
+        self.assertIn("até às 19h.", especial)
+        self.assertIn("*Horário*", especial)
+        self.assertIn("• Hoje: 8h às 18h\n• Próximo dia: 8h às 18h", especial)
+        self.assertNotIn(" • ", especial)
+        self.assertNotIn("Segunda a sábado", especial)
+        self.assertIn("\n\n🔔 ", especial)
+        self.assertIn("\n\n💬 ", especial)
+        self.assertIn("\n\n📍 ", especial)
+        self.assertNotIn("seg–sáb", especial)
+        self.assertNotIn("Deixe sua mensagem", especial)
+
+        domingo = casos["vila_domingo_centro"]
+        self.assertIn(LINK_CENTRO, domingo)
+        self.assertIn("até às 13h.", domingo)
+        self.assertIn("• Hoje: fechado", domingo)
+        self.assertIn("• Próximo dia: 8h às 18h", domingo)
+        self.assertIn("*Horário*", domingo)
+
+        for chave in (
+            "vila_depois_19",
+            "vila_sabado_depois_18",
+            "vila_domingo_fora",
+            "centro_depois_19",
+            "centro_sabado_depois_17",
+            "centro_domingo_depois_13",
+        ):
+            self.assertNotIn(LINK_CENTRO, casos[chave], chave)
+            self.assertIn("fora do horário", casos[chave], chave)
+            self.assertIn("\n\n🔔 ", casos[chave], chave)
+            self.assertIn("\n\n💬 ", casos[chave], chave)
+            self.assertNotIn("📍", casos[chave], chave)
+
+        self.assertIn("• Hoje: 8h às 18h\n• Próximo dia: 8h às 18h", casos["vila_depois_19"])
+        self.assertIn("• Hoje: 8h às 18h\n• Próximo dia: 8h às 18h", casos["vila_sabado_depois_18"])
+        self.assertNotIn("fechado", casos["vila_sabado_depois_18"])
+        self.assertIn("• Hoje: fechado\n• Próximo dia: 8h às 18h", casos["vila_domingo_fora"])
+        self.assertEqual(casos["vila_domingo_fora"], self._txt("vila", _dt(2026, 12, 6, 8, 30)))
+        self.assertIn("• Hoje: 8h às 18h\n• Próximo dia: 8h às 18h", casos["vila_antes_8"])
+        self.assertIn("fora do horário", casos["vila_antes_8"])
+        self.assertNotIn(LINK_CENTRO, casos["vila_antes_8"])
+        self.assertIn("• Hoje: 8h às 19h\n• Próximo dia: 8h às 19h", casos["centro_depois_19"])
+        self.assertIn("• Hoje: 8h às 17h\n• Próximo dia: 9h às 13h", casos["centro_sabado_depois_17"])
+        self.assertNotIn("Vila", casos["centro_sabado_depois_17"])
+        self.assertIn("• Hoje: 9h às 13h\n• Próximo dia: 8h às 19h", casos["centro_domingo_depois_13"])
+        self.assertIn("• Hoje: 8h às 19h\n• Próximo dia: 8h às 19h", casos["centro_antes_abrir"])
+        self.assertIn("• Hoje: 9h às 13h", self._txt("centro", _dt(2026, 12, 6, 8, 30)))
+
+        self.assertEqual(self._txt("vila", _dt(2026, 12, 5, 17, 30)), "")
+        self.assertEqual(self._txt("centro", _dt(2026, 12, 8, 18, 30)), "")
+        self.assertEqual(self._txt("centro", _dt(2026, 12, 6, 10, 0)), "")
+
+    def test_fim_salvo_entra_no_texto(self):
+        from produtos.atendimento_whatsapp_bot_config import _merge, aviso_fora_da_conversa
+
+        centro = {
+            str(d): {"ativo": True, "ini": "08:00", "fim": "19:30"} for d in range(1, 6)
+        }
+        centro["0"] = {"ativo": True, "ini": "09:00", "fim": "13:00"}
+        centro["6"] = {"ativo": True, "ini": "08:00", "fim": "17:00"}
+        cfg = _merge(BOT_DEFAULT, {"horario_por_dia_centro": centro})
+        txt = aviso_fora_da_conversa(cfg, "vila", _dt(2026, 12, 8, 18, 30))
+        self.assertIn("até às 19h30.", txt)
+        self.assertIn("https://sistvale.com.br/centro", txt)
+
+    def test_cada_situacao_tem_texto_proprio(self):
+        from produtos.atendimento_whatsapp_bot_config import (
+            _merge,
+            aviso_fora_da_conversa,
+            textos_aviso_para_tela,
+        )
+
+        cfg = _merge(
+            BOT_DEFAULT,
+            {
+                "msg_fora_horario_centro": "FORA {loja}\n{horarios}",
+                "msg_antes_abrir_centro": "ANTES {loja}\n{horarios}",
+                "msg_vila_centro_aberto": "ESPECIAL até às {fecha}\n{horarios}",
+            },
+        )
+        fora = aviso_fora_da_conversa(cfg, "centro", _dt(2026, 12, 8, 19, 30))
+        antes = aviso_fora_da_conversa(cfg, "centro", _dt(2026, 12, 8, 7, 30))
+        self.assertTrue(fora.startswith("FORA "))
+        self.assertIn("\n8h às 19h\n8h às 19h", fora)
+        self.assertTrue(antes.startswith("ANTES "))
+        self.assertIn("\n8h às 19h\n8h às 19h", antes)
+        vila_antes = aviso_fora_da_conversa(cfg, "vila", _dt(2026, 12, 8, 7, 30))
+        self.assertIn("fora do horário", vila_antes)
+        self.assertNotIn("ESPECIAL", vila_antes)
+        especial = aviso_fora_da_conversa(cfg, "vila", _dt(2026, 12, 8, 18, 30))
+        self.assertTrue(especial.startswith("ESPECIAL até às 19h"))
+        self.assertIn("\n8h às 18h\n8h às 18h", especial)
+        tela = textos_aviso_para_tela({})
+        self.assertIn("{horarioatual}", tela["msg_antes_abrir_centro"])
+        self.assertIn("{horariodiaseguinte}", tela["msg_antes_abrir_centro"])
+        self.assertIn("https://sistvale.com.br/centro", tela["msg_vila_centro_aberto"])
+        self.assertIn("{fecha}", tela["msg_vila_centro_aberto"])
+
+    def test_variavel_por_dia_e_proximo_pula_fechado(self):
+        from produtos.atendimento_whatsapp_bot_config import aviso_fora_da_conversa
+
+        txt = aviso_fora_da_conversa(
+            {
+                **BOT_DEFAULT,
+                "msg_fora_horario_vila": (
+                    "{horariosegundafeira}|{horariodomingo}|{horarioatual}|{horariodiaseguinte}"
+                ),
+            },
+            "vila",
+            _dt(2026, 12, 5, 18, 30),
+        )
+        self.assertEqual(txt, "8h às 18h|fechado|8h às 18h|8h às 18h")
+
+    def test_feriado_nao_fecha_sozinho_e_escolha_entra_no_texto(self):
+        from datetime import datetime
+
+        from produtos.atendimento_whatsapp_bot_config import (
+            FERIADOS_2026,
+            _combinar_feriados,
+            _merge,
+            aviso_fora_da_conversa,
+            calendario_feriados,
+            feriados_do_ano,
+            textos_aviso_para_tela,
+        )
+
+        datas = [item[0] for item in FERIADOS_2026]
+        self.assertEqual(len(datas), 24)
+        self.assertIn(("2026-01-01", "Feriado nacional", "Confraternização Universal"), FERIADOS_2026)
+        self.assertIn(("2026-07-09", "Feriado estadual", "Data Magna do Estado de São Paulo"), FERIADOS_2026)
+        self.assertIn(("2026-12-08", "Feriado municipal", "Nossa Senhora da Conceição"), FERIADOS_2026)
+        self.assertIn(("2026-02-17", "Ponto facultativo", "Carnaval"), FERIADOS_2026)
+        self.assertIn(("2026-04-03", "Feriado nacional", "Paixão de Cristo"), FERIADOS_2026)
+        self.assertIn(("2026-06-04", "Ponto facultativo", "Corpus Christi"), FERIADOS_2026)
+        ano_2027 = [item[0] for item in feriados_do_ano(2027)]
+        self.assertEqual(len(ano_2027), 14)
+        self.assertIn("2027-01-01", ano_2027)
+        self.assertIn("2027-03-26", ano_2027)
+        self.assertIn("2027-05-27", ano_2027)
+        self.assertNotIn("2027-02-17", ano_2027)
+        self.assertNotIn("2027-01-02", ano_2027)
+        self.assertNotIn("2027-12-07", ano_2027)
+        novembro = [item[0] for item in calendario_feriados(datetime(2026, 11, 1, 10, 0))]
+        self.assertEqual(novembro[0], "2026-01-01")
+        self.assertEqual(novembro[-1], "2026-12-25")
+        self.assertNotIn("2027-01-01", novembro)
+        dezembro = [item[0] for item in calendario_feriados(datetime(2026, 12, 7, 10, 0))]
+        self.assertIn("2026-02-17", dezembro)
+        self.assertIn("2027-01-01", dezembro)
+        self.assertIn("2027-03-26", dezembro)
+        self.assertNotIn("2027-02-17", dezembro)
+        janeiro = [item[0] for item in calendario_feriados(datetime(2027, 1, 10, 10, 0))]
+        self.assertEqual(len(janeiro), 14)
+        self.assertNotIn("2026-12-25", janeiro)
+        self.assertIn("2027-12-25", janeiro)
+        self.assertEqual(self._txt("centro", _dt(2026, 1, 1, 10, 0)), "")
+        self.assertEqual(self._txt("vila", _dt(2026, 9, 7, 10, 0)), "")
+
+        cfg = _merge(
+            BOT_DEFAULT,
+            {
+                "feriados_vila": {
+                    "2026-12-08": {"modo": "aberto"},
+                    "2026-12-07": {"modo": "fechado"},
+                    "2026-12-08b": {"modo": "fechado"},
+                    "2026-01-03": {"modo": "fechado"},
+                    "2027-02-17": {"modo": "fechado"},
+                },
+                "feriados_centro": {
+                    "2026-07-10": {"modo": "outro", "ini": "10:00", "fim": "12:00"},
+                },
+            },
+        )
+        self.assertEqual(cfg["feriados_vila"], {"2026-12-07": {"modo": "fechado"}})
+        self.assertEqual(aviso_fora_da_conversa(cfg, "vila", _dt(2026, 12, 8, 10, 0)), None)
+        fechou = aviso_fora_da_conversa(cfg, "vila", _dt(2026, 12, 7, 10, 0)) or ""
+        self.assertIn("https://sistvale.com.br/centro", fechou)
+        self.assertIn("• Hoje: fechado", fechou)
+        self.assertIn("• Próximo dia: 8h às 18h", fechou)
+        self.assertEqual(aviso_fora_da_conversa(cfg, "centro", _dt(2026, 7, 10, 11, 0)), None)
+        outro = aviso_fora_da_conversa(cfg, "centro", _dt(2026, 7, 10, 13, 0)) or ""
+        self.assertIn("• Hoje: 10h às 12h", outro)
+        self.assertIn("• Próximo dia: 8h às 17h", outro)
+        pula = _merge(
+            BOT_DEFAULT,
+            {
+                "feriados_vila": {
+                    "2026-12-07": {"modo": "fechado"},
+                    "2026-12-08": {"modo": "outro", "ini": "09:00", "fim": "12:00"},
+                },
+            },
+        )
+        sabado = aviso_fora_da_conversa(pula, "vila", _dt(2026, 12, 5, 18, 30)) or ""
+        self.assertIn("• Hoje: 8h às 18h\n• Próximo dia: 9h às 12h", sabado)
+        tela = textos_aviso_para_tela(cfg, datetime(2026, 11, 2, 10, 0))
+        self.assertEqual(len(tela["feriados_calendario"]), 24)
+        self.assertEqual(tela["feriados_calendario"][0]["data"], "2026-01-01")
+        tela_dez = textos_aviso_para_tela(cfg, datetime(2026, 12, 7, 10, 0))
+        self.assertGreater(len(tela_dez["feriados_calendario"]), 24)
+        guardada = _combinar_feriados(
+            {
+                "2026-12-25": {"modo": "fechado"},
+                "2027-01-01": {"modo": "outro", "ini": "10:00", "fim": "12:00"},
+            },
+            {"2027-04-21": {"modo": "fechado"}},
+            set(janeiro),
+        )
+        self.assertEqual(guardada["2026-12-25"]["modo"], "fechado")
+        self.assertNotIn("2027-01-01", guardada)
+        self.assertEqual(guardada["2027-04-21"]["modo"], "fechado")
+
+
 class InterpretarLojaTests(SimpleTestCase):
     def test_centro_e_vila(self):
         self.assertEqual(interpretar_loja("1"), "centro")
@@ -296,6 +567,67 @@ class BotRoteamentoTests(TestCase):
         self.assertEqual(len(rows[0]["itens"]), 1)
         self.assertEqual(rows[0]["itens"][0]["texto"], "Bom dia loja")
 
+    def test_vila_na_janela_do_centro_uma_mensagem_com_link(self):
+        from unittest.mock import patch
+
+        tarde = timezone.make_aware(datetime(2026, 12, 8, 18, 30, 0))
+        original = timezone.localtime
+
+        def _local(dt=None):
+            if dt is None:
+                return tarde
+            return original(dt)
+
+        with patch("produtos.atendimento_whatsapp_util.timezone.localtime", side_effect=_local):
+            processar_entrada(jid="5513999000181@s.whatsapp.net", texto="2", nome="Ana")
+        bots = list(WhatsAppMensagemAgro.objects.filter(direcao="bot").order_by("id"))
+        self.assertEqual(len(bots), 1)
+        self.assertIn("https://sistvale.com.br/centro", bots[0].texto)
+        self.assertIn("até às 19h.", bots[0].texto)
+        self.assertIn("Vila Elias", bots[0].texto)
+        conv = WhatsAppConversaAgro.objects.get()
+        self.assertEqual(conv.loja, "vila")
+
+    def test_centro_sabado_aviso_normal_sem_link(self):
+        from unittest.mock import patch
+
+        sab = timezone.make_aware(datetime(2026, 12, 5, 17, 30, 0))
+        original = timezone.localtime
+
+        def _local(dt=None):
+            if dt is None:
+                return sab
+            return original(dt)
+
+        with patch("produtos.atendimento_whatsapp_util.timezone.localtime", side_effect=_local):
+            processar_entrada(jid="5513999000171@s.whatsapp.net", texto="1", nome="Ana")
+        bots = list(WhatsAppMensagemAgro.objects.filter(direcao="bot").order_by("id"))
+        self.assertEqual(len(bots), 1)
+        self.assertIn("fora do horário", bots[0].texto.lower())
+        self.assertIn("17h", bots[0].texto)
+        self.assertNotIn("sistvale.com.br/centro", bots[0].texto)
+        self.assertNotIn("Vila", bots[0].texto)
+        conv = WhatsAppConversaAgro.objects.get()
+        self.assertEqual(conv.loja, "centro")
+
+    def test_vila_sabado_17h_nao_avisa(self):
+        from unittest.mock import patch
+
+        sab = timezone.make_aware(datetime(2026, 12, 5, 17, 30, 0))
+        original = timezone.localtime
+
+        def _local(dt=None):
+            if dt is None:
+                return sab
+            return original(dt)
+
+        with patch("produtos.atendimento_whatsapp_util.timezone.localtime", side_effect=_local):
+            processar_entrada(jid="5513999000172@s.whatsapp.net", texto="2", nome="Ana")
+        textos = " ".join(m.texto for m in WhatsAppMensagemAgro.objects.filter(direcao="bot"))
+        self.assertNotIn("fora do horário", textos.lower())
+        self.assertNotIn("sistvale.com.br/centro", textos)
+        self.assertIn("Vila", textos)
+
 
 class ConsultaFiadoWhatsAppTests(TestCase):
     def test_fiado_pelo_zap(self):
@@ -356,12 +688,22 @@ class ConsultaFiadoWhatsAppTests(TestCase):
         cfg = dict(BOT_DEFAULT)
         cfg["aviso_fora_minutos"] = 60
         cfg["ainda_atende_fora"] = False
+        tarde = timezone.make_aware(datetime(2026, 12, 8, 20, 0, 0))
+        original = timezone.localtime
+
+        def _local(dt=None):
+            if dt is None:
+                return tarde
+            return original(dt)
+
         with patch("produtos.atendimento_whatsapp_bot_config.carregar_bot", return_value=cfg):
-            with patch("produtos.atendimento_whatsapp_bot_config.fora_do_horario", return_value=True):
+            with patch("produtos.atendimento_whatsapp_util.timezone.localtime", side_effect=_local):
                 processar_entrada(jid="5513999000666@s.whatsapp.net", texto="Oi", wa_id="fora-1")
                 processar_entrada(jid="5513999000666@s.whatsapp.net", texto="Oi de novo", wa_id="fora-2")
-        n = WhatsAppMensagemAgro.objects.filter(direcao="bot").count()
-        self.assertEqual(n, 1)
+        bots = list(WhatsAppMensagemAgro.objects.filter(direcao="bot"))
+        self.assertEqual(len(bots), 1)
+        self.assertNotIn("sistvale.com.br/centro", bots[0].texto)
+        self.assertIn("fora do horário", bots[0].texto.lower())
 
     def test_saudacao_sem_separar_lojas(self):
         from unittest.mock import patch

@@ -116,6 +116,44 @@ def resumo_lojas(codigo: str) -> dict:
                 "alerta_30": sem_primeira,
                 "sem_resposta": len(espera_seg),
                 "maior_espera": texto_duracao(max(espera_seg) if espera_seg else None),
+                "maior_espera_curta": _texto_espera_curta(max(espera_seg) if espera_seg else None),
+                "vendas_com_conversa": _vendas_com_conversa(loja_id, ini, fim),
             }
         )
     return {"periodo": str(codigo or "hoje"), "lojas": cartoes}
+
+
+def _texto_espera_curta(segundos) -> str:
+    if segundos is None:
+        return "—"
+    s = int(max(0, segundos))
+    minutos = s // 60
+    if minutos < 60:
+        return f"{max(1, minutos)}min" if s >= 60 else f"{s}s"
+    horas = minutos // 60
+    resto = minutos % 60
+    if resto:
+        return f"{horas}h{resto:02d}"
+    return f"{horas}h"
+
+
+def _vendas_com_conversa(loja_id: str, ini, fim):
+    """Conta vendas casadas com conversa da loja no período. Sem tabela → None («—»)."""
+    try:
+        from produtos.models import WhatsAppConversaoVendaAgro
+    except Exception:
+        return None
+    try:
+        return (
+            WhatsAppConversaoVendaAgro.objects.filter(
+                resultado=WhatsAppConversaoVendaAgro.RESULTADO_VENDEU,
+                conversa__loja=loja_id,
+                criado_em__gte=ini,
+                criado_em__lt=fim,
+            )
+            .values("id")
+            .distinct()
+            .count()
+        )
+    except Exception:
+        return None

@@ -5,6 +5,8 @@
     display: flex; align-items: center; gap: .75rem; flex-wrap: wrap;
     padding: .55rem .9rem; border-bottom: 1px solid #e2e8f0; background: #fff;
   }
+  .wa-skin .wa-atalhos { display: none; }
+  .wa-skin .wa-conteudo-lateral { display: contents; }
   .wa-skin .wa-resumo {
     box-sizing: border-box; width: 100%; min-width: 0; text-align: left; color: #e7fff6;
     background: #0a5b53; border-radius: 10px; padding: 8px;
@@ -18,6 +20,7 @@
   .wa-skin .wa-resumo-card {
     position: relative; margin: 0 0 .4rem; padding: .45rem .5rem .4rem;
     border-radius: 8px; background: #124f47; border: 1px solid #448578; color: #e7fff6;
+    font-variant-numeric: tabular-nums;
   }
   .wa-skin .wa-resumo-card h3 { margin: 0 0 .25rem; font-size: .8rem; font-weight: 800; color: #d7fff0; }
   .wa-skin .wa-resumo-resp,
@@ -100,6 +103,32 @@
   .sr-only {
     position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); border: 0;
   }
+  .wa-skin .wa-resumo-fila-cheia { margin: 0; }
+  .wa-skin .wa-resumo-fila-curta { display: none; margin: .2rem 0 0; }
+  .wa-skin .wa-resumo-ver {
+    display: none; width: 100%; min-height: 2rem; margin-top: .45rem; padding: .25rem .5rem;
+    border: 1px solid #78aa9d; border-radius: .5rem; background: #0a5b53; color: #fff;
+    font-size: .8rem; font-weight: 700; cursor: pointer; z-index: 2;
+  }
+  .wa-skin .wa-resumo[data-modo="compacto"] .wa-resumo-ver { display: block; }
+  .wa-skin .wa-resumo[data-modo="compacto"][data-aberto="nao"] .wa-resumo-detalhe,
+  .wa-skin .wa-resumo[data-modo="compacto"][data-aberto="nao"] .wa-resumo-fila-cheia { display: none; }
+  .wa-skin .wa-resumo[data-modo="compacto"][data-aberto="nao"] .wa-resumo-fila-curta { display: flex; }
+  .wa-skin .wa-resumo[data-modo="compacto"][data-aberto="nao"] .wa-resumo-resp strong { font-size: 1.1rem; }
+  .wa-skin .wa-resumo[data-modo="compacto"][data-aberto="nao"] .wa-resumo-fila-curta b { color: #fff1d2; }
+  .wa-skin .wa-resumo[data-modo="compacto"][data-aberto="sim"] .wa-resumo-ver {
+    position: sticky; bottom: 0; background: #0a5b53; box-shadow: 0 -6px 10px #0a5b53;
+  }
+  /* Ensaio: sem botão Painel CRM — espaço fica pros cards Centro/Vila. */
+  .wa-skin #wa-btn-painel { display: none !important; }
+  .wa-skin .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
+    clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+  }
+  /* No Zap desktop: some a joaninha flutuante — o atalho da barra a substitui. */
+  body.wa-skin #agro-bug-reach,
+  html.wa-skin #agro-bug-reach,
+  .wa-skin #agro-bug-reach { display: none !important; }
   .wa-skin .wa-top.hidden,
   .wa-skin.wa-in-overlay .wa-top,
   body.wa-in-overlay .wa-top { display: none !important; }
@@ -509,6 +538,10 @@
     white-space: pre-wrap; box-shadow: 0 1px 1px rgb(15 23 42 / .06);
     overflow: visible;
   }
+  .wa-skin .wa-b .wa-txt {
+    display: block; flex: 1 1 auto; min-width: 0; max-width: 100%;
+    white-space: pre-wrap; overflow-wrap: anywhere;
+  }
   .wa-skin .wa-quote {
     display: flex; gap: 6px; align-items: stretch;
     background: rgb(15 23 42 / .06); border-radius: 6px; padding: 4px 6px; margin: 0 0 4px;
@@ -603,12 +636,24 @@
     .wa-skin .wa-cfg { grid-template-columns: 1fr; }
     .wa-skin .wa-nav { display: flex; flex-wrap: wrap; gap: .3rem; }
   }
-  .wa-skin .wa-nav { display: flex; flex-direction: column; gap: .25rem; }
+  .wa-skin .wa-nav { display: flex; flex-direction: column; gap: .25rem; min-height: 100%; }
   .wa-skin .wa-nav button {
     text-align: left; min-height: 2.55rem; padding: 0 .8rem; border: 0; border-radius: .8rem;
     background: transparent; font-size: .8rem; font-weight: 800; color: #64748b; cursor: pointer;
   }
   .wa-skin .wa-nav button.is-on { background: #fff; color: #0f172a; box-shadow: 0 1px 2px rgb(15 23 42 / .08); }
+  .wa-skin .wa-voltar-conversas {
+    margin-top: auto; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: .05rem; min-height: 3.6rem; padding: .5rem .55rem; border-radius: .9rem;
+    background: #facc15; color: #14242a; text-decoration: none; box-shadow: 0 0 0 3px #fef08a;
+  }
+  .wa-skin .wa-voltar-conversas span:first-child {
+    font-size: 1rem; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; line-height: 1.05;
+  }
+  .wa-skin .wa-voltar-conversas span:last-child {
+    font-size: .82rem; font-weight: 800; line-height: 1.05;
+  }
+  .wa-skin .wa-voltar-conversas:hover { background: #fde047; }
   .wa-skin .wa-card { background: #fff; border-radius: 1.15rem; padding: 1rem 1.1rem 1.15rem; border: 1px solid #e8eef4; }
   .wa-skin .wa-lab { display: block; font-size: .72rem; font-weight: 800; color: #64748b; margin-bottom: .3rem; }
   .wa-skin .wa-inp, .wa-skin .wa-card textarea, .wa-skin .wa-card select, .wa-skin .wa-card input[type="number"],
@@ -650,6 +695,88 @@
   }
   .wa-skin .wa-chip.is-on { background: #ecfdf5; border-color: var(--wa); color: #047857; }
   .wa-skin .wa-chip input { display: none; }
+  .wa-skin .wa-hor-lojas {
+    display: inline-flex;
+    border: 2px solid #047857;
+    border-radius: .75rem;
+    overflow: hidden;
+    margin: .15rem 0 .75rem;
+  }
+  .wa-skin .wa-hor-lojas button {
+    min-height: 2.6rem;
+    padding: 0 1rem;
+    border: 0;
+    background: #fff;
+    color: #064e3b;
+    font-size: .78rem;
+    font-weight: 900;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .wa-skin .wa-hor-lojas button.is-on { background: #047857; color: #fff; }
+  .wa-skin .wa-hor-pane[hidden] { display: none !important; }
+  .wa-skin .wa-feriados {
+    display: flex;
+    flex-direction: column;
+    gap: .4rem;
+    margin-top: .35rem;
+    max-height: 24rem;
+    overflow: auto;
+  }
+  .wa-skin .wa-feriado {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: .2rem .55rem;
+    align-items: center;
+    padding: .45rem .55rem;
+    border: 1px solid #e2e8f0;
+    border-radius: .65rem;
+    background: #fff;
+  }
+  .wa-skin .wa-feriado-quando { font-size: .78rem; font-weight: 800; color: #0f172a; }
+  .wa-skin .wa-feriado-quando span { font-weight: 600; color: #64748b; margin-left: .25rem; }
+  .wa-skin .wa-feriado-nome { grid-column: 1 / -1; font-size: .75rem; color: #334155; }
+  .wa-skin .wa-feriado-tipo {
+    display: inline-block;
+    margin-right: .3rem;
+    font-size: .62rem;
+    font-weight: 800;
+    letter-spacing: .03em;
+    text-transform: uppercase;
+    color: #047857;
+  }
+  .wa-skin .wa-feriado select {
+    min-height: 2rem;
+    border-radius: .5rem;
+    border: 1px solid #cbd5e1;
+    padding: 0 .35rem;
+    font-size: .75rem;
+    font-weight: 700;
+    color: #0f172a;
+    background: #fff;
+  }
+  .wa-skin .wa-feriado label.wa-fer-hora {
+    display: flex;
+    flex-direction: column;
+    gap: .1rem;
+    margin: 0;
+    font-size: .62rem;
+    font-weight: 700;
+    color: #64748b;
+    text-transform: uppercase;
+  }
+  .wa-skin .wa-feriado label.wa-fer-hora[hidden] { display: none !important; }
+  .wa-skin .wa-feriado input[type="time"] {
+    min-height: 2rem;
+    border-radius: .5rem;
+    border: 1px solid #cbd5e1;
+    padding: 0 .35rem;
+    font-size: .8rem;
+    font-weight: 700;
+    color: #0f172a;
+  }
   .wa-skin .wa-horario-dias {
     display: flex;
     flex-direction: column;

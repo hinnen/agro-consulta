@@ -12,6 +12,10 @@
     <button type="button" data-panel="arquivo">Arquivo</button>
     <button type="button" data-panel="ausencia">Ausência</button>
     <button type="button" data-panel="recursos">Recursos</button>
+    <a href="{% url 'atendimento_whatsapp' %}" id="wa-voltar-conversas" class="wa-voltar-conversas" title="Voltar para a lista de conversas">
+      <span>Voltar</span>
+      <span>Conversas</span>
+    </a>
   </nav>
   <div>
     <p id="wa-bot-msg" class="wa-toast"></p>
@@ -82,11 +86,40 @@
       </label>
       <input type="number" min="0" max="1440" name="aviso_fora_minutos" />
       <p class="wa-lab" style="margin-top:.75rem">Horário por dia</p>
-      <p class="wa-hint" style="margin-top:0">Cada dia tem Abre / Fecha. Desmarque o dia para ficar fechado o dia todo (ex.: domingo).</p>
-      <div id="wa-bot-horario-dias" class="wa-horario-dias"></div>
-      <label class="wa-lab" style="margin-top:.75rem">Aviso fora do horário</label>
-      <textarea name="msg_fora_horario" rows="3"></textarea>
-      <p class="wa-hint">Códigos: <b>{empresa}</b> · <b>{cliente}</b> / <b>{nome}</b> (ordem do nome na aba Menu). Um texto só para todos os dias.</p>
+      <p class="wa-hint" style="margin-top:0">Cada loja tem o seu. O aviso mostra o horário de hoje e o do próximo dia em que essa loja abre.</p>
+      <div class="wa-hor-lojas" id="wa-hor-lojas" role="tablist" aria-label="Loja do horário">
+        <button type="button" class="is-on" data-hor-loja="centro" role="tab" aria-selected="true">Centro</button>
+        <button type="button" data-hor-loja="vila" role="tab" aria-selected="false">Vila Elias</button>
+      </div>
+      <div id="wa-hor-pane-centro" class="wa-hor-pane" data-hor-pane="centro">
+        <div id="wa-bot-horario-centro" class="wa-horario-dias"></div>
+        <label class="wa-lab" style="margin-top:.75rem">Fora do horário</label>
+        <p class="wa-hint" style="margin-top:0">A loja já fechou, e a outra também.</p>
+        <textarea name="msg_fora_horario_centro" rows="8"></textarea>
+        <label class="wa-lab" style="margin-top:.75rem">Antes de abrir</label>
+        <p class="wa-hint" style="margin-top:0">Ainda não abriu hoje.</p>
+        <textarea name="msg_antes_abrir_centro" rows="8"></textarea>
+        <p class="wa-lab wa-feriados-titulo" style="margin-top:.75rem">Feriados</p>
+        <p class="wa-hint" style="margin-top:0">Ano corrente. Em dezembro, também o seguinte. Datas fixas, Paixão e Corpus Christi entram todo ano. Ponte e ponto facultativo de um decreto não passam para o ano seguinte. O que não for mexido fica Aberto, no horário do dia da semana.</p>
+        <div id="wa-feriados-centro" class="wa-feriados" data-feriados-loja="centro"></div>
+      </div>
+      <div id="wa-hor-pane-vila" class="wa-hor-pane" data-hor-pane="vila" hidden>
+        <div id="wa-bot-horario-dias" class="wa-horario-dias"></div>
+        <label class="wa-lab" style="margin-top:.75rem">Fora do horário</label>
+        <p class="wa-hint" style="margin-top:0">A loja já fechou, e a outra também.</p>
+        <textarea name="msg_fora_horario_vila" rows="8"></textarea>
+        <label class="wa-lab" style="margin-top:.75rem">Antes de abrir</label>
+        <p class="wa-hint" style="margin-top:0">Ainda não abriu hoje.</p>
+        <textarea name="msg_antes_abrir_vila" rows="8"></textarea>
+        <label class="wa-lab" style="margin-top:.75rem">Vila fechada, Centro aberto</label>
+        <p class="wa-hint" style="margin-top:0">Só a Vila. O Centro ainda atende.</p>
+        <textarea name="msg_vila_centro_aberto" rows="8"></textarea>
+        <p class="wa-lab wa-feriados-titulo" style="margin-top:.75rem">Feriados</p>
+        <p class="wa-hint" style="margin-top:0">A mesma lista. A escolha da Vila é independente da do Centro e não se perde ao mudar o ano.</p>
+        <div id="wa-feriados-vila" class="wa-feriados" data-feriados-loja="vila"></div>
+      </div>
+      <input type="hidden" name="msg_fora_horario" />
+      <p class="wa-hint"><b>{loja}</b> é o nome da loja. <b>{horarioatual}</b> é o de hoje e <b>{horariodiaseguinte}</b> o do próximo dia em que essa loja abre, já com a escolha do feriado. Por dia da semana: <b>{horariosegundafeira}</b> <b>{horariotercafeira}</b> <b>{horarioquartafeira}</b> <b>{horarioquintafeira}</b> <b>{horariosextafeira}</b> <b>{horariosabado}</b> <b>{horariodomingo}</b>. Cada uma vira uma linha, 8h às 18h ou fechado. <b>{fecha}</b> é até que horas o Centro atende hoje, no texto da Vila com o Centro aberto. Campo vazio volta ao padrão.</p>
     </section>
 
     <section data-panel="saudacao" class="wa-panel wa-card">

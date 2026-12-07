@@ -4,6 +4,7 @@ from __future__ import annotations
 import gzip
 import json
 import logging
+import os
 import threading
 from pathlib import Path
 
@@ -14,7 +15,14 @@ from django.shortcuts import redirect, render
 from django.views.decorators.csrf import csrf_exempt, ensure_csrf_cookie
 from django.views.decorators.http import require_GET, require_POST, require_http_methods
 
-from produtos.atendimento_whatsapp_bot_config import BOT_DEFAULT, avisos_bot, carregar_bot, resetar_bot, salvar_bot
+from produtos.atendimento_whatsapp_bot_config import (
+    BOT_DEFAULT,
+    avisos_bot,
+    carregar_bot,
+    resetar_bot,
+    salvar_bot,
+    textos_aviso_para_tela,
+)
 from produtos.atendimento_whatsapp_util import (
     atualizar_ponte,
     abrir_conversa_busca,
@@ -155,7 +163,7 @@ def _autor_wa(request, data: dict | None = None) -> str:
 @login_required(login_url="/entrar/")
 def atendimento_whatsapp_view(request):
     aplicar_entrada_pin_zap(request, request.GET.get("entrada") or "")
-    return render(request, "produtos/atendimento_whatsapp.html", {})
+    return render(request, "produtos/atendimento_whatsapp.html")
 
 
 @login_required(login_url="/entrar/")
@@ -338,7 +346,7 @@ def atendimento_whatsapp_bot_view(request):
 @login_required(login_url="/entrar/")
 @require_GET
 def api_atendimento_whatsapp_bot_get(request):
-    bot = carregar_bot()
+    bot = textos_aviso_para_tela(carregar_bot())
     return JsonResponse({"ok": True, "bot": bot, "padrao": BOT_DEFAULT, "avisos": avisos_bot(bot)})
 
 
@@ -351,10 +359,10 @@ def api_atendimento_whatsapp_bot_salvar(request):
     autor = _autor_wa(request, data)
     try:
         if data.get("reset"):
-            bot = resetar_bot(usuario=autor)
+            bot = textos_aviso_para_tela(resetar_bot(usuario=autor))
             return JsonResponse({"ok": True, "bot": bot, "avisos": avisos_bot(bot)})
         payload = data.get("bot") if isinstance(data.get("bot"), dict) else data
-        bot = salvar_bot(payload, usuario=autor)
+        bot = textos_aviso_para_tela(salvar_bot(payload, usuario=autor))
         return JsonResponse({"ok": True, "bot": bot, "avisos": avisos_bot(bot)})
     except Exception as exc:
         return JsonResponse({"ok": False, "erro": f"Não salvou: {exc}"}, status=500)
@@ -1515,3 +1523,57 @@ def api_atendimento_whatsapp_recurso_acao(request):
     if not ok:
         return JsonResponse({"ok": False, "erro": err or "Falhou."}, status=400)
     return JsonResponse({"ok": True})
+
+
+@login_required(login_url="/entrar/")
+@require_GET
+def api_atendimento_whatsapp_resumo_lojas(request):
+    from produtos.atendimento_whatsapp_resumo import resumo_lojas
+
+    codigo = (request.GET.get("periodo") or "hoje").strip()
+    if codigo not in ("hoje", "7", "30"):
+        codigo = "hoje"
+    return JsonResponse({"ok": True, **resumo_lojas(codigo)})
+
+
+def _ensaio_zap_ativo() -> bool:
+    return os.environ.get("AGRO_WA_TESTE") == "1"
+
+
+@csrf_exempt
+@require_POST
+def api_atendimento_whatsapp_ensaio_aviso_venda(request):
+    """Gancho de ensaio: recebe aviso de venda simulado e casa ou grava fora.
+
+    Só responde com AGRO_WA_TESTE=1. Loja no ar não usa este caminho.
+    """
+    if not _ensaio_zap_ativo():
+        return JsonResponse({"ok": False, "erro": "Só no ensaio."}, status=404)
+    data = _json_body(request) or {}
+    from produtos.atendimento_whatsapp_conversao import processar_aviso_venda
+
+    out = processar_aviso_venda(
+        telefone=str(data.get("telefone") or data.get("whatsapp") or ""),
+        venda_id=str(data.get("venda_id") or data.get("venda") or ""),
+        total=str(data.get("total") or ""),
+        nome=str(data.get("nome") or ""),
+        empresa=str(data.get("empresa") or ""),
+        fonte=str(data.get("fonte") or "ensaio_simulado"),
+        payload=data if isinstance(data, dict) else {},
+    )
+    return JsonResponse(out)
+
+
+@csrf_exempt
+@require_GET
+def api_atendimento_whatsapp_ensaio_conversoes(request):
+    """Lista JSON dos registros (sem tela de %). Só no ensaio."""
+    if not _ensaio_zap_ativo():
+        return JsonResponse({"ok": False, "erro": "Só no ensaio."}, status=404)
+    from produtos.atendimento_whatsapp_conversao import listar_registros_conversao
+
+    try:
+        lim = int(request.GET.get("limite") or 50)
+    except (TypeError, ValueError):
+        lim = 50
+    return JsonResponse({"ok": True, "itens": listar_registros_conversao(limite=lim)})

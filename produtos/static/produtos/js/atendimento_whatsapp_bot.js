@@ -123,8 +123,8 @@
     box.className = 'wa-toast show ' + (ok ? 'ok' : 'bad');
   }
 
-  function montarHorarioPorDia(mapa) {
-    var box = $('wa-bot-horario-dias');
+  function montarHorarioPorDia(mapa, boxId) {
+    var box = $(boxId || 'wa-bot-horario-dias');
     if (!box) return;
     box.innerHTML = '';
     var src = mapa && typeof mapa === 'object' ? mapa : {};
@@ -200,7 +200,8 @@
 
   function lerBlocoLoja() {
     var f = form();
-    var b = { horario_por_dia: lerHorarioPorDia() };
+    var box = LOJA_ATUAL === 'centro' ? 'wa-bot-horario-centro' : 'wa-bot-horario-dias';
+    var b = { horario_por_dia: lerHorarioPorDia(box) };
     CHAVES_LOJA_BOOL.forEach(function (k) {
       var el = f && f.querySelector('[name="' + k + '"]');
       b[k] = !!(el && el.checked);
@@ -224,7 +225,6 @@
       var el = f.querySelector('[name="' + k + '"]');
       if (el && bloco[k] != null) el.value = bloco[k];
     });
-    montarHorarioPorDia(bloco.horario_por_dia || {});
   }
 
   function extrairBaseLoja(bot) {
@@ -266,9 +266,10 @@
     });
   }
 
-  function lerHorarioPorDia() {
+  function lerHorarioPorDia(boxId) {
     var out = {};
-    document.querySelectorAll('#wa-bot-horario-dias .wa-horario-dia').forEach(function (row) {
+    var root = '#' + (boxId || 'wa-bot-horario-dias');
+    document.querySelectorAll(root + ' .wa-horario-dia').forEach(function (row) {
       var d = row.getAttribute('data-dia');
       if (d == null) return;
       var chk = row.querySelector('[data-hpd-ativo]');
@@ -394,7 +395,20 @@
       var pv = parseInt(pollEl.value || '5', 10);
       if (!(pv >= 3 && pv <= 15)) pollEl.value = '5';
     }
-    montarHorarioPorDia(bot.horario_por_dia || {});
+    montarHorarioPorDia(bot.horario_por_dia_centro || {}, 'wa-bot-horario-centro');
+    montarHorarioPorDia(bot.horario_por_dia_vila || bot.horario_por_dia || {});
+    [
+      ['msg_fora_horario_centro', bot.msg_fora_horario || ''],
+      ['msg_fora_horario_vila', bot.msg_fora_horario || ''],
+      ['msg_antes_abrir_centro', ''],
+      ['msg_antes_abrir_vila', ''],
+      ['msg_vila_centro_aberto', ''],
+    ].forEach(function (par) {
+      var el = f.querySelector('[name="' + par[0] + '"]');
+      if (!el) return;
+      var valor = bot[par[0]];
+      el.value = String(valor || '').trim() ? valor : par[1];
+    });
     montarFontes(bot.nome_fontes || '');
     BASE_LOJA = extrairBaseLoja(bot);
     POR_LOJA = {};
@@ -408,6 +422,142 @@
     }
     aplicarBlocoLoja(blocoDaLoja(LOJA_ATUAL) || {});
     pintarLoja();
+    pintarFeriados(bot);
+  }
+
+  function textoHtml(s) {
+    return String(s || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function horasDaGrade(loja, js) {
+    var boxId = loja === 'vila' ? 'wa-bot-horario-dias' : 'wa-bot-horario-centro';
+    var row = document.querySelector('#' + boxId + ' [data-dia="' + js + '"]');
+    var ini = row && row.querySelector('[data-hpd-ini]');
+    var fim = row && row.querySelector('[data-hpd-fim]');
+    return {
+      ini: (ini && ini.value) || '08:00',
+      fim: (fim && fim.value) || '18:00',
+    };
+  }
+
+  function pintarFeriados(bot) {
+    var nomes = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+    var lista = (bot && bot.feriados_calendario) || [];
+    ['centro', 'vila'].forEach(function (loja) {
+      var box = document.getElementById('wa-feriados-' + loja);
+      if (!box) return;
+      var salvo = (bot && bot['feriados_' + loja]) || {};
+      box.innerHTML = '';
+      lista.forEach(function (item) {
+        var data = String(item.data || '');
+        var partes = data.split('-');
+        if (partes.length < 3) return;
+        var dt = new Date(Number(partes[0]), Number(partes[1]) - 1, Number(partes[2]));
+        var escolha = salvo[data] || {};
+        var modo = escolha.modo === 'fechado' || escolha.modo === 'outro' ? escolha.modo : 'aberto';
+        var grade = horasDaGrade(loja, dt.getDay());
+        var ini = String(escolha.ini || grade.ini).replace(/"/g, '');
+        var fim = String(escolha.fim || grade.fim).replace(/"/g, '');
+        var row = document.createElement('div');
+        row.className = 'wa-feriado';
+        row.setAttribute('data-feriado', data);
+        row.innerHTML =
+          '<div class="wa-feriado-quando"><b>' +
+          textoHtml(partes[2] + '/' + partes[1] + '/' + partes[0]) +
+          '</b><span>' +
+          textoHtml(nomes[dt.getDay()] || '') +
+          '</span></div>' +
+          '<select data-fer-modo="1" aria-label="Horário em ' +
+          textoHtml(data) +
+          '">' +
+          '<option value="aberto"' + (modo === 'aberto' ? ' selected' : '') + '>Aberto</option>' +
+          '<option value="fechado"' + (modo === 'fechado' ? ' selected' : '') + '>Fechado</option>' +
+          '<option value="outro"' + (modo === 'outro' ? ' selected' : '') + '>Outro horário</option>' +
+          '</select>' +
+          '<div class="wa-feriado-nome"><span class="wa-feriado-tipo">' +
+          textoHtml(item.tipo) +
+          '</span>' +
+          textoHtml(item.nome) +
+          '</div>' +
+          '<label class="wa-fer-hora"' + (modo === 'outro' ? '' : ' hidden') + '>Abre<input type="time" data-fer-ini="1" value="' +
+          ini +
+          '" /></label>' +
+          '<label class="wa-fer-hora"' + (modo === 'outro' ? '' : ' hidden') + '>Fecha<input type="time" data-fer-fim="1" value="' +
+          fim +
+          '" /></label>';
+        var sel = row.querySelector('[data-fer-modo]');
+        sel.addEventListener('change', function () {
+          var outro = sel.value === 'outro';
+          Array.prototype.forEach.call(row.querySelectorAll('.wa-fer-hora'), function (lab) {
+            lab.hidden = !outro;
+          });
+        });
+        box.appendChild(row);
+      });
+    });
+    var anos = [];
+    lista.forEach(function (item) {
+      var ano = String(item.data || '').slice(0, 4);
+      if (ano && anos.indexOf(ano) < 0) anos.push(ano);
+    });
+    var titulo = anos.length > 1 ? 'Feriados de ' + anos.join(' e ') : anos.length ? 'Feriados de ' + anos[0] : 'Feriados';
+    Array.prototype.forEach.call(document.querySelectorAll('.wa-feriados-titulo'), function (el) {
+      el.textContent = titulo;
+    });
+  }
+
+  function lerDatasFeriados() {
+    var box = document.getElementById('wa-feriados-centro') || document.getElementById('wa-feriados-vila');
+    var datas = [];
+    if (!box) return datas;
+    Array.prototype.forEach.call(box.querySelectorAll('[data-feriado]'), function (row) {
+      var data = row.getAttribute('data-feriado');
+      if (data) datas.push(data);
+    });
+    return datas;
+  }
+
+  function lerFeriados(loja) {
+    var box = document.getElementById('wa-feriados-' + loja);
+    var out = {};
+    if (!box) return out;
+    Array.prototype.forEach.call(box.querySelectorAll('[data-feriado]'), function (row) {
+      var sel = row.querySelector('[data-fer-modo]');
+      var modo = sel ? sel.value : 'aberto';
+      var data = row.getAttribute('data-feriado');
+      if (!data || modo === 'aberto') return;
+      if (modo === 'fechado') {
+        out[data] = { modo: 'fechado' };
+        return;
+      }
+      var ini = row.querySelector('[data-fer-ini]');
+      var fim = row.querySelector('[data-fer-fim]');
+      out[data] = {
+        modo: 'outro',
+        ini: (ini && ini.value) || '08:00',
+        fim: (fim && fim.value) || '18:00',
+      };
+    });
+    return out;
+  }
+
+  function mostrarHorarioLoja(qual) {
+    var loja = qual === 'vila' ? 'vila' : 'centro';
+    var paneC = $('wa-hor-pane-centro');
+    var paneV = $('wa-hor-pane-vila');
+    if (paneC) paneC.hidden = loja !== 'centro';
+    if (paneV) paneV.hidden = loja !== 'vila';
+    var bar = $('wa-hor-lojas');
+    if (!bar) return;
+    Array.prototype.forEach.call(bar.querySelectorAll('button[data-hor-loja]'), function (btn) {
+      var on = btn.getAttribute('data-hor-loja') === loja;
+      btn.classList.toggle('is-on', on);
+      btn.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
   }
 
   function coletar() {
@@ -425,8 +575,13 @@
       else o[n] = el.value;
     });
     o.horario_por_dia = lerHorarioPorDia();
+    o.horario_por_dia_vila = o.horario_por_dia;
+    o.horario_por_dia_centro = lerHorarioPorDia('wa-bot-horario-centro');
     o.horario_dias = lerDias();
     o.nome_fontes = lerFontes();
+    o.feriados_centro = lerFeriados('centro');
+    o.feriados_vila = lerFeriados('vila');
+    o.feriados_datas_tela = lerDatasFeriados();
     o.loja1_id = 'centro';
     o.loja2_id = 'vila';
     POR_LOJA[LOJA_ATUAL] = lerBlocoLoja();
@@ -610,6 +765,7 @@
   }
   try {
     montarRecursos();
+    montarHorarioPorDia({}, 'wa-bot-horario-centro');
     montarHorarioPorDia({});
   } catch (eUi) {
     aviso(false, 'Tela do Bot com falha parcial — Salvar ainda deve funcionar.');
@@ -628,6 +784,14 @@
     });
   }
   carregar();
+  var horLojas = $('wa-hor-lojas');
+  if (horLojas) {
+    horLojas.addEventListener('click', function (ev) {
+      var b = ev.target.closest('button[data-hor-loja]');
+      if (!b) return;
+      mostrarHorarioLoja(b.getAttribute('data-hor-loja'));
+    });
+  }
   var nav = $('wa-bot-nav');
   if (nav) {
     nav.addEventListener('click', function (ev) {

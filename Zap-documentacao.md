@@ -4,7 +4,7 @@ Detalhe do Zap. A leitura de todo chat é o **`Zap.md`** (roteiro). Este arquivo
 
 Vale no Cursor da nuvem e no Cursor instalado. Renan chama o detalhe com `@Zap-documentacao`. Ao fechar o assunto, atualizar este arquivo sem perguntar se mudou algo que precisa continuar valendo.
 
-Atualizado **15/11/2026**.
+Atualizado **07/12/2026**.
 
 ## O que é
 
@@ -88,6 +88,24 @@ Aplicado **15/11/2026** no **PC2-Centro** (não é código do Zap; fica no Windo
 - Tela de bloqueio / login: **sem** botão Desligar (`ShutdownWithoutLogon = 0`).
 - Botão físico do gabinete: toque curto = **nada** (em todos os planos de energia). Segurar vários segundos ainda desliga na força (hardware).
 - Bloqueio da tela **continua** ligado (não desativamos).
+
+## Barra lateral (loja · 07/12/2026)
+
+No Zap da loja: atalhos Conversas / Ajustes / Reportar no topo da faixa verde; cards Centro/Vila com Respondidos, Vendas Fechadas e fila; modo completo e compacto, com Ver detalhes / Ocultar detalhes. Botão Voltar/Conversas na aba de Ajustes. Sem painel separado.
+
+## Conversão venda (loja · 07/12/2026)
+
+O programa casa o telefone da venda com a conversa e grava vendeu ou fora. Sem tela de %. A loja ainda não avisa o cliente sozinha.
+
+| Peça | Onde |
+| --- | --- |
+| Telefone BR (55/DDD/9) + comparar | `produtos/atendimento_whatsapp_conversao.py` |
+| Registro `vendeu` / `fora_da_metrica` | tabela `WhatsAppConversaoVendaAgro` |
+| Gancho fechado na loja | `POST /api/atendimento-whatsapp/ensaio/aviso-venda/` responde 404 |
+
+## Aviso fora do horário (loja · 07/12/2026)
+
+Centro e Vila têm texto editável, variáveis da grade (`{horarioatual}`, `{horariodiaseguinte}`, dias da semana) e feriados do ano corrente. Em dezembro entra o ano seguinte. O horário que cada loja já tinha salvo continua valendo até alguém salvar de novo.
 
 ## Cuidado
 

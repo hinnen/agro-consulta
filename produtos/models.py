@@ -4081,6 +4081,46 @@ class WhatsAppFigurinhaAgro(models.Model):
         return f"figurinha #{self.pk}"
 
 
+class WhatsAppConversaoVendaAgro(models.Model):
+    """Registro de conversão: venda casada com conversa do Zap, ou fora da métrica.
+
+    Ensaio / montagem — sem tela de %. A loja ainda não avisa de verdade.
+    """
+
+    RESULTADO_VENDEU = "vendeu"
+    RESULTADO_FORA = "fora_da_metrica"
+    RESULTADO_CHOICES = (
+        (RESULTADO_VENDEU, "Vendeu (casada)"),
+        (RESULTADO_FORA, "Fora da métrica"),
+    )
+
+    telefone_bruto = models.CharField(max_length=40, blank=True, default="")
+    telefone_normalizado = models.CharField(max_length=32, blank=True, default="", db_index=True)
+    resultado = models.CharField(max_length=24, choices=RESULTADO_CHOICES, db_index=True)
+    motivo = models.CharField(max_length=120, blank=True, default="")
+    conversa = models.ForeignKey(
+        WhatsAppConversaAgro,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="conversoes_venda",
+    )
+    fonte = models.CharField(max_length=40, blank=True, default="ensaio_simulado", db_index=True)
+    payload = models.JSONField(default=dict, blank=True)
+    criado_em = models.DateTimeField(default=timezone.now, db_index=True)
+
+    class Meta:
+        verbose_name = "Conversão venda WhatsApp"
+        verbose_name_plural = "Conversões venda WhatsApp"
+        ordering = ["-id"]
+        indexes = [
+            models.Index(fields=["resultado", "criado_em"], name="wa_conv_venda_res_cri_idx"),
+        ]
+
+    def __str__(self):
+        return f"{self.resultado} {self.telefone_normalizado or self.telefone_bruto}"
+
+
 class WhatsAppAgendaContatoAgro(models.Model):
     """Agenda do Zap / import .vcf — usada na busca para abrir chat."""
 

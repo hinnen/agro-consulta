@@ -68,16 +68,24 @@
     return document.getElementById(id);
   }
 
+  function marcarAtalho(qual) {
+    var bConv = $('wa-btn-conversas');
+    var bBot = $('wa-btn-bot');
+    var bRep = $('wa-btn-reportar');
+    if (bConv) bConv.classList.toggle('is-on', qual === 'conversas');
+    if (bBot) bBot.classList.toggle('is-on', qual === 'ajustes');
+    if (bRep) bRep.classList.toggle('is-on', qual === 'reportar');
+  }
   function mostrarPainelBot(on) {
     var app = $('wa-app');
     var painel = $('wa-painel-bot');
     if (!app || !painel) return;
     app.classList.toggle('hidden', !!on);
     painel.classList.toggle('hidden', !on);
-    var bBot = $('wa-btn-bot');
-    var bChat = $('wa-btn-chat');
-    if (bBot) bBot.classList.toggle('hidden', !!on);
-    if (bChat) bChat.classList.toggle('hidden', !on);
+    marcarAtalho(on ? 'ajustes' : 'conversas');
+    window.requestAnimationFrame(function () {
+      if (typeof ajustarModoResumo === 'function') ajustarModoResumo();
+    });
   }
   var botJsPedido = false;
   function garantirBotJs() {
@@ -99,11 +107,49 @@
       mostrarPainelBot(true);
     });
   }
-  var btnVoltarChat = $('wa-btn-chat');
-  if (btnVoltarChat) {
-    btnVoltarChat.addEventListener('click', function () {
+  var btnConversas = $('wa-btn-conversas');
+  if (btnConversas) {
+    btnConversas.addEventListener('click', function () {
       mostrarPainelBot(false);
     });
+  }
+  var btnVoltarLista = document.getElementById('wa-voltar-conversas');
+  if (btnVoltarLista && $('wa-painel-bot')) {
+    btnVoltarLista.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      mostrarPainelBot(false);
+    });
+  }
+  var btnReportar = $('wa-btn-reportar');
+  if (btnReportar) {
+    btnReportar.addEventListener('click', function () {
+      marcarAtalho('reportar');
+      try {
+        if (window.AgroBugReport && typeof window.AgroBugReport.open === 'function') {
+          window.AgroBugReport.open();
+          return;
+        }
+      } catch (_) {}
+      try {
+        window.postMessage({ type: 'agro-bug-report-open' }, window.location.origin);
+      } catch (_) {}
+    });
+  }
+  if (document.body && window.MutationObserver) {
+    try {
+      new MutationObserver(function () {
+        var aberto = !!document.getElementById('agro-bug-report-root');
+        var rep = $('wa-btn-reportar');
+        if (!rep) return;
+        if (aberto) {
+          marcarAtalho('reportar');
+          return;
+        }
+        if (!rep.classList.contains('is-on')) return;
+        var painel = $('wa-painel-bot');
+        marcarAtalho(painel && !painel.classList.contains('hidden') ? 'ajustes' : 'conversas');
+      }).observe(document.body, { childList: true });
+    } catch (_) {}
   }
 
   function lerAvisoCel() {
@@ -1035,7 +1081,7 @@
         }
         var corpoTxt = m.texto || '';
         if (!m.apagada && (corpoTxt === '[imagem]' || corpoTxt === '[áudio]' || corpoTxt === '[figurinha]')) corpoTxt = '';
-        var corpo = escapeHtml(corpoTxt);
+        var corpo = '<span class="wa-txt">' + escapeHtml(corpoTxt) + '</span>';
         var idOk =
           !m.apagada &&
           String(m.id || '').indexOf('tmp-') !== 0 &&
@@ -1526,6 +1572,10 @@
     tip.style.left = left + 'px';
     tip.style.top = top + 'px';
   }
+  function textoVendas(v) {
+    if (v === null || v === undefined) return '—';
+    return String(v);
+  }
   function pintarResumo(j) {
     var box = $('wa-resumo-cards');
     if (!box || !j || !j.ok) return;
@@ -1533,6 +1583,7 @@
     (j.lojas || []).forEach(function (c) {
       var card = document.createElement('article');
       card.className = 'wa-resumo-card';
+      card.setAttribute('data-loja', c.loja || '');
       var alerta = '';
       if (c.alerta_30) {
         alerta =
@@ -1540,22 +1591,96 @@
           c.alerta_30 +
           '</strong><span>aguardando / há mais de 30 min</span></p>';
       }
+      var esperaCurta = c.maior_espera_curta || '—';
+      var filaCurta =
+        (c.sem_resposta || 0) > 0
+          ? '<span aria-hidden="true">' +
+            c.sem_resposta +
+            ' · ' +
+            esperaCurta +
+            '</span><span class="sr-only">' +
+            c.sem_resposta +
+            ', maior espera de ' +
+            (c.maior_espera || '—') +
+            '</span>'
+          : '0';
       card.innerHTML =
-        '<h3>' + (c.nome || '') + '</h3>' +
-        '<p class="wa-resumo-resp"><span>Respondidos</span><strong>' + c.respondidos + '</strong></p>' +
-        '<p class="wa-resumo-linha"><span>Resolvidos</span><b>' + c.resolvidos + '</b></p>' +
-        '<p class="wa-resumo-linha"><button type="button" class="wa-resumo-q">1ª resposta</button><b' +
+        '<h3>' +
+        (c.nome || '') +
+        '</h3>' +
+        '<p class="wa-resumo-resp"><span>Respondidos</span><strong>' +
+        c.respondidos +
+        '</strong></p>' +
+        '<p class="wa-resumo-linha wa-resumo-detalhe"><span>Resolvidos</span><b>' +
+        c.resolvidos +
+        '</b></p>' +
+        '<p class="wa-resumo-linha wa-resumo-detalhe"><button type="button" class="wa-resumo-q">1ª resposta</button><b' +
         (c.tem_amostra ? '' : ' class="is-vazio" title="Hoje não teve caso. Não está carregando."') +
-        '>' + (c.primeira || '—') + '</b></p>' +
+        '>' +
+        (c.primeira || '—') +
+        '</b></p>' +
         '<p class="wa-resumo-tip" hidden>Tempo médio até a primeira resposta da equipe. Mensagens automáticas ficam fora.' +
         (c.tem_amostra ? '' : ' Hoje não teve caso. O traço não é carregando.') +
         '</p>' +
-        '<div class="wa-resumo-corte"></div>' +
-        '<p class="wa-resumo-linha"><span>Sem resposta agora</span><b>' + c.sem_resposta + '</b></p>' +
-        '<p class="wa-resumo-linha"><span>Maior espera</span><b>' + (c.maior_espera || '—') + '</b></p>' +
+        '<p class="wa-resumo-linha"><span>Vendas Fechadas</span><b>' +
+        textoVendas(c.vendas_com_conversa) +
+        '</b></p>' +
+        '<div class="wa-resumo-corte wa-resumo-detalhe"></div>' +
+        '<p class="wa-resumo-linha wa-resumo-fila-cheia"><span>Sem resposta agora</span><b>' +
+        c.sem_resposta +
+        '</b></p>' +
+        '<p class="wa-resumo-linha wa-resumo-fila-cheia"><span>Maior espera</span><b>' +
+        (c.maior_espera || '—') +
+        '</b></p>' +
+        '<p class="wa-resumo-linha wa-resumo-fila-curta"><span>Sem resposta</span><b>' +
+        filaCurta +
+        '</b></p>' +
         alerta;
       box.appendChild(card);
     });
+    ajustarModoResumo();
+  }
+  function sincronizarBotaoResumo() {
+    var resumo = $('wa-resumo');
+    var btn = $('wa-resumo-ver');
+    if (!resumo || !btn) return;
+    var aberto = resumo.getAttribute('data-aberto') === 'sim';
+    btn.setAttribute('aria-expanded', String(aberto));
+    btn.textContent = aberto ? 'Ocultar detalhes ⌃' : 'Ver detalhes ⌄';
+  }
+  function encaixarCardsResumo() {
+    var slot = $('wa-conteudo-lateral');
+    var resumo = $('wa-resumo');
+    if (!slot || !resumo) return;
+    resumo.style.zoom = '';
+    if (resumo.getAttribute('data-aberto') !== 'sim') return;
+    var z = 1;
+    for (var i = 0; i < 3; i++) {
+      var cabe = slot.clientHeight;
+      var precisa = slot.scrollHeight;
+      if (!(cabe > 0) || precisa <= cabe + 1) break;
+      z = Math.max(0.5, z * (cabe / precisa));
+      resumo.style.zoom = String(Math.round(z * 1000) / 1000);
+    }
+  }
+  function ajustarModoResumo() {
+    var slot = $('wa-conteudo-lateral');
+    var resumo = $('wa-resumo');
+    if (!slot || !resumo) return;
+    var aberto = resumo.getAttribute('data-aberto') === 'sim';
+    // Aberto: mantém compacto para o botão «Ocultar» continuar visível e sticky.
+    if (aberto) {
+      resumo.setAttribute('data-modo', 'compacto');
+      sincronizarBotaoResumo();
+      encaixarCardsResumo();
+      return;
+    }
+    resumo.style.zoom = '';
+    resumo.setAttribute('data-modo', 'completo');
+    if (slot.scrollHeight > slot.clientHeight + 1) {
+      resumo.setAttribute('data-modo', 'compacto');
+    }
+    sincronizarBotaoResumo();
   }
   function carregarResumo() {
     fetchJson(
@@ -1575,6 +1700,25 @@
       periodoResumo = selResumo.value || 'hoje';
       carregarResumo();
     });
+  }
+  var btnVerResumo = $('wa-resumo-ver');
+  if (btnVerResumo) {
+    btnVerResumo.addEventListener('click', function () {
+      var resumo = $('wa-resumo');
+      if (!resumo) return;
+      var aberto = btnVerResumo.getAttribute('aria-expanded') === 'false';
+      resumo.setAttribute('data-aberto', aberto ? 'sim' : 'nao');
+      sincronizarBotaoResumo();
+      ajustarModoResumo();
+      if (!aberto && slotScrollResumo()) {
+        try {
+          $('wa-conteudo-lateral').scrollTop = 0;
+        } catch (_) {}
+      }
+    });
+  }
+  function slotScrollResumo() {
+    return !!$('wa-conteudo-lateral');
   }
   var boxResumo = $('wa-resumo');
   if (boxResumo) {
@@ -1611,6 +1755,25 @@
   }
   document.addEventListener('keydown', function (ev) {
     if (ev.key === 'Escape') fecharDicasResumo();
+  });
+  if ($('wa-conteudo-lateral') && window.ResizeObserver) {
+    try {
+      new ResizeObserver(ajustarModoResumo).observe($('wa-conteudo-lateral'));
+    } catch (_) {}
+  }
+  // Escala Agro (80/100/125/150%): reaplica compacto pra evitar scrollbar na lateral.
+  try {
+    if (window.MutationObserver) {
+      new MutationObserver(function () {
+        window.requestAnimationFrame(ajustarModoResumo);
+      }).observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['data-agro-scale', 'style'],
+      });
+    }
+  } catch (_) {}
+  window.addEventListener('resize', function () {
+    window.requestAnimationFrame(ajustarModoResumo);
   });
 
   function carregarLista() {
