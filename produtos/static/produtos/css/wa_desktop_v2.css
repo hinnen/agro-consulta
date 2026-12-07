@@ -224,6 +224,63 @@
   html[data-wa-skin="v2"] .wa-skin .wa-resumo[data-modo="compacto"][data-aberto="nao"] .wa-resumo-resp strong {
     font-size: clamp(1.45rem, 4.8vh, 2.1rem);
   }
+  /* Expandido: as duas lojas inteiras na altura da barra, sem cortar a Vila. */
+  html[data-wa-skin="v2"] .wa-skin .wa-resumo[data-aberto="sim"] .wa-resumo-head {
+    gap: .15rem;
+    margin-bottom: .2rem;
+  }
+  html[data-wa-skin="v2"] .wa-skin .wa-resumo[data-aberto="sim"] h2 { font-size: .75rem; }
+  html[data-wa-skin="v2"] .wa-skin .wa-resumo[data-aberto="sim"] select {
+    min-height: 1.45rem;
+    font-size: .7rem;
+  }
+  html[data-wa-skin="v2"] .wa-skin .wa-resumo[data-aberto="sim"] .wa-resumo-card {
+    flex: 0 0 auto;
+    min-height: 0;
+    padding: .28rem .4rem .22rem;
+    justify-content: flex-start;
+    overflow: visible;
+  }
+  html[data-wa-skin="v2"] .wa-skin .wa-resumo[data-aberto="sim"] .wa-resumo-card h3 {
+    margin-bottom: .05rem;
+    font-size: .68rem;
+  }
+  html[data-wa-skin="v2"] .wa-skin .wa-resumo[data-aberto="sim"] .wa-resumo-resp,
+  html[data-wa-skin="v2"] .wa-skin .wa-resumo[data-aberto="sim"] .wa-resumo-linha {
+    margin: 0;
+    line-height: 1.12;
+  }
+  html[data-wa-skin="v2"] .wa-skin .wa-resumo[data-aberto="sim"] .wa-resumo-resp span,
+  html[data-wa-skin="v2"] .wa-skin .wa-resumo[data-aberto="sim"] .wa-resumo-linha span,
+  html[data-wa-skin="v2"] .wa-skin .wa-resumo[data-aberto="sim"] .wa-resumo-q {
+    font-size: .62rem;
+  }
+  html[data-wa-skin="v2"] .wa-skin .wa-resumo[data-aberto="sim"] .wa-resumo-resp strong {
+    font-size: 1.05rem;
+  }
+  html[data-wa-skin="v2"] .wa-skin .wa-resumo[data-aberto="sim"] .wa-resumo-linha b { font-size: .78rem; }
+  html[data-wa-skin="v2"] .wa-skin .wa-resumo[data-aberto="sim"] .wa-resumo-corte { margin: .1rem 0; }
+  html[data-wa-skin="v2"] .wa-skin .wa-resumo[data-aberto="sim"] .wa-resumo-alerta { margin-top: .1rem; }
+  html[data-wa-skin="v2"] .wa-skin .wa-resumo[data-aberto="sim"] .wa-resumo-alerta strong { font-size: .95rem; }
+  html[data-wa-skin="v2"] .wa-skin .wa-resumo[data-aberto="sim"] .wa-resumo-ver {
+    position: static;
+    min-height: 1.4rem;
+    margin-top: .2rem;
+    font-size: .68rem;
+    box-shadow: none;
+  }
+  html[data-wa-skin="v2"][data-agro-scale="1.25"] .wa-skin .wa-resumo[data-aberto="sim"] .wa-resumo-resp strong,
+  html[data-wa-skin="v2"][data-agro-scale="1.5"] .wa-skin .wa-resumo[data-aberto="sim"] .wa-resumo-resp strong {
+    font-size: .95rem;
+  }
+  html[data-wa-skin="v2"][data-agro-scale="1.25"] .wa-skin .wa-resumo[data-aberto="sim"] .wa-resumo-linha b,
+  html[data-wa-skin="v2"][data-agro-scale="1.5"] .wa-skin .wa-resumo[data-aberto="sim"] .wa-resumo-linha b {
+    font-size: .7rem;
+  }
+  html[data-wa-skin="v2"][data-agro-scale="1.5"] .wa-skin .wa-resumo[data-aberto="sim"] .wa-resumo-resp,
+  html[data-wa-skin="v2"][data-agro-scale="1.5"] .wa-skin .wa-resumo[data-aberto="sim"] .wa-resumo-linha {
+    line-height: 1.05;
+  }
   /* Reaplica atalhos depois das regras genéricas de .wa-ico */
   html[data-wa-skin="v2"] .wa-skin .wa-top .wa-atalhos .wa2-nav,
   html[data-wa-skin="v2"] .wa-skin .wa-top .wa-atalhos .wa-ico,

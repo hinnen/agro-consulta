@@ -1616,6 +1616,21 @@
     btn.setAttribute('aria-expanded', String(aberto));
     btn.textContent = aberto ? 'Ocultar detalhes ⌃' : 'Ver detalhes ⌄';
   }
+  function encaixarCardsResumo() {
+    var slot = $('wa-conteudo-lateral');
+    var resumo = $('wa-resumo');
+    if (!slot || !resumo) return;
+    resumo.style.zoom = '';
+    if (resumo.getAttribute('data-aberto') !== 'sim') return;
+    var z = 1;
+    for (var i = 0; i < 3; i++) {
+      var cabe = slot.clientHeight;
+      var precisa = slot.scrollHeight;
+      if (!(cabe > 0) || precisa <= cabe + 1) break;
+      z = Math.max(0.5, z * (cabe / precisa));
+      resumo.style.zoom = String(Math.round(z * 1000) / 1000);
+    }
+  }
   function ajustarModoResumo() {
     var slot = $('wa-conteudo-lateral');
     var resumo = $('wa-resumo');
@@ -1625,8 +1640,10 @@
     if (aberto) {
       resumo.setAttribute('data-modo', 'compacto');
       sincronizarBotaoResumo();
+      encaixarCardsResumo();
       return;
     }
+    resumo.style.zoom = '';
     resumo.setAttribute('data-modo', 'completo');
     if (slot.scrollHeight > slot.clientHeight + 1) {
       resumo.setAttribute('data-modo', 'compacto');
