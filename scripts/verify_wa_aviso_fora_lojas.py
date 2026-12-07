@@ -91,14 +91,22 @@ def main() -> int:
     centro_aberto = ver("Centro dia de semana 18-19 (nao avisa)", "centro", quando(2026, 12, 8, 18, 30), cfg)
 
     check(LINK_CENTRO in vila_18 and LINK_CENTRO in vila_dom, "link so na janela da Vila")
-    for txt in (vila_19, vila_sab, vila_fora, vila_cedo, centro_19, centro_sab, centro_dom, centro_cedo):
+    check("até às 19h." in vila_18 and "até às 13h." in vila_dom, "ate quando o Centro atende")
+    check("Horários da Vila" in vila_18 and "• Domingo: fechado" in vila_18, "grade da Vila no especial")
+    check("\n\n📍 " in vila_18 and "\n\n🔔 " in vila_18 and "\n\n💬 " in vila_18, "blocos separados no especial")
+    for txt in (vila_19, vila_sab, vila_fora, centro_19, centro_sab, centro_dom):
         check(LINK_CENTRO not in txt, "link fora do aviso normal")
         check("fora do horário" in txt, "tom normal")
+        check("\n\n🔔 " in txt and "\n\n💬 " in txt, "linha em branco entre blocos")
+        check("📍" not in txt, "sem bloco do mapa no normal")
+    check("A loja abre hoje às 8h." in vila_cedo and "A loja abre hoje às 8h." in centro_cedo, "antes de abrir")
+    check(LINK_CENTRO not in vila_cedo and LINK_CENTRO not in centro_cedo, "antes de abrir sem link")
+    check("• Segunda a sábado: 8h às 18h" in vila_19, "grade da Vila")
+    check("• Domingo: fechado" in vila_sab and "• Domingo: fechado" in vila_fora, "domingo fechado na lista")
+    check("• Segunda a sexta: 8h às 19h" in centro_19, "grade do Centro")
+    check("• Sábado: 8h às 17h" in centro_sab and "• Domingo: 9h às 13h" in centro_sab, "sabado e domingo do Centro")
     check(vila_aberta == "" and centro_aberto == "", "loja aberta nao avisa")
     check("Vila" not in centro_sab, "sabado do Centro sem falar da Vila")
-    check("19:00" in vila_18 and "13:00" in vila_dom, "ate quando o Centro atende")
-    check("abre às 08:00" in vila_cedo and "abre às 08:00" in centro_cedo, "antes de abrir")
-    check("Amanhã (domingo): fechado." in vila_sab, "sabado da Vila aponta a segunda")
 
     prova_entrada(cfg)
     print()
@@ -151,9 +159,9 @@ def prova_entrada(cfg) -> None:
                 )
                 check(len(bots) == 1, "entrada Vila 18:30 uma mensagem")
                 if bots:
-                    check("Ana" in bots[0].texto, "entrada cumprimenta Ana")
+                    check("Vila Elias" in bots[0].texto, "entrada cumprimenta a Vila")
                     check(LINK_CENTRO in bots[0].texto, "entrada manda o link")
-                    check("19:00" in bots[0].texto, "entrada diz ate 19:00")
+                    check("até às 19h." in bots[0].texto, "entrada diz ate 19h")
                 with patch(
                     "produtos.atendimento_whatsapp_util.timezone.localtime",
                     side_effect=_congelar(quando(2026, 12, 5, 17, 30)),
@@ -171,7 +179,7 @@ def prova_entrada(cfg) -> None:
                 textos = " ".join(m.texto for m in centro)
                 check(centro.count() == 1, "entrada Centro sabado uma mensagem")
                 check(LINK_CENTRO not in textos, "entrada Centro sabado sem link")
-                check("17:00" in textos, "entrada Centro sabado horario")
+                check("17h" in textos, "entrada Centro sabado horario")
             transaction.set_rollback(True)
     except Exception as exc:
         FAILS.append("entrada: " + type(exc).__name__)

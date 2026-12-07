@@ -13,10 +13,16 @@ CHAVE_DEFAULT = "default"
 _NOMES_DIA = ("domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado")
 LINK_CENTRO = "https://sistvale.com.br/centro"
 TOM_AVISO_NORMAL = (
-    "Olá! {cliente}\n"
-    "Agora estamos *fora do horário*.\n"
-    "Deixe sua mensagem que a loja responde no próximo expediente."
+    "Olá! 👋 Você falou com a GM Agro Mais da {loja}.\n"
+    "\n"
+    "🔔 Agora estamos fora do horário de atendimento.\n"
+    "\n"
+    "🕒 *Horários da loja*\n"
+    "{horarios}\n"
+    "\n"
+    "💬 Pode deixar seu pedido ou sua dúvida aqui. A gente responde quando voltar!"
 )
+SINO_FORA = "Agora estamos fora do horário de atendimento."
 
 
 def _grade_horario(ativos: dict[int, tuple[str, str]]) -> dict:
@@ -507,6 +513,20 @@ def fora_do_horario(cfg: dict, agora: datetime | None = None) -> bool:
     return not loja_esta_aberta(normalizar_horario_por_dia(cfg), agora)
 
 
+def _e_modelo_aviso_antigo(raw: str) -> bool:
+    texto = str(raw or "").strip()
+    if not texto:
+        return True
+    base = _sem_acento(texto).lower()
+    if "proximo expediente" in base:
+        return True
+    if "fora do horario" in base and "deixe sua mensagem" in base:
+        return True
+    if "{cliente}" in texto and "fora do horario" in base:
+        return True
+    return False
+
+
 def _prefixo_aviso_normal(cfg: dict | None, loja: str = "") -> str:
     c = cfg or {}
     loja_n = (loja or "").strip().lower()
@@ -516,82 +536,136 @@ def _prefixo_aviso_normal(cfg: dict | None, loja: str = "") -> str:
     elif loja_n == "centro":
         proprio = str(c.get("msg_fora_horario_centro") or "").strip()
     raw = proprio or str(c.get("msg_fora_horario") or "").strip()
-    base = _sem_acento(raw).lower()
-    if (not raw) or ("proximo expediente" in base) or (
-        "fora do horario" in base and "deixe sua mensagem" in base
-    ):
+    if _e_modelo_aviso_antigo(raw):
         return TOM_AVISO_NORMAL
     limpo = re.sub(r"\s*\([^)]*(?:\d+\s*h|\d{1,2}:\d{2})[^)]*\)", "", raw).strip()
     return limpo or TOM_AVISO_NORMAL
 
 
-def _proximo_aberto(hpd: dict, agora: datetime):
-    js = _js_day(agora)
-    for delta in range(1, 8):
-        j = (js + delta) % 7
-        dia = (hpd or {}).get(str(j)) or {}
-        if dia.get("ativo"):
-            return delta, j, dia
-    return None, None, None
+def textos_aviso_para_tela(bot: dict | None) -> dict:
+    """Na tela, texto vazio ou o aviso antigo vira o padrão editável."""
+    out = dict(bot or {})
+    for k in ("msg_fora_horario", "msg_fora_horario_centro", "msg_fora_horario_vila"):
+        if _e_modelo_aviso_antigo(str(out.get(k) or "")):
+            out[k] = TOM_AVISO_NORMAL
+    return out
 
 
-def linhas_horario_loja(hpd: dict, agora: datetime) -> list[str]:
-    """Horário de hoje e o do próximo dia em que esta loja abre."""
-    js = _js_day(agora)
-    hoje = (hpd or {}).get(str(js)) or {}
-    nome_hoje = _NOMES_DIA[js]
-    linhas: list[str] = []
-    if not hoje.get("ativo"):
-        linhas.append(f"Hoje ({nome_hoje}): fechado.")
-    else:
-        hh = agora.time().replace(second=0, microsecond=0)
-        ini = _hm_time(str(hoje.get("ini") or "08:00"))
-        if hh < ini:
-            linhas.append(
-                f"Hoje ({nome_hoje}) a loja abre às {hoje.get('ini')} (até {hoje.get('fim')})."
-            )
+def _fmt_hora_fala(hm: str) -> str:
+    s = str(hm or "").strip()
+    m = re.match(r"^(\d{1,2}):(\d{2})$", s)
+    if not m:
+        return s
+    hora = str(int(m.group(1)))
+    minuto = m.group(2)
+    if minuto == "00":
+        return f"{hora}h"
+    return f"{hora}h{minuto}"
+
+
+def _rotulo_aviso(cfg: dict | None, loja: str) -> str:
+    c = cfg or {}
+    loja_n = (loja or "").strip().lower()
+    id_vila = str(c.get("loja2_id") or "vila").strip().lower()
+    id_centro = str(c.get("loja1_id") or "centro").strip().lower()
+    if loja_n == "vila" or loja_n == id_vila:
+        return str(c.get("loja2_rotulo") or "Vila Elias").strip() or "Vila Elias"
+    if loja_n == "centro" or loja_n == id_centro:
+        return str(c.get("loja1_rotulo") or "Centro").strip() or "Centro"
+    return ""
+
+
+def linhas_grade(hpd: dict | None) -> str:
+    """Dias iguais em sequência, de segunda a domingo. Uma linha por faixa."""
+    ordem = (1, 2, 3, 4, 5, 6, 0)
+
+    def chave(dia: int):
+        item = (hpd or {}).get(str(dia)) or {}
+        if not item.get("ativo"):
+            return ("fechado",)
+        return (
+            "aberto",
+            str(item.get("ini") or "08:00"),
+            str(item.get("fim") or "18:00"),
+        )
+
+    grupos: list[tuple] = []
+    for dia in ordem:
+        k = chave(dia)
+        if grupos and grupos[-1][0] == k:
+            grupos[-1][1].append(dia)
         else:
-            linhas.append(f"Hoje ({nome_hoje}): {hoje.get('ini')}–{hoje.get('fim')}.")
-    delta, j, dia = _proximo_aberto(hpd, agora)
-    if not dia:
-        return linhas
-    if delta == 1:
-        linhas.append(f"Amanhã ({_NOMES_DIA[j]}): {dia.get('ini')}–{dia.get('fim')}.")
-        return linhas
-    amanha_j = (js + 1) % 7
-    amanha = (hpd or {}).get(str(amanha_j)) or {}
-    if not amanha.get("ativo"):
-        linhas.append(f"Amanhã ({_NOMES_DIA[amanha_j]}): fechado.")
-    linhas.append(f"Abrimos {_NOMES_DIA[j]} às {dia.get('ini')} (até {dia.get('fim')}).")
-    return linhas
-
-
-def _aviso_especial_vila(hpd_vila: dict, hpd_centro: dict, agora: datetime) -> str:
-    js = _js_day(agora)
-    centro = (hpd_centro or {}).get(str(js)) or {}
-    delta, j, dia = _proximo_aberto(hpd_vila, agora)
-    if dia and delta == 1:
-        quando = f"amanhã ({_NOMES_DIA[j]})"
-    elif dia:
-        quando = _NOMES_DIA[j]
-    else:
-        quando = "no próximo expediente"
-    abre = str((dia or {}).get("ini") or "")
-    fim_centro = str(centro.get("fim") or "")
-    linhas = [
-        "Olá! {cliente}",
-        "A *Vila* está fechada agora.",
-        f"O *Centro* atende hoje até às {fim_centro}.",
-        f"A Vila abre de novo {quando} às {abre}.",
-        LINK_CENTRO,
-    ]
+            grupos.append((k, [dia]))
+    linhas: list[str] = []
+    for k, dias in grupos:
+        nomes = [_NOMES_DIA[d] for d in dias]
+        if len(nomes) == 1:
+            faixa = nomes[0].capitalize()
+        elif len(nomes) == 2:
+            faixa = f"{nomes[0].capitalize()} e {nomes[1]}"
+        else:
+            faixa = f"{nomes[0].capitalize()} a {nomes[-1]}"
+        if k[0] == "fechado":
+            linhas.append(f"• {faixa}: fechado")
+        else:
+            linhas.append(
+                f"• {faixa}: {_fmt_hora_fala(k[1])} às {_fmt_hora_fala(k[2])}"
+            )
     return "\n".join(linhas)
+
+
+def _abre_hoje(hpd: dict | None, agora: datetime) -> str:
+    """Hora de abertura se hoje a loja abre e ainda não chegou a hora."""
+    hoje = (hpd or {}).get(str(_js_day(agora))) or {}
+    if not hoje.get("ativo"):
+        return ""
+    hh = agora.time().replace(second=0, microsecond=0)
+    ini = _hm_time(str(hoje.get("ini") or "08:00"))
+    if hh < ini:
+        return _fmt_hora_fala(str(hoje.get("ini") or "08:00"))
+    return ""
+
+
+def _montar_aviso(modelo: str, loja_lbl: str, horarios: str, sino: str = "") -> str:
+    t = str(modelo or TOM_AVISO_NORMAL)
+    if "{horarios}" in t:
+        t = t.replace("{horarios}", horarios)
+    else:
+        t = t.rstrip() + "\n\n🕒 *Horários da loja*\n" + horarios
+    if sino and SINO_FORA in t:
+        t = t.replace(SINO_FORA, sino)
+    if loja_lbl:
+        t = t.replace("{loja}", loja_lbl)
+    else:
+        t = t.replace(" da {loja}", "")
+        t = t.replace("{loja}", "")
+    return t
+
+
+def _aviso_especial_vila(cfg: dict | None, hpd_vila: dict, hpd_centro: dict, agora: datetime) -> str:
+    centro = (hpd_centro or {}).get(str(_js_day(agora))) or {}
+    fecha = _fmt_hora_fala(str(centro.get("fim") or ""))
+    loja = _rotulo_aviso(cfg, "vila")
+    return (
+        f"Olá! 👋 Você falou com a GM Agro Mais da {loja}.\n"
+        "\n"
+        f"🔔 A Vila está fechada agora. O Centro ainda atende hoje, até às {fecha}.\n"
+        "\n"
+        "🕒 *Horários da Vila*\n"
+        f"{linhas_grade(hpd_vila)}\n"
+        "\n"
+        "💬 Pode deixar seu pedido ou sua dúvida aqui. A gente responde quando voltar.\n"
+        "\n"
+        f"📍 Como chegar no Centro: {LINK_CENTRO}"
+    )
 
 
 def aviso_fora_da_conversa(cfg: dict | None, loja: str, agora: datetime | None = None) -> str | None:
     """Texto do aviso, ou None se essa loja está aberta (ou ainda dá para escolher uma aberta).
 
     Especial só na Vila, e só com o Centro ainda aberto. Não existe o aviso inverso.
+    O normal vale quando a loja da conversa está fechada e a outra também,
+    ou quando não há loja aberta para indicar.
     """
     if not cfg_flag(cfg, "horario_ativo"):
         return None
@@ -603,21 +677,28 @@ def aviso_fora_da_conversa(cfg: dict | None, loja: str, agora: datetime | None =
         if loja_esta_aberta(hv, agora):
             return None
         if loja_esta_aberta(hc, agora):
-            return _aviso_especial_vila(hv, hc, agora)
-        return _prefixo_aviso_normal(cfg, "vila") + "\n" + "\n".join(linhas_horario_loja(hv, agora))
+            return _aviso_especial_vila(cfg, hv, hc, agora)
+        abre = _abre_hoje(hv, agora)
+        sino = f"A loja abre hoje às {abre}." if abre else ""
+        return _montar_aviso(_prefixo_aviso_normal(cfg, "vila"), _rotulo_aviso(cfg, "vila"), linhas_grade(hv), sino)
     if loja_n == "centro":
         if loja_esta_aberta(hc, agora):
             return None
-        return _prefixo_aviso_normal(cfg, "centro") + "\n" + "\n".join(linhas_horario_loja(hc, agora))
+        abre = _abre_hoje(hc, agora)
+        sino = f"A loja abre hoje às {abre}." if abre else ""
+        return _montar_aviso(
+            _prefixo_aviso_normal(cfg, "centro"),
+            _rotulo_aviso(cfg, "centro"),
+            linhas_grade(hc),
+            sino,
+        )
     if loja_esta_aberta(hc, agora) or loja_esta_aberta(hv, agora):
         return None
-    return (
-        _prefixo_aviso_normal(cfg)
-        + "\n*Centro*\n"
-        + "\n".join(linhas_horario_loja(hc, agora))
-        + "\n*Vila*\n"
-        + "\n".join(linhas_horario_loja(hv, agora))
+    horarios = (
+        f"*{_rotulo_aviso(cfg, 'centro')}*\n{linhas_grade(hc)}\n"
+        f"\n*{_rotulo_aviso(cfg, 'vila')}*\n{linhas_grade(hv)}"
     )
+    return _montar_aviso(_prefixo_aviso_normal(cfg, ""), "", horarios, "")
 
 
 def delays_bot(cfg: dict, n_msgs: int) -> list[int]:

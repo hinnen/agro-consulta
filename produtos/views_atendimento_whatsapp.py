@@ -14,7 +14,14 @@ from django.shortcuts import redirect, render
 from django.views.decorators.csrf import csrf_exempt, ensure_csrf_cookie
 from django.views.decorators.http import require_GET, require_POST, require_http_methods
 
-from produtos.atendimento_whatsapp_bot_config import BOT_DEFAULT, avisos_bot, carregar_bot, resetar_bot, salvar_bot
+from produtos.atendimento_whatsapp_bot_config import (
+    BOT_DEFAULT,
+    avisos_bot,
+    carregar_bot,
+    resetar_bot,
+    salvar_bot,
+    textos_aviso_para_tela,
+)
 from produtos.atendimento_whatsapp_util import (
     atualizar_ponte,
     abrir_conversa_busca,
@@ -362,7 +369,7 @@ def atendimento_whatsapp_bot_view(request):
 @login_required(login_url="/entrar/")
 @require_GET
 def api_atendimento_whatsapp_bot_get(request):
-    bot = carregar_bot()
+    bot = textos_aviso_para_tela(carregar_bot())
     return JsonResponse({"ok": True, "bot": bot, "padrao": BOT_DEFAULT, "avisos": avisos_bot(bot)})
 
 

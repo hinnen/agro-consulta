@@ -116,48 +116,50 @@ class AvisoForaLojaTests(SimpleTestCase):
         }
         especial = casos["vila_semana_18"]
         self.assertIn(LINK_CENTRO, especial)
-        self.assertIn("19:00", especial)
-        self.assertIn("quarta", especial)
-        self.assertIn("08:00", especial)
+        self.assertIn("até às 19h.", especial)
+        self.assertIn("Horários da Vila", especial)
+        self.assertIn("• Segunda a sábado: 8h às 18h", especial)
+        self.assertIn("• Domingo: fechado", especial)
+        self.assertIn("\n\n🔔 ", especial)
+        self.assertIn("\n\n💬 ", especial)
+        self.assertIn("\n\n📍 ", especial)
         self.assertNotIn("seg–sáb", especial)
         self.assertNotIn("Deixe sua mensagem", especial)
 
         domingo = casos["vila_domingo_centro"]
         self.assertIn(LINK_CENTRO, domingo)
-        self.assertIn("13:00", domingo)
-        self.assertIn("segunda", domingo)
+        self.assertIn("até às 13h.", domingo)
+        self.assertIn("• Domingo: fechado", domingo)
+        self.assertIn("Horários da Vila", domingo)
 
         for chave in (
             "vila_depois_19",
             "vila_sabado_depois_18",
             "vila_domingo_fora",
-            "vila_antes_8",
             "centro_depois_19",
             "centro_sabado_depois_17",
             "centro_domingo_depois_13",
-            "centro_antes_abrir",
         ):
             self.assertNotIn(LINK_CENTRO, casos[chave], chave)
             self.assertIn("fora do horário", casos[chave], chave)
-            self.assertIn("próximo expediente", casos[chave], chave)
-            self.assertIn("{cliente}", casos[chave], chave)
+            self.assertIn("\n\n🔔 ", casos[chave], chave)
+            self.assertIn("\n\n💬 ", casos[chave], chave)
+            self.assertNotIn("📍", casos[chave], chave)
 
-        self.assertIn("08:00–18:00", casos["vila_depois_19"])
-        self.assertIn("Amanhã (quarta): 08:00–18:00.", casos["vila_depois_19"])
-        self.assertIn("Amanhã (domingo): fechado.", casos["vila_sabado_depois_18"])
-        self.assertIn("segunda", casos["vila_sabado_depois_18"])
-        self.assertIn("Hoje (domingo): fechado.", casos["vila_domingo_fora"])
-        self.assertIn("Amanhã (segunda): 08:00–18:00.", casos["vila_domingo_fora"])
+        self.assertIn("• Segunda a sábado: 8h às 18h", casos["vila_depois_19"])
+        self.assertIn("• Domingo: fechado", casos["vila_depois_19"])
+        self.assertIn("• Domingo: fechado", casos["vila_sabado_depois_18"])
+        self.assertIn("• Domingo: fechado", casos["vila_domingo_fora"])
         self.assertEqual(casos["vila_domingo_fora"], self._txt("vila", _dt(2026, 12, 6, 8, 30)))
-        self.assertIn("abre às 08:00", casos["vila_antes_8"])
-        self.assertIn("08:00–19:00", casos["centro_depois_19"])
-        self.assertIn("17:00", casos["centro_sabado_depois_17"])
-        self.assertIn("09:00–13:00", casos["centro_sabado_depois_17"])
+        self.assertIn("A loja abre hoje às 8h.", casos["vila_antes_8"])
+        self.assertNotIn(LINK_CENTRO, casos["vila_antes_8"])
+        self.assertIn("• Segunda a sexta: 8h às 19h", casos["centro_depois_19"])
+        self.assertIn("• Sábado: 8h às 17h", casos["centro_sabado_depois_17"])
+        self.assertIn("• Domingo: 9h às 13h", casos["centro_sabado_depois_17"])
         self.assertNotIn("Vila", casos["centro_sabado_depois_17"])
-        self.assertIn("13:00", casos["centro_domingo_depois_13"])
-        self.assertIn("08:00–19:00", casos["centro_domingo_depois_13"])
-        self.assertIn("abre às 08:00", casos["centro_antes_abrir"])
-        self.assertIn("abre às 09:00", self._txt("centro", _dt(2026, 12, 6, 8, 30)))
+        self.assertIn("• Domingo: 9h às 13h", casos["centro_domingo_depois_13"])
+        self.assertIn("A loja abre hoje às 8h.", casos["centro_antes_abrir"])
+        self.assertIn("A loja abre hoje às 9h.", self._txt("centro", _dt(2026, 12, 6, 8, 30)))
 
         self.assertEqual(self._txt("vila", _dt(2026, 12, 5, 17, 30)), "")
         self.assertEqual(self._txt("centro", _dt(2026, 12, 8, 18, 30)), "")
@@ -173,7 +175,7 @@ class AvisoForaLojaTests(SimpleTestCase):
         centro["6"] = {"ativo": True, "ini": "08:00", "fim": "17:00"}
         cfg = _merge(BOT_DEFAULT, {"horario_por_dia_centro": centro})
         txt = aviso_fora_da_conversa(cfg, "vila", _dt(2026, 12, 8, 18, 30))
-        self.assertIn("19:30", txt)
+        self.assertIn("até às 19h30.", txt)
         self.assertIn("https://sistvale.com.br/centro", txt)
 
 
@@ -272,10 +274,9 @@ class BotRoteamentoTests(TestCase):
             processar_entrada(jid="5513999000181@s.whatsapp.net", texto="2", nome="Ana")
         bots = list(WhatsAppMensagemAgro.objects.filter(direcao="bot").order_by("id"))
         self.assertEqual(len(bots), 1)
-        self.assertIn("Ana", bots[0].texto)
         self.assertIn("https://sistvale.com.br/centro", bots[0].texto)
-        self.assertIn("19:00", bots[0].texto)
-        self.assertIn("Vila", bots[0].texto)
+        self.assertIn("até às 19h.", bots[0].texto)
+        self.assertIn("Vila Elias", bots[0].texto)
         conv = WhatsAppConversaAgro.objects.get()
         self.assertEqual(conv.loja, "vila")
 
@@ -295,7 +296,7 @@ class BotRoteamentoTests(TestCase):
         bots = list(WhatsAppMensagemAgro.objects.filter(direcao="bot").order_by("id"))
         self.assertEqual(len(bots), 1)
         self.assertIn("fora do horário", bots[0].texto.lower())
-        self.assertIn("17:00", bots[0].texto)
+        self.assertIn("17h", bots[0].texto)
         self.assertNotIn("sistvale.com.br/centro", bots[0].texto)
         self.assertNotIn("Vila", bots[0].texto)
         conv = WhatsAppConversaAgro.objects.get()
