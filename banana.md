@@ -1745,7 +1745,7 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 **Como testar no PC:** `iniciar.bat` → `/centro` e `/vila` → página + Maps; botão «Abrir rota» se o auto falhar.
 
-**Versão:** tip `teste` após push (preencher no commit doc).
+**Versão teste:** **v27.26.159** @ `7f60c3e6` · Centro base **v27.26.158** @ `bf70770b`. Ainda **não** na loja.
 
 ### 🟡 só no teste — **05/12b** · **RT-SN-CAD-FISCAL** · **v27.26.157** @ `ea93e9b6`
 
