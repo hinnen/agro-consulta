@@ -76,7 +76,7 @@
       </label>
       <input type="number" min="0" max="1440" name="aviso_fora_minutos" />
       <p class="wa-lab" style="margin-top:.75rem">Horário por dia</p>
-      <p class="wa-hint" style="margin-top:0">Cada loja tem o seu. A lista do aviso junta os dias iguais desta grade. Mudou o horário aqui, muda a mensagem.</p>
+      <p class="wa-hint" style="margin-top:0">Cada loja tem o seu. O aviso mostra o horário de hoje e o do próximo dia em que essa loja abre.</p>
       <div class="wa-hor-lojas" id="wa-hor-lojas" role="tablist" aria-label="Loja do horário">
         <button type="button" class="is-on" data-hor-loja="centro" role="tab" aria-selected="true">Centro</button>
         <button type="button" data-hor-loja="vila" role="tab" aria-selected="false">Vila Elias</button>
@@ -92,7 +92,7 @@
         <textarea name="msg_fora_horario_vila" rows="10"></textarea>
       </div>
       <input type="hidden" name="msg_fora_horario" />
-      <p class="wa-hint">Deixe uma linha em branco entre os blocos. <b>{loja}</b> é o nome da loja. <b>{horarios}</b> vira a lista da grade. Vazio usa o padrão. Antes de abrir, o sino diz o horário de hoje. O link do Centro só entra na Vila, quando o Centro ainda está aberto.</p>
+      <p class="wa-hint">Deixe uma linha em branco entre os blocos. <b>{loja}</b> é o nome da loja. <b>{horarios}</b> vira o horário de hoje e o do próximo dia. Vazio usa o padrão. O link do Centro só entra na Vila, quando o Centro ainda está aberto.</p>
     </section>
 
     <section data-panel="saudacao" class="wa-panel wa-card">
