@@ -66,6 +66,36 @@ HORARIO_CENTRO = _grade_horario(
     }
 )
 
+# Decreto 2.444, de 19/11/2025, da Prefeitura de Jacupiranga (calendário de 2026).
+# Feriado e ponto facultativo entram na lista. O padrão de cada data é aberto.
+FERIADOS_2026 = (
+    ("2026-01-01", "Feriado nacional", "Confraternização Universal"),
+    ("2026-01-02", "Ponto facultativo", "Ponte Ano Novo"),
+    ("2026-02-16", "Ponto facultativo", "Ponte de Carnaval"),
+    ("2026-02-17", "Ponto facultativo", "Carnaval"),
+    ("2026-02-18", "Ponto facultativo", "Cinzas"),
+    ("2026-04-03", "Feriado nacional", "Paixão de Cristo"),
+    ("2026-04-20", "Ponto facultativo", "Ponte de Tiradentes"),
+    ("2026-04-21", "Feriado nacional", "Tiradentes"),
+    ("2026-05-01", "Feriado nacional", "Dia do Trabalhador"),
+    ("2026-06-04", "Ponto facultativo", "Corpus Christi"),
+    ("2026-06-05", "Ponto facultativo", "Ponte de Corpus Christi"),
+    ("2026-06-22", "Ponto facultativo", "Ponte do aniversário do município"),
+    ("2026-06-23", "Feriado municipal", "Aniversário de Jacupiranga"),
+    ("2026-07-09", "Feriado estadual", "Data Magna do Estado de São Paulo"),
+    ("2026-07-10", "Ponto facultativo", "Ponte da Data Magna"),
+    ("2026-09-07", "Feriado nacional", "Independência do Brasil"),
+    ("2026-10-12", "Feriado nacional", "Nossa Senhora Aparecida"),
+    ("2026-10-28", "Ponto facultativo", "Dia do Servidor Público"),
+    ("2026-11-02", "Feriado nacional", "Finados"),
+    ("2026-11-15", "Feriado nacional", "Proclamação da República"),
+    ("2026-11-20", "Feriado estadual", "Dia da Consciência Negra"),
+    ("2026-12-07", "Ponto facultativo", "Ponte de Nossa Senhora da Conceição"),
+    ("2026-12-08", "Feriado municipal", "Nossa Senhora da Conceição"),
+    ("2026-12-25", "Feriado nacional", "Natal"),
+)
+_FERIADOS_DATAS = {item[0] for item in FERIADOS_2026}
+
 # Textos atuais da GM Agro — viram o padrão se o campo ficar vazio.
 BOT_DEFAULT: dict = {
     "bot_ligado": True,
@@ -86,6 +116,9 @@ BOT_DEFAULT: dict = {
     "horario_por_dia": copy.deepcopy(HORARIO_VILA),
     "horario_por_dia_vila": copy.deepcopy(HORARIO_VILA),
     "horario_por_dia_centro": copy.deepcopy(HORARIO_CENTRO),
+    # Escolha por data. Vazio = aberto no horário do dia da semana. Não fecha sozinho.
+    "feriados_centro": {},
+    "feriados_vila": {},
     "msg_fora_horario": TOM_AVISO_NORMAL,
     "msg_fora_horario_centro": "",
     "msg_fora_horario_vila": "",
@@ -288,6 +321,27 @@ def _espelhar_horario_legado(limpo: dict) -> None:
         limpo["horario_fim"] = "18:00"
 
 
+def _normalizar_feriados(raw) -> dict:
+    """Só grava Fechado ou Outro horário. Aberto não precisa estar salvo."""
+    if not isinstance(raw, dict):
+        return {}
+    out: dict = {}
+    for chave, item in raw.items():
+        dia = str(chave or "")
+        if dia not in _FERIADOS_DATAS or not isinstance(item, dict):
+            continue
+        modo = str(item.get("modo") or "aberto").strip().lower()
+        if modo == "fechado":
+            out[dia] = {"modo": "fechado"}
+        elif modo == "outro":
+            out[dia] = {
+                "modo": "outro",
+                "ini": _parse_hm_str(item.get("ini"), "08:00"),
+                "fim": _parse_hm_str(item.get("fim"), "18:00"),
+            }
+    return out
+
+
 def _merge(base: dict, extra: dict | None) -> dict:
     out = copy.deepcopy(base)
     extra_hpd = None
@@ -312,6 +366,8 @@ def _merge(base: dict, extra: dict | None) -> dict:
         )
     _espelhar_horario_legado(out)
     _aplicar_horarios_lojas(out, extra if isinstance(extra, dict) else None)
+    out["feriados_centro"] = _normalizar_feriados(out.get("feriados_centro"))
+    out["feriados_vila"] = _normalizar_feriados(out.get("feriados_vila"))
     return out
 
 
@@ -592,6 +648,9 @@ def textos_aviso_para_tela(bot: dict | None) -> dict:
     for chave, padrao in campos:
         if _e_modelo_aviso_antigo(str(out.get(chave) or "")):
             out[chave] = padrao
+    out["feriados_calendario"] = [
+        {"data": data, "tipo": tipo, "nome": nome} for data, tipo, nome in FERIADOS_2026
+    ]
     return out
 
 
@@ -641,20 +700,59 @@ def _valor_dia(hpd: dict | None, js: int) -> str:
     return _faixa_dia(dia)
 
 
-def _valor_seguinte(hpd: dict | None, agora: datetime) -> str:
-    js = _js_day(agora)
-    for delta in range(1, 8):
-        j = (js + delta) % 7
-        dia = (hpd or {}).get(str(j)) or {}
-        if dia.get("ativo"):
-            return _faixa_dia(dia)
+def _escolha_feriado(cfg: dict | None, loja: str, dia) -> dict:
+    chave = "feriados_vila" if (loja or "").strip().lower() == "vila" else "feriados_centro"
+    raw = (cfg or {}).get(chave) or {}
+    item = raw.get(dia.isoformat()) if isinstance(raw, dict) else None
+    if not isinstance(item, dict):
+        return {"modo": "aberto"}
+    modo = str(item.get("modo") or "aberto").strip().lower()
+    if modo not in ("fechado", "outro"):
+        return {"modo": "aberto"}
+    return item
+
+
+def _texto_na_data(hpd: dict | None, dia, cfg: dict | None, loja: str) -> str:
+    """Linha do dia: fechado, outro horário, ou a grade. Sem escolha, a grade vale."""
+    from datetime import date as _date
+
+    if not isinstance(dia, _date):
+        return "fechado"
+    js = (int(dia.weekday()) + 1) % 7
+    escolha = _escolha_feriado(cfg, loja, dia)
+    if escolha.get("modo") == "fechado":
+        return "fechado"
+    if escolha.get("modo") == "outro":
+        return _faixa_dia(
+            {
+                "ini": _parse_hm_str(escolha.get("ini"), "08:00"),
+                "fim": _parse_hm_str(escolha.get("fim"), "18:00"),
+            }
+        )
+    return _valor_dia(hpd, js)
+
+
+def _texto_seguinte(hpd: dict | None, agora: datetime, cfg: dict | None, loja: str) -> str:
+    from datetime import timedelta
+
+    base = agora.date()
+    for delta in range(1, 15):
+        dia = base + timedelta(days=delta)
+        if _texto_na_data(hpd, dia, cfg, loja) != "fechado":
+            return _texto_na_data(hpd, dia, cfg, loja)
     return "fechado"
 
 
-def _substituir_variaveis(texto: str, hpd: dict | None, agora: datetime) -> str:
+def _substituir_variaveis(
+    texto: str,
+    hpd: dict | None,
+    agora: datetime,
+    cfg: dict | None = None,
+    loja: str = "",
+) -> str:
     t = str(texto or "").replace("{horarios}", "{horarioatual}\n{horariodiaseguinte}")
-    t = t.replace("{horarioatual}", _valor_dia(hpd, _js_day(agora)))
-    t = t.replace("{horariodiaseguinte}", _valor_seguinte(hpd, agora))
+    t = t.replace("{horarioatual}", _texto_na_data(hpd, agora.date(), cfg, loja))
+    t = t.replace("{horariodiaseguinte}", _texto_seguinte(hpd, agora, cfg, loja))
     for nome, js in _VARS_DIA.items():
         t = t.replace(nome, _valor_dia(hpd, js))
     return t
@@ -679,6 +777,8 @@ def _montar_aviso(
     agora: datetime,
     fecha: str = "",
     bloco: str = "",
+    cfg: dict | None = None,
+    loja: str = "",
 ) -> str:
     t = str(modelo or TOM_AVISO_NORMAL).replace("\r\n", "\n").replace("\r", "\n")
     if bloco:
@@ -690,7 +790,7 @@ def _montar_aviso(
             t = t.rstrip() + "\n\n🕒 *Horário*\n" + bloco
     elif not _tem_variavel_horario(t):
         t = t.rstrip() + "\n\n🕒 *Horário*\n" + _LINHAS_HORARIO
-    t = _substituir_variaveis(t, hpd, agora)
+    t = _substituir_variaveis(t, hpd, agora, cfg, loja)
     t = t.replace("{fecha}", fecha)
     if loja_lbl:
         t = t.replace("{loja}", loja_lbl)
@@ -700,7 +800,41 @@ def _montar_aviso(
     return _quebrar_bullets(t)
 
 
-def _antes_de_abrir(hpd: dict | None, agora: datetime) -> bool:
+def _loja_aberta_agora(hpd: dict | None, agora: datetime, cfg: dict | None, loja: str) -> bool:
+    escolha = _escolha_feriado(cfg, loja, agora.date())
+    if escolha.get("modo") == "fechado":
+        return False
+    if escolha.get("modo") == "outro":
+        ini = _hm_time(_parse_hm_str(escolha.get("ini"), "08:00"))
+        fim = _hm_time(_parse_hm_str(escolha.get("fim"), "18:00"))
+        hh = agora.time().replace(second=0, microsecond=0)
+        if ini <= fim:
+            return ini <= hh <= fim
+        return hh >= ini or hh <= fim
+    return loja_esta_aberta(hpd or {}, agora)
+
+
+def loja_aberta_com_escolha(cfg: dict | None, loja: str, agora: datetime) -> bool:
+    """Grade do dia, ou a escolha da data (aberto, fechado, outro horário)."""
+    return _loja_aberta_agora(horario_da_loja(cfg, loja), agora, cfg, loja or "")
+
+
+def _fim_fala(hpd: dict | None, agora: datetime, cfg: dict | None, loja: str) -> str:
+    escolha = _escolha_feriado(cfg, loja, agora.date())
+    if escolha.get("modo") == "outro":
+        return _fmt_hora_fala(_parse_hm_str(escolha.get("fim"), "18:00"))
+    dia = (hpd or {}).get(str(_js_day(agora))) or {}
+    return _fmt_hora_fala(str(dia.get("fim") or ""))
+
+
+def _antes_de_abrir(hpd: dict | None, agora: datetime, cfg: dict | None = None, loja: str = "") -> bool:
+    escolha = _escolha_feriado(cfg, loja, agora.date())
+    if escolha.get("modo") == "fechado":
+        return False
+    if escolha.get("modo") == "outro":
+        ini = _hm_time(_parse_hm_str(escolha.get("ini"), "08:00"))
+        hh = agora.time().replace(second=0, microsecond=0)
+        return hh < ini
     hoje = (hpd or {}).get(str(_js_day(agora))) or {}
     if not hoje.get("ativo"):
         return False
@@ -723,47 +857,61 @@ def aviso_fora_da_conversa(cfg: dict | None, loja: str, agora: datetime | None =
     hc = horario_da_loja(cfg, "centro")
     hv = horario_da_loja(cfg, "vila")
     if loja_n == "vila":
-        if loja_esta_aberta(hv, agora):
+        if _loja_aberta_agora(hv, agora, cfg, "vila"):
             return None
-        if loja_esta_aberta(hc, agora):
-            centro = (hc or {}).get(str(_js_day(agora))) or {}
-            fecha = _fmt_hora_fala(str(centro.get("fim") or ""))
+        if _loja_aberta_agora(hc, agora, cfg, "centro"):
             return _montar_aviso(
                 _texto_situacao(cfg, "vila", "vila_centro"),
                 _rotulo_aviso(cfg, "vila"),
                 hv,
                 agora,
-                fecha,
+                _fim_fala(hc, agora, cfg, "centro"),
+                cfg=cfg,
+                loja="vila",
             )
-        situacao = "antes" if _antes_de_abrir(hv, agora) else "fora"
+        situacao = "antes" if _antes_de_abrir(hv, agora, cfg, "vila") else "fora"
         return _montar_aviso(
             _texto_situacao(cfg, "vila", situacao),
             _rotulo_aviso(cfg, "vila"),
             hv,
             agora,
+            cfg=cfg,
+            loja="vila",
         )
     if loja_n == "centro":
-        if loja_esta_aberta(hc, agora):
+        if _loja_aberta_agora(hc, agora, cfg, "centro"):
             return None
-        situacao = "antes" if _antes_de_abrir(hc, agora) else "fora"
+        situacao = "antes" if _antes_de_abrir(hc, agora, cfg, "centro") else "fora"
         return _montar_aviso(
             _texto_situacao(cfg, "centro", situacao),
             _rotulo_aviso(cfg, "centro"),
             hc,
             agora,
+            cfg=cfg,
+            loja="centro",
         )
-    if loja_esta_aberta(hc, agora) or loja_esta_aberta(hv, agora):
+    if _loja_aberta_agora(hc, agora, cfg, "centro") or _loja_aberta_agora(hv, agora, cfg, "vila"):
         return None
-    situacao = "antes" if _antes_de_abrir(hc, agora) and _antes_de_abrir(hv, agora) else "fora"
+    situacao = "antes" if (
+        _antes_de_abrir(hc, agora, cfg, "centro") and _antes_de_abrir(hv, agora, cfg, "vila")
+    ) else "fora"
     bloco = (
         f"*{_rotulo_aviso(cfg, 'centro')}*\n"
-        f"• Hoje: {_valor_dia(hc, _js_day(agora))}\n"
-        f"• Próximo dia: {_valor_seguinte(hc, agora)}\n"
+        f"• Hoje: {_texto_na_data(hc, agora.date(), cfg, 'centro')}\n"
+        f"• Próximo dia: {_texto_seguinte(hc, agora, cfg, 'centro')}\n"
         f"\n*{_rotulo_aviso(cfg, 'vila')}*\n"
-        f"• Hoje: {_valor_dia(hv, _js_day(agora))}\n"
-        f"• Próximo dia: {_valor_seguinte(hv, agora)}"
+        f"• Hoje: {_texto_na_data(hv, agora.date(), cfg, 'vila')}\n"
+        f"• Próximo dia: {_texto_seguinte(hv, agora, cfg, 'vila')}"
     )
-    return _montar_aviso(_texto_situacao(cfg, "", situacao), "", hc, agora, bloco=bloco)
+    return _montar_aviso(
+        _texto_situacao(cfg, "", situacao),
+        "",
+        hc,
+        agora,
+        bloco=bloco,
+        cfg=cfg,
+        loja="centro",
+    )
 
 
 def delays_bot(cfg: dict, n_msgs: int) -> list[int]:

@@ -228,6 +228,62 @@ class AvisoForaLojaTests(SimpleTestCase):
         )
         self.assertEqual(txt, "8h às 18h|fechado|8h às 18h|8h às 18h")
 
+    def test_feriado_nao_fecha_sozinho_e_escolha_entra_no_texto(self):
+        from produtos.atendimento_whatsapp_bot_config import (
+            FERIADOS_2026,
+            _merge,
+            aviso_fora_da_conversa,
+            textos_aviso_para_tela,
+        )
+
+        datas = [item[0] for item in FERIADOS_2026]
+        self.assertEqual(len(datas), 24)
+        self.assertIn(("2026-01-01", "Feriado nacional", "Confraternização Universal"), FERIADOS_2026)
+        self.assertIn(("2026-07-09", "Feriado estadual", "Data Magna do Estado de São Paulo"), FERIADOS_2026)
+        self.assertIn(("2026-12-08", "Feriado municipal", "Nossa Senhora da Conceição"), FERIADOS_2026)
+        self.assertIn(("2026-02-17", "Ponto facultativo", "Carnaval"), FERIADOS_2026)
+        self.assertEqual(self._txt("centro", _dt(2026, 1, 1, 10, 0)), "")
+        self.assertEqual(self._txt("vila", _dt(2026, 9, 7, 10, 0)), "")
+
+        cfg = _merge(
+            BOT_DEFAULT,
+            {
+                "feriados_vila": {
+                    "2026-12-08": {"modo": "aberto"},
+                    "2026-12-07": {"modo": "fechado"},
+                    "2026-12-08b": {"modo": "fechado"},
+                    "2099-01-01": {"modo": "fechado"},
+                },
+                "feriados_centro": {
+                    "2026-07-10": {"modo": "outro", "ini": "10:00", "fim": "12:00"},
+                },
+            },
+        )
+        self.assertEqual(cfg["feriados_vila"], {"2026-12-07": {"modo": "fechado"}})
+        self.assertEqual(aviso_fora_da_conversa(cfg, "vila", _dt(2026, 12, 8, 10, 0)), None)
+        fechou = aviso_fora_da_conversa(cfg, "vila", _dt(2026, 12, 7, 10, 0)) or ""
+        self.assertIn("https://sistvale.com.br/centro", fechou)
+        self.assertIn("• Hoje: fechado", fechou)
+        self.assertIn("• Próximo dia: 8h às 18h", fechou)
+        self.assertEqual(aviso_fora_da_conversa(cfg, "centro", _dt(2026, 7, 10, 11, 0)), None)
+        outro = aviso_fora_da_conversa(cfg, "centro", _dt(2026, 7, 10, 13, 0)) or ""
+        self.assertIn("• Hoje: 10h às 12h", outro)
+        self.assertIn("• Próximo dia: 8h às 17h", outro)
+        pula = _merge(
+            BOT_DEFAULT,
+            {
+                "feriados_vila": {
+                    "2026-12-07": {"modo": "fechado"},
+                    "2026-12-08": {"modo": "outro", "ini": "09:00", "fim": "12:00"},
+                },
+            },
+        )
+        sabado = aviso_fora_da_conversa(pula, "vila", _dt(2026, 12, 5, 18, 30)) or ""
+        self.assertIn("• Hoje: 8h às 18h\n• Próximo dia: 9h às 12h", sabado)
+        tela = textos_aviso_para_tela(cfg)
+        self.assertEqual(len(tela["feriados_calendario"]), 24)
+        self.assertEqual(tela["feriados_calendario"][0]["data"], "2026-01-01")
+
 
 class InterpretarLojaTests(SimpleTestCase):
     def test_centro_e_vila(self):

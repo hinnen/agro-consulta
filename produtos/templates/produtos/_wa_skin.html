@@ -631,6 +631,66 @@
   }
   .wa-skin .wa-hor-lojas button.is-on { background: #047857; color: #fff; }
   .wa-skin .wa-hor-pane[hidden] { display: none !important; }
+  .wa-skin .wa-feriados {
+    display: flex;
+    flex-direction: column;
+    gap: .4rem;
+    margin-top: .35rem;
+    max-height: 24rem;
+    overflow: auto;
+  }
+  .wa-skin .wa-feriado {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: .2rem .55rem;
+    align-items: center;
+    padding: .45rem .55rem;
+    border: 1px solid #e2e8f0;
+    border-radius: .65rem;
+    background: #fff;
+  }
+  .wa-skin .wa-feriado-quando { font-size: .78rem; font-weight: 800; color: #0f172a; }
+  .wa-skin .wa-feriado-quando span { font-weight: 600; color: #64748b; margin-left: .25rem; }
+  .wa-skin .wa-feriado-nome { grid-column: 1 / -1; font-size: .75rem; color: #334155; }
+  .wa-skin .wa-feriado-tipo {
+    display: inline-block;
+    margin-right: .3rem;
+    font-size: .62rem;
+    font-weight: 800;
+    letter-spacing: .03em;
+    text-transform: uppercase;
+    color: #047857;
+  }
+  .wa-skin .wa-feriado select {
+    min-height: 2rem;
+    border-radius: .5rem;
+    border: 1px solid #cbd5e1;
+    padding: 0 .35rem;
+    font-size: .75rem;
+    font-weight: 700;
+    color: #0f172a;
+    background: #fff;
+  }
+  .wa-skin .wa-feriado label.wa-fer-hora {
+    display: flex;
+    flex-direction: column;
+    gap: .1rem;
+    margin: 0;
+    font-size: .62rem;
+    font-weight: 700;
+    color: #64748b;
+    text-transform: uppercase;
+  }
+  .wa-skin .wa-feriado label.wa-fer-hora[hidden] { display: none !important; }
+  .wa-skin .wa-feriado input[type="time"] {
+    min-height: 2rem;
+    border-radius: .5rem;
+    border: 1px solid #cbd5e1;
+    padding: 0 .35rem;
+    font-size: .8rem;
+    font-weight: 700;
+    color: #0f172a;
+  }
   .wa-skin .wa-horario-dias {
     display: flex;
     flex-direction: column;

@@ -319,6 +319,107 @@
       el.value = String(valor || '').trim() ? valor : par[1];
     });
     montarFontes(bot.nome_fontes || '');
+    pintarFeriados(bot);
+  }
+
+  function textoHtml(s) {
+    return String(s || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function horasDaGrade(loja, js) {
+    var boxId = loja === 'vila' ? 'wa-bot-horario-dias' : 'wa-bot-horario-centro';
+    var row = document.querySelector('#' + boxId + ' [data-dia="' + js + '"]');
+    var ini = row && row.querySelector('[data-hpd-ini]');
+    var fim = row && row.querySelector('[data-hpd-fim]');
+    return {
+      ini: (ini && ini.value) || '08:00',
+      fim: (fim && fim.value) || '18:00',
+    };
+  }
+
+  function pintarFeriados(bot) {
+    var nomes = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+    var lista = (bot && bot.feriados_calendario) || [];
+    ['centro', 'vila'].forEach(function (loja) {
+      var box = document.getElementById('wa-feriados-' + loja);
+      if (!box) return;
+      var salvo = (bot && bot['feriados_' + loja]) || {};
+      box.innerHTML = '';
+      lista.forEach(function (item) {
+        var data = String(item.data || '');
+        var partes = data.split('-');
+        if (partes.length < 3) return;
+        var dt = new Date(Number(partes[0]), Number(partes[1]) - 1, Number(partes[2]));
+        var escolha = salvo[data] || {};
+        var modo = escolha.modo === 'fechado' || escolha.modo === 'outro' ? escolha.modo : 'aberto';
+        var grade = horasDaGrade(loja, dt.getDay());
+        var ini = String(escolha.ini || grade.ini).replace(/"/g, '');
+        var fim = String(escolha.fim || grade.fim).replace(/"/g, '');
+        var row = document.createElement('div');
+        row.className = 'wa-feriado';
+        row.setAttribute('data-feriado', data);
+        row.innerHTML =
+          '<div class="wa-feriado-quando"><b>' +
+          textoHtml(partes[2] + '/' + partes[1]) +
+          '</b><span>' +
+          textoHtml(nomes[dt.getDay()] || '') +
+          '</span></div>' +
+          '<select data-fer-modo="1" aria-label="Horário em ' +
+          textoHtml(data) +
+          '">' +
+          '<option value="aberto"' + (modo === 'aberto' ? ' selected' : '') + '>Aberto</option>' +
+          '<option value="fechado"' + (modo === 'fechado' ? ' selected' : '') + '>Fechado</option>' +
+          '<option value="outro"' + (modo === 'outro' ? ' selected' : '') + '>Outro horário</option>' +
+          '</select>' +
+          '<div class="wa-feriado-nome"><span class="wa-feriado-tipo">' +
+          textoHtml(item.tipo) +
+          '</span>' +
+          textoHtml(item.nome) +
+          '</div>' +
+          '<label class="wa-fer-hora"' + (modo === 'outro' ? '' : ' hidden') + '>Abre<input type="time" data-fer-ini="1" value="' +
+          ini +
+          '" /></label>' +
+          '<label class="wa-fer-hora"' + (modo === 'outro' ? '' : ' hidden') + '>Fecha<input type="time" data-fer-fim="1" value="' +
+          fim +
+          '" /></label>';
+        var sel = row.querySelector('[data-fer-modo]');
+        sel.addEventListener('change', function () {
+          var outro = sel.value === 'outro';
+          Array.prototype.forEach.call(row.querySelectorAll('.wa-fer-hora'), function (lab) {
+            lab.hidden = !outro;
+          });
+        });
+        box.appendChild(row);
+      });
+    });
+  }
+
+  function lerFeriados(loja) {
+    var box = document.getElementById('wa-feriados-' + loja);
+    var out = {};
+    if (!box) return out;
+    Array.prototype.forEach.call(box.querySelectorAll('[data-feriado]'), function (row) {
+      var sel = row.querySelector('[data-fer-modo]');
+      var modo = sel ? sel.value : 'aberto';
+      var data = row.getAttribute('data-feriado');
+      if (!data || modo === 'aberto') return;
+      if (modo === 'fechado') {
+        out[data] = { modo: 'fechado' };
+        return;
+      }
+      var ini = row.querySelector('[data-fer-ini]');
+      var fim = row.querySelector('[data-fer-fim]');
+      out[data] = {
+        modo: 'outro',
+        ini: (ini && ini.value) || '08:00',
+        fim: (fim && fim.value) || '18:00',
+      };
+    });
+    return out;
   }
 
   function mostrarHorarioLoja(qual) {
@@ -355,6 +456,8 @@
     o.horario_por_dia_centro = lerHorarioPorDia('wa-bot-horario-centro');
     o.horario_dias = lerDias();
     o.nome_fontes = lerFontes();
+    o.feriados_centro = lerFeriados('centro');
+    o.feriados_vila = lerFeriados('vila');
     o.loja1_id = 'centro';
     o.loja2_id = 'vila';
     return o;

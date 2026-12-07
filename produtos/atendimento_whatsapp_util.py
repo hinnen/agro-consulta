@@ -1744,14 +1744,14 @@ def _loja_para_aviso(conv: WhatsAppConversaAgro, texto: str, cfg: dict) -> str:
 
 
 def _pode_limpar_aviso_fora(cfg: dict, loja: str, agora) -> bool:
-    from produtos.atendimento_whatsapp_bot_config import cfg_flag, horario_da_loja, loja_esta_aberta
+    from produtos.atendimento_whatsapp_bot_config import cfg_flag, loja_aberta_com_escolha
 
     if not cfg_flag(cfg, "horario_ativo"):
         return True
     if loja in (WhatsAppConversaAgro.LOJA_CENTRO, WhatsAppConversaAgro.LOJA_VILA):
-        return loja_esta_aberta(horario_da_loja(cfg, loja), agora)
-    return loja_esta_aberta(horario_da_loja(cfg, "centro"), agora) or loja_esta_aberta(
-        horario_da_loja(cfg, "vila"), agora
+        return loja_aberta_com_escolha(cfg, loja, agora)
+    return loja_aberta_com_escolha(cfg, "centro", agora) or loja_aberta_com_escolha(
+        cfg, "vila", agora
     )
 
 
