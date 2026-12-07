@@ -622,6 +622,12 @@ def linhas_hoje_proximo(hpd: dict | None, agora: datetime) -> str:
     return "\n".join(linhas)
 
 
+def _quebrar_bullets(texto: str) -> str:
+    """Cada • fica numa linha. Espaço entre eles vira quebra de verdade."""
+    t = str(texto or "").replace("\r\n", "\n").replace("\r", "\n")
+    return re.sub(r"[ \t]+•", "\n•", t)
+
+
 def _montar_aviso(modelo: str, loja_lbl: str, horarios: str, sino: str = "") -> str:
     t = str(modelo or TOM_AVISO_NORMAL)
     if "{horarios}" in t:
@@ -635,14 +641,14 @@ def _montar_aviso(modelo: str, loja_lbl: str, horarios: str, sino: str = "") -> 
     else:
         t = t.replace(" da {loja}", "")
         t = t.replace("{loja}", "")
-    return t
+    return _quebrar_bullets(t)
 
 
 def _aviso_especial_vila(cfg: dict | None, hpd_vila: dict, hpd_centro: dict, agora: datetime) -> str:
     centro = (hpd_centro or {}).get(str(_js_day(agora))) or {}
     fecha = _fmt_hora_fala(str(centro.get("fim") or ""))
     loja = _rotulo_aviso(cfg, "vila")
-    return (
+    return _quebrar_bullets(
         f"Olá! 👋 Você falou com a GM Agro Mais da {loja}.\n"
         "\n"
         f"🔔 A Vila está fechada agora. O Centro ainda atende hoje, até às {fecha}.\n"

@@ -1025,7 +1025,7 @@
         }
         var corpoTxt = m.texto || '';
         if (!m.apagada && (corpoTxt === '[imagem]' || corpoTxt === '[áudio]' || corpoTxt === '[figurinha]')) corpoTxt = '';
-        var corpo = escapeHtml(corpoTxt);
+        var corpo = '<span class="wa-txt">' + escapeHtml(corpoTxt) + '</span>';
         var idOk =
           !m.apagada &&
           String(m.id || '').indexOf('tmp-') !== 0 &&

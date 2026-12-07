@@ -492,6 +492,10 @@
     font-size: 14px; line-height: 20px; font-weight: 400; color: var(--wa2-text);
     white-space: pre-wrap; overflow-wrap: anywhere;
   }
+  html[data-wa-skin="v2"] .wa-skin .wa-b .wa-txt {
+    display: block; flex: 1 1 auto; min-width: 0; max-width: 100%;
+    white-space: pre-wrap; overflow-wrap: anywhere;
+  }
   html[data-wa-skin="v2"] .wa-skin .wa-b.in { align-self: flex-start; margin-left: 12px; background: var(--wa2-bubble-in); }
   html[data-wa-skin="v2"] .wa-skin .wa-b.out,
   html[data-wa-skin="v2"] .wa-skin .wa-b.bot { align-self: flex-end; margin-left: auto; margin-right: 12px; background: var(--wa2-bubble-out); color: var(--wa2-text); }
