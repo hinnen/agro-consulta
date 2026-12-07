@@ -1727,17 +1727,25 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 🟡 só no teste — **07/12** · **LINK-CURTO-CENTRO** · **v27.26.158** @ `bf70770b`
+### 🟢 CHECKLIST ÚNICO — **07/12b** · **LINK-CURTO-CENTRO-VILA** · 🟢 pronto para envio à produção
 
 | # | Pacote | Status | Migrate | Prova |
 | - | ------ | ------ | ------- | ----- |
-| 1 | **LINK-CURTO-CENTRO** | 🟡 só no teste | **NÃO** | `tests_link_curto_centro` **2/2** · `verify_link_curto_centro_path` **VERIFY_OK** |
+| 1 | **LINK-CURTO-CENTRO** | 🟢 pronto para envio | **NÃO** | `tests_link_curto_centro` **2/2** · verify Centro **VERIFY_OK** |
+| 2 | **LINK-CURTO-VILA** | 🟢 pronto para envio | **NÃO** | `tests_link_curto_vila` **2/2** · verify Vila **VERIFY_OK** · pacote **VERIFY_OK_PACOTE** |
 
-**O quê:** link curto permanente da **unidade Centro** — `https://sistvale.com.br/centro` (rota `/centro` e `/centro/`). Página HTML pública SSR **HTTP 200** com Open Graph; auto-encaminha ao Google Maps (`destination=-24.6939103,-48.0030368`, sem origin); botão **Abrir rota** para WhatsApp in-app. `og:image` = logo da loja (`logo_agro_mais.png`) — pedido sem arte específica. Não pede geolocation no SistVale. Sem encurtador externo.
+**O quê:** links curtos permanentes das duas unidades — `https://sistvale.com.br/centro` e `https://sistvale.com.br/vila` (`/centro`, `/centro/`, `/vila`, `/vila/`). Página HTML pública SSR **HTTP 200** com Open Graph; auto-encaminha ao Google Maps (**sem origin** = GPS do aparelho); botão **Abrir rota**. `og:image` = logo da loja. Sem encurtador externo.
 
-**Não mexe:** `/qr/` (flyer + Como chegar Vila) · PDV · caixa · venda · Zap.
+| Unidade | Destino Maps | OG |
+| ------- | ------------ | -- |
+| **Centro** | `-24.6939103,-48.0030368` (Av. Adhemar de Barros, 230) | GM Agro Mais \| Centro |
+| **Vila Elias** | `-24.7022751,-48.0029425` — fonte `LOJA_MAPS_ORIGEM_VILA` / `LOJA_MAPS_LINK_VILA` em `config/settings.py` (Joaquim Mauricio Grothe, 173 · Vila Elias · CEP 11940-000) | GM Agro Mais \| Vila Elias |
 
-**Como testar no PC:** `iniciar.bat` → abrir `http://127.0.0.1:8000/centro` → deve mostrar a página e tentar abrir o Maps; botão «Abrir rota» funciona se o auto falhar.
+**Não mexe:** `/qr/` (flyer + Como chegar) · PDV · caixa · venda · Zap. Sem migrate.
+
+**Como testar no PC:** `iniciar.bat` → `/centro` e `/vila` → página + Maps; botão «Abrir rota» se o auto falhar.
+
+**Versão:** tip `teste` após push (preencher no commit doc).
 
 ### 🟡 só no teste — **05/12b** · **RT-SN-CAD-FISCAL** · **v27.26.157** @ `ea93e9b6`
 

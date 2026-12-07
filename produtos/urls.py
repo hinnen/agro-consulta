@@ -25,6 +25,7 @@ from . import views_cliente_cadastro
 from . import views_cliente_cartao
 from . import views_cliente_planilha
 from . import views_link_curto_centro
+from . import views_link_curto_vila
 from . import views_qr_publico
 from . import bug_report_views
 from . import ajuste_codigo_pendente_views
@@ -1007,6 +1008,17 @@ urlpatterns = [
         'centro/',
         views_link_curto_centro.link_curto_centro,
         name='link_curto_centro_slash',
+    ),
+    # Link curto permanente unidade Vila Elias → Maps (rota GPS). /vila e /vila/ = 200.
+    path(
+        'vila',
+        views_link_curto_vila.link_curto_vila,
+        name='link_curto_vila',
+    ),
+    path(
+        'vila/',
+        views_link_curto_vila.link_curto_vila,
+        name='link_curto_vila_slash',
     ),
     path('caixa/saida/', views.caixa_saida_view, name='caixa_saida'),
     path('caixa/abrir/', views.caixa_abrir, name='caixa_abrir'),
