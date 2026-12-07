@@ -1727,13 +1727,21 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 🟡 só no teste — **07/12** · **PLANOGRAMA-EXPOSITOR**
+### 🟢 CHECKLIST ÚNICO — **07/12c** · **PLANOGRAMA-EXPOSITOR** · 🟢 pronto pra produção · alvo **v27.26.161**
 
-| Pacote | Status | Migrate | Prova |
-| ------ | ------ | ------- | ----- |
-| **PLANOGRAMA-EXPOSITOR** | 🟡 só no teste | **SIM** `0163_planograma_expositor` | 13 testes, migração 0163 isolada e reabertura pelo navegador sem armazenamento local |
+| # | Pacote | Status | Migrate | Prova |
+| - | ------ | ------ | ------- | ----- |
+| 1 | **PLANOGRAMA-EXPOSITOR** | 🟢 pronto pra produção | **SIM** `0163` | 13/13 · VERIFY_OK 24 · migrate 0162→0163 PG · 2 sessões HTTP |
 
-`/planograma/` guarda a lista por expositor e usuário no servidor. A confirmação inclui a gravação no expositor e na aba 8 em uma transação. A lista antiga que ainda estiver no navegador ou em um backup pode ser importada. Testes de integração em base local, sem acesso ao banco da loja.
+**O quê:** `/planograma/` salva a lista **por expositor + usuário** no Postgres. Salvar grava expositor e aba **8** juntos. Outra sessão/PC reabre sem localStorage. Import antigo não sobrescreve item salvo nem mexe na aba 8. Falha não confirma nem grava pela metade.
+
+**Corte:** base loja `4c081ae5` (`v27.26.159`) · commit pronto `e9b980da` · patch `scripts/prep_patch_checklist_0712c_planograma_expositor.patch` · `scripts/cutover_loja_checklist_0712c_planograma_expositor.sh` · pós `scripts/post_deploy_checklist_0712c_planograma_expositor.sh` · doc `docs/DEPLOY-PREP-CHECKLIST-0712c-planograma-expositor.md`.
+
+**Não mexe / não entra:** PDV · caixa · venda · Zap · RT-SN · merge `teste`.
+
+**Volta:** `docs/ROLLBACK-CHECKLIST-0712c-planograma-expositor.md` → `4c081ae5` (tabela permanece; dados dos expositores preservados).
+
+**Loja ainda não muda** — falta frase + senha.
 
 ### ✅ CHECKLIST ÚNICO — **07/12b** · **LINK-CURTO-CENTRO-VILA** · ✅ no ar · **v27.26.159** @ `4c081ae5`
 
