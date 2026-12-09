@@ -40,6 +40,9 @@ def _idem_enabled() -> bool:
 
 def _idem_exempt_path(path: str) -> bool:
     p = path or ""
+    # O checkout persiste a chave e valida o conteúdo junto com o pedido.
+    if p == "/catalogo/api/pedido/":
+        return True
     for prefix in getattr(settings, "AGRO_IDEMPOTENCY_EXEMPT_PREFIXES", ()):
         if prefix and p.startswith(prefix):
             return True

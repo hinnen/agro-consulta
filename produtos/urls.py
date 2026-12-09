@@ -210,6 +210,7 @@ urlpatterns = [
     path("catalogo/logo/", views_catalogo_delivery.catalogo_logo_view, name="catalogo_logo"),
     path("catalogo/pedido-ok/", views_catalogo_delivery.catalogo_pedido_ok_view, name="catalogo_pedido_ok"),
     path("catalogo/gestao/", views_catalogo_delivery.catalogo_gestao_view, name="catalogo_gestao"),
+    path("catalogo/api/evento/", views_catalogo_delivery.api_catalogo_evento, name="api_catalogo_evento"),
     path("catalogo/api/pedido/", views_catalogo_delivery.api_catalogo_pedido, name="api_catalogo_pedido"),
     path("catalogo/api/vitrine/", views_catalogo_delivery.api_catalogo_vitrine, name="api_catalogo_vitrine"),
     path(

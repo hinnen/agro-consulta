@@ -8,6 +8,7 @@ from typing import Any
 from django.db import transaction
 
 from produtos.cliente_whatsapp_util import cliente_agro_por_whatsapp, extrair_whatsapp_digits
+from produtos.catalogo_geo_util import UFS, conferir_cobertura, mapa_de_plus_code, validar_localizacao_catalogo
 from produtos.estoque_saldo_agro_util import mapa_saldos_operacionais_agro
 from produtos.models import (
     CatalogoDeliveryCategoria,
@@ -1489,7 +1490,7 @@ def _vincular_cliente_catalogo(
     cli = cliente_agro_por_whatsapp(digits)
     if cli is not None:
         return cli
-    cli = ClienteAgro(whatsapp=digits, nome=(nome or "")[:300] or digits)
+    cli = ClienteAgro(whatsapp=digits, nome=(nome or "")[:200] or digits)
     cli.save()
     return cli
 
@@ -1512,43 +1513,75 @@ def _upsert_cliente_catalogo(
     return _vincular_cliente_catalogo(nome=nome, telefone=telefone)
 
 
-def criar_pedido_catalogo_delivery(payload: dict[str, Any]) -> PedidoEntrega:
-    cliente_nome = (payload.get("cliente_nome") or "").strip()[:300]
-    telefone = "".join(c for c in (payload.get("telefone") or "") if c.isdigit() or c in "+ ")[:40].strip()
-    plus_code = (payload.get("plus_code") or "").strip()[:120]
-    logradouro = (payload.get("logradouro") or "").strip()[:300]
-    numero = (payload.get("numero") or "").strip()[:30]
-    bairro = (payload.get("bairro") or "").strip()[:120]
-    cidade = (payload.get("cidade") or "").strip()[:120]
-    uf = (payload.get("uf") or "SP").strip()[:2].upper() or "SP"
-    cep = (payload.get("cep") or "").strip()[:12]
-    endereco = (payload.get("endereco_linha") or "").strip()[:500]
-    if not endereco:
-        endereco = _montar_endereco_linha(
-            logradouro=logradouro,
-            numero=numero,
-            bairro=bairro,
-            cidade=cidade,
-            uf=uf,
-            cep=cep,
-        )[:500]
-    maps_url = (payload.get("maps_url") or "").strip()[:600]
-    forma = (payload.get("forma_pagamento") or "").strip()[:40]
-    obs = (payload.get("observacoes") or "").strip()[:2000]
-    raw_itens = payload.get("itens")
+def criar_pedido_catalogo_delivery(payload: dict[str, Any], *, cobertura=()) -> PedidoEntrega:
+    def texto(campo, limite):
+        valor = payload.get(campo)
+        if valor is None:
+            return ""
+        if not isinstance(valor, str) or re.search(r"[\x00\ud800-\udfff]", valor) or len(valor.strip()) > limite:
+            raise ErroPedidoCatalogo("Confira os dados preenchidos no pedido.")
+        return valor.strip()
 
+    cliente_nome = texto("cliente_nome", 300)
+    telefone = texto("telefone", 40)
     if not cliente_nome:
         raise ErroPedidoCatalogo("Informe seu nome.")
-    if not telefone or len("".join(c for c in telefone if c.isdigit())) < 10:
+    if not re.fullmatch(r"[0-9+().\s-]+", telefone):
         raise ErroPedidoCatalogo("Informe um telefone com DDD.")
-    if not plus_code and not (cidade and logradouro and numero):
-        raise ErroPedidoCatalogo("Informe cidade, logradouro e número — ou use a localização.")
-    if not endereco and not plus_code:
-        raise ErroPedidoCatalogo("Informe o endereço ou use a localização do celular.")
-    if not forma:
-        raise ErroPedidoCatalogo("Escolha a forma de pagamento.")
+    telefone = extrair_whatsapp_digits(telefone)
+    if len(telefone) in (12, 13) and telefone.startswith("55"):
+        telefone = telefone[2:]
+    if len(telefone) not in (10, 11) or telefone[0] == "0":
+        raise ErroPedidoCatalogo("Informe um telefone com DDD.")
+
+    plus_code = texto("plus_code", 120)
+    geo_token = texto("localizacao_token", 4096)
+    logradouro = texto("logradouro", 300)
+    numero = texto("numero", 30)
+    bairro = texto("bairro", 120)
+    cidade = texto("cidade", 120)
+    uf = texto("uf", 2).upper() or "SP"
+    cep = texto("cep", 12)
+    maps_url = ""
+    try:
+        if geo_token:
+            local = validar_localizacao_catalogo(geo_token)
+            if cobertura and not local["regiao_conferida"]:
+                raise ValueError("Atualize a localização ou preencha o endereço manualmente.")
+            plus_code = local["plus_code"]
+            endereco = local["endereco_linha"]
+            maps_url = local["maps_url"]
+            cidade, bairro, uf = local["cidade"], local["bairro"], local["uf"]
+        elif plus_code:
+            if cobertura:
+                raise ValueError("Atualize a localização ou preencha o endereço manualmente.")
+            maps_url = mapa_de_plus_code(plus_code)
+            endereco = _montar_endereco_linha(
+                logradouro=logradouro, numero=numero, bairro=bairro, cidade=cidade, uf=uf, cep=cep,
+            ) or plus_code
+        else:
+            if not (cidade and logradouro and numero and bairro) or uf not in UFS:
+                raise ValueError("Informe cidade, rua, número e bairro/localidade ou use a localização.")
+            endereco = _montar_endereco_linha(
+                logradouro=logradouro, numero=numero, bairro=bairro, cidade=cidade, uf=uf, cep=cep,
+            )
+    except ValueError as exc:
+        raise ErroPedidoCatalogo(str(exc)) from exc
+    try:
+        conferir_cobertura(cobertura, uf=uf, cidade=cidade, bairro=bairro)
+    except ValueError as exc:
+        raise ErroPedidoCatalogo(str(exc), 422) from exc
+    endereco = endereco[:500]
+
+    forma = texto("forma_pagamento", 40)
+    if forma not in {"PIX", "Dinheiro", "Cartão"}:
+        raise ErroPedidoCatalogo("Escolha uma forma de pagamento disponível.")
+    obs = texto("observacoes", 2000)
+    raw_itens = payload.get("itens")
     if not isinstance(raw_itens, list) or not raw_itens:
         raise ErroPedidoCatalogo("Carrinho vazio.")
+    if len(raw_itens) > 100:
+        raise ErroPedidoCatalogo("O carrinho aceita até 100 produtos diferentes.")
 
     troco_precisa = None
     troco_para = None
@@ -1562,36 +1595,31 @@ def criar_pedido_catalogo_delivery(payload: dict[str, Any]) -> PedidoEntrega:
     qtd_map: dict[str, int] = {}
     for linha in raw_itens:
         if not isinstance(linha, dict):
-            continue
-        pid = str(linha.get("produto_id") or "").strip()
-        try:
-            qtd = int(linha.get("qtd") or 1)
-        except (TypeError, ValueError):
-            continue
-        if not pid or qtd <= 0 or qtd > 99:
-            continue
+            raise ErroPedidoCatalogo("Itens inválidos no carrinho.")
+        pid = linha.get("produto_id")
+        qtd = linha.get("qtd")
+        if (
+            not isinstance(pid, str) or not pid.strip() or len(pid) > 128 or "\x00" in pid
+            or type(qtd) is not int or not 1 <= qtd <= 99
+        ):
+            raise ErroPedidoCatalogo("Itens inválidos no carrinho.")
+        pid = pid.strip()
         qtd_map[pid] = qtd_map.get(pid, 0) + qtd
+        if qtd_map[pid] > 99:
+            raise ErroPedidoCatalogo("O carrinho aceita até 99 unidades de um mesmo produto.")
 
-    if not qtd_map:
-        raise ErroPedidoCatalogo("Itens inválidos no carrinho.")
+    catalogo = {}
+    for item in listar_itens_catalogo(incluir_ocultos_estoque=False):
+        for sku in item.get("embalagens") or [item]:
+            eid = str(sku.get("id") or sku.get("produto_id") or "").strip()
+            if eid:
+                catalogo[eid] = {
+                    "nome": sku.get("nome") or item.get("nome") or eid,
+                    "preco": sku.get("preco"),
+                    "unidade": sku.get("unidade") or item.get("unidade") or "UN",
+                    "esgotado": bool(sku.get("esgotado")),
+                }
 
-    catalogo = {i["id"]: i for i in listar_itens_catalogo(incluir_ocultos_estoque=False)}
-    for item in list(catalogo.values()):
-        for emb in item.get("embalagens") or []:
-            eid = str(emb.get("id") or emb.get("produto_id") or "").strip()
-            if not eid or eid in catalogo:
-                continue
-            try:
-                preco_emb = float(emb.get("preco") or 0)
-            except (TypeError, ValueError):
-                preco_emb = float(item.get("preco") or 0)
-            catalogo[eid] = {
-                "id": eid,
-                "nome": emb.get("nome") or item.get("nome") or eid,
-                "preco": preco_emb,
-                "unidade": emb.get("unidade") or item.get("unidade") or "UN",
-                "esgotado": bool(emb.get("esgotado")),
-            }
     for pid in qtd_map:
         if catalogo.get(pid, {}).get("esgotado"):
             raise ErroPedidoCatalogo("Tem item esgotado no carrinho. Atualize a página.")
@@ -1607,7 +1635,9 @@ def criar_pedido_catalogo_delivery(payload: dict[str, Any]) -> PedidoEntrega:
         try:
             preco = Decimal(str(item["preco"]))
         except (InvalidOperation, KeyError):
-            preco = Decimal("0")
+            raise ErroPedidoCatalogo("Um item está com preço indisponível. Atualize a página.") from None
+        if not preco.is_finite() or preco < 0:
+            raise ErroPedidoCatalogo("Um item está com preço indisponível. Atualize a página.")
         linha_total = (preco * qtd).quantize(Decimal("0.01"))
         total += linha_total
         itens_json.append(
@@ -1622,11 +1652,13 @@ def criar_pedido_catalogo_delivery(payload: dict[str, Any]) -> PedidoEntrega:
         )
 
     if troco_precisa:
-        bruto = str(payload.get("troco_para") or "").strip().replace("R$", "").replace(" ", "")
+        bruto = texto("troco_para", 24).replace("R$", "").replace(" ", "")
         if "," in bruto and "." in bruto:
             bruto = bruto.replace(".", "").replace(",", ".")
         else:
             bruto = bruto.replace(",", ".")
+        if not re.fullmatch(r"[0-9]+(?:\.[0-9]{1,2})?", bruto):
+            raise ErroPedidoCatalogo("Informe o troco para quanto.")
         try:
             troco_para = Decimal(bruto)
         except (InvalidOperation, TypeError, ValueError):

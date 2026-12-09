@@ -203,6 +203,8 @@ AGRO_IDEMPOTENCY_EXEMPT_PREFIXES = tuple(
     ).split(',')
     if p.strip()
 )
+# Só habilitar após confirmar a cadeia de proxies do ambiente.
+AGRO_CATALOGO_PROXY_SALTOS = max(0, config("AGRO_CATALOGO_PROXY_SALTOS", default=0, cast=int))
 AGRO_IDEMPOTENCY_MAX_BODY_PARSE = config('AGRO_IDEMPOTENCY_MAX_BODY_PARSE', default=524288, cast=int)
 AGRO_IDEMPOTENCY_MAX_RESPONSE_BYTES = config('AGRO_IDEMPOTENCY_MAX_RESPONSE_BYTES', default=524288, cast=int)
 AGRO_IDEMPOTENCY_CACHE_TTL = config('AGRO_IDEMPOTENCY_CACHE_TTL', default=86400, cast=int)

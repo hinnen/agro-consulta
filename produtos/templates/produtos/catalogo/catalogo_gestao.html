@@ -19,6 +19,26 @@
   {% if msg %}<p class="text-sm font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2">{{ msg }}</p>{% endif %}
   {% if erro %}<p id="gestao-erro" class="text-sm font-bold text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">{{ erro }}</p>{% endif %}
 
+  <section aria-labelledby="indicadores-catalogo" class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3 shadow-sm">
+    <h2 id="indicadores-catalogo" class="text-lg font-black text-slate-900">Indicadores do catálogo</h2>
+    <form method="get" class="flex flex-wrap items-center gap-2">
+      <label for="periodo-catalogo" class="font-semibold">Período</label>
+      <select id="periodo-catalogo" name="periodo" class="p-2 border-2 rounded-lg">
+        <option value="7" {% if periodo == 7 %}selected{% endif %}>Últimos 7 dias</option>
+        <option value="30" {% if periodo == 30 %}selected{% endif %}>Últimos 30 dias</option>
+        <option value="90" {% if periodo == 90 %}selected{% endif %}>Últimos 90 dias</option>
+      </select>
+      <button type="submit" class="px-3 py-2 rounded-lg bg-emerald-700 text-white font-bold">Aplicar</button>
+    </form>
+    <dl class="grid grid-cols-1 min-[360px]:grid-cols-2 gap-2 text-slate-800">
+      <div class="bg-slate-50 rounded-lg p-3"><dt>Visitantes</dt><dd class="text-xl font-black">{{ indicadores.visitantes }}</dd></div>
+      <div class="bg-slate-50 rounded-lg p-3"><dt>Visualizações de produtos</dt><dd class="text-xl font-black">{{ indicadores.visualizacoes }}</dd></div>
+      <div class="bg-slate-50 rounded-lg p-3"><dt>Adições ao carrinho</dt><dd class="text-xl font-black">{{ indicadores.adicoes }}</dd></div>
+      <div class="bg-slate-50 rounded-lg p-3"><dt>Pedidos iniciados</dt><dd class="text-xl font-black">{{ indicadores.pedidos_iniciados }}</dd></div>
+    </dl>
+    <p class="text-sm text-slate-600"><strong>{{ indicadores.taxa_checkout|floatformat:1 }}%</strong> dos visitantes abriram a etapa de envio do pedido. Cada navegador conta uma vez no período.</p>
+  </section>
+
   <form method="post" enctype="multipart/form-data" class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3 shadow-sm">
     {% csrf_token %}
     <input type="hidden" name="acao" value="salvar_loja">
@@ -48,7 +68,7 @@
       <input name="whatsapp_contato" value="{{ config.whatsapp_contato }}" inputmode="tel" class="w-full mt-1 p-3 border-2 rounded-xl" placeholder="5513999999999"></label>
     <label class="block"><span class="text-xs font-black uppercase text-slate-500">Mensagem de boas-vindas</span>
       <textarea name="mensagem_boas_vindas" rows="2" class="w-full mt-1 p-3 border-2 rounded-xl">{{ config.mensagem_boas_vindas }}</textarea></label>
-    <label class="block"><span class="text-xs font-black uppercase text-slate-500">Área de entrega</span>
+    <label class="block"><span class="text-xs font-black uppercase text-slate-500">Texto de entrega exibido na vitrine</span>
       <input name="area_entrega" value="{{ config.area_entrega }}" class="w-full mt-1 p-3 border-2 rounded-xl" placeholder="Jacupiranga e região"></label>
 
     <div class="pt-2 border-t border-slate-100 space-y-2">
@@ -87,6 +107,18 @@
       <span class="font-bold text-emerald-900">Catálogo publicado</span>
     </label>
     <button type="submit" class="w-full bg-emerald-600 text-white font-black py-3.5 rounded-xl">Salvar loja</button>
+  </form>
+
+  <form method="post" class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3 shadow-sm">
+    {% csrf_token %}
+    <input type="hidden" name="acao" value="salvar_cobertura">
+    <h2 class="text-lg font-black text-slate-900">Área atendida</h2>
+    <label for="cobertura-entrega" class="block font-bold">Municípios e localidades aceitos no checkout</label>
+    <p id="cobertura-ajuda" class="text-sm text-slate-600">
+      Use uma linha por região no formato <strong>UF; Cidade</strong> para atender toda a cidade, ou <strong>UF; Cidade; Bairro/localidade</strong> para atender só aquele local, inclusive na zona rural. Quando a lista está vazia, o checkout aceita endereços de qualquer região. A lista define a cobertura e não altera preços ou frete.
+    </p>
+    <textarea id="cobertura-entrega" name="cobertura_entrega" rows="4" aria-describedby="cobertura-ajuda" class="w-full p-3 border-2 rounded-xl">{{ cobertura_texto }}</textarea>
+    <button type="submit" class="w-full bg-emerald-700 text-white font-bold py-3 rounded-xl">Salvar área atendida</button>
   </form>
 
   <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">

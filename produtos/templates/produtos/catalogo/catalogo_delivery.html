@@ -473,12 +473,12 @@
             <datalist id="checkout-cidades">
               <option value="Jacupiranga"><option value="Registro"><option value="Cajati"><option value="Pariquera-açu">
             </datalist></label>
-          <label class="block"><span class="text-sm font-bold">Rua / avenida *</span>
+          <label class="block"><span class="text-sm font-bold">Rua, estrada ou sítio *</span>
             <input id="checkout-logradouro" autocomplete="street-address" class="w-full mt-1 p-3 border-2 border-slate-200 rounded-xl text-base"></label>
           <div class="grid grid-cols-2 gap-2">
             <label class="block"><span class="text-sm font-bold">Número *</span>
-              <input id="checkout-numero" inputmode="numeric" class="w-full mt-1 p-3 border-2 border-slate-200 rounded-xl text-base"></label>
-            <label class="block"><span class="text-sm font-bold">Bairro</span>
+              <input id="checkout-numero" placeholder="S/N se não houver" class="w-full mt-1 p-3 border-2 border-slate-200 rounded-xl text-base"></label>
+            <label class="block"><span class="text-sm font-bold">Bairro ou localidade *</span>
               <input id="checkout-bairro" autocomplete="address-level3" class="w-full mt-1 p-3 border-2 border-slate-200 rounded-xl text-base"></label>
           </div>
         </div>
@@ -509,17 +509,19 @@
       </div>
       <label class="block"><span class="text-sm font-bold">Observações</span>
         <textarea id="checkout-obs" rows="2" class="w-full mt-1 p-3 border-2 border-slate-200 rounded-xl text-base" placeholder="Ponto de referência…"></textarea></label>
-      <p id="checkout-erro" class="hidden text-red-600 text-sm font-medium"></p>
+      <p id="checkout-erro" role="alert" class="hidden text-red-600 text-sm font-medium"></p>
       <button type="submit" id="btn-enviar-pedido" class="w-full bg-primary text-white py-4 rounded-xl font-black text-base shadow-lg">Enviar pedido</button>
     </form>
     <button type="button" id="btn-fechar-checkout" class="w-full mt-2 py-3 border-2 rounded-xl font-bold">Voltar</button>
   </div>
 </div>
 
+{% endif %}
+
 {{ catalogo_bootstrap|json_script:"catalogo-data-catalogo" }}
 {{ arvore_bootstrap|json_script:"catalogo-data-arvore" }}
 {{ pesos_grade_bootstrap|json_script:"catalogo-data-pesos" }}
-<script src="{% static 'produtos/js/catalogo_delivery.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'1' }}" defer></script>
+<script src="{% static 'produtos/js/catalogo_delivery.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'1' }}-operacao" defer></script>
 <script>
   window.addEventListener("DOMContentLoaded", function () {
     function lerJson(id) {
@@ -533,12 +535,12 @@
       arvore: lerJson("catalogo-data-arvore") || [],
       pesosGrade: lerJson("catalogo-data-pesos") || [],
       apiVitrine: "{% url 'api_catalogo_vitrine' %}",
+      apiEvento: {% if eh_staff %}null{% else %}"{% url 'api_catalogo_evento' %}"{% endif %},
       apiPedido: "{% url 'api_catalogo_pedido' %}",
       apiLocalizacao: "{% url 'api_catalogo_localizacao' %}"
     });
   });
 </script>
-{% endif %}
 
 {% if whatsapp_digits %}
 <a class="fab-wa" href="https://wa.me/{{ whatsapp_digits }}?text={{ 'Olá! Vim pelo catálogo delivery da '|urlencode }}{{ config.nome_loja|urlencode }}"

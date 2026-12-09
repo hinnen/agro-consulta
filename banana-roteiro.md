@@ -8,6 +8,8 @@
 
 **Loja (07/12b):** **LINK-CURTO-CENTRO-VILA** (base) · **v27.26.159** @ `4c081ae5`. Sem migrate. Volta do corte 09/12: `4c081ae5`.
 
+**Só no teste (09/12):** operação comercial do catálogo com reenvio seguro, validações, limites, cobertura e indicadores na Gestão. Migração **0164** cria três tabelas. Cobertura e condições de frete aguardam definição da loja. Ver `docs/CATALOGO-OPERACAO-COMERCIAL.md`.
+
 **Só no teste (05/12b):** **RT-SN-CAD-FISCAL** — aba Fiscal do cadastro com Código IBS/CBS, classificação e atividade Simples (padrão comércio). Sem migrate. Ainda não na loja. **Próximo:** carga em massa / Excel.
 
 **Só no teste (05/12):** **RT-SN-IBSCBS** — motor IBS/CBS do Simples no cupom e na nota (desligado por padrão). Schema PL_010h. Sem migrate. Ainda não na loja.

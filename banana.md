@@ -1727,6 +1727,15 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### 🟡 Só no teste — **09/12** · Operação comercial do catálogo
+
+| Pacote | Status | Migração | Prova |
+| ------ | ------ | -------- | ----- |
+| Operação comercial do catálogo | 🟡 Só no teste | `produtos.0164_catalogo_operacao` · três tabelas | 34 testes no PostgreSQL da nuvem · Chromium celular e PC · migração em banco descartável |
+
+Reenvio seguro, validações e limite de requisições. Gestão com cobertura por cidade ou localidade e indicadores de visitantes, produtos, carrinho e início do pedido. Falta definir a cobertura comercial, as condições de frete grátis ou pago e as exceções rurais. A lista começa vazia. Procedimento em `docs/CATALOGO-OPERACAO-COMERCIAL.md`.
+
+
 ### ✅ CHECKLIST ÚNICO — **09/12** · **PLANOGRAMA-EXPOSITOR + QR-ANIV-HTML** · ✅ no ar · **v27.26.162** @ `27d31010`
 
 | # | Pacote | Status | Migrate | Prova |

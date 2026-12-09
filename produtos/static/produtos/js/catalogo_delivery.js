@@ -41,6 +41,29 @@
     });
     var carrinho = {};
     var CARRINHO_KEY = "catalogo_carrinho_v1";
+    var chavePedido = "";
+    var checkoutContado = false;
+    var localizacaoToken = "";
+
+    function novaChavePedido() {
+      var bytes = new Uint8Array(16);
+      global.crypto.getRandomValues(bytes);
+      return Array.from(bytes, function (b) { return b.toString(16).padStart(2, "0"); }).join("");
+    }
+
+    function eventoCatalogo(evento) {
+      if (!opts.apiEvento) return;
+      fetch(opts.apiEvento, {
+        method: "POST",
+        credentials: "same-origin",
+        keepalive: true,
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRFToken": getCookie("csrftoken"),
+        },
+        body: JSON.stringify({ evento: evento }),
+      }).catch(function () {});
+    }
     var pathStack = []; // [{slug, nome}]
     var pathExact = false;
     var pesoAtual = "";
@@ -61,6 +84,8 @@
           localStorage.removeItem(CARRINHO_KEY);
           return;
         }
+        chavePedido = typeof data.chavePedido === "string" ? data.chavePedido : "";
+        checkoutContado = data.checkoutContado === true;
         Object.keys(data.itens).forEach(function (k) {
           var q = parseInt(data.itens[k], 10);
           if (k && q > 0 && q <= 99) carrinho[String(k)] = q;
@@ -69,8 +94,14 @@
     }
 
     function salvarCarrinho() {
+      if (totalQtd()) {
+        if (!chavePedido) chavePedido = novaChavePedido();
+      } else {
+        chavePedido = "";
+        checkoutContado = false;
+      }
       try {
-        if (!totalQtd()) {
+        if (!chavePedido) {
           localStorage.removeItem(CARRINHO_KEY);
           return;
         }
@@ -80,6 +111,8 @@
             v: 1,
             exp: Date.now() + 6 * 60 * 60 * 1000,
             itens: carrinho,
+            chavePedido: chavePedido,
+            checkoutContado: checkoutContado,
           })
         );
       } catch (e) {}
@@ -87,12 +120,15 @@
 
     function limparCarrinhoSalvo() {
       carrinho = {};
+      chavePedido = "";
+      checkoutContado = false;
       try {
         localStorage.removeItem(CARRINHO_KEY);
       } catch (e) {}
     }
 
     lerCarrinhoSalvo();
+    eventoCatalogo("visita");
 
     var focoAntesDialogo = null;
 
@@ -230,6 +266,11 @@
         }
       } catch (e) {}
       abrirDialogo(m, "checkout-telefone");
+      if (!checkoutContado) {
+        checkoutContado = true;
+        salvarCarrinho();
+        eventoCatalogo("checkout");
+      }
     }
 
     function fecharCheckout() {
@@ -238,9 +279,10 @@
 
     function setQtd(id, q) {
       id = String(id || "");
-      q = parseInt(q, 10) || 0;
+      q = Math.min(parseInt(q, 10) || 0, 99);
+      if (q > (carrinho[id] || 0)) eventoCatalogo("adicao");
       if (q <= 0) delete carrinho[id];
-      else carrinho[id] = q > 99 ? 99 : q;
+      else carrinho[id] = q;
       salvarCarrinho();
       renderBarra();
       renderCarrinho();
@@ -453,6 +495,7 @@
       scrollAntesPainel = window.scrollY || 0;
       pintarPainel();
       abrirDialogo(document.getElementById("modal-racao"), "racao-fechar");
+      eventoCatalogo("produto");
     }
 
     function fecharPainel() {
@@ -463,8 +506,9 @@
     function addToCart(id) {
       id = String(id || "");
       var p = byId[id];
-      if (!p || p.esgotado) return;
+      if (!p || p.esgotado || (carrinho[id] || 0) >= 99) return;
       carrinho[id] = (carrinho[id] || 0) + 1;
+      eventoCatalogo("adicao");
       salvarCarrinho();
       renderBarra();
     }
@@ -1374,6 +1418,7 @@
     }
 
     function limparLocalizacao() {
+      localizacaoToken = "";
       ["checkout-plus-code", "checkout-lat", "checkout-lng", "checkout-maps-url"].forEach(function (id) {
         setVal(id, "");
       });
@@ -1381,6 +1426,7 @@
     }
 
     function preencherLocalizacao(data) {
+      localizacaoToken = data.localizacao_token || "";
       setVal("checkout-plus-code", data.plus_code);
       setVal("checkout-lat", data.lat);
       setVal("checkout-lng", data.lng);
@@ -1505,7 +1551,7 @@
         syncEnderecoHidden();
         var plus = val("checkout-plus-code");
         if (!plus && !(val("checkout-cidade") && val("checkout-logradouro") && val("checkout-numero") && val("checkout-bairro"))) {
-          setCheckoutErro("Informe cidade, rua, número e bairro — ou use a localização.");
+          setCheckoutErro("Informe cidade, endereço, número e bairro ou localidade. Você também pode usar o GPS.");
           return;
         }
         var trocoEl = document.getElementById("checkout-troco");
@@ -1527,12 +1573,8 @@
         var itens = Object.keys(carrinho).map(function (k) {
           return { produto_id: k, qtd: carrinho[k] };
         });
-        var idem =
-          "cat-" +
-          Date.now().toString(36) +
-          "-" +
-          Math.random().toString(36).slice(2, 10);
-        var trocoElEnvio = document.getElementById("checkout-troco");
+        if (!chavePedido) salvarCarrinho();
+        var idem = chavePedido;
         var payload = {
           cliente_nome: val("checkout-nome"),
           telefone: val("checkout-telefone"),
@@ -1543,10 +1585,9 @@
           uf: val("checkout-uf") || "SP",
           cep: val("checkout-cep"),
           plus_code: plus,
-          maps_url: val("checkout-maps-url"),
-          endereco_linha: val("checkout-endereco"),
+          localizacao_token: localizacaoToken,
           forma_pagamento: val("checkout-forma"),
-          troco_precisa: !!(trocoElEnvio && trocoElEnvio.checked && forma && forma.value === "Dinheiro"),
+          troco_precisa: !!querTroco,
           troco_para: val("checkout-troco-valor"),
           observacoes: val("checkout-obs"),
           itens: itens,
@@ -1562,20 +1603,19 @@
           },
           body: JSON.stringify(payload),
         })
-          .then(function (r) {
-            return r.json().then(function (j) {
-              return { okHttp: r.ok, j: j };
-            });
+          .then(function (r) { return r.json(); })
+          .catch(function () {
+            throw new Error("Não foi possível confirmar o envio. Toque em Enviar pedido para tentar de novo.");
           })
           .then(function (res) {
-            if (!res.j || !res.j.ok) {
-              throw new Error((res.j && res.j.erro) || "Falha ao enviar pedido");
+            if (!res || !res.ok) {
+              throw new Error((res && res.erro) || "Falha ao enviar pedido");
             }
             limparCarrinhoSalvo();
-            window.location.href = res.j.redirect || "/catalogo/pedido-ok/?t=" + encodeURIComponent(res.j.token || "");
+            window.location.href = res.redirect || "/catalogo/pedido-ok/?t=" + encodeURIComponent(res.token || "");
           })
           .catch(function (err) {
-            setCheckoutErro(err.message || "Erro ao enviar");
+            setCheckoutErro(err.message);
             if (btn) {
               btn.disabled = false;
               btn.textContent = "Enviar pedido";

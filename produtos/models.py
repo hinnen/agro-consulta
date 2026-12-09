@@ -2956,6 +2956,7 @@ class CatalogoDeliveryConfig(models.Model):
     )
     mensagem_boas_vindas = models.TextField(blank=True, default="")
     area_entrega = models.CharField(max_length=300, blank=True, default="")
+    cobertura_entrega = models.JSONField(default=list, blank=True)
     endereco_loja = models.CharField(
         max_length=320,
         blank=True,
@@ -3026,6 +3027,31 @@ class CatalogoDeliveryConfig(models.Model):
                 }
             )
         return out
+
+
+class CatalogoEnvioPedido(models.Model):
+    chave = models.CharField(max_length=64, primary_key=True)
+    conteudo = models.CharField(max_length=64)
+    pedido = models.OneToOneField(PedidoEntrega, null=True, on_delete=models.SET_NULL)
+
+
+class CatalogoLimiteRequisicao(models.Model):
+    chave = models.CharField(max_length=64, primary_key=True)
+    janela = models.PositiveBigIntegerField(db_index=True)
+    quantidade = models.PositiveIntegerField(default=0)
+
+
+class CatalogoVisitaDia(models.Model):
+    dia = models.DateField()
+    visitante = models.CharField(max_length=32)
+    visualizacoes = models.PositiveIntegerField(default=0)
+    adicoes = models.PositiveIntegerField(default=0)
+    iniciados = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["dia", "visitante"], name="catalogo_visita_dia_uniq"),
+        ]
 
 
 class CatalogoDeliveryCategoria(models.Model):
