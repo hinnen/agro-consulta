@@ -1727,17 +1727,17 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 🟡 só no teste — **09/12** · **QR-ANIV-HTML** · **v27.26.162**
+### 🟢 CHECKLIST ÚNICO — **09/12** · **QR-ANIV-HTML** · 🟢 pronto para envio à produção · alvo **v27.26.160**
 
 | # | Pacote | Status | Migrate | Prova |
 | - | ------ | ------ | ------- | ----- |
-| 1 | **QR-ANIV-HTML** | 🟡 só no teste | **NÃO** | `verify_qr_publico_path` VERIFY_OK · `smoke_qr_publico` SMOKE_OK · SHA-256 kit = resposta `/qr/` |
+| 1 | **QR-ANIV-HTML** (flyer aniversário Vila) | 🟢 pronto para envio | **NÃO** | VERIFY_OK · SMOKE_OK · HTTP `/qr/` 200 · SHA kit = corpo · `/centro`+`/vila` 200 |
 
-**O quê:** `/qr/` passa a servir o flyer HTML do aniversário Agro Mais (Vila Elias) — arquivo estático intacto do kit (`produtos/static/produtos/qr/aniversario-agro-mais.html`). 12/12 + sorteio 19/12 + Zap + Como chegar. Sem migrate.
+**O quê:** `/qr/` = flyer HTML aniversário Agro Mais (Vila Elias): 12/12, sorteio 19/12, Zap e Como chegar. SHA `61cda259…7087`.
+
+**Corte:** base loja `4c081ae5` (`v27.26.159`) · commit pronto `29d7acb5` · `scripts/cutover_loja_checklist_0912_qr_aniv_html.sh` · doc `docs/DEPLOY-PREP-CHECKLIST-0912-qr-aniv-html.md`. **Não** merge `teste`.
 
 **Não mexe:** PDV · caixa · venda · `/centro` · `/vila` · Zap.
-
-**Prova no PC:** `python scripts/verify_qr_publico_path.py` · `python scripts/smoke_qr_publico.py` · Chrome `http://127.0.0.1:8000/qr/` (Ctrl+F5).
 
 **Loja ainda não muda** — falta frase + senha.
 

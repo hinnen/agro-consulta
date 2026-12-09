@@ -4,7 +4,7 @@
 
 **Renan:** anexe `@banana-roteiro` (ou só descreva a tarefa — a rule Cursor já puxa este arquivo).
 
-**Só no teste (09/12):** **QR-ANIV-HTML** — `/qr/` = flyer HTML aniversário Agro Mais (Vila Elias), SHA do kit. Sem migrate. Ainda não na loja.
+**Pronto pra produção (09/12):** **QR-ANIV-HTML** — flyer aniversário Vila em `/qr/`. Sem migrate. Corte `4c081ae5` → alvo **v27.26.160** @ `29d7acb5`. Aguarda frase+senha. Doc: `docs/DEPLOY-PREP-CHECKLIST-0912-qr-aniv-html.md`.
 
 **Pronto pra produção (07/12c):** **PLANOGRAMA-EXPOSITOR** — lista no servidor por expositor e usuário; migrate **0163**. Corte isolado em cima de `4c081ae5` · alvo **v27.26.161** @ `e9b980da`. Zap fora. Aguarda frase+senha. Doc: `docs/DEPLOY-PREP-CHECKLIST-0712c-planograma-expositor.md`.
 
