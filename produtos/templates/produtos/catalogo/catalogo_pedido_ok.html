@@ -14,6 +14,13 @@
     <h1 class="text-xl font-black text-slate-900">Pedido recebido!</h1>
     {% if pedido %}
     <p class="mt-2 text-sm text-slate-600">Pedido <strong>#{{ pedido.pk }}</strong> · {{ pedido.total_texto }}</p>
+    {% if pedido.frete_catalogo is None %}
+    <p class="mt-1 text-sm font-semibold text-slate-700">Frete a combinar com a loja.</p>
+    {% elif not pedido.frete_catalogo %}
+    <p class="mt-1 text-sm font-semibold text-slate-700">Frete grátis.</p>
+    {% else %}
+    <p class="mt-1 text-sm font-semibold text-slate-700">Frete de R$ {{ pedido.frete_catalogo|floatformat:2 }} incluído.</p>
+    {% endif %}
     <p class="text-xs text-slate-500 mt-1">Nossa equipe vai separar e entregar. Pagamento na entrega / após entrega.</p>
     {% else %}
     <p class="mt-2 text-sm text-slate-600">Não foi possível confirmar este comprovante. Se você acabou de pedir, use o link da própria confirmação ou fale no WhatsApp da loja.</p>

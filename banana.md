@@ -1727,6 +1727,11 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### 🟡 Só no teste — **09/12** · Fretes e pedidos online
+
+Frete por bairro configurado manualmente na Gestão. Botão **Pedidos online** no PDV com fila separada, **Assumir** e **Retomar**. Migração `0165_catalogo_frete_bairro`, dois campos. Pacote aplicado e conferido em cópia isolada da base de produção para o Cursor revisar. Ver `docs/ENTREGA-CURSOR-CATALOGO-PEDIDOS-ONLINE.md`.
+
+
 ### 🟡 Só no teste — **09/12** · Indicador de localização do catálogo
 
 A rodinha acompanha a busca do GPS e a consulta do endereço, sem migração. Chromium móvel confirmou os estados de espera, sucesso, permissão negada e movimento reduzido. O Nominatim confirmou Jacupiranga no ponto de referência do Centro pela prévia. Suíte do catálogo: 37 testes em PostgreSQL.

@@ -34602,7 +34602,7 @@ def api_pdv_entrega_pendente_assumir(request, pk):
     username = ""
     if user and getattr(user, "is_authenticated", False):
         username = (user.get_full_name() or "").strip() or user.get_username() or ""
-    ent, erro = assumir_entrega_loja(pk, loja=loja, username=username)
+    ent, erro, assumida_agora = assumir_entrega_loja(pk, loja=loja, username=username)
     if erro and not ent:
         status = 409 if "Já assumida" in erro else 400
         return JsonResponse({"ok": False, "erro": erro}, status=status)
@@ -34610,7 +34610,7 @@ def api_pdv_entrega_pendente_assumir(request, pk):
         return JsonResponse({"ok": False, "erro": "Entrega não encontrada."}, status=404)
     row = serializar_entrega_pendente_pdv(ent)
     row["sessao_caixa_label"] = _sessao_caixa_label_entrega(ent) if ent.sessao_caixa_id else "Sem caixa vinculado"
-    return JsonResponse({"ok": True, "entrega": row, "ja_sua": (ent.loja_entrega or "") == loja})
+    return JsonResponse({"ok": True, "entrega": row, "ja_sua": True, "assumida_agora": assumida_agora})
 
 
 @login_required(login_url="/entrar/")

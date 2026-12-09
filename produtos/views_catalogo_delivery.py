@@ -41,6 +41,7 @@ from produtos.catalogo_delivery_util import (
     salvar_logo_loja,
     slugify_categoria,
 )
+from produtos.catalogo_frete import ler_fretes_bairro_campos, linhas_fretes_bairro
 from produtos.catalogo_geo_util import (
     CIDADE_CATALOGO,
     GEO_SALT,
@@ -180,6 +181,7 @@ def catalogo_delivery_view(request):
             "catalogo_bootstrap": [_item_publico(i) for i in mais],
             "arvore_bootstrap": arvore,
             "pesos_grade_bootstrap": PESOS_GRADE_CATALOGO,
+            "fretes_bairro": cfg.fretes_bairro,
             "cidade_catalogo": CIDADE_CATALOGO,
             "uf_catalogo": UF_CATALOGO,
             "bairros_urbanos": BAIRROS_JACUPI_URBANOS,
@@ -794,6 +796,16 @@ def catalogo_gestao_view(request):
     if request.method == "POST":
         acao = (request.POST.get("acao") or "salvar_loja").strip()
 
+        if acao == "salvar_fretes":
+            from urllib.parse import quote
+
+            try:
+                cfg.fretes_bairro = ler_fretes_bairro_campos(request.POST)
+            except ValueError as exc:
+                return redirect("/catalogo/gestao/?erro=" + quote(str(exc)))
+            cfg.save(update_fields=["fretes_bairro", "atualizado_em"])
+            return redirect("/catalogo/gestao/?msg=fretes")
+
         if acao == "salvar_cobertura":
             from urllib.parse import quote
 
@@ -977,6 +989,8 @@ def catalogo_gestao_view(request):
             if nome_del
             else "Categoria excluída."
         )
+    elif msg == "fretes":
+        msg = "Fretes por bairro salvos."
     elif msg == "cobertura":
         msg = "Área atendida salva."
     elif msg == "foto":
@@ -995,6 +1009,10 @@ def catalogo_gestao_view(request):
             "msg": msg,
             "erro": erro,
             "qtd_produtos_marcados": qtd,
+            "grupos_frete": [
+                ("Bairros urbanos", linhas_fretes_bairro(BAIRROS_JACUPI_URBANOS, cfg.fretes_bairro)),
+                ("Localidades rurais", linhas_fretes_bairro(BAIRROS_JACUPI_RURAIS, cfg.fretes_bairro)),
+            ],
             "cobertura_texto": "\n".join("; ".join(regra) for regra in cfg.cobertura_entrega),
             "periodo": dias,
             "indicadores": indicadores_catalogo(dias),

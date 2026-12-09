@@ -72,6 +72,11 @@
       if (!el) return;
       placeInFrio(el);
     });
+    var pedidosOnline = document.getElementById('pdv-topbar-pedidos-online-btn');
+    var entregas = nodeFor('entregas');
+    if (pedidosOnline && entregas && entregas.parentNode === quenteHost) {
+      entregas.after(pedidosOnline);
+    }
     if (chip && maisWrap && chip.parentNode === actionsHost) {
       actionsHost.insertBefore(chip, maisWrap);
     }

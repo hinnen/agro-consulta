@@ -8,6 +8,7 @@ from typing import Any
 from django.db import transaction
 
 from produtos.cliente_whatsapp_util import cliente_agro_por_whatsapp, extrair_whatsapp_digits
+from produtos.catalogo_frete import frete_catalogo_do_bairro
 from produtos.catalogo_geo_util import (
     CIDADE_CATALOGO,
     UF_CATALOGO,
@@ -786,6 +787,7 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
         centro, vila = _saldo_centros_do_mapa(saldos.get(pid))
         return {
             "id": pid,
+            "codigo": codigo,
             "nome": nome,
             "preco": round(preco_f, 2),
             "unidade": unidade,
@@ -861,6 +863,7 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
                 {
                     "id": eid,
                     "produto_id": eid,
+                    "codigo": m["codigo"],
                     "rotulo": rotulo,
                     "preco": m["preco"],
                     "nome": m["nome"],
@@ -876,6 +879,7 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
                 {
                     "id": pid,
                     "produto_id": pid,
+                    "codigo": meta["codigo"],
                     "rotulo": rotulo_embalagem_padrao(
                         peso_texto=d.get("peso_texto") or "",
                         unidade=unidade,
@@ -896,6 +900,7 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
         )
         item_row = {
             "id": pid,
+            "codigo": meta["codigo"],
             "nome": nome,
             "descricao": desc,
             "nutricao": (d.get("nutricao") or "").strip(),
@@ -1521,7 +1526,7 @@ def _upsert_cliente_catalogo(
     return _vincular_cliente_catalogo(nome=nome, telefone=telefone)
 
 
-def criar_pedido_catalogo_delivery(payload: dict[str, Any], *, cobertura=()) -> PedidoEntrega:
+def criar_pedido_catalogo_delivery(payload: dict[str, Any], *, cobertura=(), fretes_bairro=None) -> PedidoEntrega:
     def texto(campo, limite):
         valor = payload.get(campo)
         if valor is None:
@@ -1622,6 +1627,7 @@ def criar_pedido_catalogo_delivery(payload: dict[str, Any], *, cobertura=()) -> 
                 catalogo[eid] = {
                     "nome": sku.get("nome") or item.get("nome") or eid,
                     "preco": sku.get("preco"),
+                    "codigo": sku.get("codigo") or "",
                     "unidade": sku.get("unidade") or item.get("unidade") or "UN",
                     "esgotado": bool(sku.get("esgotado")),
                 }
@@ -1649,6 +1655,7 @@ def criar_pedido_catalogo_delivery(payload: dict[str, Any], *, cobertura=()) -> 
         itens_json.append(
             {
                 "produto_id": pid,
+                "codigo_gm": item["codigo"],
                 "nome": item["nome"],
                 "qtd": qtd,
                 "preco": float(preco),
@@ -1656,6 +1663,14 @@ def criar_pedido_catalogo_delivery(payload: dict[str, Any], *, cobertura=()) -> 
                 "unidade": item.get("unidade") or "UN",
             }
         )
+
+    frete = frete_catalogo_do_bairro(fretes_bairro, bairro)
+    if "frete_centavos" in payload:
+        exibido = payload["frete_centavos"]
+        esperado = int(frete * 100) if frete is not None else None
+        if (exibido is not None and type(exibido) is not int) or exibido != esperado:
+            raise ErroPedidoCatalogo("O frete mudou. Atualize a página para conferir o novo valor.", 409)
+    total += frete or Decimal("0")
 
     if troco_precisa:
         bruto = texto("troco_para", 24).replace("R$", "").replace(" ", "")
@@ -1684,6 +1699,7 @@ def criar_pedido_catalogo_delivery(payload: dict[str, Any], *, cobertura=()) -> 
         pedido = PedidoEntrega.objects.create(
             status=PedidoEntrega.Status.PENDENTE,
             origem="catalogo",
+            frete_catalogo=frete,
             cliente_agro=cli,
             cliente_nome=cliente_nome,
             telefone=telefone,

@@ -117,7 +117,9 @@ def receber_pedido_catalogo(request, cfg):
         )
         if not novo:
             return _pedido_registrado(registro, conteudo)
-        pedido = criar_pedido_catalogo_delivery(dados, cobertura=cfg.cobertura_entrega)
+        pedido = criar_pedido_catalogo_delivery(
+            dados, cobertura=cfg.cobertura_entrega, fretes_bairro=cfg.fretes_bairro,
+        )
         registro.pedido = pedido
         registro.save(update_fields=["pedido"])
         return pedido

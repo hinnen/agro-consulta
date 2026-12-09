@@ -503,6 +503,7 @@
         <input type="hidden" id="checkout-cidade" value="{{ cidade_catalogo }}">
         <input type="hidden" id="checkout-uf" value="{{ uf_catalogo }}">
       </div>
+      <p id="checkout-frete-resumo" role="status" class="text-sm font-bold text-slate-800"></p>
       <label class="block"><span class="text-sm font-bold">Pagamento *</span>
         <select id="checkout-forma" required class="w-full mt-1 p-3 border-2 border-slate-200 rounded-xl text-base font-semibold">
           <option value="">Escolha…</option>
@@ -530,10 +531,11 @@
 
 {% endif %}
 
+{{ fretes_bairro|json_script:"catalogo-data-fretes" }}
 {{ catalogo_bootstrap|json_script:"catalogo-data-catalogo" }}
 {{ arvore_bootstrap|json_script:"catalogo-data-arvore" }}
 {{ pesos_grade_bootstrap|json_script:"catalogo-data-pesos" }}
-<script src="{% static 'produtos/js/catalogo_delivery.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'1' }}-gps" defer></script>
+<script src="{% static 'produtos/js/catalogo_delivery.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'1' }}-frete" defer></script>
 <script>
   window.addEventListener("DOMContentLoaded", function () {
     function lerJson(id) {
@@ -543,6 +545,7 @@
     }
     if (typeof initCatalogoDelivery !== "function") return;
     initCatalogoDelivery({
+      fretes: lerJson("catalogo-data-fretes") || {},
       catalogo: lerJson("catalogo-data-catalogo") || [],
       arvore: lerJson("catalogo-data-arvore") || [],
       pesosGrade: lerJson("catalogo-data-pesos") || [],

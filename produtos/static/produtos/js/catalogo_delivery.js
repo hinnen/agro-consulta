@@ -231,6 +231,25 @@
       if (tEl) tEl.textContent = fmt(totalValor());
     }
 
+    function freteCheckoutCentavos() {
+      var valor = (opts.fretes || {})[val("checkout-bairro")];
+      return Number.isInteger(valor) && valor >= 0 ? valor : null;
+    }
+
+    function renderFreteCheckout() {
+      var resumo = document.getElementById("checkout-frete-resumo");
+      if (!resumo) return;
+      var frete = freteCheckoutCentavos();
+      if (!val("checkout-bairro")) {
+        resumo.textContent = "Selecione o bairro para ver o frete.";
+      } else if (frete === null) {
+        resumo.textContent = "Produtos: " + fmt(totalValor()) + " · Frete a combinar pelo WhatsApp.";
+      } else {
+        resumo.textContent = (frete === 0 ? "Frete grátis" : "Frete: " + fmt(frete / 100)) +
+          " · Total: " + fmt(totalValor() + frete / 100);
+      }
+    }
+
     function renderCheckoutItens() {
       var box = document.getElementById("checkout-itens");
       if (!box) return;
@@ -249,6 +268,7 @@
           "</span></div>";
       });
       box.innerHTML = html || '<p class="text-slate-500">Carrinho vazio</p>';
+      renderFreteCheckout();
     }
 
     function abrirCheckout() {
@@ -1396,6 +1416,7 @@
     function preencherLocalizacao(data) {
       localizacaoToken = data.localizacao_token;
       setVal("checkout-bairro", data.bairro);
+      renderFreteCheckout();
       var bairro = document.getElementById("checkout-bairro");
       if (bairro) bairro.disabled = !!data.bairro;
       if (data.logradouro) setVal("checkout-logradouro", data.logradouro);
@@ -1513,6 +1534,9 @@
       });
     }
 
+    var campoBairro = document.getElementById("checkout-bairro");
+    if (campoBairro) campoBairro.addEventListener("change", renderFreteCheckout);
+
     var form = document.getElementById("form-pedido");
     if (form) {
       form.addEventListener("submit", function (ev) {
@@ -1535,7 +1559,7 @@
         var trocoPara = val("checkout-troco-valor");
         if (querTroco) {
           var trocoNum = Number(String(trocoPara).replace(/\./g, "").replace(",", "."));
-          if (!trocoPara || !(trocoNum > totalValor())) {
+          if (!trocoPara || !(trocoNum > totalValor() + (freteCheckoutCentavos() || 0) / 100)) {
             setCheckoutErro("O troco precisa ser maior que o total do pedido.");
             return;
           }
@@ -1558,6 +1582,7 @@
           logradouro: val("checkout-logradouro"),
           numero: val("checkout-numero"),
           bairro: val("checkout-bairro"),
+          frete_centavos: freteCheckoutCentavos(),
           uf: val("checkout-uf") || "SP",
           localizacao_token: localizacaoToken,
           forma_pagamento: val("checkout-forma"),

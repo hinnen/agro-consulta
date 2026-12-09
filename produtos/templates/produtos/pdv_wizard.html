@@ -2625,7 +2625,7 @@
     background: linear-gradient(90deg, #0369a1, #0e7490) !important;
     color: #fff !important;
   }
-  #pdv-topbar-compact #pdv-topbar-entregas-btn.pdv-wiz-topbar-btn--entregas-catalogo {
+  #pdv-topbar-compact #pdv-topbar-pedidos-online-btn.pdv-wiz-topbar-btn--entregas-catalogo {
     border-color: #f59e0b !important;
     background: linear-gradient(90deg, #d97706, #ea580c) !important;
     color: #fff !important;
@@ -2636,12 +2636,12 @@
     padding-left: 0.85rem !important;
     padding-right: 0.85rem !important;
   }
-  #pdv-topbar-compact #pdv-topbar-entregas-btn.pdv-wiz-topbar-btn--entregas-catalogo:hover {
+  #pdv-topbar-compact #pdv-topbar-pedidos-online-btn.pdv-wiz-topbar-btn--entregas-catalogo:hover {
     border-color: #b45309 !important;
     background: linear-gradient(90deg, #b45309, #c2410c) !important;
     color: #fff !important;
   }
-  #pdv-topbar-compact #pdv-topbar-entregas-btn.pdv-wiz-topbar-btn--entregas-catalogo .pdv-topbar-entregas-count {
+  #pdv-topbar-compact #pdv-topbar-pedidos-online-btn.pdv-wiz-topbar-btn--entregas-catalogo .pdv-topbar-entregas-count {
     background: #fff !important;
     color: #c2410c !important;
   }
@@ -4557,6 +4557,10 @@
                 Entregas
                 <span id="pdv-topbar-entregas-count" class="pdv-topbar-entregas-count hidden absolute -right-1 -top-1 min-w-[1.1rem] rounded-full bg-slate-600 px-1 text-[8px] font-black leading-tight text-white tabular-nums">0</span>
               </button>
+              <button type="button" id="pdv-topbar-pedidos-online-btn" class="pdv-action-btn pdv-wiz-topbar-btn pdv-wiz-topbar-btn--slate relative" title="Pedidos do catálogo">
+                Pedidos online
+                <span id="pdv-topbar-pedidos-online-count" class="pdv-topbar-entregas-count hidden absolute -right-1 -top-1 min-w-[1.1rem] rounded-full bg-amber-600 px-1 text-[8px] font-black leading-tight text-white tabular-nums">0</span>
+              </button>
               <a href="{% url 'caixa_painel' %}" id="pdv-topbar-caixa-link" class="pdv-action-btn pdv-wiz-topbar-btn pdv-wiz-topbar-btn--slate no-underline" data-pdv-topbar-key="caixa" data-pdv-topbar-node="caixa" title="{% if caixa_aberto %}Painel do caixa — turno aberto{% else %}Caixa fechado — abra o turno para vender{% endif %}">{% if caixa_aberto %}{{ caixa_rotulo|default:"Caixa aberto" }}{% else %}Caixa fechado{% endif %}</a>
               <a href="{% url 'fiado_gestao' %}?from=pdv" id="pdv-topbar-fiado-link" class="pdv-action-btn pdv-wiz-topbar-btn pdv-wiz-topbar-btn--slate no-underline" data-pdv-topbar-key="fiado" data-pdv-topbar-node="fiado" title="Gestão crédito loja — saldos em aberto e baixa">Fiado</a>
             </div>
@@ -5533,14 +5537,14 @@ window.AGRO_ETQ_CFG = window.AGRO_ETQ_CFG || {
   <p id="pdv-rapidos-msg" class="hidden" role="status"></p>
   <div id="pdv-rapidos-grid"></div>
 </div>
-<script src="{% static 'produtos/js/pdv_wizard.js' %}?v={{ agro_pdv_assets_v|default:'1' }}-etqpreco"></script>
+<script src="{% static 'produtos/js/pdv_wizard.js' %}?v={{ agro_pdv_assets_v|default:'1' }}-pedidos-online"></script>
 <script src="{% static 'produtos/js/pdv_etiqueta_preco.js' %}?v={{ agro_pdv_assets_v|default:'1' }}-na-hora"></script>
 <script src="{% static 'produtos/js/pdv_rapidos.js' %}?v={{ agro_pdv_assets_v|default:'1' }}"></script>
 <script src="{% static 'produtos/js/pdv_topbar_mais.js' %}?v={{ agro_pdv_assets_v|default:'1' }}"></script>
 <script src="{% static 'produtos/js/pdv_topbar_whatsapp.js' %}?v={{ agro_pdv_assets_v|default:'1' }}-wa2"></script>
 {% include "produtos/_js_busca_produto_inteligente.html" %}
 <script src="{% static 'produtos/js/pdv_etiquetas_pedido.js' %}?v={{ agro_pdv_assets_v|default:'1' }}"></script>
-<script src="{% static 'produtos/js/pdv_topbar_layout.js' %}?v={{ agro_pdv_assets_v|default:'1' }}"></script>
+<script src="{% static 'produtos/js/pdv_topbar_layout.js' %}?v={{ agro_pdv_assets_v|default:'1' }}-pedidos-online"></script>
 <script src="{% static 'produtos/js/pdv_uso_loja.js' %}?v={{ agro_pdv_assets_v|default:'1' }}"></script>
 <script src="{% static 'produtos/js/pdv_pedir_loja.js' %}?v={{ agro_pdv_assets_v|default:'1' }}"></script>
 <script src="{% static 'produtos/js/pdv_transf_forcada.js' %}?v={{ agro_pdv_assets_v|default:'1' }}"></script>

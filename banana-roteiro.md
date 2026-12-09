@@ -8,6 +8,8 @@
 
 **Loja (07/12b):** **LINK-CURTO-CENTRO-VILA** (base) · **v27.26.159** @ `4c081ae5`. Sem migrate. Volta do corte 09/12: `4c081ae5`.
 
+**Só no teste (09/12):** frete manual por bairro e botão **Pedidos online** no PDV. **Assumir** e **Retomar** na mesma fila operacional de entregas, com exibição separada. Migração **0165**. Handoff em `docs/ENTREGA-CURSOR-CATALOGO-PEDIDOS-ONLINE.md`.
+
 **Só no teste (09/12):** indicador visual enquanto o catálogo busca a localização e confere o endereço. Sem migração.
 
 **Só no teste (09/12):** botão de WhatsApp no comprovante e entrega só em Jacupiranga, com seleção de bairros e localidades do Agro Consulta. Sem migração adicional.

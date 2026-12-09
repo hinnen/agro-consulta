@@ -121,6 +121,33 @@
     <button type="submit" class="w-full bg-emerald-700 text-white font-bold py-3 rounded-xl">Salvar área atendida</button>
   </form>
 
+  <form method="post" class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3 shadow-sm">
+    {% csrf_token %}
+    <input type="hidden" name="acao" value="salvar_fretes">
+    <h2 class="text-lg font-black text-slate-900">Frete por bairro</h2>
+    <p class="text-sm text-slate-600">Escolha a regra de cada localidade. A divisão entre bairros urbanos e rurais serve para facilitar a busca.</p>
+    {% for grupo, linhas in grupos_frete %}
+    <details class="border rounded-xl p-3">
+      <summary class="font-bold cursor-pointer">{{ grupo }}</summary>
+      {% for linha in linhas %}
+      <div class="border-t mt-2 pt-2">
+        <p class="font-semibold">{{ linha.bairro }}</p>
+        <div class="flex flex-wrap gap-2">
+          <select name="modo_{{ linha.bairro }}" class="p-2 border rounded-lg" aria-label="Frete de {{ linha.bairro }}">
+            <option value="combinar" {% if linha.modo == "combinar" %}selected{% endif %}>A combinar</option>
+            <option value="gratis" {% if linha.modo == "gratis" %}selected{% endif %}>Grátis</option>
+            <option value="fixo" {% if linha.modo == "fixo" %}selected{% endif %}>Valor fixo</option>
+          </select>
+          <input name="valor_{{ linha.bairro }}" value="{{ linha.valor }}" inputmode="decimal" maxlength="11"
+            class="p-2 border rounded-lg w-32" placeholder="R$ 0,00" aria-label="Valor fixo de {{ linha.bairro }}">
+        </div>
+      </div>
+      {% endfor %}
+    </details>
+    {% endfor %}
+    <button type="submit" class="w-full bg-emerald-700 text-white font-bold py-3 rounded-xl">Salvar fretes</button>
+  </form>
+
   <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
     <h2 class="text-sm font-black uppercase text-slate-700">Categorias do catálogo</h2>
     <p class="text-xs text-slate-500 leading-relaxed">Até <strong>5 níveis</strong> (ex.: Cães → Adulto → Premium → Raça grande → Sênior). <strong>Capa e cor</strong> em cada nível (principal e subs): escolha o arquivo e toque em <strong>Salvar capa</strong> / <strong>Salvar cor</strong> — o botão «Salvar loja» de cima não grava isso. Também dá para editar na aba <strong>10. Delivery</strong> do cadastro. Para apagar: <strong>Excluir</strong> / <strong>X</strong> (apaga os níveis abaixo).</p>

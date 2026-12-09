@@ -12,6 +12,12 @@ O botão mostra uma rodinha e indica se está buscando o GPS ou conferindo o end
 
 No comprovante, **Falar com a loja no WhatsApp** abre uma conversa com o número do pedido na mensagem. O catálogo usa o WhatsApp cadastrado na Gestão e, quando ele está vazio, usa o contato de entregas do Agro Consulta. O cliente decide se envia a mensagem.
 
+## Frete e atendimento da loja
+
+Em **Catálogo → Gestão → Frete por bairro**, defina **Grátis**, **Valor fixo** ou **A combinar** para cada localidade. A divisão urbano/rural organiza a lista e cada escolha é manual. A tarifa fica gravada no pedido. Com **A combinar**, o total do checkout mostra apenas os produtos até a loja acertar o frete.
+
+O botão **Pedidos online** fica no PDV, ao lado de **Entregas**. Antes de uma loja assumir, as duas conseguem ver o pedido. Depois de assumir, **Retomar** carrega o pedido para registrar o pagamento. Quando o frete estiver a combinar, o PDV pede o valor acertado. As entregas lançadas no PDV ficam em **Entregas**.
+
 ## Pedidos e limites
 
 Ao repetir um envio com a mesma chave e os mesmos dados, o servidor devolve o pedido existente. A chave e o pedido são gravados na mesma transação do PostgreSQL. O carrinho conserva a chave durante tentativas de reenvio. Uma nova compra, depois de concluir a anterior, usa outra chave.

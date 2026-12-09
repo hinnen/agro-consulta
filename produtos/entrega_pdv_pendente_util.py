@@ -6,6 +6,7 @@ import re
 from datetime import date, timedelta
 from urllib.parse import quote
 
+from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
@@ -141,7 +142,7 @@ def _sessao_caixa_label_entrega(ent: PedidoEntrega) -> str:
 def _itens_resumo(ent: PedidoEntrega) -> list[dict]:
     raw = ent.itens_json if isinstance(ent.itens_json, list) else []
     out = []
-    for linha in raw[:40]:
+    for linha in raw if ent.origem == "catalogo" else raw[:40]:
         if not isinstance(linha, dict):
             continue
         out.append(
@@ -180,12 +181,52 @@ def contar_entregas_pendentes_pdv(
     return qs.count()
 
 
+def _estado_pdv_pedido_catalogo(ent, itens):
+    """Adapta o pedido gravado ao formato já usado pelo botão Retomar."""
+    return {
+        "clienteMode": "cliente",
+        "cliente": {
+            "cliente_agro_pk": ent.cliente_agro_id,
+            "nome": ent.cliente_nome,
+            "telefone": ent.telefone,
+            "endereco": ent.endereco_linha,
+            "plus_code": ent.plus_code,
+            "maps_url_manual": ent.maps_url_manual,
+        },
+        "itens": [
+            {
+                "id": item["produto_id"],
+                "codigo": item["codigo_gm"] or item["codigo"],
+                "codigoGm": item["codigo_gm"],
+                "nome": item["nome"],
+                "qtd": item["qtd"],
+                "preco": item["preco"],
+                "unidade": item["unidade"],
+                "preco_manual": True,
+            }
+            for item in itens
+        ],
+        "entrega": {
+            "ativa": True,
+            "origem": "catalogo",
+            "endereco": ent.endereco_linha,
+            "plusCode": ent.plus_code,
+            "lojaSaida": ent.loja_entrega,
+            "lojaPagamento": loja_pagamento_efetiva(ent),
+            "observacao": ent.observacoes,
+        },
+        "pagamento": {"frete": float(ent.frete_catalogo or 0)},
+    }
+
+
 def serializar_entrega_pendente_pdv(ent: PedidoEntrega, *, incluir_estado: bool = False) -> dict:
     loja = (ent.loja_entrega or "").strip()
     loja_pag = loja_pagamento_efetiva(ent)
     origem = (ent.origem or "").strip()
     tem_estado = isinstance(ent.pdv_wizard_state, dict) and bool(ent.pdv_wizard_state)
     itens = _itens_resumo(ent)
+    eh_catalogo = origem == "catalogo"
+    catalogo_retomavel = eh_catalogo and bool(loja) and bool(itens) and ent.aguarda_pagamento_pdv
     row = {
         "id": ent.pk,
         "cliente_nome": ent.cliente_nome or "",
@@ -223,9 +264,10 @@ def serializar_entrega_pendente_pdv(ent: PedidoEntrega, *, incluir_estado: bool 
         "itens": itens,
         "pode_assumir": not loja,
         "pode_imprimir": bool(itens),
-        "pode_retomar": tem_estado,
+        "pode_retomar": catalogo_retomavel if eh_catalogo else tem_estado,
         "pode_cancelar": bool(ent.aguarda_pagamento_pdv),
-        "eh_catalogo": origem == "catalogo",
+        "eh_catalogo": eh_catalogo,
+        "frete_catalogo": float(ent.frete_catalogo) if eh_catalogo and ent.frete_catalogo is not None else None,
         "paga_na_loja": bool(getattr(ent, "paga_na_loja", False)),
         "pdv_lista_concluida": bool(getattr(ent, "pdv_lista_concluida", False)),
         "pode_concluir_overlay": bool(getattr(ent, "paga_na_loja", False))
@@ -240,7 +282,10 @@ def serializar_entrega_pendente_pdv(ent: PedidoEntrega, *, incluir_estado: bool 
         else "",
     }
     if incluir_estado:
-        row["pdv_wizard_state"] = ent.pdv_wizard_state if isinstance(ent.pdv_wizard_state, dict) else {}
+        if catalogo_retomavel:
+            row["pdv_wizard_state"] = _estado_pdv_pedido_catalogo(ent, itens)
+        else:
+            row["pdv_wizard_state"] = ent.pdv_wizard_state if isinstance(ent.pdv_wizard_state, dict) else {}
     return row
 
 
@@ -502,29 +547,33 @@ def adiar_entrega_caixa_um_dia(
     return ent, None
 
 
+@transaction.atomic
 def assumir_entrega_loja(
     entrega_id: int,
     *,
     loja: str,
     username: str = "",
-) -> tuple[PedidoEntrega | None, str | None]:
+) -> tuple[PedidoEntrega | None, str | None, bool]:
     """
-    Define dono Centro/Vila. Retorna (pedido, erro).
+    Define dono Centro/Vila. Retorna (pedido, erro, assumida_agora).
     Se já tiver outro dono → erro conflito.
     """
     loja_n = normalizar_loja_entrega(loja)
     if not loja_n:
-        return None, "Informe a loja (centro ou vila)."
-    ent = PedidoEntrega.objects.filter(pk=entrega_id).exclude(
-        status=PedidoEntrega.Status.CANCELADO
-    ).first()
+        return None, "Informe a loja (centro ou vila).", False
+    ent = (
+        PedidoEntrega.objects.select_for_update()
+        .filter(pk=entrega_id, aguarda_pagamento_pdv=True)
+        .exclude(status=PedidoEntrega.Status.CANCELADO)
+        .first()
+    )
     if not ent:
-        return None, "Entrega não encontrada."
+        return None, "Entrega não encontrada.", False
     atual = (ent.loja_entrega or "").strip()
     if atual and atual != loja_n:
-        return None, f"Já assumida pela loja {atual}."
+        return None, f"Já assumida pela loja {atual}.", False
     if atual == loja_n:
-        return ent, None
+        return ent, None, False
     ent.loja_entrega = loja_n
     ent.loja_assumida_em = timezone.now()
     ent.loja_assumida_por = (username or "")[:120]
@@ -536,7 +585,7 @@ def assumir_entrega_loja(
             "atualizado_em",
         ]
     )
-    return ent, None
+    return ent, None, True
 
 
 def resolver_sessao_caixa_entrega_pdv(request, body: dict | None = None) -> SessaoCaixa | None:

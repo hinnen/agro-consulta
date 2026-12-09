@@ -1625,6 +1625,7 @@ class PedidoEntrega(models.Model):
         help_text="Link colado do Google Maps (casa no satélite).",
     )
     itens_json = models.JSONField(default=list)
+    frete_catalogo = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     total_texto = models.CharField(max_length=48, blank=True, default="")
     orc_local_id = models.BigIntegerField(null=True, blank=True, db_index=True)
     retomar_codigo = models.CharField(max_length=40, blank=True, default="")
@@ -2957,6 +2958,7 @@ class CatalogoDeliveryConfig(models.Model):
     mensagem_boas_vindas = models.TextField(blank=True, default="")
     area_entrega = models.CharField(max_length=300, blank=True, default="")
     cobertura_entrega = models.JSONField(default=list, blank=True)
+    fretes_bairro = models.JSONField(default=dict, blank=True)
     endereco_loja = models.CharField(
         max_length=320,
         blank=True,

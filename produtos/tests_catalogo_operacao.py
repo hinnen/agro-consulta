@@ -11,7 +11,7 @@ from django.urls import reverse
 
 from produtos.catalogo_operacao import limitar_catalogo
 from produtos.models import (
-    CatalogoDeliveryConfig, CatalogoLimiteRequisicao, CatalogoVisitaDia, ClienteAgro, PedidoEntrega,
+    CatalogoDeliveryConfig, CatalogoLimiteRequisicao, CatalogoVisitaDia, ClienteAgro, PedidoEntrega, VendaAgro,
 )
 
 
@@ -156,6 +156,72 @@ class CatalogoOperacaoTests(TestCase):
         recibo = self.client.get(dados["redirect"])
         self.assertContains(recibo, "Falar com a loja no WhatsApp")
         self.assertContains(recibo, f"https://wa.me/5513999000000?text=Ol%C3%A1%21%20Gostaria%20de%20falar%20sobre%20o%20pedido%20%23{dados['id']}")
+
+    @patch(LISTAGEM_PEDIDO, return_value=[{**ITEM, "codigo": "GM1234"}])
+    def test_frete_gravado_e_retomada_do_catalogo_no_pdv(self, listar):
+        self.cfg.fretes_bairro = {"Água Parada": 750, "Centro": 0}
+        self.cfg.save()
+        desatualizado = enviar(self.client, self.chave, dados_pedido(frete_centavos=100))
+        self.assertEqual(desatualizado.status_code, 409)
+        resp = enviar(self.client, self.chave, dados_pedido(frete_centavos=750))
+        self.assertEqual(resp.status_code, 200)
+        pedido_id = resp.json()["id"]
+        self.assertEqual(PedidoEntrega.objects.get(pk=pedido_id).total_texto, "R$ 28,50")
+
+        self.cfg.fretes_bairro = {"Água Parada": 1000}
+        self.cfg.save()
+        self.client.force_login(get_user_model().objects.create_user(username="caixa"))
+        lista = reverse("api_pdv_entregas_pendentes")
+        for loja in ("centro", "vila"):
+            fila = self.client.get(lista, {"loja": loja}).json()["itens"]
+            self.assertTrue(any(p["id"] == pedido_id and p["eh_catalogo"] and not p["pode_retomar"] for p in fila))
+
+        assumir = reverse("api_pdv_entrega_pendente_assumir", args=[pedido_id])
+        primeira = self.client.post(assumir, {"loja": "centro"}, content_type="application/json")
+        self.assertTrue(primeira.json()["assumida_agora"])
+        repetida = self.client.post(assumir, {"loja": "centro"}, content_type="application/json")
+        self.assertFalse(repetida.json()["assumida_agora"])
+        self.assertEqual(self.client.post(assumir, {"loja": "vila"}, content_type="application/json").status_code, 409)
+        self.assertFalse(self.client.get(lista, {"loja": "vila"}).json()["itens"])
+
+        detalhe = self.client.get(reverse("api_pdv_entrega_pendente_detalhe", args=[pedido_id])).json()["entrega"]
+        self.assertTrue(detalhe["pode_retomar"])
+        estado = detalhe["pdv_wizard_state"]
+        self.assertEqual(estado["entrega"]["lojaSaida"], "centro")
+        self.assertEqual(estado["pagamento"]["frete"], 7.5)
+        self.assertEqual(estado["itens"][0]["codigo"], "GM1234")
+        self.assertEqual(estado["itens"][0]["preco"], 10.5)
+        self.assertTrue(estado["itens"][0]["preco_manual"])
+
+        venda = VendaAgro.objects.create(total="28.50", frete="7.50", forma_pagamento="PIX")
+        finalizar = reverse("api_pdv_entrega_pendente_finalizar", args=[pedido_id])
+        primeira_baixa = self.client.post(finalizar, {"venda_id": venda.pk}, content_type="application/json")
+        segunda_baixa = self.client.post(finalizar, {"venda_id": venda.pk}, content_type="application/json")
+        self.assertEqual(primeira_baixa.json()["venda_id"], venda.pk)
+        self.assertTrue(segunda_baixa.json()["ja_fechada"])
+        self.assertFalse(self.client.get(lista, {"loja": "centro"}).json()["itens"])
+
+    @patch(LISTAGEM_PEDIDO, return_value=[ITEM])
+    def test_frete_gratis_e_a_combinar_sao_distintos(self, listar):
+        self.cfg.fretes_bairro = {"Centro": 0}
+        self.cfg.save()
+        gratis = enviar(self.client, self.chave, dados_pedido(bairro="Centro", frete_centavos=0))
+        combinar = enviar(self.client, uuid4().hex, dados_pedido(frete_centavos=None))
+        self.assertEqual(gratis.status_code, 200)
+        self.assertEqual(combinar.status_code, 200)
+        self.assertEqual(PedidoEntrega.objects.get(pk=gratis.json()["id"]).frete_catalogo, 0)
+        self.assertIsNone(PedidoEntrega.objects.get(pk=combinar.json()["id"]).frete_catalogo)
+
+    def test_gestao_converte_tarifas_em_centavos(self):
+        from produtos.catalogo_frete import ler_fretes_bairro_campos
+        from produtos.entrega_bairros_data import BAIRROS_JACUPI_RURAIS, BAIRROS_JACUPI_URBANOS
+
+        campos = {f"modo_{bairro}": "combinar" for bairro in BAIRROS_JACUPI_RURAIS + BAIRROS_JACUPI_URBANOS}
+        campos.update({"modo_Centro": "gratis", "modo_Água Parada": "fixo", "valor_Água Parada": "12,50"})
+        self.assertEqual(ler_fretes_bairro_campos(campos), {"Centro": 0, "Água Parada": 1250})
+        campos["valor_Água Parada"] = "-12"
+        with self.assertRaises(ValueError):
+            ler_fretes_bairro_campos(campos)
 
     @patch(LISTAGEM_PEDIDO, return_value=[ITEM])
     def test_limite_preserva_reenvio_e_csrf_permanece_ativo(self, listar):

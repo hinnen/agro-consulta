@@ -6012,27 +6012,30 @@
         return dia <= dataLocalHojeLembrete();
     }
 
+    function filtrarEntregasPorOrigem(lista, online) {
+        return (lista || []).filter(function (row) { return !!row.eh_catalogo === online; });
+    }
+
+    var entregasModoOnline = false;
+    var entregasOnlineAposUnlock = false;
+
     function applyEntregasPendentesButton() {
-        var itens = entregasPendentesCache.itens || [];
-        var pagas = entregasPendentesCache.itensPagas || [];
+        var itens = filtrarEntregasPorOrigem(entregasPendentesCache.itens, false);
+        var pagas = filtrarEntregasPorOrigem(entregasPendentesCache.itensPagas, false);
         var nPagarLista = itens.length;
         var nPagasLista = pagas.length;
         var nPagar = itens.filter(entregaEhDoDiaUi).length;
         var nPagas = pagas.filter(entregaEhDoDiaUi).length;
         var n = nPagar + nPagas;
-        entregasPendentesCache.total = nPagarLista + nPagasLista;
+        entregasPendentesCache.total = (entregasPendentesCache.itens || []).length +
+            (entregasPendentesCache.itensPagas || []).length;
         var apiOk = !!String(urls.apiPdvEntregasPendentes || '').trim();
         var discreteTop =
             'pdv-action-btn pdv-wiz-topbar-btn pdv-wiz-topbar-btn--slate relative';
         var alertTop =
             'pdv-action-btn pdv-wiz-topbar-btn pdv-wiz-topbar-btn--slate pdv-wiz-topbar-btn--entregas-pendente relative';
-        var catalogoSemDono = itens.some(function (row) {
-            return row && row.eh_catalogo && row.pode_assumir;
-        });
         var urgHorario = maxUrgenciaEntregasPendentes();
-        if (catalogoSemDono) {
-            alertTop += ' pdv-wiz-topbar-btn--entregas-catalogo';
-        } else if (urgHorario >= 2) {
+        if (urgHorario >= 2) {
             alertTop += ' pdv-wiz-topbar-btn--entregas-urgente';
         } else if (urgHorario === 1) {
             alertTop += ' pdv-wiz-topbar-btn--entregas-hora-proxima';
@@ -6043,10 +6046,8 @@
         if (dom.topbarEntregasBtn) {
             dom.topbarEntregasBtn.hidden = !apiOk;
             dom.topbarEntregasBtn.className =
-                n > 0 || catalogoSemDono || urgHorario > 0 ? alertTop : discreteTop;
-            if (catalogoSemDono) {
-                dom.topbarEntregasBtn.title = 'Catálogo sem loja — Assumir entrega';
-            } else if (urgHorario >= 2) {
+                n > 0 || urgHorario > 0 ? alertTop : discreteTop;
+            if (urgHorario >= 2) {
                 dom.topbarEntregasBtn.title = 'Entrega atrasada no horário — abra Entregas';
             } else if (urgHorario === 1) {
                 dom.topbarEntregasBtn.title = 'Entrega próxima do horário (até 30 min)';
@@ -6069,10 +6070,19 @@
                 dom.topbarEntregasCount.classList.add('hidden');
             }
         }
-        var nPagarEl = document.getElementById('pdv-entregas-tab-pagar-n');
-        var nPagasEl = document.getElementById('pdv-entregas-tab-pagas-n');
-        if (nPagarEl) nPagarEl.textContent = String(nPagarLista);
-        if (nPagasEl) nPagasEl.textContent = String(nPagasLista);
+        var onlineBtn = document.getElementById('pdv-topbar-pedidos-online-btn');
+        var onlineCount = document.getElementById('pdv-topbar-pedidos-online-count');
+        if (onlineBtn && onlineCount) {
+            var novos = filtrarEntregasPorOrigem(entregasPendentesCache.itens, true).filter(function (row) {
+                return row.pode_assumir;
+            }).length;
+            var pendentes = filtrarEntregasPorOrigem(entregasPendentesCache.itens, true).length;
+            onlineBtn.hidden = !apiOk;
+            onlineBtn.classList.toggle('pdv-wiz-topbar-btn--entregas-catalogo', novos > 0);
+            onlineBtn.title = pendentes ? pendentes + ' pedido(s) online a pagar' : 'Pedidos do catálogo';
+            onlineCount.textContent = String(pendentes);
+            onlineCount.classList.toggle('hidden', !pendentes);
+        }
     }
 
     function lojaEntregaLabelUi(loja) {
@@ -6105,6 +6115,9 @@
             badges.push(
                 '<span class="rounded-md bg-violet-600 px-1.5 py-0.5 text-[9px] font-black uppercase whitespace-nowrap text-white">Catálogo</span>'
             );
+            badges.push('<span class="rounded-md bg-slate-600 px-1.5 py-0.5 text-[9px] font-black text-white">' +
+                (row.frete_catalogo == null ? 'Frete a combinar' : row.frete_catalogo === 0
+                    ? 'Frete grátis' : 'Frete ' + escapeHtml(formatMoney(row.frete_catalogo))) + '</span>');
         }
         if (row.pode_assumir) {
             badges.push(
@@ -6382,8 +6395,14 @@
         if (!elPagar && !elPagas) return;
         syncEntregasOverlayAbas();
         applyEntregasPendentesButton();
-        var itensPagar = entregasPendentesCache.itens || [];
-        var itensPagas = entregasPendentesCache.itensPagas || [];
+        var itensPagar = filtrarEntregasPorOrigem(entregasPendentesCache.itens, entregasModoOnline);
+        var itensPagas = filtrarEntregasPorOrigem(entregasPendentesCache.itensPagas, entregasModoOnline);
+        var titulo = document.getElementById('pdv-entregas-titulo');
+        var nPagar = document.getElementById('pdv-entregas-tab-pagar-n');
+        var nPagas = document.getElementById('pdv-entregas-tab-pagas-n');
+        if (titulo) titulo.textContent = entregasModoOnline ? 'Pedidos online' : 'Controle de entregas';
+        if (nPagar) nPagar.textContent = String(itensPagar.length);
+        if (nPagas) nPagas.textContent = String(itensPagas.length);
         if (elPagar) {
             elPagar.innerHTML = itensPagar.length
                 ? itensPagar.map(function (row) { return htmlEntregaPendenteCard(row, false); }).join('')
@@ -6460,8 +6479,8 @@
         var nPagas = document.getElementById('pdv-entregas-outra-pagas-n');
         var elPagar = document.getElementById('pdv-entregas-outra-list-pagar');
         var elPagas = document.getElementById('pdv-entregas-outra-list-pagas');
-        var listaPagar = Array.isArray(itens) ? itens : [];
-        var listaPagas = Array.isArray(pagas) ? pagas : [];
+        var listaPagar = filtrarEntregasPorOrigem(itens, entregasModoOnline);
+        var listaPagas = filtrarEntregasPorOrigem(pagas, entregasModoOnline);
         if (titulo) titulo.textContent = nomeLoja + ' só olhar';
         if (nPagar) nPagar.textContent = String(listaPagar.length);
         if (nPagas) nPagas.textContent = String(listaPagas.length);
@@ -6597,10 +6616,10 @@
         if (checked.length) {
             checked.forEach(addId);
         } else {
-            (entregasPendentesCache.itens || []).forEach(function (r) {
+            filtrarEntregasPorOrigem(entregasPendentesCache.itens, entregasModoOnline).forEach(function (r) {
                 if (r && r.id != null) addId(r.id);
             });
-            (entregasPendentesCache.itensPagas || []).forEach(function (r) {
+            filtrarEntregasPorOrigem(entregasPendentesCache.itensPagas, entregasModoOnline).forEach(function (r) {
                 if (r && r.id != null) addId(r.id);
             });
         }
@@ -6668,9 +6687,10 @@
         /* Com Modo descanso/PIN ativo o body bloqueia pointer-events — não abrir por cima. */
         if (pdvSspinLocked()) {
             entregasPendentesAbrirAposUnlock = true;
+            entregasOnlineAposUnlock = true;
             return;
         }
-        openEntregasPendentesModal();
+        openEntregasPendentesModal(true);
     }
 
     /** Relógio da loja. toISOString() é UTC e o papel saía 3 horas na frente. */
@@ -6739,8 +6759,8 @@
             maps_url_manual: String(row.maps_url_manual || '').trim(),
             itens_json: itensJson,
             total_texto: row.total_texto || '',
-            frete: 0,
-            frete_texto: ''
+            frete: row.eh_catalogo ? Number(row.frete_catalogo || 0) : 0,
+            frete_texto: row.eh_catalogo && row.frete_catalogo > 0 ? formatMoney(row.frete_catalogo) : ''
         };
     }
 
@@ -6982,6 +7002,9 @@
                     if (!found) itens.unshift(ent);
                     entregasPendentesCache.itens = itens;
                 }
+                if (res.data.assumida_agora === false) {
+                    return refreshEntregasPendentesUi(false, true);
+                }
                 showSaleDoneFeedback(
                     'Entrega #' +
                         pk +
@@ -7099,16 +7122,18 @@
         return dlg;
     }
 
-    function openEntregasPendentesModal() {
+    function openEntregasPendentesModal(online) {
         if (entregasPendentesOpening) return;
         if (pdvSspinLocked()) {
             entregasPendentesAbrirAposUnlock = true;
+            entregasOnlineAposUnlock = online === true;
             showSaleDoneFeedback(
                 'Digite o PIN do modo descanso para abrir as entregas pendentes.',
                 'warn'
             );
             return;
         }
+        entregasModoOnline = online === true;
         entregasPendentesOpening = true;
         entregasPendentesAbrirAposUnlock = false;
         ensureEntregasModalNoBody();
@@ -7198,7 +7223,7 @@
                 applyEntregasPendentesButton();
                 maybeAlertNewCatalogoEntregas(entregasPendentesCache.itens);
                 if (
-                    !silent &&
+                    (!silent || entregasModoOnline) &&
                     dom.entregasPendentesModal &&
                     dom.entregasPendentesModal.open
                 ) {
@@ -7225,12 +7250,30 @@
                 if (!snap || typeof snap !== 'object') {
                     throw new Error('Estado da venda não encontrado para retomar.');
                 }
+                if (ent.eh_catalogo) {
+                    if (!ent.pode_retomar || !ent.loja_entrega || ent.loja_entrega !== depositoPdvAtivo()) {
+                        throw new Error('Assuma o pedido nesta loja antes de retomar.');
+                    }
+                    var atual = State.getState();
+                    if (atual.itens.length && String(atual.entrega.pedidoEntregaPendenteId || '') !== String(pk) &&
+                        !window.confirm('Abrir este pedido vai substituir o carrinho atual. Continuar?')) return;
+                    if (ent.frete_catalogo == null) {
+                        var valor = window.prompt('Qual foi o valor de frete combinado com o cliente? Digite 0 para grátis.', '');
+                        if (valor === null) return;
+                        var valorLimpo = valor.trim().replace(',', '.');
+                        if (!/^[0-9]{1,8}(?:\.[0-9]{1,2})?$/.test(valorLimpo)) {
+                            throw new Error('Informe o valor do frete ou digite 0 para grátis.');
+                        }
+                        snap.pagamento.frete = Number(valorLimpo);
+                    }
+                }
                 closeEntregasPendentesModal();
                 closeStartModal();
                 State.hydrateFromEntregaPendente(snap, {
                     id: ent.id,
                     criadoEm: ent.criado_em
                 });
+                if (ent.eh_catalogo) State.setPagamentoField('clientRequestId', 'catalogo-entrega-' + ent.id);
                 showSaleDoneFeedback(
                     'Venda retomada (entrega #' + ent.id + '). Registre o pagamento e confirme a venda.',
                     'info'
@@ -13187,6 +13230,9 @@
         else if (cliente.codigo) payload.cliente_codigo = String(cliente.codigo);
         if (pag && pag.length) payload.pagamentos = pag;
         var idem = String((state.pagamento && state.pagamento.clientRequestId) || '').trim();
+        if (state.entrega && state.entrega.origem === 'catalogo' && state.entrega.pedidoEntregaPendenteId) {
+            idem = 'catalogo-entrega-' + state.entrega.pedidoEntregaPendenteId;
+        }
         if (idem) payload.client_request_id = idem;
         var cx = bootstrap.caixa || {};
         if (cx.id != null && String(cx.id).trim() !== '') {
@@ -18544,6 +18590,10 @@
         if (dom.topbarEntregasBtn) {
             dom.topbarEntregasBtn.addEventListener('click', openEntregasPendentesModal);
         }
+        var pedidosOnlineBtn = document.getElementById('pdv-topbar-pedidos-online-btn');
+        if (pedidosOnlineBtn) {
+            pedidosOnlineBtn.addEventListener('click', function () { openEntregasPendentesModal(true); });
+        }
         if (dom.topbarNovaVendaBtn) {
             dom.topbarNovaVendaBtn.addEventListener('click', solicitarNovaVenda);
         }
@@ -19852,7 +19902,7 @@
         if (entregasPendentesAbrirAposUnlock) {
             entregasPendentesAbrirAposUnlock = false;
             setTimeout(function () {
-                if (!pdvSspinLocked()) openEntregasPendentesModal();
+                if (!pdvSspinLocked()) openEntregasPendentesModal(entregasOnlineAposUnlock);
             }, 80);
         }
     });
