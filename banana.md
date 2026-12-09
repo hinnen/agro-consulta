@@ -1727,50 +1727,25 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 🟢 CHECKLIST ÚNICO — **09/12 lote** · **PLANOGRAMA-EXPOSITOR + QR-ANIV-HTML** · 🟢 pronto pra produção · alvo **v27.26.162**
+### ✅ CHECKLIST ÚNICO — **09/12** · **PLANOGRAMA-EXPOSITOR + QR-ANIV-HTML** · ✅ no ar · **v27.26.162** @ `27d31010`
 
 | # | Pacote | Status | Migrate | Prova |
 | - | ------ | ------ | ------- | ----- |
-| 1 | **PLANOGRAMA-EXPOSITOR** | 🟢 pronto (no lote) | **SIM** `0163` | VERIFY_OK 24 · dry-run lote OK |
-| 2 | **QR-ANIV-HTML** | 🟢 pronto (no lote) | **NÃO** | VERIFY_OK · SHA kit · dry-run lote OK |
+| 1 | **PLANOGRAMA-EXPOSITOR** | ✅ Live | **SIM** `0163` (build) | VERIFY_OK 24 · `/planograma/` 302→login |
+| 2 | **QR-ANIV-HTML** | ✅ Live | **NÃO** | VERIFY_OK · `/qr/` 200 · 12/12 · Vila Elias · Como chegar |
 
-**Preferência:** **um push** = uma pausa. Tip `27d31010` (pai planograma `866a22ef` · avô loja `4c081ae5`). Cutover `scripts/cutover_loja_checklist_0912_lote_planograma_qr.sh` · pós `scripts/post_deploy_checklist_0912_lote_planograma_qr.sh` · doc `docs/DEPLOY-PREP-CHECKLIST-0912-lote-planograma-qr.md`.
+**Enviado** com frase+senha. Render `dep-dccptn7lk1mc73ehca0g` **Live**.  
+**Entra:** planograma por expositor+usuário (PG) + flyer aniversário em `/qr/`.  
+**Não mexe:** PDV · caixa · venda · `/centro` · `/vila` · Zap.  
+**Não subiu:** RT-SN · ZAP-HORARIO · merge `teste`.  
+**Shell post_deploy:** script pronto; SSH daqui sem chave — migrate já no build Render.
 
-**Isolados (mesma base `4c081ae5`):** planograma `866a22ef` v161 · QR `29d7acb5` v160. Se um sobe antes: QR after planograma → `27d31010`; planograma after QR → `1810a34e`.
-
-**Não mexe / não entra:** PDV · caixa · venda · `/centro` · `/vila` · Zap · RT-SN · merge `teste`.
-
-**Volta lote:** `docs/ROLLBACK-CHECKLIST-0912-lote-planograma-qr.md` → `4c081ae5` (tabela 0163 permanece).
-
-**Loja ainda não muda** — falta frase + senha.
-
-### 🟢 CHECKLIST ÚNICO — **09/12** · **QR-ANIV-HTML** · 🟢 pronto isolado · alvo **v27.26.160**
-
-| # | Pacote | Status | Migrate | Prova |
-| - | ------ | ------ | ------- | ----- |
-| 1 | **QR-ANIV-HTML** (flyer aniversário Vila) | 🟢 pronto isolado | **NÃO** | VERIFY_OK · SHA kit = corpo · `/centro`+`/vila` ok |
-
-**O quê:** `/qr/` = flyer HTML aniversário Agro Mais (Vila Elias): 12/12, sorteio 19/12, Zap e Como chegar. SHA `61cda259…7087`.
-
-**Corte isolado:** base `4c081ae5` · `29d7acb5` · `scripts/cutover_loja_checklist_0912_qr_aniv_html.sh`. Preferir o **lote** acima se os dois sobem juntos.
-
-**Loja ainda não muda** — falta frase + senha.
-
-### 🟢 CHECKLIST ÚNICO — **07/12c** · **PLANOGRAMA-EXPOSITOR** · 🟢 pronto isolado · alvo **v27.26.161**
-
-| # | Pacote | Status | Migrate | Prova |
-| - | ------ | ------ | ------- | ----- |
-| 1 | **PLANOGRAMA-EXPOSITOR** | 🟢 pronto isolado | **SIM** `0163` | VERIFY_OK 24 · dry-run OK |
-
-**O quê:** `/planograma/` salva a lista **por expositor + usuário** no Postgres. Salvar grava expositor e aba **8** juntos.
-
-**Corte isolado:** base `4c081ae5` · `866a22ef` · `scripts/cutover_loja_checklist_0712c_planograma_expositor.sh` · pós `scripts/post_deploy_checklist_0712c_planograma_expositor.sh`. Preferir o **lote** se os dois sobem juntos.
-
-**Não mexe / não entra:** PDV · caixa · venda · Zap · RT-SN · merge `teste`.
-
-**Volta:** `docs/ROLLBACK-CHECKLIST-0712c-planograma-expositor.md` → `4c081ae5` (tabela permanece).
-
-**Loja ainda não muda** — falta frase + senha.
+| Campo | Valor |
+| ----- | ----- |
+| **Loja git** | `producao` @ **`27d31010`** · em cima de **v27.26.159** @ `4c081ae5` |
+| **Render** | `dep-dccptn7lk1mc73ehca0g` **Live** |
+| **Volta** | `git push origin 4c081ae5:producao` · `docs/ROLLBACK-CHECKLIST-0912-lote-planograma-qr.md` (tabela 0163 permanece) |
+| **Smoke** | `/healthz` 200 · `/qr/` 200 · `/centro` 200 · `/vila` 200 · `/planograma/` 302 login |
 
 ### ✅ CHECKLIST ÚNICO — **07/12b** · **LINK-CURTO-CENTRO-VILA** · ✅ no ar · **v27.26.159** @ `4c081ae5`
 

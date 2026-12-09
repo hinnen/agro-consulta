@@ -4,13 +4,9 @@
 
 **Renan:** anexe `@banana-roteiro` (ou só descreva a tarefa — a rule Cursor já puxa este arquivo).
 
-**Pronto pra produção (09/12 lote):** **PLANOGRAMA-EXPOSITOR + QR-ANIV-HTML** — preferir **um push** · alvo **v27.26.162** @ `27d31010` (pai planograma `866a22ef`). Base loja `4c081ae5`. Migrate **0163**. Cutover `scripts/cutover_loja_checklist_0912_lote_planograma_qr.sh`. Zap/RT-SN fora. Aguarda frase+senha. Doc: `docs/DEPLOY-PREP-CHECKLIST-0912-lote-planograma-qr.md`.
+**Loja (09/12):** **PLANOGRAMA-EXPOSITOR + QR-ANIV-HTML** no ar · **v27.26.162** @ `27d31010`. Migrate **0163** no build. Render `dep-dccptn7lk1mc73ehca0g` **Live**. Volta: `git push origin 4c081ae5:producao`.
 
-**Pronto isolado (09/12):** **QR-ANIV-HTML** — `/qr/` flyer. Sem migrate. Base `4c081ae5` → **v27.26.160** @ `29d7acb5`. Se planograma já subiu: after `866a22ef` → `27d31010`. Doc: `docs/DEPLOY-PREP-CHECKLIST-0912-qr-aniv-html.md`.
-
-**Pronto isolado (07/12c):** **PLANOGRAMA-EXPOSITOR** — migrate **0163**. Base `4c081ae5` → **v27.26.161** @ `866a22ef`. Se QR já subiu: after `29d7acb5` → `1810a34e`. Doc: `docs/DEPLOY-PREP-CHECKLIST-0712c-planograma-expositor.md`.
-
-**Loja (07/12b):** **LINK-CURTO-CENTRO-VILA** no ar · **v27.26.159** @ `4c081ae5`. Sem migrate. Render `dep-dcbdena9lscs73bnca6g` **Live**. `/centro` + `/vila` → Maps. Volta: `git push origin 888b5318:producao`.
+**Loja (07/12b):** **LINK-CURTO-CENTRO-VILA** (base) · **v27.26.159** @ `4c081ae5`. Sem migrate. Volta do corte 09/12: `4c081ae5`.
 
 **Só no teste (05/12b):** **RT-SN-CAD-FISCAL** — aba Fiscal do cadastro com Código IBS/CBS, classificação e atividade Simples (padrão comércio). Sem migrate. Ainda não na loja. **Próximo:** carga em massa / Excel.
 
