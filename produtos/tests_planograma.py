@@ -1,7 +1,12 @@
 import json
 from unittest.mock import patch
 
-from django.test import RequestFactory, SimpleTestCase
+from django.contrib.auth import get_user_model
+from django.db import IntegrityError
+from django.test import Client, RequestFactory, SimpleTestCase, TestCase
+from django.urls import reverse
+
+from produtos.models import PlanogramaExpositor, ProdutoGestaoOverlayAgro
 
 from produtos.planograma_medidas import aplicar_planograma_em_extras, ler_planograma
 from produtos.planograma_views import (
@@ -161,7 +166,7 @@ class PlanogramaCodigoTests(SimpleTestCase):
         html = response.content.decode("utf-8")
         self.assertIn("Cadastro do planograma", html)
         self.assertIn("/api/planograma/produtos?codigo=", html)
-        self.assertIn("Salvo no cadastro (aba 8)", html)
+        self.assertIn("/api/planograma/expositores", html)
         self.assertIn("Medidas do cadastro (aba 8) carregadas", html)
         self.assertIn("applyMeasures", html)
 
@@ -170,3 +175,64 @@ class PlanogramaCodigoTests(SimpleTestCase):
         request.user = type("U", (), {"is_authenticated": True})()
         response = api_planograma_produtos(request)
         self.assertEqual(response.status_code, 405)
+
+
+class PlanogramaExpositorTests(TestCase):
+    def setUp(self):
+        self.usuario = get_user_model().objects.create_user(username="planograma")
+        self.client.force_login(self.usuario)
+        self.lista = reverse("api_planograma_expositores")
+        resposta = self.client.post(self.lista, {"nome": "Expositor Pet"}, content_type="application/json")
+        self.expositor_id = resposta.json()["id"]
+        self.expositor = reverse("api_planograma_expositor", args=[self.expositor_id])
+        self.item = {
+            "agroId": "p-1", "barcode": "0123456789012", "name": "Shampoo",
+            "category": "Higiene", "width": 9.5, "height": 24, "depth": 5,
+            "display": "tray", "quantity": 3,
+        }
+
+    def salvar(self, **dados):
+        return self.client.post(
+            self.expositor, {"produto": {**self.item, **dados}}, content_type="application/json",
+        )
+
+    def test_salva_no_cadastro_e_reabre_em_sessao_independente(self):
+        self.assertEqual(self.salvar().status_code, 200)
+        self.assertEqual(self.salvar(quantity=5).status_code, 200)
+        outra_sessao = Client()
+        outra_sessao.force_login(self.usuario)
+        lista = outra_sessao.get(self.lista).json()["expositores"]
+        self.assertEqual(lista, [{"id": self.expositor_id, "nome": "Expositor Pet"}])
+        produtos = outra_sessao.get(self.expositor).json()["produtos"]
+        self.assertEqual(len(produtos), 1)
+        self.assertEqual(produtos[0]["barcode"], "0123456789012")
+        self.assertEqual(produtos[0]["quantity"], 5)
+        overlay = ProdutoGestaoOverlayAgro.objects.get(produto_externo_id="p-1")
+        self.assertEqual(overlay.cadastro_extras["planograma"]["unidades"], 5)
+
+    def test_isola_expositores_e_contas(self):
+        self.salvar()
+        outro_id = self.client.post(self.lista, {"nome": "Outro"}, content_type="application/json").json()["id"]
+        outro = reverse("api_planograma_expositor", args=[outro_id])
+        self.client.post(outro, {"produto": {**self.item, "quantity": 9}}, content_type="application/json")
+        self.assertEqual(self.client.get(self.expositor).json()["produtos"][0]["quantity"], 3)
+        outra_conta = get_user_model().objects.create_user(username="outra-loja")
+        self.client.force_login(outra_conta)
+        self.assertEqual(self.client.get(self.lista).json()["expositores"], [])
+        self.assertEqual(self.client.get(self.expositor).status_code, 404)
+        self.assertEqual(self.salvar(quantity=8).status_code, 404)
+
+    def test_importacao_antiga_preserva_item_salvo_e_nao_edita_cadastro(self):
+        self.salvar()
+        registros = [{**self.item, "quantity": 10}, {**self.item, "agroId": "p-2"}]
+        resposta = self.client.post(self.expositor, {"produtos": registros}, content_type="application/json")
+        self.assertEqual([(item["agroId"], item["quantity"]) for item in resposta.json()["produtos"]],
+                         [("p-1", 3), ("p-2", 3)])
+        self.assertFalse(ProdutoGestaoOverlayAgro.objects.filter(produto_externo_id="p-2").exists())
+
+    def test_falha_reverte_gravacao_no_cadastro(self):
+        self.client.raise_request_exception = False
+        with patch.object(PlanogramaExpositor, "save", side_effect=IntegrityError("falha de teste")):
+            self.assertEqual(self.salvar().status_code, 500)
+        self.assertFalse(ProdutoGestaoOverlayAgro.objects.filter(produto_externo_id="p-1").exists())
+        self.assertEqual(self.client.get(self.expositor).json()["produtos"], [])

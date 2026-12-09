@@ -1367,6 +1367,8 @@ urlpatterns = [
     path('planograma/', planograma_views.planograma_pagina, name='planograma_pagina'),
     path('api/planograma/produtos', planograma_views.api_planograma_produtos, name='api_planograma_produtos'),
     path('api/planograma/medidas', planograma_views.api_planograma_medidas, name='api_planograma_medidas'),
+    path('api/planograma/expositores', planograma_views.api_planograma_expositores, name='api_planograma_expositores'),
+    path('api/planograma/expositores/<int:pk>', planograma_views.api_planograma_expositor, name='api_planograma_expositor'),
     path('api/produtos/cadastro/', views.api_produtos_cadastro, name='api_produtos_cadastro'),
     path(
         'api/produtos/cadastro/export-xlsx/',

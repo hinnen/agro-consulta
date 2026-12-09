@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from django.db import transaction
+
 EXPOSICOES = {"tray": "Bandeja", "hook": "Gancho", "either": "Pode usar os dois"}
 
 
@@ -72,13 +74,14 @@ def aplicar_planograma_em_extras(extras: dict, dados) -> str | None:
     return None
 
 
+@transaction.atomic
 def gravar_medidas_planograma(produto_id: str, dados) -> str | None:
     from produtos.models import ProdutoGestaoOverlayAgro
 
     pid = str(produto_id or "").strip()[:64]
     if not pid:
         return "Produto obrigatório."
-    ov, _created = ProdutoGestaoOverlayAgro.objects.get_or_create(
+    ov, _created = ProdutoGestaoOverlayAgro.objects.select_for_update().get_or_create(
         produto_externo_id=pid,
         defaults={"cadastro_extras": {}},
     )
