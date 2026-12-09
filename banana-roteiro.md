@@ -4,6 +4,8 @@
 
 **Renan:** anexe `@banana-roteiro` (ou só descreva a tarefa — a rule Cursor já puxa este arquivo).
 
+**Só no teste (09/12):** **QR-ANIV-HTML** — `/qr/` = flyer HTML aniversário Agro Mais (Vila Elias), SHA do kit. Sem migrate. Ainda não na loja.
+
 **Pronto pra produção (07/12c):** **PLANOGRAMA-EXPOSITOR** — lista no servidor por expositor e usuário; migrate **0163**. Corte isolado em cima de `4c081ae5` · alvo **v27.26.161** @ `e9b980da`. Zap fora. Aguarda frase+senha. Doc: `docs/DEPLOY-PREP-CHECKLIST-0712c-planograma-expositor.md`.
 
 **Loja (07/12b):** **LINK-CURTO-CENTRO-VILA** no ar · **v27.26.159** @ `4c081ae5`. Sem migrate. Render `dep-dcbdena9lscs73bnca6g` **Live**. `/centro` + `/vila` → Maps. Volta: `git push origin 888b5318:producao`.

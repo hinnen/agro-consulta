@@ -1727,6 +1727,20 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### 🟡 só no teste — **09/12** · **QR-ANIV-HTML** · **v27.26.162**
+
+| # | Pacote | Status | Migrate | Prova |
+| - | ------ | ------ | ------- | ----- |
+| 1 | **QR-ANIV-HTML** | 🟡 só no teste | **NÃO** | `verify_qr_publico_path` VERIFY_OK · `smoke_qr_publico` SMOKE_OK · SHA-256 kit = resposta `/qr/` |
+
+**O quê:** `/qr/` passa a servir o flyer HTML do aniversário Agro Mais (Vila Elias) — arquivo estático intacto do kit (`produtos/static/produtos/qr/aniversario-agro-mais.html`). 12/12 + sorteio 19/12 + Zap + Como chegar. Sem migrate.
+
+**Não mexe:** PDV · caixa · venda · `/centro` · `/vila` · Zap.
+
+**Prova no PC:** `python scripts/verify_qr_publico_path.py` · `python scripts/smoke_qr_publico.py` · Chrome `http://127.0.0.1:8000/qr/` (Ctrl+F5).
+
+**Loja ainda não muda** — falta frase + senha.
+
 ### 🟢 CHECKLIST ÚNICO — **07/12c** · **PLANOGRAMA-EXPOSITOR** · 🟢 pronto pra produção · alvo **v27.26.161**
 
 | # | Pacote | Status | Migrate | Prova |

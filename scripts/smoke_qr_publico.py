@@ -2,6 +2,7 @@
 """Smoke runtime do /qr/ sem depender do migrate completo quebrado no SQLite local."""
 from __future__ import annotations
 
+import hashlib
 import io
 import os
 import sys
@@ -23,7 +24,13 @@ from django.test import RequestFactory
 from PIL import Image
 
 from produtos.models import QrPublicoConteudoAgro
-from produtos.qr_publico_util import garantir_conteudo_padrao, gravar_imagem, obter_conteudo
+from produtos.qr_publico_util import (
+    HTML_ANIVERSARIO_SHA256,
+    garantir_conteudo_padrao,
+    gravar_imagem,
+    ler_html_aniversario,
+    obter_conteudo,
+)
 from produtos.views_qr_publico import qr_publico_admin, qr_publico_imagem, qr_publico_pagina
 
 
@@ -59,6 +66,13 @@ def main() -> int:
 
     row = garantir_conteudo_padrao()
     check("seed_imagem", bool(row.imagem), f"bytes={len(bytes(row.imagem or b''))}")
+    kit = ler_html_aniversario()
+    check("kit_html", bool(kit), f"bytes={len(kit or b'')}")
+    check(
+        "kit_sha",
+        bool(kit) and hashlib.sha256(kit).hexdigest() == HTML_ANIVERSARIO_SHA256,
+        HTML_ANIVERSARIO_SHA256[:16],
+    )
 
     rf = RequestFactory(HTTP_HOST="localhost")
     req = rf.get("/qr/")
@@ -66,9 +80,18 @@ def main() -> int:
     r = qr_publico_pagina(req)
     body = r.content.decode("utf-8", errors="ignore")
     check("pagina_200", r.status_code == 200, str(r.status_code))
-    check("pagina_sem_chrome", "menu" not in body.lower() and "F1" not in body)
-    check("pagina_img", "/qr/imagem/" in body and "user-scalable=yes" in body)
-    check("pagina_whatsapp", "wa.me/5513997673389" in body and "btn-zap" in body)
+    check("pagina_content_type", "text/html" in (r.get("Content-Type") or ""))
+    check("pagina_sha", hashlib.sha256(r.content).hexdigest() == HTML_ANIVERSARIO_SHA256)
+    check("pagina_bytes_iguais", r.content == kit)
+    # Sem chrome do sistema (PDV F1 / menu). "F1" pode aparecer em data: do kit.
+    check(
+        "pagina_sem_chrome",
+        'id="menu"' not in body.lower()
+        and "voltar ao pdv" not in body.lower()
+        and "consulta/" not in body.lower(),
+    )
+    check("pagina_datas", "12/12" in body and "19/12" in body and "Caixa Misteriosa" in body)
+    check("pagina_whatsapp", "wa.me/5513997673389" in body)
     check(
         "pagina_maps_rota",
         "maps/dir/" in body
@@ -104,8 +127,12 @@ def main() -> int:
     check("gravar_imagem", ok, err)
     novo = obter_conteudo().imagem_hash
     check("hash_mudou", bool(novo) and novo != antigo, f"{antigo}->{novo}")
-    body2 = qr_publico_pagina(rf.get("/qr/")).content.decode("utf-8", errors="ignore")
-    check("cache_bust_na_url", f"v={novo}" in body2)
+    # Upload no admin não altera a página pública (HTML do kit).
+    body2 = qr_publico_pagina(rf.get("/qr/")).content
+    check(
+        "pagina_segue_kit_apos_upload",
+        hashlib.sha256(body2).hexdigest() == HTML_ANIVERSARIO_SHA256,
+    )
 
     # Admin GET/POST com staff (decorators aplicados).
     req_adm = rf.get("/qr/admin/")

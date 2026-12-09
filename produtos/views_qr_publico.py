@@ -12,6 +12,7 @@ from produtos.qr_publico_util import (
     gravar_imagem,
     maps_como_chegar_url,
     obter_conteudo,
+    ler_html_aniversario,
     resumo_admin,
     whatsapp_loja_url,
 )
@@ -23,14 +24,27 @@ def _staff(u) -> bool:
 
 @require_GET
 def qr_publico_pagina(request):
-    """URL impressa no banner — sem login, sem menu, sem chrome do sistema."""
+    """URL impressa no banner — sem login, sem menu, sem chrome do sistema.
+
+    Campanha aniversário: serve o HTML estático intacto do kit (SHA fixo).
+    Redirect no Postgres ainda vale (emergência / campanha futura).
+    """
     row = obter_conteudo()
     if row.modo == QrPublicoConteudoAgro.MODO_REDIRECT and (row.redirect_url or "").strip():
         return HttpResponseRedirect(row.redirect_url.strip())
-    # HTML futuro: se um dia gravar html_corpo com modo=html, serve direto.
+
+    html = ler_html_aniversario()
+    if html:
+        resp = HttpResponse(html, content_type="text/html; charset=utf-8")
+        resp["Cache-Control"] = "no-store"
+        resp["X-Robots-Tag"] = "noindex"
+        return resp
+
+    # Fallback legado (só se o arquivo estático sumir do deploy).
     if row.modo == QrPublicoConteudoAgro.MODO_HTML and (row.html_corpo or "").strip():
         resp = HttpResponse(row.html_corpo, content_type="text/html; charset=utf-8")
         resp["Cache-Control"] = "no-store"
+        resp["X-Robots-Tag"] = "noindex"
         return resp
     blob = bytes(row.imagem) if row.imagem else b""
     if not blob:

@@ -8,3 +8,6 @@ entrypoint.sh text eol=lf
 
 # Windows CMD exige CRLF; LF quebra o parser ('et' / 't' / URI vazia)
 *.bat text eol=crlf
+
+# Flyer /qr/ — SHA-256 do kit deve bater byte a byte (sem CRLF)
+produtos/static/produtos/qr/aniversario-agro-mais.html -text
