@@ -1,6 +1,6 @@
 # Deploy PREP — 09/12 QR-ANIV-HTML
 
-## Pacote
+## Pacote isolado
 
 | Item | Valor |
 |------|--------|
@@ -19,7 +19,11 @@
 
 PDV · caixa · venda · `/centro` · `/vila` · Zap · merge `teste`.
 
-## Na senha
+## Preferência se os dois sobem
+
+Usar o **lote** `docs/DEPLOY-PREP-CHECKLIST-0912-lote-planograma-qr.md` (uma pausa · v27.26.162).
+
+## Na senha (só QR, base ainda 4c081ae5)
 
 ```bash
 bash scripts/cutover_loja_checklist_0912_qr_aniv_html.sh --exec "manda pra loja" 99738595
@@ -27,8 +31,16 @@ bash scripts/cutover_loja_checklist_0912_qr_aniv_html.sh --exec "manda pra loja"
 
 Smoke: Ctrl+F5 · `https://www.sistvale.com.br/qr/`
 
+## Se o planograma já subiu
+
+Base muda para `866a22ef` (v161). Usar:
+
+```bash
+bash scripts/cutover_loja_checklist_0912_qr_aniv_html_after_planograma.sh --exec "manda pra loja" 99738595
+```
+
+Tip recalculado: `27d31010` (v162).
+
 ## Volta
 
 `docs/ROLLBACK-CHECKLIST-0912-qr-aniv-html.md` → `4c081ae5`
-
-**Nota:** se **PLANOGRAMA-EXPOSITOR** subir antes, a base muda — recalcular o corte.

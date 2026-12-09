@@ -46,7 +46,7 @@ else
   cleanup() { git worktree remove --force "$WT" 2>/dev/null || rm -rf "$WT"; }
   trap cleanup EXIT
   git -C "$WT" apply --binary "$PATCH"
-  printf '%s\n' "$VER" > "$WT/VERSION"
+  printf '%s' "$VER" > "$WT/VERSION"
   test -f "$WT/produtos/static/produtos/qr/aniversario-agro-mais.html"
   grep -q "ler_html_aniversario" "$WT/produtos/views_qr_publico.py"
   grep -q "HTML_ANIVERSARIO_SHA256" "$WT/produtos/qr_publico_util.py"
@@ -60,10 +60,11 @@ fi
 
 git merge-base --is-ancestor "$PROD" "$NOVO"
 [[ "$(git rev-parse "${NOVO}^")" == "$PROD" ]]
-[[ "$(git show "${NOVO}:VERSION")" == "$VER" ]]
+[[ "$(git show "${NOVO}:VERSION" | tr -d '[:space:]')" == "$VER" ]]
 PY=python3
 [[ -x .venv/bin/python ]] && PY=.venv/bin/python
 command -v python >/dev/null 2>&1 && PY=python
+# Git Bash/Windows: python3 pode não existir; python do PATH vale.
 HTML_SHA="$("$PY" -c "import hashlib,subprocess; b=subprocess.check_output(['git','show','${NOVO}:produtos/static/produtos/qr/aniversario-agro-mais.html']); print(hashlib.sha256(b).hexdigest())")"
 [[ "$HTML_SHA" == "$SHA_KIT" ]] || { echo "FAIL: SHA HTML=$HTML_SHA"; exit 2; }
 echo "OK: commit pronto ${NOVO:0:8} em cima de ${PROD:0:8} VERSION=$VER · sem migrate · SHA kit ok"

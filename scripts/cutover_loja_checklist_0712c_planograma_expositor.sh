@@ -37,7 +37,7 @@ else
   cleanup() { git worktree remove --force "$WT" 2>/dev/null || rm -rf "$WT"; }
   trap cleanup EXIT
   git -C "$WT" apply --binary "$PATCH"
-  printf '%s\n' "$VER" > "$WT/VERSION"
+  printf '%s' "$VER" > "$WT/VERSION"
   test -f "$WT/produtos/migrations/0163_planograma_expositor.py"
   grep -q "class PlanogramaExpositor" "$WT/produtos/models.py"
   grep -q "api_planograma_expositores" "$WT/produtos/urls.py"
@@ -54,15 +54,17 @@ fi
 
 git merge-base --is-ancestor "$PROD" "$NOVO"
 [[ "$(git rev-parse "${NOVO}^")" == "$PROD" ]]
-[[ "$(git show "${NOVO}:VERSION")" == "$VER" ]]
+[[ "$(git show "${NOVO}:VERSION" | tr -d '[:space:]')" == "$VER" ]]
 git cat-file -e "${NOVO}:produtos/migrations/0163_planograma_expositor.py"
 git grep -q "PlanogramaExpositor" "$NOVO" -- produtos/models.py
 git grep -q "api_planograma_expositores" "$NOVO" -- produtos/urls.py
-git grep -q "/api/planograma/expositores" "$NOVO" -- produtos/static/produtos/planograma/index.html
+# Sem barra inicial: no Git Bash/MSYS um "/api/..." vira path Windows e o grep falha.
+git grep -q "api/planograma/expositores" "$NOVO" -- produtos/static/produtos/planograma/index.html
 echo "OK: commit pronto ${NOVO:0:8} em cima de ${PROD:0:8} VERSION=$VER · migrate 0163 · Zap fora"
 
 PY=python3
 [[ -x .venv/bin/python ]] && PY=.venv/bin/python
+command -v python >/dev/null 2>&1 && PY=python
 "$PY" scripts/verify_planograma_expositor_path.py | tee /tmp/cutover-0712c-planograma-expositor.log
 grep -q VERIFY_OK /tmp/cutover-0712c-planograma-expositor.log
 

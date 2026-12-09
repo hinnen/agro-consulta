@@ -1,10 +1,11 @@
 diff --git a/VERSION b/VERSION
-index 15c9a2ca..8750fdd9 100644
+index 15c9a2ca..d3930755 100644
 --- a/VERSION
 +++ b/VERSION
 @@ -1 +1 @@
 -27.26.159
 +27.26.161
+\ No newline at end of file
 diff --git a/produtos/migrations/0163_planograma_expositor.py b/produtos/migrations/0163_planograma_expositor.py
 new file mode 100644
 index 00000000..7e924276
