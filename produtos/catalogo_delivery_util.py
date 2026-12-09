@@ -1488,6 +1488,8 @@ def _vincular_cliente_catalogo(
     if len(digits) < 10:
         return None
     cli = cliente_agro_por_whatsapp(digits)
+    if cli is None and len(digits) in (10, 11):
+        cli = ClienteAgro.objects.filter(ativo=True, whatsapp="55" + digits).first()
     if cli is not None:
         return cli
     cli = ClienteAgro(whatsapp=digits, nome=(nome or "")[:200] or digits)

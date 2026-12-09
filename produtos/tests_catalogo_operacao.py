@@ -65,6 +65,14 @@ class CatalogoOperacaoTests(TestCase):
         self.assertEqual(ClienteAgro.objects.count(), 1)
 
     @patch(LISTAGEM_PEDIDO, return_value=[ITEM])
+    def test_preserva_vinculo_com_cadastro_que_tem_ddi(self, listar):
+        cliente = ClienteAgro.objects.create(nome="Cadastro existente", whatsapp="5513999000001")
+        resposta = enviar(self.client, self.chave, dados_pedido(telefone="+55 (13) 99900-0001"))
+        self.assertEqual(resposta.status_code, 200)
+        self.assertEqual(PedidoEntrega.objects.get().cliente_agro_id, cliente.pk)
+        self.assertEqual(ClienteAgro.objects.count(), 1)
+
+    @patch(LISTAGEM_PEDIDO, return_value=[ITEM])
     def test_rejeita_payloads_invalidos_sem_criar_cliente_ou_travar_tentativa(self, listar):
         for dados in [
             dados_pedido(forma_pagamento="Transferência"),
