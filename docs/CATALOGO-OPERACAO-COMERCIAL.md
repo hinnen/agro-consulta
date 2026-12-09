@@ -2,17 +2,13 @@
 
 ## Gestão do catálogo
 
-Em **Catálogo → Gestão → Área atendida**, cadastre uma regra por linha. Use `UF; Cidade` para atender o município inteiro, incluindo a zona rural. Use `UF; Cidade; Bairro/localidade` para limitar a uma parte da cidade. A comparação ignora acentos e diferenças de maiúsculas. A lista vazia preserva a aceitação de endereços de qualquer região.
+O checkout entrega somente em Jacupiranga, SP. O cliente escolhe um dos bairros ou localidades urbanas e rurais já cadastrados no Agro Consulta.
 
-O checkout confere o município e, quando a regra exige, a localidade. Com GPS, usa o endereço retornado pelo serviço de mapas e assinado pelo servidor. Se o serviço não identificar a região com precisão, o cliente pode digitar o endereço. No endereço manual, use o nome da estrada ou do sítio e preencha o número como `S/N` quando necessário.
+Em **Catálogo → Gestão → Área atendida**, deixe a lista vazia para atender todas as opções cadastradas. Para restringir a entrega, adicione uma linha por localidade no formato `SP; Jacupiranga; Bairro/localidade`. A lista define a cobertura. As condições de frete grátis ou pago são uma decisão separada.
 
-A equipe precisa definir:
+Se o GPS confirmar Jacupiranga, o checkout guarda o ponto no mapa e preenche o bairro reconhecido. Se faltar o bairro, o cliente pode selecionar a opção na lista. Se o GPS não confirmar o município, o formulário manual continua disponível. Use o nome da estrada ou do sítio e preencha o número como `S/N` quando necessário.
 
-- Quais municípios, bairros urbanos e localidades rurais são atendidos, inclusive os nomes alternativos usados pelos clientes.
-- Em quais regiões e condições a entrega é gratuita e quais terão taxa. As regras de cobertura não cobram frete.
-- Quando a equipe pode confirmar uma exceção pelo WhatsApp, por exemplo para uma localidade sem endereço reconhecível.
-
-A lista de bairros já usada no painel interno de entregas serve de referência para essa decisão. Ela não é uma definição de cobertura comercial.
+No comprovante, **Falar com a loja no WhatsApp** abre uma conversa com o número do pedido na mensagem. O catálogo usa o WhatsApp cadastrado na Gestão e, quando ele está vazio, usa o contato de entregas do Agro Consulta. O cliente decide se envia a mensagem.
 
 ## Pedidos e limites
 

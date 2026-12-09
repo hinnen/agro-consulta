@@ -115,7 +115,7 @@
     <h2 class="text-lg font-black text-slate-900">Área atendida</h2>
     <label for="cobertura-entrega" class="block font-bold">Municípios e localidades aceitos no checkout</label>
     <p id="cobertura-ajuda" class="text-sm text-slate-600">
-      Use uma linha por região no formato <strong>UF; Cidade</strong> para atender toda a cidade, ou <strong>UF; Cidade; Bairro/localidade</strong> para atender só aquele local, inclusive na zona rural. Quando a lista está vazia, o checkout aceita endereços de qualquer região. A lista define a cobertura e não altera preços ou frete.
+      Com a lista vazia, todos os bairros e localidades cadastrados em Jacupiranga são atendidos. Para restringir a entrega, use uma linha por localidade no formato <strong>SP; Jacupiranga; Bairro/localidade</strong>. A lista não altera preços ou frete.
     </p>
     <textarea id="cobertura-entrega" name="cobertura_entrega" rows="4" aria-describedby="cobertura-ajuda" class="w-full p-3 border-2 rounded-xl">{{ cobertura_texto }}</textarea>
     <button type="submit" class="w-full bg-emerald-700 text-white font-bold py-3 rounded-xl">Salvar área atendida</button>

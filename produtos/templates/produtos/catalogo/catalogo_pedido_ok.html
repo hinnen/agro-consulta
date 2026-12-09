@@ -19,13 +19,9 @@
     <p class="mt-2 text-sm text-slate-600">Não foi possível confirmar este comprovante. Se você acabou de pedir, use o link da própria confirmação ou fale no WhatsApp da loja.</p>
     {% endif %}
     {% if whatsapp_digits %}
-    <a class="mt-5 inline-block w-full bg-green-600 text-white font-black py-3.5 rounded-xl"
-       href="https://wa.me/{{ whatsapp_digits }}?text=Ol%C3%A1%2C%20fiz%20um%20pedido%20no%20cat%C3%A1logo%20delivery"
-       target="_blank" rel="noopener">WhatsApp da loja</a>
-    {% elif config.whatsapp_contato %}
     <a class="mt-5 inline-block w-full bg-emerald-600 text-white font-black py-3.5 rounded-xl"
-       href="https://wa.me/{{ config.whatsapp_contato }}?text=Ol%C3%A1%2C%20fiz%20um%20pedido%20no%20cat%C3%A1logo%20delivery"
-       target="_blank" rel="noopener">Falar no WhatsApp</a>
+       href="https://wa.me/{{ whatsapp_digits }}?text={% if pedido %}{{ 'Olá! Gostaria de falar sobre o pedido #'|urlencode }}{{ pedido.pk }}{% else %}{{ 'Olá! Preciso de ajuda com um pedido do catálogo.'|urlencode }}{% endif %}"
+       target="_blank" rel="noopener">Falar com a loja no WhatsApp</a>
     {% endif %}
     <a href="{% url 'catalogo_delivery' %}" class="mt-3 inline-block text-sm font-bold text-emerald-800 underline">Voltar ao catálogo</a>
   </div>

@@ -465,31 +465,28 @@
         <button type="button" id="btn-usar-localizacao" class="w-full py-3 px-4 rounded-xl border-2 border-primary text-primary font-bold text-sm bg-primary/5">
           📍 Usar minha localização (Plus Code automático)
         </button>
-        <p id="checkout-geo-status" class="hidden text-xs font-medium"></p>
+        <p id="checkout-geo-status" role="status" class="hidden text-xs font-medium"></p>
+        <p class="text-sm font-semibold">Entregas em {{ cidade_catalogo }} · {{ uf_catalogo }}</p>
+        <label class="block"><span class="text-sm font-bold">Bairro ou localidade *</span>
+          <select id="checkout-bairro" required autocomplete="address-level3" class="w-full mt-1 p-3 border-2 border-slate-200 rounded-xl text-base">
+            <option value="">Selecione o bairro ou localidade</option>
+            <optgroup label="Zona urbana">
+              {% for bairro in bairros_urbanos %}<option>{{ bairro }}</option>{% endfor %}
+            </optgroup>
+            <optgroup label="Zona rural">
+              {% for bairro in bairros_rurais %}<option>{{ bairro }}</option>{% endfor %}
+            </optgroup>
+          </select>
+        </label>
         <div id="checkout-endereco-manual" class="space-y-2">
-          <p class="text-xs text-slate-500 font-medium pt-1">Ou preencha manualmente:</p>
-          <label class="block"><span class="text-sm font-bold">Cidade *</span>
-            <input id="checkout-cidade" list="checkout-cidades" value="Jacupiranga" autocomplete="address-level2" class="w-full mt-1 p-3 border-2 border-slate-200 rounded-xl text-base">
-            <datalist id="checkout-cidades">
-              <option value="Jacupiranga"><option value="Registro"><option value="Cajati"><option value="Pariquera-açu">
-            </datalist></label>
           <label class="block"><span class="text-sm font-bold">Rua, estrada ou sítio *</span>
             <input id="checkout-logradouro" autocomplete="street-address" class="w-full mt-1 p-3 border-2 border-slate-200 rounded-xl text-base"></label>
-          <div class="grid grid-cols-2 gap-2">
-            <label class="block"><span class="text-sm font-bold">Número *</span>
-              <input id="checkout-numero" placeholder="S/N se não houver" class="w-full mt-1 p-3 border-2 border-slate-200 rounded-xl text-base"></label>
-            <label class="block"><span class="text-sm font-bold">Bairro ou localidade *</span>
-              <input id="checkout-bairro" autocomplete="address-level3" class="w-full mt-1 p-3 border-2 border-slate-200 rounded-xl text-base"></label>
-          </div>
+          <label class="block"><span class="text-sm font-bold">Número *</span>
+            <input id="checkout-numero" placeholder="S/N se não houver" class="w-full mt-1 p-3 border-2 border-slate-200 rounded-xl text-base"></label>
         </div>
         <button type="button" id="checkout-trocar-manual" class="hidden text-xs font-bold text-slate-600 underline mt-1">Digitar endereço manualmente</button>
-        <input type="hidden" id="checkout-uf" value="SP">
-        <input type="hidden" id="checkout-plus-code">
-        <input type="hidden" id="checkout-lat">
-        <input type="hidden" id="checkout-lng">
-        <input type="hidden" id="checkout-maps-url">
-        <input type="hidden" id="checkout-cep">
-        <input type="hidden" id="checkout-endereco">
+        <input type="hidden" id="checkout-cidade" value="{{ cidade_catalogo }}">
+        <input type="hidden" id="checkout-uf" value="{{ uf_catalogo }}">
       </div>
       <label class="block"><span class="text-sm font-bold">Pagamento *</span>
         <select id="checkout-forma" required class="w-full mt-1 p-3 border-2 border-slate-200 rounded-xl text-base font-semibold">
@@ -521,7 +518,7 @@
 {{ catalogo_bootstrap|json_script:"catalogo-data-catalogo" }}
 {{ arvore_bootstrap|json_script:"catalogo-data-arvore" }}
 {{ pesos_grade_bootstrap|json_script:"catalogo-data-pesos" }}
-<script src="{% static 'produtos/js/catalogo_delivery.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'1' }}-operacao" defer></script>
+<script src="{% static 'produtos/js/catalogo_delivery.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'1' }}-bairro" defer></script>
 <script>
   window.addEventListener("DOMContentLoaded", function () {
     function lerJson(id) {

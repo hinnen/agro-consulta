@@ -1727,6 +1727,15 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### 🟡 Só no teste — **09/12** · WhatsApp e bairros do catálogo
+
+| Pacote | Status | Migração | Prova |
+| ------ | ------ | -------- | ----- |
+| Confirmação e endereço do catálogo | 🟡 Só no teste | Sem migração | 37 testes no PostgreSQL · Chromium móvel com GPS simulado |
+
+O comprovante abre o WhatsApp da loja com o número do pedido. Entrega só em Jacupiranga, com seletor dos 50 bairros e localidades do Agro Consulta. Se o GPS não confirmar a cidade, o cliente pode preencher o endereço manualmente.
+
+
 ### 🟡 Só no teste — **09/12** · Operação comercial do catálogo
 
 | Pacote | Status | Migração | Prova |

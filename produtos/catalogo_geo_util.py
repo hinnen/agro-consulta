@@ -5,6 +5,7 @@ from django.core import signing
 from django.utils.text import slugify
 from openlocationcode import openlocationcode as olc
 
+from produtos.entrega_bairros_data import BAIRROS_JACUPI_RURAIS, BAIRROS_JACUPI_URBANOS
 from produtos.models import compor_endereco_resumo_cliente
 from produtos.rota_entregas_geo import reverse_geocode_endereco
 
@@ -50,11 +51,29 @@ def localizacao_de_latlng(lat: float, lng: float, *, conferir_regiao: bool = Fal
     }
 
 
-UFS = frozenset("AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO".split())
+CIDADE_CATALOGO = "Jacupiranga"
+UF_CATALOGO = "SP"
+_BAIRROS_POR_SLUG = {
+    slugify(variante): bairro
+    for bairro in BAIRROS_JACUPI_URBANOS + BAIRROS_JACUPI_RURAIS
+    for variante in [bairro, *bairro.split(" / ")]
+}
 GEO_SALT = "catalogo-localizacao"
+
 
 def _regiao(uf, cidade, bairro):
     return uf.strip().upper(), slugify(cidade), slugify(bairro)
+
+
+def bairro_catalogo(nome):
+    return _BAIRROS_POR_SLUG.get(slugify(nome), "")
+
+
+def conferir_municipio(*, uf, cidade):
+    if not uf or not cidade:
+        raise ValueError("O GPS não confirmou o município. Preencha o endereço e selecione o bairro em Jacupiranga.")
+    if _regiao(uf, cidade, "") != _regiao(UF_CATALOGO, CIDADE_CATALOGO, ""):
+        raise ValueError("O catálogo entrega somente em Jacupiranga (SP).")
 
 
 def interpretar_cobertura(texto):
@@ -64,26 +83,28 @@ def interpretar_cobertura(texto):
     regras = []
     for numero, linha in enumerate(linhas, 1):
         campos = [parte.strip() for parte in linha.split(";")]
-        if (
-            len(campos) not in (2, 3) or campos[0].upper() not in UFS
-            or not slugify(campos[1]) or (len(campos) == 3 and not slugify(campos[2]))
-            or any(len(campo) > 120 for campo in campos)
-        ):
+        if len(campos) not in (2, 3) or any(len(campo) > 120 for campo in campos):
             raise ValueError(f"Região {numero}: use UF; Cidade ou UF; Cidade; Bairro/localidade.")
-        regra = [campos[0].upper(), *campos[1:]]
+        conferir_municipio(uf=campos[0], cidade=campos[1])
+        regra = [UF_CATALOGO, CIDADE_CATALOGO]
+        if len(campos) == 3:
+            bairro = bairro_catalogo(campos[2])
+            if not bairro:
+                raise ValueError(f"Região {numero}: informe um bairro ou localidade cadastrada.")
+            regra.append(bairro)
         if regra not in regras:
             regras.append(regra)
     return regras
 
 
 def conferir_cobertura(regras, *, uf, cidade, bairro):
+    conferir_municipio(uf=uf, cidade=cidade)
     if not regras:
         return
     uf, cidade, bairro = _regiao(uf, cidade, bairro)
-    if not cidade or not uf:
-        raise ValueError("Não conseguimos confirmar a região. Preencha cidade e bairro/localidade no endereço.")
     for regra in regras:
-        uf_regra, cidade_regra, bairro_regra = _regiao(*regra) if len(regra) == 3 else _regiao(*regra, "")
+        localidade = regra[2] if len(regra) == 3 else ""
+        uf_regra, cidade_regra, bairro_regra = _regiao(regra[0], regra[1], bairro_catalogo(localidade) or localidade)
         if (uf, cidade) == (uf_regra, cidade_regra) and (not bairro_regra or bairro == bairro_regra):
             return
     raise ValueError("O endereço informado está fora da área de entrega do catálogo. Fale com a loja para consultar.")
@@ -94,11 +115,3 @@ def validar_localizacao_catalogo(token):
         return signing.loads(token, salt=GEO_SALT, max_age=6 * 3600)
     except signing.BadSignature:
         raise ValueError("Atualize a localização ou preencha o endereço manualmente.") from None
-
-
-def mapa_de_plus_code(plus_code):
-    codigo = plus_code.split()[0]
-    if not olc.isFull(codigo):
-        raise ValueError("Use a localização do celular ou preencha o endereço manualmente.")
-    coord = olc.decode(codigo)
-    return f"https://www.google.com/maps?q={coord.latitudeCenter:.7f},{coord.longitudeCenter:.7f}"

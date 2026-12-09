@@ -1378,72 +1378,38 @@
       el.classList.remove("hidden");
     }
 
-    function syncEnderecoHidden() {
-      var parts = [val("checkout-logradouro"), val("checkout-numero"), val("checkout-bairro"), val("checkout-cidade"), val("checkout-uf")];
-      var linha = parts.filter(Boolean).join(", ");
-      setVal("checkout-endereco", linha);
-    }
-
-    function preencherCamposEndereco(data) {
-      if (!data) return;
-      var map = {
-        "checkout-cidade": data.cidade,
-        "checkout-logradouro": data.logradouro,
-        "checkout-numero": data.numero,
-        "checkout-bairro": data.bairro,
-        "checkout-uf": data.uf,
-        "checkout-cep": data.cep,
-        "checkout-endereco": data.endereco_linha,
-      };
-      Object.keys(map).forEach(function (id) {
-        if (map[id] != null && String(map[id]).trim()) setVal(id, map[id]);
-      });
-      syncEnderecoHidden();
-    }
-
-    function setEnderecoModo(modo) {
+    function setEnderecoModo(geo) {
       var manual = document.getElementById("checkout-endereco-manual");
       var trocar = document.getElementById("checkout-trocar-manual");
-      var btnGeo = document.getElementById("btn-usar-localizacao");
-      var geo = modo === "geo";
       if (manual) manual.classList.toggle("hidden", geo);
       if (trocar) trocar.classList.toggle("hidden", !geo);
-      if (btnGeo && geo) {
-        btnGeo.textContent = "✓ Localização definida";
-        btnGeo.classList.add("opacity-80");
-      } else if (btnGeo) {
-        btnGeo.textContent = "📍 Usar minha localização (Plus Code automático)";
-        btnGeo.classList.remove("opacity-80");
-      }
     }
 
     function limparLocalizacao() {
       localizacaoToken = "";
-      ["checkout-plus-code", "checkout-lat", "checkout-lng", "checkout-maps-url"].forEach(function (id) {
-        setVal(id, "");
-      });
+      var bairro = document.getElementById("checkout-bairro");
+      if (bairro) bairro.disabled = false;
+      setEnderecoModo(false);
       setGeoStatus("", true);
     }
 
     function preencherLocalizacao(data) {
-      localizacaoToken = data.localizacao_token || "";
-      setVal("checkout-plus-code", data.plus_code);
-      setVal("checkout-lat", data.lat);
-      setVal("checkout-lng", data.lng);
-      setVal("checkout-maps-url", data.maps_url);
-      preencherCamposEndereco(data);
-      if (data.plus_code) setEnderecoModo("geo");
+      localizacaoToken = data.localizacao_token;
+      setVal("checkout-bairro", data.bairro);
+      var bairro = document.getElementById("checkout-bairro");
+      if (bairro) bairro.disabled = !!data.bairro;
+      if (data.logradouro) setVal("checkout-logradouro", data.logradouro);
+      if (data.numero) setVal("checkout-numero", data.numero);
+      setEnderecoModo(true);
     }
 
     var btnTrocarManual = document.getElementById("checkout-trocar-manual");
     if (btnTrocarManual) {
       btnTrocarManual.addEventListener("click", function () {
         limparLocalizacao();
-        setEnderecoModo("manual");
+        if (btnGeo) btnGeo.textContent = "📍 Usar minha localização";
       });
     }
-
-    if (val("checkout-plus-code")) setEnderecoModo("geo");
 
     var btnGeo = document.getElementById("btn-usar-localizacao");
     if (btnGeo && opts.apiLocalizacao) {
@@ -1452,6 +1418,7 @@
           setGeoStatus("Seu aparelho não suporta GPS.", false);
           return;
         }
+        limparLocalizacao();
         btnGeo.disabled = true;
         btnGeo.textContent = "Obtendo localização…";
         setGeoStatus("Aguarde — pedindo permissão do GPS.", true);
@@ -1473,25 +1440,25 @@
                 return r.json();
               })
               .then(function (data) {
-                if (!data || !data.ok) throw new Error((data && data.erro) || "Erro ao localizar");
+                if (!data || !data.ok || !data.localizacao_token) throw new Error((data && data.erro) || "Erro ao localizar");
                 preencherLocalizacao(data);
-                setGeoStatus("Localização OK para a entrega.", true);
+                setGeoStatus(data.bairro
+                  ? "Localização confirmada em Jacupiranga."
+                  : "Localização em Jacupiranga. Selecione seu bairro ou localidade.", true);
               })
               .catch(function (ex) {
                 setGeoStatus((ex && ex.message) || "Falha ao obter endereço.", false);
               })
               .finally(function () {
                 btnGeo.disabled = false;
-                if (!val("checkout-plus-code")) {
-                  btnGeo.textContent = "📍 Usar minha localização (Plus Code automático)";
-                } else {
-                  btnGeo.textContent = "✓ Localização definida";
-                }
+                btnGeo.textContent = localizacaoToken
+                  ? "✓ Localização em Jacupiranga"
+                  : "📍 Usar minha localização";
               });
           },
           function (err) {
             btnGeo.disabled = false;
-            btnGeo.textContent = "📍 Usar minha localização (Plus Code automático)";
+            btnGeo.textContent = "📍 Usar minha localização";
             var msg = "Não foi possível usar o GPS.";
             if (err && err.code === 1) msg = "Permita o acesso à localização no navegador.";
             setGeoStatus(msg, false);
@@ -1548,10 +1515,12 @@
           setCheckoutErro("Carrinho vazio.");
           return;
         }
-        syncEnderecoHidden();
-        var plus = val("checkout-plus-code");
-        if (!plus && !(val("checkout-cidade") && val("checkout-logradouro") && val("checkout-numero") && val("checkout-bairro"))) {
-          setCheckoutErro("Informe cidade, endereço, número e bairro ou localidade. Você também pode usar o GPS.");
+        if (!val("checkout-bairro")) {
+          setCheckoutErro("Selecione um bairro ou localidade de Jacupiranga.");
+          return;
+        }
+        if (!localizacaoToken && !(val("checkout-logradouro") && val("checkout-numero"))) {
+          setCheckoutErro("Informe a rua, estrada ou sítio e o número, ou use a localização.");
           return;
         }
         var trocoEl = document.getElementById("checkout-troco");
@@ -1583,8 +1552,6 @@
           numero: val("checkout-numero"),
           bairro: val("checkout-bairro"),
           uf: val("checkout-uf") || "SP",
-          cep: val("checkout-cep"),
-          plus_code: plus,
           localizacao_token: localizacaoToken,
           forma_pagamento: val("checkout-forma"),
           troco_precisa: !!querTroco,

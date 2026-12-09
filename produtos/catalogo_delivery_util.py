@@ -8,7 +8,13 @@ from typing import Any
 from django.db import transaction
 
 from produtos.cliente_whatsapp_util import cliente_agro_por_whatsapp, extrair_whatsapp_digits
-from produtos.catalogo_geo_util import UFS, conferir_cobertura, mapa_de_plus_code, validar_localizacao_catalogo
+from produtos.catalogo_geo_util import (
+    CIDADE_CATALOGO,
+    UF_CATALOGO,
+    bairro_catalogo,
+    conferir_cobertura,
+    validar_localizacao_catalogo,
+)
 from produtos.estoque_saldo_agro_util import mapa_saldos_operacionais_agro
 from produtos.models import (
     CatalogoDeliveryCategoria,
@@ -1545,35 +1551,33 @@ def criar_pedido_catalogo_delivery(payload: dict[str, Any], *, cobertura=()) -> 
     uf = texto("uf", 2).upper() or "SP"
     cep = texto("cep", 12)
     maps_url = ""
-    try:
-        if geo_token:
+    if geo_token:
+        try:
             local = validar_localizacao_catalogo(geo_token)
-            if cobertura and not local["regiao_conferida"]:
+            if not local.get("regiao_conferida"):
                 raise ValueError("Atualize a localização ou preencha o endereço manualmente.")
-            plus_code = local["plus_code"]
-            endereco = local["endereco_linha"]
-            maps_url = local["maps_url"]
-            cidade, bairro, uf = local["cidade"], local["bairro"], local["uf"]
-        elif plus_code:
-            if cobertura:
-                raise ValueError("Atualize a localização ou preencha o endereço manualmente.")
-            maps_url = mapa_de_plus_code(plus_code)
-            endereco = _montar_endereco_linha(
-                logradouro=logradouro, numero=numero, bairro=bairro, cidade=cidade, uf=uf, cep=cep,
-            ) or plus_code
-        else:
-            if not (cidade and logradouro and numero and bairro) or uf not in UFS:
-                raise ValueError("Informe cidade, rua, número e bairro/localidade ou use a localização.")
-            endereco = _montar_endereco_linha(
-                logradouro=logradouro, numero=numero, bairro=bairro, cidade=cidade, uf=uf, cep=cep,
-            )
-    except ValueError as exc:
-        raise ErroPedidoCatalogo(str(exc)) from exc
+        except ValueError as exc:
+            raise ErroPedidoCatalogo(str(exc)) from exc
+        plus_code = local["plus_code"]
+        maps_url = local["maps_url"]
+        cidade, uf = local["cidade"], local["uf"]
+        bairro = bairro_catalogo(local["bairro"]) or bairro
+        logradouro, numero, cep = local["logradouro"], local["numero"], local["cep"]
+    elif plus_code:
+        raise ErroPedidoCatalogo("Atualize a localização ou preencha o endereço manualmente.")
+    elif not (logradouro and numero):
+        raise ErroPedidoCatalogo("Informe a rua, estrada ou sítio e o número, ou use a localização.")
+
+    bairro = bairro_catalogo(bairro)
+    if not bairro:
+        raise ErroPedidoCatalogo("Selecione um bairro ou localidade de Jacupiranga.")
     try:
         conferir_cobertura(cobertura, uf=uf, cidade=cidade, bairro=bairro)
     except ValueError as exc:
         raise ErroPedidoCatalogo(str(exc), 422) from exc
-    endereco = endereco[:500]
+    endereco = _montar_endereco_linha(
+        logradouro=logradouro, numero=numero, bairro=bairro, cidade=CIDADE_CATALOGO, uf=UF_CATALOGO, cep=cep,
+    )[:500]
 
     forma = texto("forma_pagamento", 40)
     if forma not in {"PIX", "Dinheiro", "Cartão"}:

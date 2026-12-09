@@ -104,37 +104,58 @@ class CatalogoOperacaoTests(TestCase):
         self.assertEqual(PedidoEntrega.objects.get().total_texto, "R$ 25,00")
 
     @patch(LISTAGEM_PEDIDO, return_value=[ITEM])
-    def test_cobertura_por_localidade_e_municipio(self, listar):
+    def test_cobertura_restringe_jacupiranga_por_bairro(self, listar):
         self.cfg.cobertura_entrega = [["SP", "Jacupiranga", "Água Parada"], ["SP", "Eldorado"]]
         self.cfg.save()
-        recusado = enviar(self.client, self.chave, dados_pedido(bairro="Centro"))
-        self.assertEqual(recusado.status_code, 422)
-        aceito = enviar(self.client, self.chave, dados_pedido(bairro="agua parada"))
-        self.assertEqual(aceito.status_code, 200)
-        outro = enviar(self.client, uuid4().hex, dados_pedido(cidade="Eldorado"))
-        self.assertEqual(outro.status_code, 200)
+        self.assertEqual(enviar(self.client, self.chave, dados_pedido(bairro="Centro")).status_code, 422)
+        self.assertEqual(enviar(self.client, self.chave, dados_pedido(bairro="agua parada")).status_code, 200)
+        self.assertIn("Água Parada", PedidoEntrega.objects.get().endereco_linha)
+        self.assertEqual(enviar(self.client, uuid4().hex, dados_pedido(cidade="Eldorado")).status_code, 422)
+
+    @patch(LISTAGEM_PEDIDO, return_value=[ITEM])
+    def test_lista_vazia_permite_bairros_cadastrados_de_jacupiranga(self, listar):
+        self.assertEqual(enviar(self.client, self.chave, dados_pedido(cidade="Registro")).status_code, 422)
+        self.assertEqual(enviar(self.client, self.chave, dados_pedido(bairro="Inventado")).status_code, 400)
+        self.assertEqual(enviar(self.client, self.chave, dados_pedido(bairro="Vila Elias")).status_code, 200)
 
     @patch(LISTAGEM_PEDIDO, return_value=[ITEM])
     @patch("produtos.catalogo_geo_util.reverse_geocode_endereco")
-    def test_gps_usa_regiao_resolvida_no_servidor(self, geocode, listar):
-        self.cfg.cobertura_entrega = [["SP", "Jacupiranga"]]
-        self.cfg.save()
-        geocode.return_value = {"cidade": "Eldorado", "uf": "SP", "bairro": "Rural"}
-        resposta = self.client.post(
-            reverse("api_catalogo_localizacao"), {"lat": -24.5, "lng": -48.1}, content_type="application/json",
-        )
+    def test_gps_pede_bairro_apenas_depois_de_confirmar_municipio(self, geocode, listar):
+        def consultar():
+            return self.client.post(
+                reverse("api_catalogo_localizacao"), {"lat": -24.5, "lng": -48.1}, content_type="application/json",
+            )
+
+        for endereco in ({}, {"cidade": "Eldorado", "uf": "SP", "bairro": "Centro"}):
+            geocode.return_value = endereco
+            resposta = consultar()
+            self.assertEqual(resposta.status_code, 422)
+            self.assertNotIn("localizacao_token", resposta.json())
+
+        geocode.return_value = {"cidade": "Jacupiranga", "uf": "SP"}
+        resposta = consultar()
         self.assertEqual(resposta.status_code, 200)
         self.assertFalse(geocode.call_args.kwargs["ajustar_bairro"])
+        self.assertEqual(resposta.json()["bairro"], "")
         token = resposta.json()["localizacao_token"]
-        self.assertEqual(enviar(self.client, self.chave, dados_pedido(localizacao_token=token)).status_code, 422)
+        self.assertEqual(enviar(self.client, self.chave, dados_pedido(localizacao_token=token, bairro="")).status_code, 400)
         self.assertEqual(enviar(self.client, self.chave, dados_pedido(localizacao_token=token + "!")).status_code, 400)
-        self.cfg.cobertura_entrega = [["SP", "Eldorado", "Rural"]]
-        self.cfg.save()
-        aceito = enviar(self.client, self.chave, dados_pedido(localizacao_token=token))
+        aceito = enviar(self.client, self.chave, dados_pedido(
+            localizacao_token=token, bairro="Água Parada", logradouro="", numero="",
+        ))
         self.assertEqual(aceito.status_code, 200)
         pedido = PedidoEntrega.objects.get()
-        self.assertIn("Eldorado", pedido.endereco_linha)
+        self.assertIn("Água Parada", pedido.endereco_linha)
         self.assertTrue(pedido.maps_url_manual.startswith("https://www.google.com/maps?q="))
+
+    @patch(LISTAGEM_PEDIDO, return_value=[ITEM])
+    @override_settings(PDV_ENTREGA_WHATSAPP="5513999000000")
+    def test_comprovante_linka_whatsapp_com_numero_do_pedido(self, listar):
+        resposta = enviar(self.client, self.chave, dados_pedido())
+        dados = resposta.json()
+        recibo = self.client.get(dados["redirect"])
+        self.assertContains(recibo, "Falar com a loja no WhatsApp")
+        self.assertContains(recibo, f"https://wa.me/5513999000000?text=Ol%C3%A1%21%20Gostaria%20de%20falar%20sobre%20o%20pedido%20%23{dados['id']}")
 
     @patch(LISTAGEM_PEDIDO, return_value=[ITEM])
     def test_limite_preserva_reenvio_e_csrf_permanece_ativo(self, listar):

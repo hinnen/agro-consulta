@@ -6,6 +6,7 @@ import json
 import re
 import unicodedata
 
+from django.conf import settings
 from django.core import signing
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.http import HttpResponse, JsonResponse
@@ -40,7 +41,17 @@ from produtos.catalogo_delivery_util import (
     salvar_logo_loja,
     slugify_categoria,
 )
-from produtos.catalogo_geo_util import GEO_SALT, interpretar_cobertura, localizacao_de_latlng
+from produtos.catalogo_geo_util import (
+    CIDADE_CATALOGO,
+    GEO_SALT,
+    UF_CATALOGO,
+    bairro_catalogo,
+    conferir_cobertura,
+    conferir_municipio,
+    interpretar_cobertura,
+    localizacao_de_latlng,
+)
+from produtos.entrega_bairros_data import BAIRROS_JACUPI_RURAIS, BAIRROS_JACUPI_URBANOS
 from produtos.catalogo_operacao import (
     EVENTOS,
     identificar_visitante,
@@ -169,6 +180,10 @@ def catalogo_delivery_view(request):
             "catalogo_bootstrap": [_item_publico(i) for i in mais],
             "arvore_bootstrap": arvore,
             "pesos_grade_bootstrap": PESOS_GRADE_CATALOGO,
+            "cidade_catalogo": CIDADE_CATALOGO,
+            "uf_catalogo": UF_CATALOGO,
+            "bairros_urbanos": BAIRROS_JACUPI_URBANOS,
+            "bairros_rurais": BAIRROS_JACUPI_RURAIS,
             "catalogo_vazio": not itens and not home_cats,
             "eh_staff": _staff(request.user),
             **og,
@@ -370,7 +385,9 @@ def catalogo_pedido_ok_view(request):
             pk = 0
         if pk and int(request.session.get("catalogo_pedido_ok_id") or 0) == pk:
             pedido = PedidoEntrega.objects.filter(pk=pk, origem="catalogo").first()
-    wa = "".join(c for c in (cfg.whatsapp_contato or "") if c.isdigit())
+    wa = extrair_whatsapp_digits(cfg.whatsapp_contato) or extrair_whatsapp_digits(settings.PDV_ENTREGA_WHATSAPP)
+    if len(wa) in (10, 11):
+        wa = "55" + wa
     resp = render(
         request,
         "produtos/catalogo/catalogo_pedido_ok.html",
@@ -441,14 +458,21 @@ def api_catalogo_localizacao(request):
         limitar_catalogo(request, "localizacao", por_ip=60, por_navegador=8)
         lat = float(body.get("lat"))
         lng = float(body.get("lng"))
-        loc = localizacao_de_latlng(lat, lng, conferir_regiao=bool(cfg.cobertura_entrega))
+        loc = localizacao_de_latlng(lat, lng, conferir_regiao=True)
     except ErroPedidoCatalogo as erro:
         return _resposta_erro_catalogo(erro)
     except (TypeError, ValueError, OverflowError):
         return JsonResponse({"ok": False, "erro": "Coordenadas inválidas."}, status=400)
     except Exception:
         return JsonResponse({"ok": False, "erro": "Não foi possível obter o endereço."}, status=502)
-    token = signing.dumps({**loc, "regiao_conferida": bool(cfg.cobertura_entrega)}, salt=GEO_SALT)
+    loc["bairro"] = bairro_catalogo(loc["bairro"])
+    try:
+        conferir_municipio(uf=loc["uf"], cidade=loc["cidade"])
+        if loc["bairro"]:
+            conferir_cobertura(cfg.cobertura_entrega, uf=loc["uf"], cidade=loc["cidade"], bairro=loc["bairro"])
+    except ValueError as exc:
+        return _resposta_erro_catalogo(ErroPedidoCatalogo(str(exc), 422))
+    token = signing.dumps({**loc, "regiao_conferida": True}, salt=GEO_SALT)
     resposta = JsonResponse({"ok": True, **loc, "localizacao_token": token})
     resposta["Cache-Control"] = "private, no-store"
     return resposta
