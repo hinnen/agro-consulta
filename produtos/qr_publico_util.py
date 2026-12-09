@@ -20,6 +20,11 @@ IMAGEM_JPEG_QUALITY = 90
 SEED_STATIC = "produtos/img/qr_publico_padrao.jpg"
 # Flyer v2 (Renan 03/12) — se a linha ainda tiver a seed antiga, troca sozinho.
 SEED_TAG = "seed:aniversario-v2"
+# Flyer HTML v3 (09/12) — página pública /qr/ = arquivo estático intacto (SHA do kit).
+HTML_ANIVERSARIO_STATIC = "produtos/qr/aniversario-agro-mais.html"
+HTML_ANIVERSARIO_SHA256 = (
+    "61cda259b3fd04f64f01644c5b1b25e935efe090e92676d0f92ee60c28fa7087"
+)
 WHATSAPP_LOJA_E164 = "5513997673389"
 WHATSAPP_TEXTO_PADRAO = (
     "Olá! Vi o aniversário da loja e gostaria de tirar uma dúvida."
@@ -61,6 +66,24 @@ def _caminho_seed() -> Path | None:
     if local.is_file():
         return local
     return None
+
+
+def caminho_html_aniversario() -> Path | None:
+    """HTML final do flyer (kit Cursor) — bytes intactos, sem template Django."""
+    found = find(HTML_ANIVERSARIO_STATIC)
+    if found:
+        return Path(found)
+    local = Path(settings.BASE_DIR) / "produtos" / "static" / HTML_ANIVERSARIO_STATIC
+    if local.is_file():
+        return local
+    return None
+
+
+def ler_html_aniversario() -> bytes | None:
+    path = caminho_html_aniversario()
+    if path is None:
+        return None
+    return path.read_bytes()
 
 
 def preparar_imagem(conteudo: bytes, content_type: str = "") -> tuple[bytes | None, str, str]:
