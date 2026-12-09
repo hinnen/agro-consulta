@@ -1727,6 +1727,10 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### 🟡 Só no teste — **09/12** · Indicador de localização do catálogo
+
+A rodinha acompanha a busca do GPS e a consulta do endereço, sem migração. Chromium móvel confirmou os estados de espera, sucesso, permissão negada e movimento reduzido. O Nominatim confirmou Jacupiranga no ponto de referência do Centro pela prévia. Suíte do catálogo: 37 testes em PostgreSQL.
+
 ### 🟡 Só no teste — **09/12** · WhatsApp e bairros do catálogo
 
 | Pacote | Status | Migração | Prova |

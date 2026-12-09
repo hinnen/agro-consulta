@@ -238,6 +238,20 @@
       color: #065f46;
       border-color: var(--cat-primary);
     }
+    .checkout-geo-spinner {
+      width: 1rem;
+      height: 1rem;
+      flex: 0 0 auto;
+      border: 2px solid currentColor;
+      border-right-color: transparent;
+      border-radius: 50%;
+      animation: checkout-geo-rotate 0.8s linear infinite;
+    }
+    .checkout-geo-spinner[hidden] { display: none; }
+    @keyframes checkout-geo-rotate { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) {
+      .checkout-geo-spinner { animation: none; }
+    }
     .cat-scroll { scrollbar-width: none; -webkit-overflow-scrolling: touch; }
     .cat-scroll::-webkit-scrollbar { display: none; }
   </style>
@@ -462,8 +476,9 @@
         <input id="checkout-nome" required class="w-full mt-1 p-3 border-2 border-slate-200 rounded-xl text-base" autocomplete="name"></label>
       <div class="block space-y-2">
         <span class="text-sm font-bold">Endereço de entrega *</span>
-        <button type="button" id="btn-usar-localizacao" class="w-full py-3 px-4 rounded-xl border-2 border-primary text-primary font-bold text-sm bg-primary/5">
-          📍 Usar minha localização (Plus Code automático)
+        <button type="button" id="btn-usar-localizacao" class="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl border-2 border-primary text-primary font-bold text-sm bg-primary/5">
+          <span id="checkout-geo-spinner" class="checkout-geo-spinner" aria-hidden="true" hidden></span>
+          <span id="checkout-geo-label">📍 Usar minha localização</span>
         </button>
         <p id="checkout-geo-status" role="status" class="hidden text-xs font-medium"></p>
         <p class="text-sm font-semibold">Entregas em {{ cidade_catalogo }} · {{ uf_catalogo }}</p>
@@ -518,7 +533,7 @@
 {{ catalogo_bootstrap|json_script:"catalogo-data-catalogo" }}
 {{ arvore_bootstrap|json_script:"catalogo-data-arvore" }}
 {{ pesos_grade_bootstrap|json_script:"catalogo-data-pesos" }}
-<script src="{% static 'produtos/js/catalogo_delivery.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'1' }}-bairro" defer></script>
+<script src="{% static 'produtos/js/catalogo_delivery.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'1' }}-gps" defer></script>
 <script>
   window.addEventListener("DOMContentLoaded", function () {
     function lerJson(id) {

@@ -8,6 +8,8 @@ Em **Catálogo → Gestão → Área atendida**, deixe a lista vazia para atende
 
 Se o GPS confirmar Jacupiranga, o checkout guarda o ponto no mapa e preenche o bairro reconhecido. Se faltar o bairro, o cliente pode selecionar a opção na lista. Se o GPS não confirmar o município, o formulário manual continua disponível. Use o nome da estrada ou do sítio e preencha o número como `S/N` quando necessário.
 
+O botão mostra uma rodinha e indica se está buscando o GPS ou conferindo o endereço. A consulta parte do servidor. O Agro Consulta tenta o Google Maps quando há chave configurada e usa o Nominatim como alternativa. Na prévia do Codex, a política de internet precisa permitir `nominatim.openstreetmap.org` se for esse o serviço usado. A configuração da prévia é independente do Render. Depois de uma publicação autorizada, confira o GPS no catálogo publicado para confirmar o acesso do servidor ao serviço de mapas.
+
 No comprovante, **Falar com a loja no WhatsApp** abre uma conversa com o número do pedido na mensagem. O catálogo usa o WhatsApp cadastrado na Gestão e, quando ele está vazio, usa o contato de entregas do Agro Consulta. O cliente decide se envia a mensagem.
 
 ## Pedidos e limites

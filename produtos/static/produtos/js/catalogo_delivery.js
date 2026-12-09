@@ -1403,27 +1403,38 @@
       setEnderecoModo(true);
     }
 
+    var btnGeo = document.getElementById("btn-usar-localizacao");
+    var geoLabel = document.getElementById("checkout-geo-label");
+    var geoSpinner = document.getElementById("checkout-geo-spinner");
     var btnTrocarManual = document.getElementById("checkout-trocar-manual");
-    if (btnTrocarManual) {
-      btnTrocarManual.addEventListener("click", function () {
-        limparLocalizacao();
-        if (btnGeo) btnGeo.textContent = "📍 Usar minha localização";
-      });
+    var textoInicialGeo = "📍 Usar minha localização";
+
+    function atualizarBotaoGeo(texto, carregando) {
+      geoLabel.textContent = texto;
+      geoSpinner.hidden = !carregando;
+      btnGeo.disabled = carregando;
+      btnGeo.setAttribute("aria-busy", String(carregando));
     }
 
-    var btnGeo = document.getElementById("btn-usar-localizacao");
-    if (btnGeo && opts.apiLocalizacao) {
+    if (btnGeo && geoLabel && geoSpinner && opts.apiLocalizacao) {
+      if (btnTrocarManual) {
+        btnTrocarManual.addEventListener("click", function () {
+          limparLocalizacao();
+          atualizarBotaoGeo(textoInicialGeo, false);
+        });
+      }
       btnGeo.addEventListener("click", function () {
         if (!navigator.geolocation) {
           setGeoStatus("Seu aparelho não suporta GPS.", false);
           return;
         }
         limparLocalizacao();
-        btnGeo.disabled = true;
-        btnGeo.textContent = "Obtendo localização…";
-        setGeoStatus("Aguarde — pedindo permissão do GPS.", true);
+        atualizarBotaoGeo("Aguarde, buscando sua localização…", true);
+        setGeoStatus("Se o navegador pedir permissão, permita o acesso à localização.", true);
         navigator.geolocation.getCurrentPosition(
           function (pos) {
+            atualizarBotaoGeo("Aguarde, conferindo o endereço…", true);
+            setGeoStatus("", true);
             fetch(opts.apiLocalizacao, {
               method: "POST",
               credentials: "same-origin",
@@ -1450,15 +1461,11 @@
                 setGeoStatus((ex && ex.message) || "Falha ao obter endereço.", false);
               })
               .finally(function () {
-                btnGeo.disabled = false;
-                btnGeo.textContent = localizacaoToken
-                  ? "✓ Localização em Jacupiranga"
-                  : "📍 Usar minha localização";
+                atualizarBotaoGeo(localizacaoToken ? "✓ Localização em Jacupiranga" : textoInicialGeo, false);
               });
           },
           function (err) {
-            btnGeo.disabled = false;
-            btnGeo.textContent = "📍 Usar minha localização";
+            atualizarBotaoGeo(textoInicialGeo, false);
             var msg = "Não foi possível usar o GPS.";
             if (err && err.code === 1) msg = "Permita o acesso à localização no navegador.";
             setGeoStatus(msg, false);
