@@ -1733,7 +1733,7 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 | ------ | ------ | -------- | ----- |
 | Ranking + vendas por fornecedor | 🟢 pronto para envio | Sem migração | dry-run **DRY_OK** · path **VERIFY_OK** · filtros **24/24** |
 
-Corte `29bbe891` · **v27.26.167** em cima da loja `27d31010` (**v27.26.162**). Script `scripts/cutover_loja_checklist_1012_rel_fornecedor.sh`. Volta `27d31010`. Sem outro verde deste sistema. RT-SN e Zap fora. Loja ainda não muda.
+Corte `f81e0328` · **v27.26.167** em cima da loja `27d31010` (**v27.26.162**). Script `scripts/cutover_loja_checklist_1012_rel_fornecedor.sh`. Volta `27d31010`. Sem outro verde deste sistema. RT-SN e Zap fora. Loja ainda não muda.
 
 ### 🟡 Só no teste — **09/12** · Fretes e pedidos online
 

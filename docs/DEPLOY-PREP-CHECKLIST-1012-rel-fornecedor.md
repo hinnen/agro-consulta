@@ -5,7 +5,7 @@ Ainda **não** é a loja. Falta a frase e a senha na mesma mensagem.
 | Item | Valor |
 |------|--------|
 | Base loja | `27d31010` (`v27.26.162`) |
-| Corte | `29bbe891` · **v27.26.167** |
+| Corte | `f81e0328` · **v27.26.167** |
 | Cutover | `scripts/cutover_loja_checklist_1012_rel_fornecedor.sh` |
 | Pós-deploy | `scripts/post_deploy_checklist_1012_rel_fornecedor.sh` |
 | Remontar | `scripts/_build_lote_1012_rel_fornecedor.sh` |
