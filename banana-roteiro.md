@@ -4,7 +4,7 @@
 
 **Renan:** anexe `@banana-roteiro` (ou só descreva a tarefa — a rule Cursor já puxa este arquivo).
 
-**Só no teste (10/12):** ranking **Produtos mais vendidos** filtra por fornecedor (um ou vários). Tela nova **Vendas por fornecedor**, no estilo do grupo. Sem migração.
+**Pronto para envio (10/12):** ranking **Produtos mais vendidos** filtra por fornecedor (um ou vários). Tela nova **Vendas por fornecedor**. Sem migração. Loja ainda não.
 
 **Loja (09/12):** **PLANOGRAMA-EXPOSITOR + QR-ANIV-HTML** no ar · **v27.26.162** @ `27d31010`. Migrate **0163** no build. Render `dep-dccptn7lk1mc73ehca0g` **Live**. Volta: `git push origin 4c081ae5:producao`.
 

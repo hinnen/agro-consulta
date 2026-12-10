@@ -1727,13 +1727,13 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 🟡 Só no teste — **10/12** · Relatórios por fornecedor
+### ✅ CHECKLIST ÚNICO — **10/12** · Relatórios por fornecedor · 🟢 **pronto para envio à produção**
 
 | Pacote | Status | Migração | Prova |
 | ------ | ------ | -------- | ----- |
-| Ranking + vendas por fornecedor | 🟡 só no teste | Sem migração | `tests_relatorios_central_filtros` **24/24** |
+| Ranking + vendas por fornecedor | 🟢 pronto para envio | Sem migração | path com venda de teste + filtros **24/24** |
 
-No ranking que já existe, filtro de fornecedor (um ou vários; vazio = todos). Tela nova na Central, igual à de grupo, somada por fornecedor. Período, Centro/Vila, comparativo e Excel iguais. Não mexe em PDV, caixa, venda nem Zap.
+Ranking que já existe filtra fornecedor (um ou vários; vazio = todos). Tela nova soma por fornecedor. Período, Centro/Vila, comparativo e Excel. Loja ainda não muda.
 
 ### 🟡 Só no teste — **09/12** · Fretes e pedidos online
 
