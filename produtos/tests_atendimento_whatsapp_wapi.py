@@ -7,10 +7,13 @@ from urllib.request import Request
 
 from django.test import RequestFactory, SimpleTestCase
 
+from produtos.atendimento_whatsapp_util import MSG_BOTOES_LOJA, MSG_MENU, texto_pede_digitar_loja
 from produtos.atendimento_whatsapp_wapi import (
     ativo,
     config_pronta,
+    corpo_botoes_loja,
     esboco_recebido,
+    pedido_botoes_loja,
     pedido_enviar_texto,
     pedido_status,
     telefone_para_wapi,
@@ -90,6 +93,35 @@ class WapiConfigTests(SimpleTestCase):
     def test_grupo_nao_vira_telefone(self):
         self.assertEqual(telefone_para_wapi("5511999999999", "123@g.us"), "")
         self.assertEqual(telefone_para_wapi("", "5511999999999@s.whatsapp.net"), "5511999999999")
+
+    def test_botoes_usam_a_rota_e_o_texto_1_ou_2_continua(self):
+        self.assertIn("Responda *1*", MSG_MENU)
+        self.assertNotIn("Responda *1*", MSG_BOTOES_LOJA)
+        corpo = corpo_botoes_loja("5511999999999", MSG_BOTOES_LOJA)
+        self.assertEqual(corpo["phone"], "5511999999999")
+        self.assertIn("\n", corpo["message"])
+        self.assertEqual(
+            [b["label"] for b in corpo["buttonList"]["buttons"]],
+            ["Centro", "Vila"],
+        )
+        req = pedido_botoes_loja("token-teste", "INST-TESTE", "5511999999999", MSG_BOTOES_LOJA)
+        self.assertEqual(req.get_method(), "POST")
+        self.assertTrue(
+            req.full_url.startswith(
+                "https://api.w-api.app/v1/message/send-button-list?instanceId=INST-TESTE"
+            )
+        )
+        self.assertEqual(req.get_header("Authorization"), "Bearer token-teste")
+
+    def test_menu_de_1_ou_2_e_reconhecido_e_outro_texto_nao(self):
+        class Conv:
+            nome = ""
+            telefone = ""
+            loja = "pendente"
+
+        cfg = {"msg_menu": MSG_MENU, "msg_pedir_de_novo": "Responda *1* para o Centro ou *2* para a Vila Elias."}
+        self.assertTrue(texto_pede_digitar_loja(MSG_MENU, cfg, Conv()))
+        self.assertFalse(texto_pede_digitar_loja("Certo, loja do Centro.", cfg, Conv()))
 
     def test_webhook_fora_do_ensaio_nao_existe(self):
         req = RequestFactory().post(

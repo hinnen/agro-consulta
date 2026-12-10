@@ -52,6 +52,11 @@ MSG_MENU = (
     "Para ver o fiado em aberto, escreva *fiado*."
 )
 MSG_PEDIR_DE_NOVO = "Responda *1* para o Centro ou *2* para a Vila Elias. Para o fiado, escreva *fiado*."
+# Legenda dos botões. O texto de 1 e 2 acima continua para quando o botão não sai.
+MSG_BOTOES_LOJA = (
+    "Você quer falar com qual loja?\n\n"
+    "Para ver o fiado em aberto, escreva *fiado*."
+)
 MSG_OK_CENTRO = "Certo! Você está falando com a loja do *Centro*. Em breve alguém atende por aqui."
 MSG_OK_VILA = "Certo! Você está falando com a loja da *Vila Elias*. Em breve alguém atende por aqui."
 
@@ -1362,6 +1367,8 @@ def _enfileirar_saida(
     reply_wa_id: str = "",
     reply_texto: str = "",
     atualizar_preview: bool = True,
+    ja_enviado: bool = False,
+    wa_id: str = "",
 ) -> WhatsAppMensagemAgro:
     agora = timezone.now()
     liberar = None
@@ -1371,17 +1378,20 @@ def _enfileirar_saida(
         d = 0
     if d > 0:
         liberar = agora + timedelta(seconds=d)
+    wid = (wa_id or "").strip()[:80]
     m = WhatsAppMensagemAgro(
         conversa=conversa,
         direcao=direcao,
         texto=texto[:TEXTO_MAX],
-        pendente_envio=True,
+        pendente_envio=not ja_enviado,
         autor_nome=(autor or "")[:120],
-        liberar_envio_em=liberar,
+        liberar_envio_em=None if ja_enviado else liberar,
+        enviado_em=agora if ja_enviado else None,
+        wa_id=wid,
+        ack=1 if ja_enviado else 0,
         tipo_midia=(tipo_midia or "")[:16],
         reply_wa_id=(reply_wa_id or "")[:80],
         reply_texto=(reply_texto or "")[:200],
-        ack=0,
     )
     if midia_raw:
         anexar_midia(
@@ -1418,7 +1428,8 @@ def _enfileirar_saida(
     elif direcao == WhatsAppMensagemAgro.DIRECAO_OUT and (tipo_midia or "").strip().lower() != "reaction":
         conversa.aguardando_loja = False
         conversa.save(update_fields=["aguardando_loja"])
-    _despachar_wapi_texto(m, conversa)
+    if not ja_enviado:
+        _despachar_wapi_texto(m, conversa)
     return m
 
 
@@ -1459,10 +1470,65 @@ def _despachar_wapi_texto(m: WhatsAppMensagemAgro, conversa: WhatsAppConversaAgr
     )
 
 
-def responder_bot(conversa: WhatsAppConversaAgro, texto: str, *, delay_seg: int = 0) -> WhatsAppMensagemAgro:
+def responder_bot(
+    conversa: WhatsAppConversaAgro,
+    texto: str,
+    *,
+    delay_seg: int = 0,
+    ja_enviado: bool = False,
+    wa_id: str = "",
+) -> WhatsAppMensagemAgro:
     return _enfileirar_saida(
-        conversa, texto, direcao=WhatsAppMensagemAgro.DIRECAO_BOT, autor="Bot", delay_seg=delay_seg
+        conversa,
+        texto,
+        direcao=WhatsAppMensagemAgro.DIRECAO_BOT,
+        autor="Bot",
+        delay_seg=delay_seg,
+        ja_enviado=ja_enviado,
+        wa_id=wa_id,
     )
+
+
+def texto_pede_digitar_loja(texto: str, cfg: dict, conversa: WhatsAppConversaAgro | None = None) -> bool:
+    """O menu que pede 1 ou 2, inclusive o texto editado no bot."""
+    t = (texto or "").strip()
+    if not t:
+        return False
+    menu = str((cfg or {}).get("msg_menu") or MSG_MENU)
+    from produtos.atendimento_whatsapp_recursos import recurso_on
+
+    if recurso_on(cfg or {}, "feat_menu_curto"):
+        menu += str((cfg or {}).get("msg_menu_curto_extra") or "")
+    pedir = str((cfg or {}).get("msg_pedir_de_novo") or MSG_PEDIR_DE_NOVO)
+    prontos = {
+        _preencher_msg_bot(menu, cfg or {}, conversa).strip(),
+        _preencher_msg_bot(pedir, cfg or {}, conversa).strip(),
+        _preencher_msg_bot(MSG_MENU, cfg or {}, conversa).strip(),
+        _preencher_msg_bot(MSG_PEDIR_DE_NOVO, cfg or {}, conversa).strip(),
+    }
+    return t in prontos
+
+
+def _enviar_menu_botoes_ou_texto(conversa: WhatsAppConversaAgro, texto_antigo: str, delay_seg: int) -> None:
+    """Botões da W-API. Sem config ou se o envio falhar, fica o texto de 1 e 2."""
+    from produtos.atendimento_whatsapp_wapi import ativo, enviar_botoes_loja, telefone_para_wapi
+
+    if ativo():
+        fone = telefone_para_wapi(getattr(conversa, "telefone", "") or "", getattr(conversa, "jid", "") or "")
+        if fone:
+            try:
+                out = enviar_botoes_loja(fone, MSG_BOTOES_LOJA)
+            except Exception:
+                out = {"ok": False}
+            if out.get("ok"):
+                responder_bot(
+                    conversa,
+                    MSG_BOTOES_LOJA,
+                    ja_enviado=True,
+                    wa_id=str(out.get("message_id") or ""),
+                )
+                return
+    responder_bot(conversa, texto_antigo, delay_seg=delay_seg)
 
 
 def _jid_lid(s: str) -> str:
@@ -1736,7 +1802,11 @@ def _enviar_lote_bot(conversa: WhatsAppConversaAgro, textos: list[str], cfg: dic
     ds = delays_bot(cfg, len(msgs))
     for i, txt in enumerate(msgs):
         t = _preencher_msg_bot(txt, cfg, conversa)
-        responder_bot(conversa, t, delay_seg=ds[i] if i < len(ds) else 0)
+        atraso = ds[i] if i < len(ds) else 0
+        if texto_pede_digitar_loja(t, cfg, conversa):
+            _enviar_menu_botoes_ou_texto(conversa, t, atraso)
+        else:
+            responder_bot(conversa, t, delay_seg=atraso)
 
 
 def _texto_eh_so_midia(texto: str, tipo_midia: str) -> bool:

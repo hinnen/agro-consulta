@@ -25,6 +25,7 @@ import urllib.request
 
 HOST = "https://api.w-api.app"
 ROTA_ENVIAR_TEXTO = "/v1/message/send-text"
+ROTA_BOTOES_LOJA = "/v1/message/send-button-list"
 ROTA_STATUS = "/v1/instance/status-instance"
 
 FALTA_WEBHOOK = (
@@ -89,6 +90,51 @@ def pedido_enviar_texto(token: str, instance_id: str, phone: str, message: str) 
         instance_id=instance_id,
         body={"phone": phone, "message": message},
     )
+
+
+def corpo_botoes_loja(phone: str, message: str) -> dict:
+    """Botões de resposta. O texto antigo de 1 e 2 não entra neste corpo."""
+    return {
+        "phone": phone,
+        "message": message,
+        "buttonList": {
+            "buttons": [
+                {"id": "1", "label": "Centro"},
+                {"id": "2", "label": "Vila"},
+            ]
+        },
+    }
+
+
+def pedido_botoes_loja(token: str, instance_id: str, phone: str, message: str) -> urllib.request.Request:
+    return _pedido(
+        ROTA_BOTOES_LOJA,
+        method="POST",
+        token=token,
+        instance_id=instance_id,
+        body=corpo_botoes_loja(phone, message),
+    )
+
+
+def enviar_botoes_loja(phone: str, message: str) -> dict:
+    if not ativo():
+        return {"ok": False, "usou": False, "erro": "W-API sem config."}
+    fone = telefone_para_wapi(phone)
+    texto = str(message or "").strip()
+    if not fone or not texto:
+        return {"ok": False, "usou": False, "erro": "Telefone ou texto vazio."}
+    req = pedido_botoes_loja(
+        _limpo("AGRO_WA_WAPI_TOKEN"),
+        _limpo("AGRO_WA_WAPI_INSTANCE_ID"),
+        fone,
+        texto,
+    )
+    codigo, data = _abrir(req)
+    if codigo < 200 or codigo >= 300:
+        erro = "W-API não respondeu." if codigo == 0 else f"W-API recusou ({codigo})."
+        return {"ok": False, "usou": True, "erro": erro}
+    message_id = str(data.get("messageId") or "")[:80]
+    return {"ok": True, "usou": True, "message_id": message_id}
 
 
 def pedido_status(token: str, instance_id: str) -> urllib.request.Request:
