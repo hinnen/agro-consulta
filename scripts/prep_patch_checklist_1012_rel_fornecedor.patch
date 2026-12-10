@@ -1,0 +1,1233 @@
+diff --git a/VERSION b/VERSION
+index 00fa6319..4d4af668 100644
+--- a/VERSION
++++ b/VERSION
+@@ -1 +1 @@
+-27.26.162
+\ No newline at end of file
++27.26.167
+diff --git a/produtos/relatorios_central_views.py b/produtos/relatorios_central_views.py
+index 087eca5a..be69d363 100644
+--- a/produtos/relatorios_central_views.py
++++ b/produtos/relatorios_central_views.py
+@@ -35,6 +35,7 @@ def _qs_limpar_catalogo(request) -> str:
+         "subcategoria_2",
+         "subcategoria_3",
+         "subcategoria_4",
++        "fornecedor",
+     ):
+         while key in q:
+             del q[key]
+@@ -57,6 +58,8 @@ def _extra_filtros_catalogo(facetas: dict, **extra) -> dict:
+         "subcategorias_3": facetas.get("subcategorias_3") or [],
+         "subcategoria_4": list(facetas.get("subcategoria_4") or []),
+         "subcategorias_4": facetas.get("subcategorias_4") or [],
++        "fornecedor": list(facetas.get("fornecedor") or []),
++        "fornecedores": facetas.get("fornecedores") or [],
+     }
+     out.update(extra)
+     resumo: list[tuple[str, str]] = []
+@@ -66,6 +69,7 @@ def _extra_filtros_catalogo(facetas: dict, **extra) -> dict:
+         ("subcategoria_2", "Sub 2"),
+         ("subcategoria_3", "Sub 3"),
+         ("subcategoria_4", "Sub 4"),
++        ("fornecedor", "Fornecedor"),
+     ):
+         vals = out.get(campo) or []
+         if vals:
+@@ -83,6 +87,7 @@ def _subtitulo_catalogo(base: str, facetas: dict) -> str:
+         ("subcategoria_2", "sub2"),
+         ("subcategoria_3", "sub3"),
+         ("subcategoria_4", "sub4"),
++        ("fornecedor", "forn"),
+     ):
+         vals = ru._as_filtro_lista(facetas.get(campo))
+         if not vals:
+@@ -135,11 +140,12 @@ def _relatorios_mais_vendidos_impl(request):
+         ordenar=ordenar,
+         sentido=sentido,
+         deposito=deposito,
++        fornecedor=ru.filtros_fornecedor_request(request),
+         **ru.filtros_catalogo_request(request),
+     )
+     rows = ru.limitar_ranking(rows_all, 100)
+     headers = [
+-        "#", "Código GM", "Produto", "Categoria", "Sub", "Sub 2", "Sub 3", "Sub 4",
++        "#", "Código GM", "Produto", "Fornecedor", "Categoria", "Sub", "Sub 2", "Sub 3", "Sub 4",
+         "Qtd", "Ticket médio", "Total R$",
+     ]
+     sub_periodo = _subtitulo_catalogo(
+@@ -150,6 +156,7 @@ def _relatorios_mais_vendidos_impl(request):
+         data = [
+             [
+                 r["pos"], r["codigo"], r["nome"],
++                r.get("fornecedor") or "Sem fornecedor",
+                 r.get("categoria") or "", r.get("subcategoria") or "",
+                 r.get("subcategoria_2") or "", r.get("subcategoria_3") or "",
+                 r.get("subcategoria_4") or "",
+@@ -169,7 +176,7 @@ def _relatorios_mais_vendidos_impl(request):
+         {
+             "titulo": "Produtos mais vendidos",
+             "eyebrow": "Ranking",
+-            "subtitulo": "Loja · valor ou quantidade · categorias. Depois Atualizar.",
++            "subtitulo": "Loja · valor ou quantidade · categorias e fornecedor. Depois Atualizar.",
+             "filtros": f,
+             "extra_filtros": _extra_filtros_catalogo(
+                 facetas,
+@@ -184,6 +191,7 @@ def _relatorios_mais_vendidos_impl(request):
+             "rows": [
+                 [
+                     r["pos"], r["codigo"], r["nome"],
++                    r.get("fornecedor") or "Sem fornecedor",
+                     r.get("categoria") or "Sem categoria",
+                     r.get("subcategoria") or "—",
+                     r.get("subcategoria_2") or "—",
+@@ -210,8 +218,8 @@ def _fmt_var_grupo(v: float | None, novo: bool = False) -> str:
+     return f"{v:+.1f}%"
+ 
+ 
+-def _grupo_kw(request, deposito, agrupar, gopts: dict) -> dict:
+-    return {
++def _grupo_kw(request, deposito, agrupar, gopts: dict, *, com_fornecedor: bool = False) -> dict:
++    kw = {
+         "agrupar": agrupar,
+         "deposito": deposito,
+         "ordenar": gopts["ordenar"],
+@@ -222,18 +230,33 @@ def _grupo_kw(request, deposito, agrupar, gopts: dict) -> dict:
+         "so_sem_custo": gopts.get("so_sem_custo"),
+         **ru.filtros_catalogo_request(request),
+     }
++    if com_fornecedor:
++        kw["fornecedor"] = ru.filtros_fornecedor_request(request)
++    return kw
+ 
+ 
+ @require_GET
+ def relatorios_vendas_grupo(request):
++    return _relatorio_vendas_grupo(request, por_fornecedor=False)
++
++
++@require_GET
++def relatorios_vendas_fornecedor(request):
++    return _relatorio_vendas_grupo(request, por_fornecedor=True)
++
++
++def _relatorio_vendas_grupo(request, *, por_fornecedor: bool = False):
+     gopts = ru.parse_vendas_grupo_request(request)
+     deposito = ru.parse_deposito_relatorio(request)
+-    agrupar = (request.GET.get("agrupar") or "categoria").strip().lower()
+-    if agrupar not in (
+-        "categoria", "subcategoria", "subcategoria_2", "subcategoria_3", "subcategoria_4"
+-    ):
+-        agrupar = "categoria"
+-    kw = _grupo_kw(request, deposito, agrupar, gopts)
++    if por_fornecedor:
++        agrupar = "fornecedor"
++    else:
++        agrupar = (request.GET.get("agrupar") or "categoria").strip().lower()
++        if agrupar not in (
++            "categoria", "subcategoria", "subcategoria_2", "subcategoria_3", "subcategoria_4"
++        ):
++            agrupar = "categoria"
++    kw = _grupo_kw(request, deposito, agrupar, gopts, com_fornecedor=por_fornecedor)
+     visao = gopts["visao"]
+     dep_label = ru.rotulo_deposito_relatorio(deposito)
+ 
+@@ -257,10 +280,20 @@ def relatorios_vendas_grupo(request):
+         ]
+         row_alertas: list[bool] = [bool(r.get("alerta")) for r in vg_rows]
+         if request.GET.get("export") == "xlsx":
++            nome_arq = (
++                "vendas-por-fornecedor-comparativo.xlsx"
++                if por_fornecedor
++                else "vendas-grupo-comparativo.xlsx"
++            )
++            titulo_xlsx = (
++                "Vendas por fornecedor — comparativo"
++                if por_fornecedor
++                else "Vendas por grupo — comparativo"
++            )
+             return ru.xlsx_http_response(
+-                "vendas-grupo-comparativo.xlsx",
++                nome_arq,
+                 ru.montar_xlsx(
+-                    "Vendas por grupo — comparativo",
++                    titulo_xlsx,
+                     headers,
+                     display_rows,
+                     subtitulo=sub_periodo,
+@@ -285,6 +318,7 @@ def relatorios_vendas_grupo(request):
+                 comparativo=True,
+                 vg_columns=vg_columns,
+                 vg_rows=vg_rows,
++                por_fornecedor=por_fornecedor,
+             ),
+         )
+ 
+@@ -318,9 +352,11 @@ def relatorios_vendas_grupo(request):
+             ]
+             for r in rows
+         ]
++        nome_arq = "vendas-por-fornecedor.xlsx" if por_fornecedor else "vendas-por-grupo.xlsx"
++        titulo_xlsx = "Vendas por fornecedor" if por_fornecedor else "Vendas por grupo"
+         return ru.xlsx_http_response(
+-            "vendas-por-grupo.xlsx",
+-            ru.montar_xlsx("Vendas por grupo", headers, data, subtitulo=sub_periodo),
++            nome_arq,
++            ru.montar_xlsx(titulo_xlsx, headers, data, subtitulo=sub_periodo),
+         )
+     sk = int(totais_num.get("skus_sem_custo") or 0)
+     aviso = (
+@@ -350,6 +386,7 @@ def relatorios_vendas_grupo(request):
+             comparativo=False,
+             vg_columns=vg_columns,
+             vg_rows=vg_rows,
++            por_fornecedor=por_fornecedor,
+         ),
+     )
+ 
+@@ -370,17 +407,30 @@ def _ctx_vendas_grupo(
+     comparativo,
+     vg_columns=None,
+     vg_rows=None,
++    por_fornecedor=False,
+ ) -> dict:
+     mes_esc = list(gopts.get("meses_escolhidos") or [])
+     while len(mes_esc) < 4:
+         mes_esc.append("")
++    if por_fornecedor:
++        titulo = "Vendas por fornecedor"
++        eyebrow = "Fornecedor"
++        subtitulo = "Venda e lucro por fornecedor · marque um ou vários · comparativo mensal opcional."
++        filtro_parcial = "vendas_fornecedor"
++        rel_help = "vendas_fornecedor"
++    else:
++        titulo = "Vendas por grupo"
++        eyebrow = "Categoria"
++        subtitulo = "Venda e lucro · filtros cat/sub · comparativo mensal opcional."
++        filtro_parcial = "vendas_grupo"
++        rel_help = "vendas_grupo"
+     return {
+-        "titulo": "Vendas por grupo",
+-        "eyebrow": "Categoria",
+-        "subtitulo": "Venda e lucro · filtros cat/sub · comparativo mensal opcional.",
++        "titulo": titulo,
++        "eyebrow": eyebrow,
++        "subtitulo": subtitulo,
+         "filtros": f,
+-        "filtro_parcial": "vendas_grupo",
+-        "rel_help": "vendas_grupo",
++        "filtro_parcial": filtro_parcial,
++        "rel_help": rel_help,
+         "extra_filtros": _extra_filtros_catalogo(
+             meta,
+             agrupar=agrupar,
+diff --git a/produtos/relatorios_vendas_util.py b/produtos/relatorios_vendas_util.py
+index 89194026..b131ac17 100644
+--- a/produtos/relatorios_vendas_util.py
++++ b/produtos/relatorios_vendas_util.py
+@@ -364,6 +364,39 @@ _DIMS_CATALOGO: tuple[tuple[str, str, str], ...] = (
+ )
+ 
+ _AGRUPAR_OK = frozenset(d[0] for d in _DIMS_CATALOGO)
++_FORNECEDOR_VAZIO = "Sem fornecedor"
++
++
++def _rotulo_fornecedor(valor: object) -> str:
++    return _rotulo_sem(valor, _FORNECEDOR_VAZIO)
++
++
++def _modo_agrupar(agrupar: str) -> str:
++    modo = (agrupar or "categoria").strip().lower()
++    if modo == "fornecedor" or modo in _AGRUPAR_OK:
++        return modo
++    return "categoria"
++
++
++def _vazio_agrupar(modo: str) -> str:
++    if modo == "fornecedor":
++        return _FORNECEDOR_VAZIO
++    return next(v for c, _l, v in _DIMS_CATALOGO if c == modo)
++
++
++def filtros_fornecedor_request(request) -> list[str] | None:
++    """GET multi: fornecedor=…&fornecedor=… (ou vírgula). Fora do filtro de catálogo."""
++    brutos: list[str] = []
++    for raw in request.GET.getlist("fornecedor"):
++        brutos.extend(_as_filtro_lista(raw))
++    vistos: list[str] = []
++    chaves: set[str] = set()
++    for b in brutos:
++        chave = b.casefold()
++        if chave not in chaves:
++            chaves.add(chave)
++            vistos.append(b)
++    return vistos or None
+ 
+ 
+ def filtros_catalogo_request(request) -> dict[str, list[str] | None]:
+@@ -410,16 +443,20 @@ def deposito_ui_value(deposito: str | None) -> str:
+ 
+ 
+ def _meta_dims(m: dict) -> dict[str, str]:
+-    return {
++    dims = {
+         campo: (m.get(campo) or vazio)
+         for campo, _lista, vazio in _DIMS_CATALOGO
+     }
++    dims["fornecedor"] = _rotulo_fornecedor(m.get("fornecedor"))
++    return dims
+ 
+ 
+ def _passa_filtros(dims: dict[str, str], filtros: dict[str, object]) -> bool:
+     for campo, _lista, _vazio in _DIMS_CATALOGO:
+         if not _match_rotulos(dims.get(campo), filtros.get(campo)):
+             return False
++    if not _match_rotulos(dims.get("fornecedor"), filtros.get("fornecedor")):
++        return False
+     return True
+ 
+ 
+@@ -430,6 +467,7 @@ def _label_agrupar(modo: str) -> str:
+         "subcategoria_2": "Subcategoria 2",
+         "subcategoria_3": "Subcategoria 3",
+         "subcategoria_4": "Subcategoria 4",
++        "fornecedor": "Fornecedor",
+     }.get(modo, "Grupo")
+ 
+ 
+@@ -487,6 +525,7 @@ def mapa_produtos_meta(pids: list[str]) -> dict[str, dict]:
+                     row.get("subcategoria_4") or getattr(p, "subcategoria_4", None),
+                     "Sem subcategoria 4",
+                 ),
++                "fornecedor": _rotulo_fornecedor(row.get("fornecedor")),
+                 "custo": float(row.get("preco_custo") or p.custo or 0),
+                 "comissao_pct": None,
+                 "comissao_rs": None,
+@@ -526,6 +565,8 @@ def _mapa_meta_mongo(pids: list[str]) -> dict[str, dict]:
+                     "SubGrupo": 1,
+                     "Subcategoria": 1,
+                     "NomeSubGrupo": 1,
++                    "NomeFornecedor": 1,
++                    "Fornecedor": 1,
+                     "PrecoCusto": 1,
+                     "ValorCusto": 1,
+                     "ComissaoVendedor": 1,
+@@ -582,6 +623,9 @@ def _mapa_meta_mongo(pids: list[str]) -> dict[str, dict]:
+                 "subcategoria_2": "Sem subcategoria 2",
+                 "subcategoria_3": "Sem subcategoria 3",
+                 "subcategoria_4": "Sem subcategoria 4",
++                "fornecedor": _rotulo_fornecedor(
++                    doc.get("NomeFornecedor") or doc.get("Fornecedor")
++                ),
+                 "custo": custo,
+                 "comissao_pct": pct_f,
+                 "comissao_rs": rs_f,
+@@ -601,6 +645,7 @@ def ranking_produtos(
+     subcategoria_2: object = None,
+     subcategoria_3: object = None,
+     subcategoria_4: object = None,
++    fornecedor: object = None,
+     deposito: str | None = None,
+ ) -> list[dict]:
+     filtros = _norm_filtros_kwargs(
+@@ -610,6 +655,7 @@ def ranking_produtos(
+         subcategoria_3=subcategoria_3,
+         subcategoria_4=subcategoria_4,
+     )
++    filtros["fornecedor"] = _as_filtro_lista(fornecedor) or None
+     rows = _agg_itens_por_produto(desde, ate, deposito=deposito)
+     reverse = sentido != "menos"
+     key = "qtd" if ordenar == "qtd" else "valor"
+@@ -654,13 +700,14 @@ def facetas_categoria_sub(
+     subcategoria_2: object = None,
+     subcategoria_3: object = None,
+     subcategoria_4: object = None,
++    fornecedor: object = None,
+     ordenar: str = "valor",
+     sentido: str = "mais",
+     deposito: str | None = None,
+ ) -> tuple[dict[str, Any], list[dict]]:
+     """
+     Uma passagem: ranking do período + listas/rótulos ativos + linhas já filtradas.
+-    Multi-select = OR no nível; AND entre níveis.
++    Multi-select = OR no nível; AND entre níveis. Fornecedor é outro recorte (OR).
+     """
+     rows = ranking_produtos(
+         desde, ate, ordenar=ordenar, sentido=sentido, limite=0, deposito=deposito
+@@ -685,6 +732,15 @@ def facetas_categoria_sub(
+         ativos[campo] = escolhidos
+         if escolhidos:
+             base = [r for r in base if _match_rotulos(r.get(campo), escolhidos)]
++    valores_forn = sorted(
++        {(r.get("fornecedor") or _FORNECEDOR_VAZIO) for r in base},
++        key=lambda x: x.casefold(),
++    )
++    listas["fornecedores"] = valores_forn
++    escolhidos_forn = _escolher_rotulos(valores_forn, fornecedor)
++    ativos["fornecedor"] = escolhidos_forn
++    if escolhidos_forn:
++        base = [r for r in base if _match_rotulos(r.get("fornecedor"), escolhidos_forn)]
+     for i, r in enumerate(base, start=1):
+         r["pos"] = i
+     return {**listas, **ativos}, base
+@@ -971,6 +1027,7 @@ def vendas_por_grupo_relatorio(
+     subcategoria_2: object = None,
+     subcategoria_3: object = None,
+     subcategoria_4: object = None,
++    fornecedor: object = None,
+     deposito: str | None = None,
+     ordenar: str = "valor",
+     ord_dir: str = "desc",
+@@ -980,9 +1037,7 @@ def vendas_por_grupo_relatorio(
+     so_sem_custo: bool = False,
+ ) -> tuple[list[dict], dict]:
+     """Agrupa vendas por uma dimensão; filtros AND entre níveis (OR no nível)."""
+-    modo = (agrupar or "categoria").strip().lower()
+-    if modo not in _AGRUPAR_OK:
+-        modo = "categoria"
++    modo = _modo_agrupar(agrupar)
+     filtros = _norm_filtros_kwargs(
+         categoria=categoria,
+         subcategoria=subcategoria,
+@@ -1010,7 +1065,15 @@ def vendas_por_grupo_relatorio(
+         if escolhidos:
+             base_dims = [d for d in base_dims if _match_rotulos(d.get(campo), escolhidos)]
+ 
+-    vazio_modo = next(v for c, _l, v in _DIMS_CATALOGO if c == modo)
++    valores_forn = sorted(
++        {(d.get("fornecedor") or _FORNECEDOR_VAZIO) for d in base_dims},
++        key=lambda x: x.casefold(),
++    )
++    listas["fornecedores"] = valores_forn
++    escolhidos_forn = _escolher_rotulos(valores_forn, fornecedor)
++    ativos["fornecedor"] = escolhidos_forn
++
++    vazio_modo = _vazio_agrupar(modo)
+     buckets = _agrupa_buckets_com_margem(agg, meta, itens_dims, ativos, modo, vazio_modo)
+     rows, totais = _finalize_grupo_rows(
+         buckets,
+@@ -1041,6 +1104,7 @@ def vendas_grupo_comparativo_meses(
+     subcategoria_2: object = None,
+     subcategoria_3: object = None,
+     subcategoria_4: object = None,
++    fornecedor: object = None,
+     ordenar: str = "valor",
+     ord_dir: str = "desc",
+     min_valor: float | None = None,
+@@ -1050,14 +1114,11 @@ def vendas_grupo_comparativo_meses(
+ ) -> tuple[list[dict], dict]:
+     """Tabela larga: um registro por grupo com colunas por mês + variações %."""
+     if not meses:
+-        return [], {"meses": [], "col_grupo": _label_agrupar(agrupar)}
++        return [], {"meses": [], "col_grupo": _label_agrupar(_modo_agrupar(agrupar))}
+     por_mes: list[dict[str, dict]] = []
+     listas_acum: dict[str, list[str]] = {}
+     ativos_acum: dict[str, list[str]] = {}
+-    modo = (agrupar or "categoria").strip().lower()
+-    if modo not in _AGRUPAR_OK:
+-        modo = "categoria"
+-    vazio_modo = next(v for c, _l, v in _DIMS_CATALOGO if c == modo)
++    modo = _modo_agrupar(agrupar)
+ 
+     for mes in meses:
+         rows, meta = vendas_por_grupo_relatorio(
+@@ -1070,6 +1131,7 @@ def vendas_grupo_comparativo_meses(
+             subcategoria_2=subcategoria_2,
+             subcategoria_3=subcategoria_3,
+             subcategoria_4=subcategoria_4,
++            fornecedor=fornecedor,
+             ordenar="valor",
+             min_valor=None,
+             margem_pct_min=None,
+@@ -1084,6 +1146,7 @@ def vendas_grupo_comparativo_meses(
+                 "subcategorias_2",
+                 "subcategorias_3",
+                 "subcategorias_4",
++                "fornecedores",
+             ):
+                 cur = set(listas_acum.get(k) or [])
+                 cur.update(v)
+@@ -1091,6 +1154,8 @@ def vendas_grupo_comparativo_meses(
+         for c, _l, _v in _DIMS_CATALOGO:
+             if meta.get(c):
+                 ativos_acum[c] = list(meta.get(c) or [])
++        if meta.get("fornecedor"):
++            ativos_acum["fornecedor"] = list(meta.get("fornecedor") or [])
+ 
+     grupos = sorted(
+         {g for m in por_mes for g in m.keys()},
+diff --git a/produtos/templates/produtos/includes/relatorios_help_agents.html b/produtos/templates/produtos/includes/relatorios_help_agents.html
+index 0323a753..7e061a66 100644
+--- a/produtos/templates/produtos/includes/relatorios_help_agents.html
++++ b/produtos/templates/produtos/includes/relatorios_help_agents.html
+@@ -24,7 +24,7 @@
+     {% if rel_help == "hub" %}
+     <p class="mb-3 text-sm font-semibold leading-relaxed text-slate-200">Aqui ficam os <span class="text-emerald-300">números da loja</span> em formato de lista. Cada cartão abre um tipo de análise. Use o período (quando tiver) e o botão <span class="text-orange-300">Atualizar</span>.</p>
+     <div class="space-y-2 text-[12px] font-semibold leading-snug">
+-      <div class="rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-emerald-100"><span class="font-black text-emerald-300">Vendas</span> — hora a hora, o que mais saiu, curva ABC, grupos, marcas, margem, comparativo e formas de pagamento.</div>
++      <div class="rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-emerald-100"><span class="font-black text-emerald-300">Vendas</span> — hora a hora, o que mais saiu, curva ABC, grupos, fornecedor, marcas, margem, comparativo e formas de pagamento.</div>
+       <div class="rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-amber-100"><span class="font-black text-amber-300">Estoque</span> — validade, giro/parado, ruptura, inventário valorizado, resumo, mín/máx, sem custo, zerados e etiquetas.</div>
+       <div class="rounded-xl border border-cyan-500/40 bg-cyan-500/10 px-3 py-2 text-cyan-100"><span class="font-black text-cyan-300">Equipe e clientes</span> — operador, ranking de clientes, <span class="text-emerald-300">quem já comprou</span> (oferta + Zap) e comissão estimada.</div>
+     </div>
+@@ -47,9 +47,9 @@
+     </ul>
+ 
+     {% elif rel_help == "mais_vendidos" %}
+-    <p class="mb-3 text-sm font-semibold leading-relaxed text-slate-200">Lista o que <span class="text-emerald-300">mais</span> (ou menos) saiu no período. Filtre <strong class="text-white">categoria e sub 1–4</strong> (várias de cada), <strong class="text-white">loja</strong> e ordene por dinheiro ou quantidade — <span class="text-orange-300">Atualizar</span> para ver na tela; <span class="text-emerald-300">Excel ↓</span> baixa <strong class="text-white">todos</strong> os produtos do recorte (não só os 100 da lista).</p>
++    <p class="mb-3 text-sm font-semibold leading-relaxed text-slate-200">Lista o que <span class="text-emerald-300">mais</span> (ou menos) saiu no período. Filtre <strong class="text-white">fornecedor</strong> (um ou vários), <strong class="text-white">categoria e sub 1–4</strong>, <strong class="text-white">loja</strong> e ordene por dinheiro ou quantidade — <span class="text-orange-300">Atualizar</span> para ver na tela; <span class="text-emerald-300">Excel ↓</span> baixa <strong class="text-white">todos</strong> os produtos do recorte (não só os 100 da lista).</p>
+     <ul class="space-y-2 text-[12px] font-semibold leading-snug text-slate-200">
+-      <li class="flex gap-2 rounded-lg bg-slate-800/80 px-2.5 py-2"><span class="shrink-0 rounded bg-orange-500/30 px-1.5 py-0.5 text-[10px] font-black text-orange-200">LOJA</span><span>Centro + Vila, só Centro ou só Vila.</span></li>
++      <li class="flex gap-2 rounded-lg bg-slate-800/80 px-2.5 py-2"><span class="shrink-0 rounded bg-orange-500/30 px-1.5 py-0.5 text-[10px] font-black text-orange-200">LOJA / FORNECEDOR</span><span>Centro + Vila, só Centro ou só Vila. Fornecedor: marque um ou vários do cadastro (vazio = todos).</span></li>
+       <li class="flex gap-2 rounded-lg bg-slate-800/80 px-2.5 py-2"><span class="shrink-0 rounded bg-emerald-500/30 px-1.5 py-0.5 text-[10px] font-black text-emerald-200">#</span><span>Colocação no ranking.</span></li>
+       <li class="flex gap-2 rounded-lg bg-slate-800/80 px-2.5 py-2"><span class="shrink-0 rounded bg-sky-500/30 px-1.5 py-0.5 text-[10px] font-black text-sky-200">CÓDIGO GM / PRODUTO</span><span>Identificação do item.</span></li>
+       <li class="flex gap-2 rounded-lg bg-slate-800/80 px-2.5 py-2"><span class="shrink-0 rounded bg-amber-500/30 px-1.5 py-0.5 text-[10px] font-black text-amber-200">QTD</span><span>Quantidade vendida (unidades / kg etc.).</span></li>
+@@ -69,6 +69,16 @@
+       <li class="flex gap-2 rounded-lg border border-sky-500/40 bg-sky-500/10 px-2.5 py-2"><span class="shrink-0 rounded bg-sky-500/40 px-1.5 py-0.5 text-[10px] font-black text-sky-100">COMPARATIVO</span><span>Por mês: venda, margem R$, <strong class="text-white">lucro bruto %</strong> e Δ% da venda; no fim Δ% 1º→último mês.</span></li>
+     </ul>
+ 
++    {% elif rel_help == "vendas_fornecedor" %}
++    <p class="mb-3 text-sm font-semibold leading-relaxed text-slate-200">Igual a <span class="text-sky-300">Vendas por grupo</span>, mas cada linha é um <span class="text-orange-300">fornecedor</span> do cadastro. Marque <strong class="text-white">um ou vários</strong> (vazio = todos). Período, loja Centro/Vila, comparativo mensal, filtros de categoria e Excel continuam iguais.</p>
++    <ul class="space-y-2 text-[12px] font-semibold leading-snug text-slate-200">
++      <li class="flex gap-2 rounded-lg bg-slate-800/80 px-2.5 py-2"><span class="shrink-0 rounded bg-orange-500/30 px-1.5 py-0.5 text-[10px] font-black text-orange-200">FORNECEDOR</span><span>Nome no cadastro. Sem nome = “Sem fornecedor”. Pode marcar quantos quiser.</span></li>
++      <li class="flex gap-2 rounded-lg bg-slate-800/80 px-2.5 py-2"><span class="shrink-0 rounded bg-orange-500/30 px-1.5 py-0.5 text-[10px] font-black text-orange-200">LOJA</span><span>Centro + Vila, só Centro ou só Vila.</span></li>
++      <li class="flex gap-2 rounded-lg bg-slate-800/80 px-2.5 py-2"><span class="shrink-0 rounded bg-violet-500/30 px-1.5 py-0.5 text-[10px] font-black text-violet-200">SKUs / QTD / TICKET</span><span>Produtos distintos, quantidade e ticket médio no período.</span></li>
++      <li class="flex gap-2 rounded-lg border border-lime-500/40 bg-lime-500/10 px-2.5 py-2"><span class="shrink-0 rounded bg-lime-500/40 px-1.5 py-0.5 text-[10px] font-black text-lime-100">LUCRO BRUTO %</span><span>(venda − custo) ÷ venda daquele fornecedor.</span></li>
++      <li class="flex gap-2 rounded-lg border border-sky-500/40 bg-sky-500/10 px-2.5 py-2"><span class="shrink-0 rounded bg-sky-500/40 px-1.5 py-0.5 text-[10px] font-black text-sky-100">COMPARATIVO</span><span>2 a 4 meses lado a lado, com Δ%.</span></li>
++    </ul>
++
+     {% elif rel_help == "vendas_marca" %}
+     <p class="mb-3 text-sm font-semibold leading-relaxed text-slate-200">Mostra o que cada <span class="text-fuchsia-300">marca</span> vendeu no período. Dá para ordenar por <strong class="text-white">valor total</strong> (R$) ou por <strong class="text-white">quantidade</strong>.</p>
+     <ul class="space-y-2 text-[12px] font-semibold leading-snug text-slate-200">
+diff --git a/produtos/templates/produtos/relatorios_generico.html b/produtos/templates/produtos/relatorios_generico.html
+index 414f0e80..0b8781fd 100644
+--- a/produtos/templates/produtos/relatorios_generico.html
++++ b/produtos/templates/produtos/relatorios_generico.html
+@@ -82,7 +82,7 @@
+ <div class="print-root min-w-0 p-1 sm:p-2">
+   <form method="get" id="form-relatorio-filtros" class="no-print mb-4 flex flex-wrap items-end gap-2 sm:gap-3 rounded-2xl border border-slate-700 bg-slate-800/90 p-3 sm:p-4">
+     {% if filtro_parcial != 'giro' and filtro_parcial != 'ruptura' and filtro_parcial != 'inventario' and filtro_parcial != 'estoque_min_max' and filtro_parcial != 'estoque_resumo' and filtro_parcial != 'estoque_sem_custo' and filtro_parcial != 'estoque_zerados' %}
+-    {% if filtro_parcial != 'vendas_grupo' or extra_filtros.visao != 'comparativo' %}
++    {% if filtro_parcial != 'vendas_grupo' and filtro_parcial != 'vendas_fornecedor' or extra_filtros.visao != 'comparativo' %}
+     <div>
+       <label class="mb-1 block text-xs font-bold uppercase text-slate-500">Período</label>
+       <select name="periodo" id="filtro-periodo" class="min-h-[44px] min-w-[10rem] rounded-xl border-2 border-slate-600 bg-slate-900 px-3 text-sm font-bold text-white focus:border-orange-500 focus:outline-none" onchange="this.form.submit()">
+@@ -184,7 +184,7 @@
+     </div>
+     {% endif %}
+ 
+-    {% if filtro_parcial == 'mais_vendidos' or filtro_parcial == 'vendas_grupo' %}
++    {% if filtro_parcial == 'mais_vendidos' or filtro_parcial == 'vendas_grupo' or filtro_parcial == 'vendas_fornecedor' %}
+     <div>
+       <label class="mb-1 block text-xs font-bold uppercase text-slate-500">Loja</label>
+       <select name="deposito" class="min-h-[44px] rounded-xl border-2 border-orange-500/60 bg-slate-900 px-3 text-sm font-bold text-white" onchange="this.form.submit()" title="Centro, Vila ou as duas">
+@@ -222,7 +222,7 @@
+     </div>
+     {% endif %}
+ 
+-    {% if filtro_parcial == 'vendas_grupo' %}
++    {% if filtro_parcial == 'vendas_grupo' or filtro_parcial == 'vendas_fornecedor' %}
+     <input type="hidden" name="ord_dir" value="{{ extra_filtros.ord_dir|default:'desc' }}" />
+     <div>
+       <label class="mb-1 block text-xs font-bold uppercase text-slate-500">Visão</label>
+@@ -231,6 +231,7 @@
+         <option value="comparativo" {% if extra_filtros.visao == 'comparativo' %}selected{% endif %}>Comparativo mensal</option>
+       </select>
+     </div>
++    {% if filtro_parcial == 'vendas_grupo' %}
+     <div>
+       <label class="mb-1 block text-xs font-bold uppercase text-slate-500">Agrupar por</label>
+       <select name="agrupar" class="min-h-[44px] min-w-[11rem] rounded-xl border-2 border-sky-500/60 bg-slate-900 px-3 text-sm font-bold text-white focus:border-sky-400 focus:outline-none" onchange="this.form.submit()" title="Soma por categoria ou por cada nível de subcategoria">
+@@ -241,6 +242,7 @@
+         <option value="subcategoria_4" {% if extra_filtros.agrupar == 'subcategoria_4' %}selected{% endif %}>Subcategoria 4</option>
+       </select>
+     </div>
++    {% endif %}
+     <div>
+       <label class="mb-1 block text-xs font-bold uppercase text-slate-500">Ordenar</label>
+       <select name="ordenar" class="min-h-[44px] min-w-[11rem] rounded-xl border-2 border-slate-600 bg-slate-900 px-3 text-sm font-bold text-white" title="Ranking da tabela">
+@@ -311,7 +313,24 @@
+     {% endif %}
+     {% endif %}
+ 
+-    {% if filtro_parcial == 'mais_vendidos' or filtro_parcial == 'curva_abc' or filtro_parcial == 'margem' or filtro_parcial == 'vendas_grupo' %}
++    {% if filtro_parcial == 'mais_vendidos' or filtro_parcial == 'curva_abc' or filtro_parcial == 'margem' or filtro_parcial == 'vendas_grupo' or filtro_parcial == 'vendas_fornecedor' %}
++    {% if filtro_parcial == 'mais_vendidos' or filtro_parcial == 'vendas_fornecedor' %}
++    <p class="mb-1 w-full basis-full text-[11px] font-bold uppercase tracking-wide text-orange-300/90">Fornecedor · marque um ou vários · depois <span class="text-white">Atualizar</span></p>
++    <div>
++      <label class="mb-1 block text-xs font-bold uppercase text-slate-500">Fornecedor</label>
++      <div class="max-h-[8.5rem] min-w-[11rem] max-w-[16rem] overflow-y-auto rounded-xl border-2 border-orange-500/70 bg-slate-900 px-2 py-1.5" title="Pode marcar um ou vários fornecedores">
++        {% for forn in extra_filtros.fornecedores %}
++        <label class="flex min-h-[1.75rem] cursor-pointer items-center gap-2 rounded px-1 py-0.5 text-sm font-bold text-white hover:bg-orange-500/20">
++          <input type="checkbox" name="fornecedor" value="{{ forn }}" class="h-4 w-4 shrink-0 accent-orange-500"
++            {% if forn in extra_filtros.fornecedor %}checked{% endif %} />
++          <span class="truncate">{{ forn }}</span>
++        </label>
++        {% empty %}
++        <span class="text-xs font-semibold text-slate-500">Nenhum no período</span>
++        {% endfor %}
++      </div>
++    </div>
++    {% endif %}
+     <p class="mb-1 w-full basis-full text-[11px] font-bold uppercase tracking-wide text-slate-500">Categoria e sub 1–4 · marque uma ou várias · depois clique em <span class="text-orange-300">Atualizar</span> (as listas de sub encurtam quando você filtra a categoria)</p>
+     <div>
+       <label class="mb-1 block text-xs font-bold uppercase text-slate-500">Categoria</label>
+@@ -465,7 +484,7 @@
+     {% if limpar_catalogo_qs and extra_filtros.tem_filtro_catalogo %}
+     <a href="{{ limpar_catalogo_qs }}"
+       class="inline-flex min-h-[44px] items-center justify-center rounded-xl border-2 border-slate-600 bg-slate-800 px-4 py-2 text-xs font-black uppercase text-slate-200 hover:border-slate-500"
+-      title="Tira categoria e subcategorias; mantém período e loja">Limpar catálogo</a>
++      title="Tira categoria, sub e fornecedor; mantém período e loja">Limpar catálogo</a>
+     {% endif %}
+   </form>
+ 
+@@ -473,11 +492,11 @@
+   <p class="mb-3 rounded-xl border-2 border-amber-500/50 bg-amber-500/10 px-4 py-3 text-sm font-bold text-amber-100">{{ aviso_sem_custo }}</p>
+   {% endif %}
+ 
+-  {% if filtro_parcial == 'vendas_grupo' %}
++  {% if filtro_parcial == 'vendas_grupo' or filtro_parcial == 'vendas_fornecedor' %}
+   <p class="no-print mb-2 text-xs font-semibold leading-snug text-slate-400">
+-    <span class="font-black uppercase text-lime-400/90">Lucro bruto %</span> = quanto do faturamento do grupo sobrou depois do custo (margem ÷ venda).
++    <span class="font-black uppercase text-lime-400/90">Lucro bruto %</span> = quanto do faturamento {% if filtro_parcial == 'vendas_fornecedor' %}do fornecedor{% else %}do grupo{% endif %} sobrou depois do custo (margem ÷ venda).
+     <span class="text-slate-500">·</span>
+-    <span class="font-black uppercase text-orange-400/80">% do lucro total</span> = participação desse grupo no lucro de todos os grupos listados.
++    <span class="font-black uppercase text-orange-400/80">% do lucro total</span> = participação {% if filtro_parcial == 'vendas_fornecedor' %}desse fornecedor{% else %}desse grupo{% endif %} no lucro de todos os listados.
+     {% if vendas_grupo_comparativo %}No comparativo, o <strong class="text-lime-300">Lucro bruto %</strong> aparece em cada mês.{% else %}Role a tabela à direita se não ver a coluna.{% endif %}
+   </p>
+   {% endif %}
+@@ -493,7 +512,7 @@
+   </p>
+   {% endif %}
+ 
+-  {% if filtro_parcial == 'vendas_grupo' and vg_columns %}
++  {% if vg_columns and filtro_parcial == 'vendas_grupo' or vg_columns and filtro_parcial == 'vendas_fornecedor' %}
+   {% include "produtos/includes/vendas_grupo_tabela.html" %}
+   {% else %}
+   <div class="overflow-x-auto rounded-2xl border border-slate-700 bg-slate-900/80">
+@@ -568,7 +587,7 @@
+   bindCustom(["filtro-de-b", "filtro-ate-b"], "filtro-periodo-b");
+ })();
+ </script>
+-{% if filtro_parcial == 'vendas_grupo' and vg_columns %}
++{% if vg_columns and filtro_parcial == 'vendas_grupo' or vg_columns and filtro_parcial == 'vendas_fornecedor' %}
+ <script src="{% static 'produtos/js/vendas_grupo_table.js' %}"></script>
+ {% endif %}
+ {% endblock %}
+diff --git a/produtos/templates/produtos/relatorios_hub.html b/produtos/templates/produtos/relatorios_hub.html
+index 053e3e6b..36fbda95 100644
+--- a/produtos/templates/produtos/relatorios_hub.html
++++ b/produtos/templates/produtos/relatorios_hub.html
+@@ -75,7 +75,7 @@
+             <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-400">Ranking</span>
+           </div>
+         </div>
+-        <p class="text-sm leading-snug text-slate-400">Por preço total ou quantidade. Filtro Centro / Vila / as duas.</p>
++        <p class="text-sm leading-snug text-slate-400">Por preço total ou quantidade. Filtro de fornecedor e Centro / Vila / as duas.</p>
+         <div class="mt-4 flex items-center text-sm font-bold text-emerald-400"><span>ABRIR</span><i class="fas fa-arrow-right ml-2 transition-transform group-hover:translate-x-2" aria-hidden="true"></i></div>
+       </a>
+ 
+@@ -107,6 +107,20 @@
+         <div class="mt-4 flex items-center text-sm font-bold text-sky-400"><span>ABRIR</span><i class="fas fa-arrow-right ml-2 transition-transform group-hover:translate-x-2" aria-hidden="true"></i></div>
+       </a>
+ 
++      <a href="{% url 'relatorios_vendas_fornecedor' %}" class="group rounded-2xl border border-slate-700 bg-slate-800/90 p-5 transition-all hover:border-orange-500/50 hover:bg-slate-700/50">
++        <div class="mb-3 flex items-center gap-3">
++          <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-orange-500/20 text-orange-400 transition-transform group-hover:scale-110">
++            <i class="fas fa-truck text-xl" aria-hidden="true"></i>
++          </div>
++          <div class="min-w-0">
++            <h3 class="text-lg font-bold text-white leading-tight">Vendas por fornecedor</h3>
++            <span class="text-[10px] font-bold uppercase tracking-wider text-orange-400">Fornecedor</span>
++          </div>
++        </div>
++        <p class="text-sm leading-snug text-slate-400">Igual ao de grupo, somado por fornecedor. Marque um ou vários. Centro, Vila ou as duas. Excel.</p>
++        <div class="mt-4 flex items-center text-sm font-bold text-orange-400"><span>ABRIR</span><i class="fas fa-arrow-right ml-2 transition-transform group-hover:translate-x-2" aria-hidden="true"></i></div>
++      </a>
++
+       <a href="{% url 'relatorios_vendas_marca' %}" class="group rounded-2xl border border-slate-700 bg-slate-800/90 p-5 transition-all hover:border-fuchsia-500/50 hover:bg-slate-700/50">
+         <div class="mb-3 flex items-center gap-3">
+           <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-fuchsia-500/20 text-fuchsia-400 transition-transform group-hover:scale-110">
+diff --git a/produtos/tests_rel_fornecedor_path.py b/produtos/tests_rel_fornecedor_path.py
+new file mode 100644
+index 00000000..b644910a
+--- /dev/null
++++ b/produtos/tests_rel_fornecedor_path.py
+@@ -0,0 +1,330 @@
++# -*- coding: utf-8 -*-
++"""
++Path dos dois relatórios por fornecedor, com venda de verdade (não o sqlite da LAN).
++
++1) /relatorios/mais-vendidos/ — filtro de fornecedor no ranking que já existe.
++2) /relatorios/vendas-fornecedor/ — tela nova, um ou vários fornecedores.
++
++Fornecedor = texto do cadastro. Overlay da gestão ganha. Vazio = "Sem fornecedor".
++"""
++from datetime import timedelta
++from decimal import Decimal
++from io import BytesIO
++
++from django.test import Client, RequestFactory, SimpleTestCase, TestCase, override_settings
++from django.urls import reverse
++from django.utils import timezone
++from openpyxl import load_workbook
++
++from produtos import relatorios_central_views as views
++from produtos import relatorios_vendas_util as ru
++from produtos.models import ItemVendaAgro, Produto, ProdutoGestaoOverlayAgro, VendaAgro
++
++TAG = "relfornpath"
++PID_A = f"{TAG}_a"
++PID_B = f"{TAG}_b"
++PID_C = f"{TAG}_c"
++PID_D = f"{TAG}_d"
++FORN_PETS = f"Agro Pets {TAG}"
++FORN_VELHO = f"Velho {TAG}"
++FORN_SUL = f"Jardim Sul {TAG}"
++CAT_RAC = f"Rac {TAG}"
++CAT_JAR = f"Jar {TAG}"
++
++
++def _venda(*, deposito: str, total: str, suf: str) -> VendaAgro:
++    v = VendaAgro.objects.create(
++        cliente_nome=f"RelForn {TAG} {suf}",
++        total=Decimal(total),
++        forma_pagamento="Dinheiro",
++        deposito=deposito,
++    )
++    VendaAgro.objects.filter(pk=v.pk).update(criado_em=timezone.now() - timedelta(days=1))
++    return v
++
++
++def _item(venda: VendaAgro, pid: str, qtd: str, valor: str) -> None:
++    ItemVendaAgro.objects.create(
++        venda=venda,
++        produto_id_externo=pid,
++        codigo="GM",
++        descricao=pid,
++        quantidade=Decimal(qtd),
++        valor_unitario=Decimal(valor) / Decimal(qtd),
++        valor_total=Decimal(valor),
++    )
++
++
++def _xlsx_pos1(content: bytes) -> list[tuple]:
++    wb = load_workbook(BytesIO(content))
++    ws = wb.active
++    return [row for row in ws.iter_rows(min_row=1, values_only=True) if row and row[0] == 1]
++
++
++@override_settings(ALLOWED_HOSTS=["testserver", "127.0.0.1", "localhost", "*"])
++class RelFornecedorPathTests(TestCase):
++    @classmethod
++    def setUpTestData(cls):
++        Produto.objects.create(
++            produto_externo_id=PID_A,
++            nome=f"Racao A {TAG}",
++            categoria=CAT_RAC,
++            fornecedor_texto=FORN_PETS,
++            codigo_interno=f"GM-{TAG}-A",
++            custo=Decimal("20"),
++        )
++        Produto.objects.create(
++            produto_externo_id=PID_B,
++            nome=f"Racao B {TAG}",
++            categoria=CAT_RAC,
++            fornecedor_texto=FORN_VELHO,
++            codigo_interno=f"GM-{TAG}-B",
++            custo=Decimal("10"),
++        )
++        ProdutoGestaoOverlayAgro.objects.create(
++            produto_externo_id=PID_B,
++            fornecedor_texto=FORN_PETS,
++        )
++        Produto.objects.create(
++            produto_externo_id=PID_C,
++            nome=f"Vaso {TAG}",
++            categoria=CAT_JAR,
++            fornecedor_texto="",
++            codigo_interno=f"GM-{TAG}-C",
++            custo=Decimal("5"),
++        )
++        Produto.objects.create(
++            produto_externo_id=PID_D,
++            nome=f"Mangueira {TAG}",
++            categoria=CAT_JAR,
++            fornecedor_texto=FORN_SUL,
++            codigo_interno=f"GM-{TAG}-D",
++            custo=Decimal("8"),
++        )
++        vc = _venda(deposito="centro", total="150.00", suf="centro")
++        _item(vc, PID_A, "2", "100.00")
++        _item(vc, PID_B, "1", "50.00")
++        vv = _venda(deposito="vila", total="40.00", suf="vila")
++        _item(vv, PID_D, "3", "30.00")
++        _item(vv, PID_C, "1", "10.00")
++        vd = _venda(deposito="vila", total="999.00", suf="devolvida")
++        _item(vd, PID_D, "1", "999.00")
++        VendaAgro.objects.filter(pk=vd.pk).update(devolvida_em=timezone.now())
++        agora = timezone.now()
++        cls.desde = agora - timedelta(days=7)
++        cls.ate = agora + timedelta(hours=1)
++
++    def test_overlay_e_ranking(self):
++        meta = ru.mapa_produtos_meta([PID_A, PID_B, PID_C, PID_D])
++        self.assertEqual(meta[PID_A]["fornecedor"], FORN_PETS)
++        self.assertEqual(meta[PID_B]["fornecedor"], FORN_PETS)
++        self.assertEqual(meta[PID_C]["fornecedor"], "Sem fornecedor")
++        self.assertEqual(meta[PID_D]["fornecedor"], FORN_SUL)
++
++        todos = {r["produto_id"]: r for r in ru.ranking_produtos(self.desde, self.ate, limite=0)}
++        self.assertAlmostEqual(todos[PID_A]["valor"], 100, places=2)
++        self.assertAlmostEqual(todos[PID_D]["valor"], 30, places=2)
++        self.assertIn(PID_C, todos)
++
++        pets = {
++            r["produto_id"]: r
++            for r in ru.ranking_produtos(
++                self.desde, self.ate, fornecedor=[FORN_PETS.lower()], limite=0
++            )
++        }
++        self.assertEqual(set(pets), {PID_A, PID_B})
++        self.assertEqual(pets[PID_A]["fornecedor"], FORN_PETS)
++
++        varios = ru.ranking_produtos(
++            self.desde, self.ate, fornecedor=[FORN_PETS, FORN_SUL], limite=0
++        )
++        self.assertEqual({r["produto_id"] for r in varios}, {PID_A, PID_B, PID_D})
++
++        vazio = ru.ranking_produtos(
++            self.desde, self.ate, fornecedor=[FORN_SUL], categoria=[CAT_RAC], limite=0
++        )
++        self.assertEqual(vazio, [])
++
++        centro = ru.ranking_produtos(
++            self.desde, self.ate, deposito="centro", fornecedor=[FORN_PETS], limite=0
++        )
++        self.assertEqual({r["produto_id"] for r in centro}, {PID_A, PID_B})
++        vila = ru.ranking_produtos(
++            self.desde, self.ate, deposito="vila", fornecedor=[FORN_PETS], limite=0
++        )
++        self.assertEqual(vila, [])
++
++        sem = ru.ranking_produtos(
++            self.desde,
++            self.ate,
++            fornecedor=["Sem fornecedor"],
++            categoria=[CAT_JAR],
++            limite=0,
++        )
++        self.assertEqual({r["produto_id"] for r in sem}, {PID_C})
++
++    def test_tela_nova_e_grupo_antigo(self):
++        grupos, meta_g = ru.vendas_por_grupo_relatorio(
++            self.desde, self.ate, agrupar="fornecedor", categoria=[CAT_RAC, CAT_JAR]
++        )
++        gm = {r["grupo"]: r for r in grupos}
++        self.assertEqual(meta_g["col_grupo"], "Fornecedor")
++        self.assertAlmostEqual(gm[FORN_PETS]["valor"], 150, places=2)
++        self.assertEqual(gm[FORN_PETS]["skus"], 2)
++        self.assertAlmostEqual(gm[FORN_SUL]["valor"], 30, places=2)
++        self.assertAlmostEqual(gm["Sem fornecedor"]["valor"], 10, places=2)
++
++        um, _ = ru.vendas_por_grupo_relatorio(
++            self.desde, self.ate, agrupar="fornecedor", fornecedor=[FORN_SUL]
++        )
++        self.assertEqual([r["grupo"] for r in um], [FORN_SUL])
++        dois, meta2 = ru.vendas_por_grupo_relatorio(
++            self.desde,
++            self.ate,
++            agrupar="fornecedor",
++            fornecedor=[FORN_PETS.lower(), FORN_SUL],
++        )
++        self.assertEqual({r["grupo"] for r in dois}, {FORN_PETS, FORN_SUL})
++        self.assertEqual(meta2["fornecedor"], [FORN_PETS, FORN_SUL])
++
++        g_vila, _ = ru.vendas_por_grupo_relatorio(
++            self.desde, self.ate, agrupar="fornecedor", deposito="vila"
++        )
++        gv = {r["grupo"]: r["valor"] for r in g_vila}
++        self.assertNotIn(FORN_PETS, gv)
++        self.assertAlmostEqual(gv[FORN_SUL], 30, places=2)
++
++        cat, _ = ru.vendas_por_grupo_relatorio(self.desde, self.ate, agrupar="categoria")
++        cm = {r["grupo"]: r["valor"] for r in cat}
++        self.assertAlmostEqual(cm[CAT_RAC], 150, places=2)
++        self.assertNotIn(FORN_PETS, cm)
++        legado = ru.vendas_por_grupo(self.desde, self.ate)
++        self.assertIsInstance(legado, list)
++        self.assertTrue(legado)
++
++    def test_http_ranking_tela_nova_e_excel(self):
++        with override_settings(ALLOWED_HOSTS=["testserver", "127.0.0.1", "localhost", "*"]):
++            self._http_ranking_tela_nova_e_excel()
++
++    def _http_ranking_tela_nova_e_excel(self):
++        c = Client()
++        hub = c.get(reverse("relatorios_hub"))
++        self.assertEqual(hub.status_code, 200)
++        hb = hub.content.decode()
++        self.assertIn("vendas-fornecedor", hb)
++        self.assertIn("mais-vendidos", hb)
++        self.assertIn("Vendas por fornecedor", hb)
++
++        rank = c.get(
++            reverse("relatorios_mais_vendidos"),
++            {"periodo": "30d", "fornecedor": [FORN_PETS, FORN_SUL]},
++        )
++        self.assertEqual(rank.status_code, 200)
++        rb = rank.content.decode()
++        self.assertIn('name="fornecedor"', rb)
++        self.assertIn(f'value="{FORN_PETS}"', rb)
++        self.assertIn(f"Racao A {TAG}", rb)
++        self.assertIn(f"Mangueira {TAG}", rb)
++        self.assertNotIn(f"Vaso {TAG}", rb)
++        self.assertIn(">Fornecedor<", rb)
++
++        xrank = c.get(
++            reverse("relatorios_mais_vendidos"),
++            {"periodo": "30d", "fornecedor": FORN_SUL, "export": "xlsx"},
++        )
++        self.assertIn("spreadsheetml", xrank["Content-Type"])
++        linhas = _xlsx_pos1(xrank.content)
++        self.assertEqual(len(linhas), 1)
++        self.assertEqual(linhas[0][2], f"Mangueira {TAG}")
++        self.assertEqual(linhas[0][3], FORN_SUL)
++
++        nova = c.get(
++            reverse("relatorios_vendas_fornecedor"),
++            {"periodo": "30d", "fornecedor": [FORN_PETS, FORN_SUL]},
++        )
++        self.assertEqual(nova.status_code, 200)
++        nb = nova.content.decode()
++        self.assertIn("Vendas por fornecedor", nb)
++        self.assertIn('name="fornecedor"', nb)
++        self.assertIn('name="deposito"', nb)
++        self.assertIn('name="visao"', nb)
++        self.assertNotIn('name="agrupar"', nb)
++        self.assertIn("vg-table-root", nb)
++        tabela = nb.split("vg-table-root", 1)[-1]
++        self.assertIn(FORN_PETS, tabela)
++        self.assertIn(FORN_SUL, tabela)
++        self.assertNotIn("Sem fornecedor", tabela)
++
++        xv = c.get(
++            reverse("relatorios_vendas_fornecedor"),
++            {
++                "periodo": "30d",
++                "fornecedor": FORN_PETS,
++                "deposito": "centro",
++                "export": "xlsx",
++            },
++        )
++        self.assertIn("spreadsheetml", xv["Content-Type"])
++        grupos_xls = [row[1] for row in _xlsx_pos1(xv.content)]
++        self.assertEqual(grupos_xls, [FORN_PETS])
++
++        comp = c.get(
++            reverse("relatorios_vendas_fornecedor"),
++            {"visao": "comparativo", "n_meses": "2", "fornecedor": FORN_SUL},
++        )
++        self.assertEqual(comp.status_code, 200)
++        cb = comp.content.decode()
++        self.assertIn("Comparativo", cb)
++        self.assertIn(FORN_SUL, cb)
++
++        grupo = c.get(
++            reverse("relatorios_vendas_grupo"),
++            {"periodo": "30d", "fornecedor": FORN_SUL, "agrupar": "categoria"},
++        )
++        self.assertEqual(grupo.status_code, 200)
++        gb = grupo.content.decode()
++        self.assertIn('name="agrupar"', gb)
++        self.assertIn(CAT_RAC, gb)
++        self.assertIn(CAT_JAR, gb)
++
++
++class RelFornecedorContratoTests(SimpleTestCase):
++    def test_parse_e_limpar(self):
++        rf = RequestFactory()
++        got = ru.filtros_fornecedor_request(
++            rf.get("/", {"fornecedor": [FORN_PETS, "", FORN_PETS.lower(), FORN_SUL]})
++        )
++        self.assertEqual(got, [FORN_PETS, FORN_SUL])
++        self.assertIsNone(ru.filtros_fornecedor_request(rf.get("/")))
++        limpo = views._qs_limpar_catalogo(
++            rf.get(
++                "/",
++                {
++                    "periodo": "30d",
++                    "deposito": "vila",
++                    "categoria": "X",
++                    "fornecedor": [FORN_PETS, FORN_SUL],
++                },
++            )
++        )
++        self.assertIn("periodo=30d", limpo)
++        self.assertIn("deposito=vila", limpo)
++        self.assertNotIn("fornecedor=", limpo)
++        self.assertNotIn("categoria=", limpo)
++
++    def test_rotas_e_pdv(self):
++        self.assertEqual(reverse("relatorios_mais_vendidos"), "/relatorios/mais-vendidos/")
++        self.assertEqual(reverse("relatorios_vendas_fornecedor"), "/relatorios/vendas-fornecedor/")
++        self.assertEqual(reverse("relatorios_vendas_grupo"), "/relatorios/vendas-grupo/")
++        from pathlib import Path
++
++        root = Path(__file__).resolve().parents[1]
++        pdv = (root / "produtos/static/produtos/js/consulta_produtos.js").read_text(
++            encoding="utf-8", errors="replace"
++        )
++        self.assertNotIn("relatorios_vendas_fornecedor", pdv)
++        hub = (root / "produtos/templates/produtos/relatorios_hub.html").read_text(
++            encoding="utf-8", errors="replace"
++        )
++        self.assertIn("relatorios_vendas_fornecedor", hub)
++        self.assertIn("relatorios_mais_vendidos", hub)
+diff --git a/produtos/tests_relatorios_central_filtros.py b/produtos/tests_relatorios_central_filtros.py
+index 8ffaff20..90572f7a 100644
+--- a/produtos/tests_relatorios_central_filtros.py
++++ b/produtos/tests_relatorios_central_filtros.py
+@@ -16,9 +16,9 @@ AGG = [
+     {"produto_id_externo": "3", "qtd": 3, "valor": 30},
+ ]
+ META = {
+-    "1": {"nome": "Racao A", "codigo": "GM1", "categoria": "Racoes", "subcategoria": "Gato", "subcategoria_2": "Premium", "subcategoria_3": "Adulto", "subcategoria_4": "Frango", "custo": 20},
+-    "2": {"nome": "Racao B", "codigo": "GM2", "categoria": "Racoes", "subcategoria": "Cachorro", "subcategoria_2": "Premium", "subcategoria_3": "Filhote", "subcategoria_4": "Carne", "custo": 10},
+-    "3": {"nome": "Vaso", "codigo": "GM3", "categoria": "Jardim", "subcategoria": "Vasos", "subcategoria_2": "Plastico", "subcategoria_3": "Grande", "subcategoria_4": "Preto", "custo": 5},
++    "1": {"nome": "Racao A", "codigo": "GM1", "categoria": "Racoes", "subcategoria": "Gato", "subcategoria_2": "Premium", "subcategoria_3": "Adulto", "subcategoria_4": "Frango", "fornecedor": "Agro Pets", "custo": 20},
++    "2": {"nome": "Racao B", "codigo": "GM2", "categoria": "Racoes", "subcategoria": "Cachorro", "subcategoria_2": "Premium", "subcategoria_3": "Filhote", "subcategoria_4": "Carne", "fornecedor": "Agro Pets", "custo": 10},
++    "3": {"nome": "Vaso", "codigo": "GM3", "categoria": "Jardim", "subcategoria": "Vasos", "subcategoria_2": "Plastico", "subcategoria_3": "Grande", "subcategoria_4": "Preto", "fornecedor": "Jardim Sul", "custo": 5},
+ }
+ 
+ 
+@@ -143,6 +143,36 @@ class RelatoriosCatalogoUtilTests(SimpleTestCase):
+         self.assertAlmostEqual(rows[0]["var_total_venda_pct"], 50.0)
+         self.assertEqual(meta["meses"], ["Jan/26", "Fev/26"])
+ 
++    def test_ranking_filtra_um_ou_varios_fornecedores(self):
++        _, rows_um = ru.facetas_categoria_sub(self.desde, self.ate, fornecedor=["agro pets"])
++        self.assertEqual([r["produto_id"] for r in rows_um], ["1", "2"])
++        facetas, rows = ru.facetas_categoria_sub(
++            self.desde, self.ate, fornecedor=["Agro Pets", "jardim sul"]
++        )
++        self.assertEqual([r["produto_id"] for r in rows], ["1", "2", "3"])
++        self.assertEqual(facetas["fornecedor"], ["Agro Pets", "Jardim Sul"])
++        self.assertIn("Jardim Sul", facetas["fornecedores"])
++        so_jardim = ru.ranking_produtos(
++            self.desde, self.ate, fornecedor=["Jardim Sul"], categoria=["Racoes"], limite=0
++        )
++        self.assertEqual(so_jardim, [])
++
++    def test_vendas_por_fornecedor_agrupa_e_filtra_varios(self):
++        rows, meta = ru.vendas_por_grupo_relatorio(self.desde, self.ate, agrupar="fornecedor")
++        self.assertEqual(meta["col_grupo"], "Fornecedor")
++        pets = next(r for r in rows if r["grupo"] == "Agro Pets")
++        self.assertAlmostEqual(pets["valor"], 150.0)
++        self.assertEqual(pets["skus"], 2)
++        varios, meta_v = ru.vendas_por_grupo_relatorio(
++            self.desde, self.ate, agrupar="fornecedor", fornecedor=["agro pets", "Jardim Sul"]
++        )
++        self.assertEqual({r["grupo"] for r in varios}, {"Agro Pets", "Jardim Sul"})
++        self.assertEqual(meta_v["fornecedor"], ["Agro Pets", "Jardim Sul"])
++        um, _ = ru.vendas_por_grupo_relatorio(
++            self.desde, self.ate, agrupar="fornecedor", fornecedor=["Jardim Sul"]
++        )
++        self.assertEqual([r["grupo"] for r in um], ["Jardim Sul"])
++
+     def test_parse_deposito_e_passa_no_ranking(self):
+         req = RequestFactory().get("/", {"deposito": "vila"})
+         self.assertEqual(ru.parse_deposito_relatorio(req), "vila")
+@@ -167,6 +197,7 @@ class RelatoriosCentralViewsHelperTests(SimpleTestCase):
+                 "categoria": ["Racoes", "Jardim"],
+                 "subcategoria": "Gato",
+                 "agrupar": "subcategoria",
++                "fornecedor": ["Agro Pets", "Jardim Sul"],
+             },
+         )
+         qs = views._qs_limpar_catalogo(req)
+@@ -175,6 +206,7 @@ class RelatoriosCentralViewsHelperTests(SimpleTestCase):
+         self.assertIn("agrupar=subcategoria", qs)
+         self.assertNotIn("categoria=", qs)
+         self.assertNotIn("subcategoria=", qs)
++        self.assertNotIn("fornecedor=", qs)
+ 
+     def test_extra_filtros_catalogo_resumo(self):
+         ef = views._extra_filtros_catalogo(
+@@ -270,6 +302,50 @@ class RelatoriosCentralRoutesTests(SimpleTestCase):
+         self.assertIn("Limpar catálogo", body)
+         self.assertIn("Gato", body)
+ 
++    def test_mais_vendidos_filtro_fornecedor_html_e_xlsx(self):
++        response = self.client.get(
++            reverse("relatorios_mais_vendidos") + "?fornecedor=Agro%20Pets&fornecedor=Jardim%20Sul"
++        )
++        self.assertEqual(response.status_code, 200)
++        body = response.content.decode("utf-8", errors="ignore")
++        self.assertIn('name="fornecedor"', body)
++        self.assertIn("Agro Pets", body)
++        self.assertIn("Jardim Sul", body)
++        self.assertIn("Fornecedor", body)
++        xlsx = self.client.get(
++            reverse("relatorios_mais_vendidos") + "?fornecedor=Jardim%20Sul&export=xlsx"
++        )
++        self.assertEqual(xlsx.status_code, 200)
++        wb = load_workbook(BytesIO(xlsx.content))
++        ws = wb.active
++        linhas = [row for row in ws.iter_rows(min_row=1, values_only=True) if row and row[0] == 1]
++        self.assertEqual(len(linhas), 1)
++        self.assertEqual(linhas[0][2], "Vaso")
++        self.assertEqual(linhas[0][3], "Jardim Sul")
++
++    def test_vendas_fornecedor_html_varios_e_xlsx(self):
++        url = reverse("relatorios_vendas_fornecedor")
++        response = self.client.get(url + "?fornecedor=Agro%20Pets&fornecedor=Jardim%20Sul")
++        self.assertEqual(response.status_code, 200)
++        body = response.content.decode("utf-8", errors="ignore")
++        self.assertIn("Vendas por fornecedor", body)
++        self.assertIn('name="fornecedor"', body)
++        self.assertIn('name="deposito"', body)
++        self.assertIn('name="visao"', body)
++        self.assertIn("Lucro bruto %", body)
++        self.assertIn("vg-table-root", body)
++        self.assertNotIn('name="agrupar"', body)
++        response2 = self.client.get(url + "?visao=comparativo&n_meses=2")
++        self.assertEqual(response2.status_code, 200)
++        body2 = response2.content.decode("utf-8", errors="ignore")
++        self.assertIn("Comparativo mensal", body2)
++        xlsx = self.client.get(url + "?fornecedor=Jardim%20Sul&export=xlsx")
++        self.assertIn("spreadsheetml", xlsx["Content-Type"])
++        wb = load_workbook(BytesIO(xlsx.content))
++        ws = wb.active
++        grupos = [row[1] for row in ws.iter_rows(min_row=1, values_only=True) if row and row[0] == 1]
++        self.assertEqual(grupos, ["Jardim Sul"])
++
+     def test_mais_vendidos_e_grupo_filtro_loja_html(self):
+         for nome, dep in (
+             ("relatorios_mais_vendidos", "centro"),
+diff --git a/produtos/urls.py b/produtos/urls.py
+index af22b5a5..68cba92e 100644
+--- a/produtos/urls.py
++++ b/produtos/urls.py
+@@ -527,6 +527,7 @@ urlpatterns = [
+     path('relatorios/validade/', views.relatorios_validade, name='relatorios_validade'),
+     path('relatorios/mais-vendidos/', relatorios_views.relatorios_mais_vendidos, name='relatorios_mais_vendidos'),
+     path('relatorios/vendas-grupo/', relatorios_views.relatorios_vendas_grupo, name='relatorios_vendas_grupo'),
++    path('relatorios/vendas-fornecedor/', relatorios_views.relatorios_vendas_fornecedor, name='relatorios_vendas_fornecedor'),
+     path('relatorios/vendas-marca/', relatorios_views.relatorios_vendas_marca, name='relatorios_vendas_marca'),
+     path('relatorios/curva-abc/', relatorios_views.relatorios_curva_abc, name='relatorios_curva_abc'),
+     path('relatorios/giro-estoque/', relatorios_views.relatorios_giro_estoque, name='relatorios_giro_estoque'),
+diff --git a/scripts/verify_rel_fornecedor_path.py b/scripts/verify_rel_fornecedor_path.py
+new file mode 100644
+index 00000000..de0e7689
+--- /dev/null
++++ b/scripts/verify_rel_fornecedor_path.py
+@@ -0,0 +1,108 @@
++# -*- coding: utf-8 -*-
++"""
++REL-FORNECEDOR — prova do path num sqlite novo, só com as tabelas do relatório.
++
++Não usa o sqlite da LAN (schema velho, sem a coluna de unidade do item).
++
++1) Ranking que já existe (/relatorios/mais-vendidos/): filtro fornecedor, um ou vários.
++2) Tela nova (/relatorios/vendas-fornecedor/): somada por fornecedor.
++
++  python scripts/verify_rel_fornecedor_path.py
++"""
++from __future__ import annotations
++
++import os
++import sys
++import tempfile
++from pathlib import Path
++
++ROOT = Path(__file__).resolve().parents[1]
++os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
++sys.path.insert(0, str(ROOT))
++
++import django
++
++django.setup()
++
++from django.contrib.sessions.models import Session
++from django.db import connections
++
++from produtos.models import ItemVendaAgro, Produto, ProdutoGestaoOverlayAgro, VendaAgro
++from produtos.tests_rel_fornecedor_path import (
++    RelFornecedorContratoTests,
++    RelFornecedorPathTests,
++)
++
++
++def _banco_de_prova() -> str:
++    """Sqlite vazio com o schema atual. O arquivo da LAN fica de fora."""
++    nome = tempfile.mktemp(suffix="-rel-fornecedor.sqlite3")
++    conn = connections["default"]
++    conn.close()
++    conn.settings_dict["NAME"] = nome
++    conn.close()
++    with conn.schema_editor() as editor:
++        for model in (
++            Produto,
++            ProdutoGestaoOverlayAgro,
++            VendaAgro,
++            ItemVendaAgro,
++            Session,
++        ):
++            editor.create_model(model)
++    return nome
++
++
++def _rodar(cls, nomes: list[str]) -> list[str]:
++    falhas: list[str] = []
++    for nome in nomes:
++        teste = cls(nome)
++        try:
++            teste.setUp()
++            getattr(teste, nome)()
++            print("OK", nome)
++        except Exception as exc:
++            falhas.append(f"{nome}: {exc}")
++            print("FAIL", nome, exc)
++        finally:
++            try:
++                teste.tearDown()
++            except Exception:
++                pass
++    return falhas
++
++
++def main() -> int:
++    banco = _banco_de_prova()
++    print("banco de prova", banco)
++    falhas: list[str] = []
++    conn = connections["default"]
++    conn.disable_constraint_checking()
++    try:
++        RelFornecedorPathTests.setUpTestData()
++        falhas += _rodar(
++            RelFornecedorPathTests,
++            [
++                "test_overlay_e_ranking",
++                "test_tela_nova_e_grupo_antigo",
++                "test_http_ranking_tela_nova_e_excel",
++            ],
++        )
++        falhas += _rodar(
++            RelFornecedorContratoTests,
++            ["test_parse_e_limpar", "test_rotas_e_pdv"],
++        )
++    finally:
++        connections["default"].close()
++        try:
++            os.remove(banco)
++        except OSError:
++            pass
++    print("--- VERIFY_OK ---" if not falhas else "--- VERIFY_FAIL ---")
++    for item in falhas:
++        print(" -", item)
++    return 1 if falhas else 0
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
