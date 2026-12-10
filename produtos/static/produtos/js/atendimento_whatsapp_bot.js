@@ -262,6 +262,7 @@
       'msg_boas_vindas',
       'msg_menu',
       'msg_pedir_de_novo',
+      'msg_botoes_loja',
       'loja1_rotulo',
       'loja1_palavras',
       'msg_ok_loja1',

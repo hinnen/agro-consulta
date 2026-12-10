@@ -57,6 +57,12 @@ MSG_BOTOES_LOJA = (
     "Você quer falar com qual loja?\n\n"
     "Para ver o fiado em aberto, escreva *fiado*."
 )
+
+
+def texto_botoes_loja(cfg: dict | None) -> str:
+    """Legenda dos botões. Campo vazio no Ajustes usa o texto de hoje."""
+    custom = str((cfg or {}).get("msg_botoes_loja") or "").strip()
+    return custom or MSG_BOTOES_LOJA
 MSG_OK_CENTRO = "Certo! Você está falando com a loja do *Centro*. Em breve alguém atende por aqui."
 MSG_OK_VILA = "Certo! Você está falando com a loja da *Vila Elias*. Em breve alguém atende por aqui."
 
@@ -1547,21 +1553,27 @@ def texto_pede_digitar_loja(texto: str, cfg: dict, conversa: WhatsAppConversaAgr
     return t in prontos
 
 
-def _enviar_menu_botoes_ou_texto(conversa: WhatsAppConversaAgro, texto_antigo: str, delay_seg: int) -> None:
+def _enviar_menu_botoes_ou_texto(
+    conversa: WhatsAppConversaAgro,
+    texto_antigo: str,
+    delay_seg: int,
+    cfg: dict | None = None,
+) -> None:
     """Botões da W-API. Sem config ou se o envio falhar, fica o texto de 1 e 2."""
     from produtos.atendimento_whatsapp_wapi import ativo, enviar_botoes_loja, telefone_para_wapi
 
+    legenda = _preencher_msg_bot(texto_botoes_loja(cfg), cfg or {}, conversa)
     if ativo():
         fone = telefone_para_wapi(getattr(conversa, "telefone", "") or "", getattr(conversa, "jid", "") or "")
         if fone:
             try:
-                out = enviar_botoes_loja(fone, MSG_BOTOES_LOJA)
+                out = enviar_botoes_loja(fone, legenda)
             except Exception:
                 out = {"ok": False}
             if out.get("ok"):
                 responder_bot(
                     conversa,
-                    MSG_BOTOES_LOJA,
+                    legenda,
                     ja_enviado=True,
                     wa_id=str(out.get("message_id") or ""),
                 )
@@ -1842,7 +1854,7 @@ def _enviar_lote_bot(conversa: WhatsAppConversaAgro, textos: list[str], cfg: dic
         t = _preencher_msg_bot(txt, cfg, conversa)
         atraso = ds[i] if i < len(ds) else 0
         if texto_pede_digitar_loja(t, cfg, conversa):
-            _enviar_menu_botoes_ou_texto(conversa, t, atraso)
+            _enviar_menu_botoes_ou_texto(conversa, t, atraso, cfg)
         else:
             responder_bot(conversa, t, delay_seg=atraso)
 

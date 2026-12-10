@@ -287,7 +287,16 @@ def _texto_de_bloco(msg) -> str:
     ):
         bloco = msg.get(chave)
         if isinstance(bloco, dict):
-            for campo in ("selectedDisplayText", "title", "text", "selectedButtonId", "message"):
+            for campo in (
+                "selectedDisplayText",
+                "displayText",
+                "title",
+                "text",
+                "message",
+                "selectedButtonId",
+                "selectedID",
+                "buttonId",
+            ):
                 val = str(bloco.get(campo) or "").strip()
                 if val:
                     return val

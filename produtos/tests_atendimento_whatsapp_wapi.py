@@ -11,7 +11,9 @@ from django.test import RequestFactory, SimpleTestCase
 from produtos.atendimento_whatsapp_util import (
     MSG_BOTOES_LOJA,
     MSG_MENU,
+    interpretar_loja,
     ponte_ligada_pela_wapi,
+    texto_botoes_loja,
     texto_pede_digitar_loja,
     wapi_ensaio_conectada,
 )
@@ -237,7 +239,38 @@ class WapiConfigTests(SimpleTestCase):
         self.assertEqual(info["qr"], "")
         self.assertEqual(info["aviso"], "")
 
-    def test_menu_de_1_ou_2_e_reconhecido_e_outro_texto_nao(self):
+    def test_texto_dos_botoes_vazio_usa_o_de_hoje_e_o_menu_1_ou_2_fica(self):
+        self.assertIn("Responda *1*", MSG_MENU)
+        self.assertEqual(texto_botoes_loja({}), MSG_BOTOES_LOJA)
+        self.assertEqual(texto_botoes_loja({"msg_botoes_loja": "  "}), MSG_BOTOES_LOJA)
+        self.assertEqual(texto_botoes_loja({"msg_botoes_loja": "Qual loja?"}), "Qual loja?")
+        self.assertNotIn("Responda *1*", MSG_BOTOES_LOJA)
+
+    def test_toque_no_botao_centro_escolhe_a_loja(self):
+        info = extrair_mensagem_recebida(
+            {
+                "event": "webhookReceived",
+                "sender": {"id": "5511988887777"},
+                "msgContent": {
+                    "templateButtonReplyMessage": {
+                        "selectedDisplayText": "Centro",
+                        "selectedID": "1",
+                    }
+                },
+            }
+        )
+        self.assertTrue(info["criar"])
+        self.assertEqual(info["texto"], "Centro")
+        self.assertEqual(interpretar_loja(info["texto"]), "centro")
+        so_id = extrair_mensagem_recebida(
+            {
+                "event": "webhookReceived",
+                "phone": "5511988887777",
+                "msgContent": {"templateButtonReplyMessage": {"selectedID": "2"}},
+            }
+        )
+        self.assertEqual(so_id["texto"], "2")
+        self.assertEqual(interpretar_loja(so_id["texto"]), "vila")
         class Conv:
             nome = ""
             telefone = ""
