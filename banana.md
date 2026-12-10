@@ -1727,13 +1727,24 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### ✅ CHECKLIST ÚNICO — **10/12** · Relatórios por fornecedor · 🟢 **pronto para envio à produção**
+### ✅ CHECKLIST ÚNICO — **10/12** · Relatórios por fornecedor · ✅ no ar · **v27.26.167** @ `f81e0328`
 
 | Pacote | Status | Migração | Prova |
 | ------ | ------ | -------- | ----- |
-| Ranking + vendas por fornecedor | 🟢 pronto para envio | Sem migração | dry-run **DRY_OK** · path **VERIFY_OK** · filtros **24/24** |
+| Ranking + vendas por fornecedor | ✅ Live | Sem migração | smoke loja **200** · badge **v27.26.167** |
 
-Corte `f81e0328` · **v27.26.167** em cima da loja `27d31010` (**v27.26.162**). Script `scripts/cutover_loja_checklist_1012_rel_fornecedor.sh`. Volta `27d31010`. Sem outro verde deste sistema. RT-SN e Zap fora. Loja ainda não muda.
+**Enviado.** Render `dep-dcdg0cjm8hqs73d9tik0` **Live** (16:41, Brasília).
+**Entra:** filtro de fornecedor no ranking e tela Vendas por fornecedor.
+**Não mexe:** PDV · caixa · venda · Zap.
+**Não subiu:** RT-SN · frete · catálogo · merge do teste.
+**Shell:** sem chave daqui. O build já migra; este pacote não cria tabela. Smoke no site.
+
+| Campo | Valor |
+| ----- | ----- |
+| **Loja git** | `producao` @ **`f81e0328`** · em cima de **v27.26.162** @ `27d31010` |
+| **Render** | `dep-dcdg0cjm8hqs73d9tik0` **Live** |
+| **Volta** | `git push origin 27d31010:producao` · `docs/ROLLBACK-CHECKLIST-1012-rel-fornecedor.md` |
+| **Smoke** | `/healthz` 200 · mais vendidos 200 com filtro · vendas por fornecedor 200 · grupo 200 · hub com as duas |
 
 ### 🟡 Só no teste — **09/12** · Fretes e pedidos online
 
