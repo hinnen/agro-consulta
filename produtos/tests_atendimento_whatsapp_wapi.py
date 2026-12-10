@@ -7,7 +7,13 @@ from urllib.request import Request
 
 from django.test import RequestFactory, SimpleTestCase
 
-from produtos.atendimento_whatsapp_util import MSG_BOTOES_LOJA, MSG_MENU, texto_pede_digitar_loja
+from produtos.atendimento_whatsapp_util import (
+    MSG_BOTOES_LOJA,
+    MSG_MENU,
+    ponte_ligada_pela_wapi,
+    texto_pede_digitar_loja,
+    wapi_ensaio_conectada,
+)
 from produtos.atendimento_whatsapp_wapi import (
     ativo,
     config_pronta,
@@ -112,6 +118,28 @@ class WapiConfigTests(SimpleTestCase):
             )
         )
         self.assertEqual(req.get_header("Authorization"), "Bearer token-teste")
+
+    def test_ensaio_sem_config_nao_liga_a_bolinha_pela_wapi(self):
+        self.assertFalse(wapi_ensaio_conectada())
+
+    def test_wapi_conectada_deixa_a_bolinha_ligada(self):
+        info = ponte_ligada_pela_wapi(
+            {
+                "status": "desconectado",
+                "conectada": False,
+                "ponte_viva": False,
+                "numero": "5513997673389",
+                "aviso": "Não está recebendo",
+                "qr": "data:image/png",
+                "pairing_code": "1234",
+            }
+        )
+        self.assertTrue(info["ponte_viva"])
+        self.assertTrue(info["conectada"])
+        self.assertEqual(info["status"], "conectado")
+        self.assertEqual(info["numero"], "")
+        self.assertEqual(info["qr"], "")
+        self.assertEqual(info["aviso"], "")
 
     def test_menu_de_1_ou_2_e_reconhecido_e_outro_texto_nao(self):
         class Conv:

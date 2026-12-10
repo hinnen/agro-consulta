@@ -801,12 +801,47 @@ def ponte_viva(estado: WhatsAppPonteEstadoAgro | None = None) -> bool:
     return timezone.now() - hb <= timedelta(seconds=HEARTBEAT_OK_SEG)
 
 
+_wapi_ponte_cache: dict = {"em": None, "ok": False}
+
+
+def wapi_ensaio_conectada() -> bool:
+    """No ensaio, a bolinha acompanha a W-API. Fora do ensaio não consulta."""
+    if os.environ.get("AGRO_WA_TESTE") != "1":
+        return False
+    agora = timezone.now()
+    em = _wapi_ponte_cache.get("em")
+    if em is not None and (agora - em).total_seconds() < 25:
+        return bool(_wapi_ponte_cache.get("ok"))
+    ok = False
+    try:
+        from produtos.atendimento_whatsapp_wapi import consultar_conectado
+
+        ok = consultar_conectado().get("connected") is True
+    except Exception:
+        ok = False
+    _wapi_ponte_cache["em"] = agora
+    _wapi_ponte_cache["ok"] = ok
+    return ok
+
+
+def ponte_ligada_pela_wapi(info: dict) -> dict:
+    out = dict(info)
+    out["status"] = WhatsAppPonteEstadoAgro.STATUS_CONECTADO
+    out["conectada"] = True
+    out["ponte_viva"] = True
+    out["aviso"] = ""
+    out["qr"] = ""
+    out["pairing_code"] = ""
+    out["numero"] = ""
+    return out
+
+
 def serializar_ponte(estado: WhatsAppPonteEstadoAgro | None = None) -> dict:
     estado = estado or obter_ponte()
     viva = ponte_viva(estado)
     status = estado.status if viva else WhatsAppPonteEstadoAgro.STATUS_DESCONECTADO
     mostrar_qr = viva and status == WhatsAppPonteEstadoAgro.STATUS_QR and bool(estado.qr_data_url)
-    return {
+    info = {
         "status": status,
         "conectada": viva and status == WhatsAppPonteEstadoAgro.STATUS_CONECTADO,
         "ponte_viva": viva,
@@ -816,6 +851,9 @@ def serializar_ponte(estado: WhatsAppPonteEstadoAgro | None = None) -> dict:
         "pairing_code": (estado.pairing_code or "") if viva and status != WhatsAppPonteEstadoAgro.STATUS_CONECTADO else "",
         "heartbeat_em": estado.heartbeat_em.isoformat() if estado.heartbeat_em else "",
     }
+    if wapi_ensaio_conectada():
+        return ponte_ligada_pela_wapi(info)
+    return info
 
 
 def _marcar_ultima_saida(conv, *, direcao: str, ack: int, zerar_nao_lidas: bool) -> list[str]:
