@@ -200,9 +200,12 @@ class WapiConfigTests(SimpleTestCase):
         self.assertEqual(corpo["phone"], "5511999999999")
         self.assertIn("\n", corpo["message"])
         self.assertEqual(
-            [b["label"] for b in corpo["buttonList"]["buttons"]],
+            [b["label"] for b in corpo["buttons"]],
             ["Centro", "Vila"],
         )
+        self.assertEqual(corpo["buttons"][0]["buttonText"]["displayText"], "Centro")
+        self.assertEqual(corpo["buttons"][1]["buttonId"], "2")
+        self.assertNotIn("buttonList", corpo)
         req = pedido_botoes_loja("token-teste", "INST-TESTE", "5511999999999", MSG_BOTOES_LOJA)
         self.assertEqual(req.get_method(), "POST")
         self.assertTrue(

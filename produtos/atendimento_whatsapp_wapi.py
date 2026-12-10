@@ -93,16 +93,27 @@ def pedido_enviar_texto(token: str, instance_id: str, phone: str, message: str) 
 
 
 def corpo_botoes_loja(phone: str, message: str) -> dict:
-    """Botões de resposta. O texto antigo de 1 e 2 não entra neste corpo."""
+    """Botões de resposta. O texto antigo de 1 e 2 não entra neste corpo.
+
+    A W-API recusa buttonList. O aceite é buttons, com label e buttonText.displayText.
+    """
     return {
         "phone": phone,
         "message": message,
-        "buttonList": {
-            "buttons": [
-                {"id": "1", "label": "Centro"},
-                {"id": "2", "label": "Vila"},
-            ]
-        },
+        "buttons": [
+            {
+                "buttonId": "1",
+                "label": "Centro",
+                "buttonText": {"displayText": "Centro"},
+                "type": 1,
+            },
+            {
+                "buttonId": "2",
+                "label": "Vila",
+                "buttonText": {"displayText": "Vila"},
+                "type": 1,
+            },
+        ],
     }
 
 
