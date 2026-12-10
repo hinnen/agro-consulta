@@ -23,6 +23,7 @@ whatsapp_atendimento/auth/
 whatsapp_atendimento/auth-zap-teste/
 whatsapp_atendimento/auth-pessoal/
 var/wa-teste-media/
+var/wa-teste-wapi/
 var/tmp/
 whatsapp_atendimento/contatos_agenda.json
 whatsapp_atendimento/lid_map.json

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+from unittest import mock
 from urllib.request import Request
 
 from django.test import RequestFactory, SimpleTestCase
@@ -18,11 +19,15 @@ from produtos.atendimento_whatsapp_wapi import (
     ativo,
     config_pronta,
     corpo_botoes_loja,
-    esboco_recebido,
+    extrair_mensagem_recebida,
+    kwargs_entrada,
     pedido_botoes_loja,
     pedido_enviar_texto,
+    pedido_registrar_webhook,
     pedido_status,
+    redigir_corpo,
     telefone_para_wapi,
+    url_webhook_publica,
 )
 from produtos.views_atendimento_whatsapp import api_atendimento_whatsapp_ensaio_wapi_webhook
 
@@ -89,12 +94,100 @@ class WapiConfigTests(SimpleTestCase):
         self.assertNotIn("qr-code", req.full_url)
         self.assertNotIn("disconnect", req.full_url)
 
-    def test_webhook_continua_esboco(self):
-        info = esboco_recebido()
-        self.assertFalse(info["pronto"])
-        self.assertTrue(info["esboco"])
-        self.assertNotIn("texto", info)
-        self.assertNotIn("phone", info)
+    def test_registro_do_webhook_usa_value_e_recusa_localhost(self):
+        url = "https://sky-attacks-asus-arrangements.trycloudflare.com/api/atendimento-whatsapp/ensaio/wapi/webhook/"
+        self.assertTrue(url_webhook_publica(url))
+        self.assertFalse(url_webhook_publica("http://127.0.0.1:8011/api/atendimento-whatsapp/ensaio/wapi/webhook/"))
+        req = pedido_registrar_webhook("token-teste", "INST-TESTE", url)
+        self.assertEqual(req.get_method(), "PUT")
+        self.assertTrue(
+            req.full_url.startswith(
+                "https://api.w-api.app/v1/webhook/update-webhook-received?instanceId=INST-TESTE"
+            )
+        )
+        self.assertEqual(json.loads(req.data.decode("utf-8")), {"value": url})
+        self.assertNotIn("qr-code", req.full_url)
+
+    def test_message_received_com_conversation(self):
+        info = extrair_mensagem_recebida(
+            {
+                "event": "message.received",
+                "instanceId": "NAO-GRAVAR",
+                "data": {
+                    "messageId": "ABC",
+                    "phone": "5511988887777",
+                    "pushName": "Ana",
+                    "fromMe": False,
+                    "message": {"conversation": "oi"},
+                },
+            }
+        )
+        self.assertTrue(info["criar"])
+        self.assertEqual(info["texto"], "oi")
+        self.assertEqual(info["telefone"], "5511988887777")
+        self.assertEqual(info["nome"], "Ana")
+        self.assertFalse(info["de_mim"])
+        entrada = kwargs_entrada(info)
+        self.assertEqual(entrada["jid"], "5511988887777@s.whatsapp.net")
+        self.assertEqual(entrada["texto"], "oi")
+
+    def test_webhook_received_com_extended_text(self):
+        info = extrair_mensagem_recebida(
+            {
+                "event": "webhookReceived",
+                "sender": {"id": "5511988887777@s.whatsapp.net", "pushName": "Bia"},
+                "msgContent": {"extendedTextMessage": {"text": "olá"}},
+                "messageId": "XYZ",
+            }
+        )
+        self.assertTrue(info["criar"])
+        self.assertEqual(info["texto"], "olá")
+        self.assertEqual(info["telefone"], "5511988887777")
+        self.assertEqual(info["nome"], "Bia")
+
+    def test_text_message_do_callback_real(self):
+        info = extrair_mensagem_recebida(
+            {
+                "type": "ReceivedCallback",
+                "phone": "5511988887777",
+                "senderName": "Caio",
+                "fromMe": False,
+                "text": {"message": "oi"},
+                "messageId": "M1",
+            }
+        )
+        self.assertTrue(info["criar"])
+        self.assertEqual(info["texto"], "oi")
+        self.assertEqual(info["telefone"], "5511988887777")
+
+    def test_grupo_e_status_nao_criam_conversa(self):
+        grupo = extrair_mensagem_recebida(
+            {
+                "event": "message.received",
+                "isGroup": True,
+                "phone": "5511988887777",
+                "message": {"conversation": "oi"},
+            }
+        )
+        self.assertFalse(grupo["criar"])
+        status = extrair_mensagem_recebida(
+            {"event": "webhookConnected", "phone": "5511988887777", "text": {"message": "oi"}}
+        )
+        self.assertFalse(status["criar"])
+
+    def test_corpo_gravado_nao_leva_token(self):
+        limpo = redigir_corpo(
+            {
+                "event": "message.received",
+                "token": "SEGREDO",
+                "instanceId": "INST",
+                "data": {"message": {"conversation": "oi"}, "phone": "5511988887777"},
+            }
+        )
+        self.assertEqual(limpo["token"], "***")
+        self.assertEqual(limpo["instanceId"], "***")
+        self.assertEqual(limpo["data"]["message"]["conversation"], "oi")
+        self.assertNotIn("SEGREDO", json.dumps(limpo))
 
     def test_grupo_nao_vira_telefone(self):
         self.assertEqual(telefone_para_wapi("5511999999999", "123@g.us"), "")
@@ -160,21 +253,28 @@ class WapiConfigTests(SimpleTestCase):
         r = api_atendimento_whatsapp_ensaio_wapi_webhook(req)
         self.assertEqual(r.status_code, 404)
 
-    def test_webhook_do_ensaio_nao_grava(self):
+    def test_webhook_do_ensaio_dispara_a_entrada(self):
         os.environ["AGRO_WA_TESTE"] = "1"
         req = RequestFactory().post(
             "/api/atendimento-whatsapp/ensaio/wapi/webhook/",
             data=json.dumps(
                 {
                     "event": "webhookReceived",
-                    "msgContent": {"conversation": "não gravar"},
+                    "sender": {"id": "5511988887777"},
+                    "msgContent": {"extendedTextMessage": {"text": "oi"}},
+                    "token": "SEGREDO",
                 }
             ),
             content_type="application/json",
         )
-        r = api_atendimento_whatsapp_ensaio_wapi_webhook(req)
+        with mock.patch("produtos.views_atendimento_whatsapp.threading.Thread") as thread:
+            thread.return_value.start.return_value = None
+            r = api_atendimento_whatsapp_ensaio_wapi_webhook(req)
         self.assertEqual(r.status_code, 200)
         corpo = json.loads(r.content.decode("utf-8"))
-        self.assertFalse(corpo["ok"])
-        self.assertTrue(corpo["esboco"])
-        self.assertFalse(corpo["pronto"])
+        self.assertTrue(corpo["ok"])
+        self.assertTrue(corpo["conversa"])
+        self.assertNotIn("SEGREDO", r.content.decode("utf-8"))
+        kwargs = thread.call_args.kwargs["args"][0]
+        self.assertEqual(kwargs["texto"], "oi")
+        self.assertEqual(kwargs["telefone"], "5511988887777")

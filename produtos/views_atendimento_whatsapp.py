@@ -1461,15 +1461,33 @@ def api_atendimento_whatsapp_ensaio_conversoes(request):
 @csrf_exempt
 @require_POST
 def api_atendimento_whatsapp_ensaio_wapi_webhook(request):
-    """Esboço: a W-API ainda não tem uma forma única de mensagem recebida.
-
-    Só no ensaio. Não grava conversa e não lê QR.
-    """
+    """W-API avisa mensagem recebida. Só no ensaio. Cria a conversa como a ponte."""
     if not _ensaio_zap_ativo():
         return JsonResponse({"ok": False, "erro": "Só no ensaio."}, status=404)
-    from produtos.atendimento_whatsapp_wapi import esboco_recebido
+    from produtos.atendimento_whatsapp_wapi import (
+        extrair_mensagem_recebida,
+        gravar_corpo_recebido,
+        kwargs_entrada,
+    )
 
-    return JsonResponse({"ok": False, **esboco_recebido()})
+    try:
+        bruto = json.loads((request.body or b"").decode("utf-8") or "{}")
+    except Exception:
+        bruto = {}
+    if isinstance(bruto, list):
+        data = bruto[0] if bruto and isinstance(bruto[0], dict) else {}
+    else:
+        data = bruto if isinstance(bruto, dict) else {}
+    gravar_corpo_recebido(data)
+    info = extrair_mensagem_recebida(data)
+    if not info.get("criar"):
+        return JsonResponse({"ok": True, "gravou": True, "conversa": False})
+    threading.Thread(
+        target=_entrada_no_fundo,
+        args=(kwargs_entrada(info), None),
+        daemon=True,
+    ).start()
+    return JsonResponse({"ok": True, "gravou": True, "conversa": True})
 
 
 @login_required(login_url="/entrar/")
