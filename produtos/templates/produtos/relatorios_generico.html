@@ -82,7 +82,7 @@
 <div class="print-root min-w-0 p-1 sm:p-2">
   <form method="get" id="form-relatorio-filtros" class="no-print mb-4 flex flex-wrap items-end gap-2 sm:gap-3 rounded-2xl border border-slate-700 bg-slate-800/90 p-3 sm:p-4">
     {% if filtro_parcial != 'giro' and filtro_parcial != 'ruptura' and filtro_parcial != 'inventario' and filtro_parcial != 'estoque_min_max' and filtro_parcial != 'estoque_resumo' and filtro_parcial != 'estoque_sem_custo' and filtro_parcial != 'estoque_zerados' %}
-    {% if filtro_parcial != 'vendas_grupo' or extra_filtros.visao != 'comparativo' %}
+    {% if filtro_parcial != 'vendas_grupo' and filtro_parcial != 'vendas_fornecedor' or extra_filtros.visao != 'comparativo' %}
     <div>
       <label class="mb-1 block text-xs font-bold uppercase text-slate-500">Período</label>
       <select name="periodo" id="filtro-periodo" class="min-h-[44px] min-w-[10rem] rounded-xl border-2 border-slate-600 bg-slate-900 px-3 text-sm font-bold text-white focus:border-orange-500 focus:outline-none" onchange="this.form.submit()">
@@ -184,7 +184,7 @@
     </div>
     {% endif %}
 
-    {% if filtro_parcial == 'mais_vendidos' or filtro_parcial == 'vendas_grupo' %}
+    {% if filtro_parcial == 'mais_vendidos' or filtro_parcial == 'vendas_grupo' or filtro_parcial == 'vendas_fornecedor' %}
     <div>
       <label class="mb-1 block text-xs font-bold uppercase text-slate-500">Loja</label>
       <select name="deposito" class="min-h-[44px] rounded-xl border-2 border-orange-500/60 bg-slate-900 px-3 text-sm font-bold text-white" onchange="this.form.submit()" title="Centro, Vila ou as duas">
@@ -222,7 +222,7 @@
     </div>
     {% endif %}
 
-    {% if filtro_parcial == 'vendas_grupo' %}
+    {% if filtro_parcial == 'vendas_grupo' or filtro_parcial == 'vendas_fornecedor' %}
     <input type="hidden" name="ord_dir" value="{{ extra_filtros.ord_dir|default:'desc' }}" />
     <div>
       <label class="mb-1 block text-xs font-bold uppercase text-slate-500">Visão</label>
@@ -231,6 +231,7 @@
         <option value="comparativo" {% if extra_filtros.visao == 'comparativo' %}selected{% endif %}>Comparativo mensal</option>
       </select>
     </div>
+    {% if filtro_parcial == 'vendas_grupo' %}
     <div>
       <label class="mb-1 block text-xs font-bold uppercase text-slate-500">Agrupar por</label>
       <select name="agrupar" class="min-h-[44px] min-w-[11rem] rounded-xl border-2 border-sky-500/60 bg-slate-900 px-3 text-sm font-bold text-white focus:border-sky-400 focus:outline-none" onchange="this.form.submit()" title="Soma por categoria ou por cada nível de subcategoria">
@@ -241,6 +242,7 @@
         <option value="subcategoria_4" {% if extra_filtros.agrupar == 'subcategoria_4' %}selected{% endif %}>Subcategoria 4</option>
       </select>
     </div>
+    {% endif %}
     <div>
       <label class="mb-1 block text-xs font-bold uppercase text-slate-500">Ordenar</label>
       <select name="ordenar" class="min-h-[44px] min-w-[11rem] rounded-xl border-2 border-slate-600 bg-slate-900 px-3 text-sm font-bold text-white" title="Ranking da tabela">
@@ -311,7 +313,24 @@
     {% endif %}
     {% endif %}
 
-    {% if filtro_parcial == 'mais_vendidos' or filtro_parcial == 'curva_abc' or filtro_parcial == 'margem' or filtro_parcial == 'vendas_grupo' %}
+    {% if filtro_parcial == 'mais_vendidos' or filtro_parcial == 'curva_abc' or filtro_parcial == 'margem' or filtro_parcial == 'vendas_grupo' or filtro_parcial == 'vendas_fornecedor' %}
+    {% if filtro_parcial == 'mais_vendidos' or filtro_parcial == 'vendas_fornecedor' %}
+    <p class="mb-1 w-full basis-full text-[11px] font-bold uppercase tracking-wide text-orange-300/90">Fornecedor · marque um ou vários · depois <span class="text-white">Atualizar</span></p>
+    <div>
+      <label class="mb-1 block text-xs font-bold uppercase text-slate-500">Fornecedor</label>
+      <div class="max-h-[8.5rem] min-w-[11rem] max-w-[16rem] overflow-y-auto rounded-xl border-2 border-orange-500/70 bg-slate-900 px-2 py-1.5" title="Pode marcar um ou vários fornecedores">
+        {% for forn in extra_filtros.fornecedores %}
+        <label class="flex min-h-[1.75rem] cursor-pointer items-center gap-2 rounded px-1 py-0.5 text-sm font-bold text-white hover:bg-orange-500/20">
+          <input type="checkbox" name="fornecedor" value="{{ forn }}" class="h-4 w-4 shrink-0 accent-orange-500"
+            {% if forn in extra_filtros.fornecedor %}checked{% endif %} />
+          <span class="truncate">{{ forn }}</span>
+        </label>
+        {% empty %}
+        <span class="text-xs font-semibold text-slate-500">Nenhum no período</span>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
     <p class="mb-1 w-full basis-full text-[11px] font-bold uppercase tracking-wide text-slate-500">Categoria e sub 1–4 · marque uma ou várias · depois clique em <span class="text-orange-300">Atualizar</span> (as listas de sub encurtam quando você filtra a categoria)</p>
     <div>
       <label class="mb-1 block text-xs font-bold uppercase text-slate-500">Categoria</label>
@@ -465,7 +484,7 @@
     {% if limpar_catalogo_qs and extra_filtros.tem_filtro_catalogo %}
     <a href="{{ limpar_catalogo_qs }}"
       class="inline-flex min-h-[44px] items-center justify-center rounded-xl border-2 border-slate-600 bg-slate-800 px-4 py-2 text-xs font-black uppercase text-slate-200 hover:border-slate-500"
-      title="Tira categoria e subcategorias; mantém período e loja">Limpar catálogo</a>
+      title="Tira categoria, sub e fornecedor; mantém período e loja">Limpar catálogo</a>
     {% endif %}
   </form>
 
@@ -473,11 +492,11 @@
   <p class="mb-3 rounded-xl border-2 border-amber-500/50 bg-amber-500/10 px-4 py-3 text-sm font-bold text-amber-100">{{ aviso_sem_custo }}</p>
   {% endif %}
 
-  {% if filtro_parcial == 'vendas_grupo' %}
+  {% if filtro_parcial == 'vendas_grupo' or filtro_parcial == 'vendas_fornecedor' %}
   <p class="no-print mb-2 text-xs font-semibold leading-snug text-slate-400">
-    <span class="font-black uppercase text-lime-400/90">Lucro bruto %</span> = quanto do faturamento do grupo sobrou depois do custo (margem ÷ venda).
+    <span class="font-black uppercase text-lime-400/90">Lucro bruto %</span> = quanto do faturamento {% if filtro_parcial == 'vendas_fornecedor' %}do fornecedor{% else %}do grupo{% endif %} sobrou depois do custo (margem ÷ venda).
     <span class="text-slate-500">·</span>
-    <span class="font-black uppercase text-orange-400/80">% do lucro total</span> = participação desse grupo no lucro de todos os grupos listados.
+    <span class="font-black uppercase text-orange-400/80">% do lucro total</span> = participação {% if filtro_parcial == 'vendas_fornecedor' %}desse fornecedor{% else %}desse grupo{% endif %} no lucro de todos os listados.
     {% if vendas_grupo_comparativo %}No comparativo, o <strong class="text-lime-300">Lucro bruto %</strong> aparece em cada mês.{% else %}Role a tabela à direita se não ver a coluna.{% endif %}
   </p>
   {% endif %}
@@ -493,7 +512,7 @@
   </p>
   {% endif %}
 
-  {% if filtro_parcial == 'vendas_grupo' and vg_columns %}
+  {% if vg_columns and filtro_parcial == 'vendas_grupo' or vg_columns and filtro_parcial == 'vendas_fornecedor' %}
   {% include "produtos/includes/vendas_grupo_tabela.html" %}
   {% else %}
   <div class="overflow-x-auto rounded-2xl border border-slate-700 bg-slate-900/80">
@@ -568,7 +587,7 @@
   bindCustom(["filtro-de-b", "filtro-ate-b"], "filtro-periodo-b");
 })();
 </script>
-{% if filtro_parcial == 'vendas_grupo' and vg_columns %}
+{% if vg_columns and filtro_parcial == 'vendas_grupo' or vg_columns and filtro_parcial == 'vendas_fornecedor' %}
 <script src="{% static 'produtos/js/vendas_grupo_table.js' %}"></script>
 {% endif %}
 {% endblock %}

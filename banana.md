@@ -1727,6 +1727,14 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### 🟡 Só no teste — **10/12** · Relatórios por fornecedor
+
+| Pacote | Status | Migração | Prova |
+| ------ | ------ | -------- | ----- |
+| Ranking + vendas por fornecedor | 🟡 só no teste | Sem migração | `tests_relatorios_central_filtros` **24/24** |
+
+No ranking que já existe, filtro de fornecedor (um ou vários; vazio = todos). Tela nova na Central, igual à de grupo, somada por fornecedor. Período, Centro/Vila, comparativo e Excel iguais. Não mexe em PDV, caixa, venda nem Zap.
+
 ### 🟡 Só no teste — **09/12** · Fretes e pedidos online
 
 Frete por bairro configurado manualmente na Gestão. Botão **Pedidos online** no PDV com fila separada, **Assumir** e **Retomar**. Migração `0165_catalogo_frete_bairro`, dois campos. Pacote aplicado e conferido em cópia isolada da base de produção para o Cursor revisar. Ver `docs/ENTREGA-CURSOR-CATALOGO-PEDIDOS-ONLINE.md`.

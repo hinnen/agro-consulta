@@ -35,6 +35,7 @@ def _qs_limpar_catalogo(request) -> str:
         "subcategoria_2",
         "subcategoria_3",
         "subcategoria_4",
+        "fornecedor",
     ):
         while key in q:
             del q[key]
@@ -57,6 +58,8 @@ def _extra_filtros_catalogo(facetas: dict, **extra) -> dict:
         "subcategorias_3": facetas.get("subcategorias_3") or [],
         "subcategoria_4": list(facetas.get("subcategoria_4") or []),
         "subcategorias_4": facetas.get("subcategorias_4") or [],
+        "fornecedor": list(facetas.get("fornecedor") or []),
+        "fornecedores": facetas.get("fornecedores") or [],
     }
     out.update(extra)
     resumo: list[tuple[str, str]] = []
@@ -66,6 +69,7 @@ def _extra_filtros_catalogo(facetas: dict, **extra) -> dict:
         ("subcategoria_2", "Sub 2"),
         ("subcategoria_3", "Sub 3"),
         ("subcategoria_4", "Sub 4"),
+        ("fornecedor", "Fornecedor"),
     ):
         vals = out.get(campo) or []
         if vals:
@@ -83,6 +87,7 @@ def _subtitulo_catalogo(base: str, facetas: dict) -> str:
         ("subcategoria_2", "sub2"),
         ("subcategoria_3", "sub3"),
         ("subcategoria_4", "sub4"),
+        ("fornecedor", "forn"),
     ):
         vals = ru._as_filtro_lista(facetas.get(campo))
         if not vals:
@@ -135,11 +140,12 @@ def _relatorios_mais_vendidos_impl(request):
         ordenar=ordenar,
         sentido=sentido,
         deposito=deposito,
+        fornecedor=ru.filtros_fornecedor_request(request),
         **ru.filtros_catalogo_request(request),
     )
     rows = ru.limitar_ranking(rows_all, 100)
     headers = [
-        "#", "Código GM", "Produto", "Categoria", "Sub", "Sub 2", "Sub 3", "Sub 4",
+        "#", "Código GM", "Produto", "Fornecedor", "Categoria", "Sub", "Sub 2", "Sub 3", "Sub 4",
         "Qtd", "Ticket médio", "Total R$",
     ]
     sub_periodo = _subtitulo_catalogo(
@@ -150,6 +156,7 @@ def _relatorios_mais_vendidos_impl(request):
         data = [
             [
                 r["pos"], r["codigo"], r["nome"],
+                r.get("fornecedor") or "Sem fornecedor",
                 r.get("categoria") or "", r.get("subcategoria") or "",
                 r.get("subcategoria_2") or "", r.get("subcategoria_3") or "",
                 r.get("subcategoria_4") or "",
@@ -169,7 +176,7 @@ def _relatorios_mais_vendidos_impl(request):
         {
             "titulo": "Produtos mais vendidos",
             "eyebrow": "Ranking",
-            "subtitulo": "Loja · valor ou quantidade · categorias. Depois Atualizar.",
+            "subtitulo": "Loja · valor ou quantidade · categorias e fornecedor. Depois Atualizar.",
             "filtros": f,
             "extra_filtros": _extra_filtros_catalogo(
                 facetas,
@@ -184,6 +191,7 @@ def _relatorios_mais_vendidos_impl(request):
             "rows": [
                 [
                     r["pos"], r["codigo"], r["nome"],
+                    r.get("fornecedor") or "Sem fornecedor",
                     r.get("categoria") or "Sem categoria",
                     r.get("subcategoria") or "—",
                     r.get("subcategoria_2") or "—",
@@ -210,8 +218,8 @@ def _fmt_var_grupo(v: float | None, novo: bool = False) -> str:
     return f"{v:+.1f}%"
 
 
-def _grupo_kw(request, deposito, agrupar, gopts: dict) -> dict:
-    return {
+def _grupo_kw(request, deposito, agrupar, gopts: dict, *, com_fornecedor: bool = False) -> dict:
+    kw = {
         "agrupar": agrupar,
         "deposito": deposito,
         "ordenar": gopts["ordenar"],
@@ -222,18 +230,33 @@ def _grupo_kw(request, deposito, agrupar, gopts: dict) -> dict:
         "so_sem_custo": gopts.get("so_sem_custo"),
         **ru.filtros_catalogo_request(request),
     }
+    if com_fornecedor:
+        kw["fornecedor"] = ru.filtros_fornecedor_request(request)
+    return kw
 
 
 @require_GET
 def relatorios_vendas_grupo(request):
+    return _relatorio_vendas_grupo(request, por_fornecedor=False)
+
+
+@require_GET
+def relatorios_vendas_fornecedor(request):
+    return _relatorio_vendas_grupo(request, por_fornecedor=True)
+
+
+def _relatorio_vendas_grupo(request, *, por_fornecedor: bool = False):
     gopts = ru.parse_vendas_grupo_request(request)
     deposito = ru.parse_deposito_relatorio(request)
-    agrupar = (request.GET.get("agrupar") or "categoria").strip().lower()
-    if agrupar not in (
-        "categoria", "subcategoria", "subcategoria_2", "subcategoria_3", "subcategoria_4"
-    ):
-        agrupar = "categoria"
-    kw = _grupo_kw(request, deposito, agrupar, gopts)
+    if por_fornecedor:
+        agrupar = "fornecedor"
+    else:
+        agrupar = (request.GET.get("agrupar") or "categoria").strip().lower()
+        if agrupar not in (
+            "categoria", "subcategoria", "subcategoria_2", "subcategoria_3", "subcategoria_4"
+        ):
+            agrupar = "categoria"
+    kw = _grupo_kw(request, deposito, agrupar, gopts, com_fornecedor=por_fornecedor)
     visao = gopts["visao"]
     dep_label = ru.rotulo_deposito_relatorio(deposito)
 
@@ -257,10 +280,20 @@ def relatorios_vendas_grupo(request):
         ]
         row_alertas: list[bool] = [bool(r.get("alerta")) for r in vg_rows]
         if request.GET.get("export") == "xlsx":
+            nome_arq = (
+                "vendas-por-fornecedor-comparativo.xlsx"
+                if por_fornecedor
+                else "vendas-grupo-comparativo.xlsx"
+            )
+            titulo_xlsx = (
+                "Vendas por fornecedor — comparativo"
+                if por_fornecedor
+                else "Vendas por grupo — comparativo"
+            )
             return ru.xlsx_http_response(
-                "vendas-grupo-comparativo.xlsx",
+                nome_arq,
                 ru.montar_xlsx(
-                    "Vendas por grupo — comparativo",
+                    titulo_xlsx,
                     headers,
                     display_rows,
                     subtitulo=sub_periodo,
@@ -285,6 +318,7 @@ def relatorios_vendas_grupo(request):
                 comparativo=True,
                 vg_columns=vg_columns,
                 vg_rows=vg_rows,
+                por_fornecedor=por_fornecedor,
             ),
         )
 
@@ -318,9 +352,11 @@ def relatorios_vendas_grupo(request):
             ]
             for r in rows
         ]
+        nome_arq = "vendas-por-fornecedor.xlsx" if por_fornecedor else "vendas-por-grupo.xlsx"
+        titulo_xlsx = "Vendas por fornecedor" if por_fornecedor else "Vendas por grupo"
         return ru.xlsx_http_response(
-            "vendas-por-grupo.xlsx",
-            ru.montar_xlsx("Vendas por grupo", headers, data, subtitulo=sub_periodo),
+            nome_arq,
+            ru.montar_xlsx(titulo_xlsx, headers, data, subtitulo=sub_periodo),
         )
     sk = int(totais_num.get("skus_sem_custo") or 0)
     aviso = (
@@ -350,6 +386,7 @@ def relatorios_vendas_grupo(request):
             comparativo=False,
             vg_columns=vg_columns,
             vg_rows=vg_rows,
+            por_fornecedor=por_fornecedor,
         ),
     )
 
@@ -370,17 +407,30 @@ def _ctx_vendas_grupo(
     comparativo,
     vg_columns=None,
     vg_rows=None,
+    por_fornecedor=False,
 ) -> dict:
     mes_esc = list(gopts.get("meses_escolhidos") or [])
     while len(mes_esc) < 4:
         mes_esc.append("")
+    if por_fornecedor:
+        titulo = "Vendas por fornecedor"
+        eyebrow = "Fornecedor"
+        subtitulo = "Venda e lucro por fornecedor · marque um ou vários · comparativo mensal opcional."
+        filtro_parcial = "vendas_fornecedor"
+        rel_help = "vendas_fornecedor"
+    else:
+        titulo = "Vendas por grupo"
+        eyebrow = "Categoria"
+        subtitulo = "Venda e lucro · filtros cat/sub · comparativo mensal opcional."
+        filtro_parcial = "vendas_grupo"
+        rel_help = "vendas_grupo"
     return {
-        "titulo": "Vendas por grupo",
-        "eyebrow": "Categoria",
-        "subtitulo": "Venda e lucro · filtros cat/sub · comparativo mensal opcional.",
+        "titulo": titulo,
+        "eyebrow": eyebrow,
+        "subtitulo": subtitulo,
         "filtros": f,
-        "filtro_parcial": "vendas_grupo",
-        "rel_help": "vendas_grupo",
+        "filtro_parcial": filtro_parcial,
+        "rel_help": rel_help,
         "extra_filtros": _extra_filtros_catalogo(
             meta,
             agrupar=agrupar,

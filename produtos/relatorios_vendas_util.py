@@ -364,6 +364,39 @@ _DIMS_CATALOGO: tuple[tuple[str, str, str], ...] = (
 )
 
 _AGRUPAR_OK = frozenset(d[0] for d in _DIMS_CATALOGO)
+_FORNECEDOR_VAZIO = "Sem fornecedor"
+
+
+def _rotulo_fornecedor(valor: object) -> str:
+    return _rotulo_sem(valor, _FORNECEDOR_VAZIO)
+
+
+def _modo_agrupar(agrupar: str) -> str:
+    modo = (agrupar or "categoria").strip().lower()
+    if modo == "fornecedor" or modo in _AGRUPAR_OK:
+        return modo
+    return "categoria"
+
+
+def _vazio_agrupar(modo: str) -> str:
+    if modo == "fornecedor":
+        return _FORNECEDOR_VAZIO
+    return next(v for c, _l, v in _DIMS_CATALOGO if c == modo)
+
+
+def filtros_fornecedor_request(request) -> list[str] | None:
+    """GET multi: fornecedor=…&fornecedor=… (ou vírgula). Fora do filtro de catálogo."""
+    brutos: list[str] = []
+    for raw in request.GET.getlist("fornecedor"):
+        brutos.extend(_as_filtro_lista(raw))
+    vistos: list[str] = []
+    chaves: set[str] = set()
+    for b in brutos:
+        chave = b.casefold()
+        if chave not in chaves:
+            chaves.add(chave)
+            vistos.append(b)
+    return vistos or None
 
 
 def filtros_catalogo_request(request) -> dict[str, list[str] | None]:
@@ -410,16 +443,20 @@ def deposito_ui_value(deposito: str | None) -> str:
 
 
 def _meta_dims(m: dict) -> dict[str, str]:
-    return {
+    dims = {
         campo: (m.get(campo) or vazio)
         for campo, _lista, vazio in _DIMS_CATALOGO
     }
+    dims["fornecedor"] = _rotulo_fornecedor(m.get("fornecedor"))
+    return dims
 
 
 def _passa_filtros(dims: dict[str, str], filtros: dict[str, object]) -> bool:
     for campo, _lista, _vazio in _DIMS_CATALOGO:
         if not _match_rotulos(dims.get(campo), filtros.get(campo)):
             return False
+    if not _match_rotulos(dims.get("fornecedor"), filtros.get("fornecedor")):
+        return False
     return True
 
 
@@ -430,6 +467,7 @@ def _label_agrupar(modo: str) -> str:
         "subcategoria_2": "Subcategoria 2",
         "subcategoria_3": "Subcategoria 3",
         "subcategoria_4": "Subcategoria 4",
+        "fornecedor": "Fornecedor",
     }.get(modo, "Grupo")
 
 
@@ -487,6 +525,7 @@ def mapa_produtos_meta(pids: list[str]) -> dict[str, dict]:
                     row.get("subcategoria_4") or getattr(p, "subcategoria_4", None),
                     "Sem subcategoria 4",
                 ),
+                "fornecedor": _rotulo_fornecedor(row.get("fornecedor")),
                 "custo": float(row.get("preco_custo") or p.custo or 0),
                 "comissao_pct": None,
                 "comissao_rs": None,
@@ -526,6 +565,8 @@ def _mapa_meta_mongo(pids: list[str]) -> dict[str, dict]:
                     "SubGrupo": 1,
                     "Subcategoria": 1,
                     "NomeSubGrupo": 1,
+                    "NomeFornecedor": 1,
+                    "Fornecedor": 1,
                     "PrecoCusto": 1,
                     "ValorCusto": 1,
                     "ComissaoVendedor": 1,
@@ -582,6 +623,9 @@ def _mapa_meta_mongo(pids: list[str]) -> dict[str, dict]:
                 "subcategoria_2": "Sem subcategoria 2",
                 "subcategoria_3": "Sem subcategoria 3",
                 "subcategoria_4": "Sem subcategoria 4",
+                "fornecedor": _rotulo_fornecedor(
+                    doc.get("NomeFornecedor") or doc.get("Fornecedor")
+                ),
                 "custo": custo,
                 "comissao_pct": pct_f,
                 "comissao_rs": rs_f,
@@ -601,6 +645,7 @@ def ranking_produtos(
     subcategoria_2: object = None,
     subcategoria_3: object = None,
     subcategoria_4: object = None,
+    fornecedor: object = None,
     deposito: str | None = None,
 ) -> list[dict]:
     filtros = _norm_filtros_kwargs(
@@ -610,6 +655,7 @@ def ranking_produtos(
         subcategoria_3=subcategoria_3,
         subcategoria_4=subcategoria_4,
     )
+    filtros["fornecedor"] = _as_filtro_lista(fornecedor) or None
     rows = _agg_itens_por_produto(desde, ate, deposito=deposito)
     reverse = sentido != "menos"
     key = "qtd" if ordenar == "qtd" else "valor"
@@ -654,13 +700,14 @@ def facetas_categoria_sub(
     subcategoria_2: object = None,
     subcategoria_3: object = None,
     subcategoria_4: object = None,
+    fornecedor: object = None,
     ordenar: str = "valor",
     sentido: str = "mais",
     deposito: str | None = None,
 ) -> tuple[dict[str, Any], list[dict]]:
     """
     Uma passagem: ranking do período + listas/rótulos ativos + linhas já filtradas.
-    Multi-select = OR no nível; AND entre níveis.
+    Multi-select = OR no nível; AND entre níveis. Fornecedor é outro recorte (OR).
     """
     rows = ranking_produtos(
         desde, ate, ordenar=ordenar, sentido=sentido, limite=0, deposito=deposito
@@ -685,6 +732,15 @@ def facetas_categoria_sub(
         ativos[campo] = escolhidos
         if escolhidos:
             base = [r for r in base if _match_rotulos(r.get(campo), escolhidos)]
+    valores_forn = sorted(
+        {(r.get("fornecedor") or _FORNECEDOR_VAZIO) for r in base},
+        key=lambda x: x.casefold(),
+    )
+    listas["fornecedores"] = valores_forn
+    escolhidos_forn = _escolher_rotulos(valores_forn, fornecedor)
+    ativos["fornecedor"] = escolhidos_forn
+    if escolhidos_forn:
+        base = [r for r in base if _match_rotulos(r.get("fornecedor"), escolhidos_forn)]
     for i, r in enumerate(base, start=1):
         r["pos"] = i
     return {**listas, **ativos}, base
@@ -971,6 +1027,7 @@ def vendas_por_grupo_relatorio(
     subcategoria_2: object = None,
     subcategoria_3: object = None,
     subcategoria_4: object = None,
+    fornecedor: object = None,
     deposito: str | None = None,
     ordenar: str = "valor",
     ord_dir: str = "desc",
@@ -980,9 +1037,7 @@ def vendas_por_grupo_relatorio(
     so_sem_custo: bool = False,
 ) -> tuple[list[dict], dict]:
     """Agrupa vendas por uma dimensão; filtros AND entre níveis (OR no nível)."""
-    modo = (agrupar or "categoria").strip().lower()
-    if modo not in _AGRUPAR_OK:
-        modo = "categoria"
+    modo = _modo_agrupar(agrupar)
     filtros = _norm_filtros_kwargs(
         categoria=categoria,
         subcategoria=subcategoria,
@@ -1010,7 +1065,15 @@ def vendas_por_grupo_relatorio(
         if escolhidos:
             base_dims = [d for d in base_dims if _match_rotulos(d.get(campo), escolhidos)]
 
-    vazio_modo = next(v for c, _l, v in _DIMS_CATALOGO if c == modo)
+    valores_forn = sorted(
+        {(d.get("fornecedor") or _FORNECEDOR_VAZIO) for d in base_dims},
+        key=lambda x: x.casefold(),
+    )
+    listas["fornecedores"] = valores_forn
+    escolhidos_forn = _escolher_rotulos(valores_forn, fornecedor)
+    ativos["fornecedor"] = escolhidos_forn
+
+    vazio_modo = _vazio_agrupar(modo)
     buckets = _agrupa_buckets_com_margem(agg, meta, itens_dims, ativos, modo, vazio_modo)
     rows, totais = _finalize_grupo_rows(
         buckets,
@@ -1041,6 +1104,7 @@ def vendas_grupo_comparativo_meses(
     subcategoria_2: object = None,
     subcategoria_3: object = None,
     subcategoria_4: object = None,
+    fornecedor: object = None,
     ordenar: str = "valor",
     ord_dir: str = "desc",
     min_valor: float | None = None,
@@ -1050,14 +1114,11 @@ def vendas_grupo_comparativo_meses(
 ) -> tuple[list[dict], dict]:
     """Tabela larga: um registro por grupo com colunas por mês + variações %."""
     if not meses:
-        return [], {"meses": [], "col_grupo": _label_agrupar(agrupar)}
+        return [], {"meses": [], "col_grupo": _label_agrupar(_modo_agrupar(agrupar))}
     por_mes: list[dict[str, dict]] = []
     listas_acum: dict[str, list[str]] = {}
     ativos_acum: dict[str, list[str]] = {}
-    modo = (agrupar or "categoria").strip().lower()
-    if modo not in _AGRUPAR_OK:
-        modo = "categoria"
-    vazio_modo = next(v for c, _l, v in _DIMS_CATALOGO if c == modo)
+    modo = _modo_agrupar(agrupar)
 
     for mes in meses:
         rows, meta = vendas_por_grupo_relatorio(
@@ -1070,6 +1131,7 @@ def vendas_grupo_comparativo_meses(
             subcategoria_2=subcategoria_2,
             subcategoria_3=subcategoria_3,
             subcategoria_4=subcategoria_4,
+            fornecedor=fornecedor,
             ordenar="valor",
             min_valor=None,
             margem_pct_min=None,
@@ -1084,6 +1146,7 @@ def vendas_grupo_comparativo_meses(
                 "subcategorias_2",
                 "subcategorias_3",
                 "subcategorias_4",
+                "fornecedores",
             ):
                 cur = set(listas_acum.get(k) or [])
                 cur.update(v)
@@ -1091,6 +1154,8 @@ def vendas_grupo_comparativo_meses(
         for c, _l, _v in _DIMS_CATALOGO:
             if meta.get(c):
                 ativos_acum[c] = list(meta.get(c) or [])
+        if meta.get("fornecedor"):
+            ativos_acum["fornecedor"] = list(meta.get("fornecedor") or [])
 
     grupos = sorted(
         {g for m in por_mes for g in m.keys()},
