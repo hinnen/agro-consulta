@@ -1418,7 +1418,45 @@ def _enfileirar_saida(
     elif direcao == WhatsAppMensagemAgro.DIRECAO_OUT and (tipo_midia or "").strip().lower() != "reaction":
         conversa.aguardando_loja = False
         conversa.save(update_fields=["aguardando_loja"])
+    _despachar_wapi_texto(m, conversa)
     return m
+
+
+def _despachar_wapi_texto(m: WhatsAppMensagemAgro, conversa: WhatsAppConversaAgro) -> None:
+    """Texto sai pela W-API só no ensaio, e só se o token e a instância existirem.
+
+    Sem essa config a fila segue para a ponte atual. Mídia, reação e chat sem
+    telefone também ficam na ponte atual. Falha da W-API não devolve o texto
+    para a ponte atual, senão as duas mandam.
+    """
+    if (m.tipo_midia or "").strip():
+        return
+    if m.direcao not in (
+        WhatsAppMensagemAgro.DIRECAO_OUT,
+        WhatsAppMensagemAgro.DIRECAO_BOT,
+    ):
+        return
+    from produtos.atendimento_whatsapp_wapi import ativo, enviar_texto, telefone_para_wapi
+
+    if not ativo():
+        return
+    fone = telefone_para_wapi(getattr(conversa, "telefone", ""), getattr(conversa, "jid", ""))
+    if not fone:
+        return
+    try:
+        out = enviar_texto(fone, m.texto or "")
+    except Exception:
+        out = {"ok": False, "usou": True, "erro": "W-API não respondeu."}
+    if not out.get("usou"):
+        return
+    if out.get("ok"):
+        marcar_enviadas([m.pk], wa_id=str(out.get("message_id") or ""))
+        return
+    WhatsAppMensagemAgro.objects.filter(pk=m.pk, pendente_envio=True).update(
+        pendente_envio=False,
+        erro_envio=str(out.get("erro") or "W-API não enviou.")[:200],
+        liberar_envio_em=None,
+    )
 
 
 def responder_bot(conversa: WhatsAppConversaAgro, texto: str, *, delay_seg: int = 0) -> WhatsAppMensagemAgro:

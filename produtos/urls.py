@@ -1316,6 +1316,16 @@ urlpatterns = [
         name='api_atendimento_whatsapp_ensaio_conversoes',
     ),
     path(
+        'api/atendimento-whatsapp/ensaio/wapi/webhook/',
+        views_atendimento_whatsapp.api_atendimento_whatsapp_ensaio_wapi_webhook,
+        name='api_atendimento_whatsapp_ensaio_wapi_webhook',
+    ),
+    path(
+        'api/atendimento-whatsapp/ensaio/wapi/status/',
+        views_atendimento_whatsapp.api_atendimento_whatsapp_ensaio_wapi_status,
+        name='api_atendimento_whatsapp_ensaio_wapi_status',
+    ),
+    path(
         'api/pdv/topbar-clique/',
         views_pdv_topbar.api_pdv_topbar_clique,
         name='api_pdv_topbar_clique',

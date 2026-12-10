@@ -30,4 +30,5 @@ whatsapp_atendimento/last_agenda_foto_sync.txt
 whatsapp_atendimento/.ponte.lock
 whatsapp_atendimento/node_modules/
 whatsapp_atendimento/.env
+whatsapp_atendimento/.env.zapi-omni
 /media/

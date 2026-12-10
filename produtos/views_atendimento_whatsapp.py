@@ -1456,3 +1456,36 @@ def api_atendimento_whatsapp_ensaio_conversoes(request):
     except (TypeError, ValueError):
         lim = 50
     return JsonResponse({"ok": True, "itens": listar_registros_conversao(limite=lim)})
+
+
+@csrf_exempt
+@require_POST
+def api_atendimento_whatsapp_ensaio_wapi_webhook(request):
+    """Esboço: a W-API ainda não tem uma forma única de mensagem recebida.
+
+    Só no ensaio. Não grava conversa e não lê QR.
+    """
+    if not _ensaio_zap_ativo():
+        return JsonResponse({"ok": False, "erro": "Só no ensaio."}, status=404)
+    from produtos.atendimento_whatsapp_wapi import esboco_recebido
+
+    return JsonResponse({"ok": False, **esboco_recebido()})
+
+
+@login_required(login_url="/entrar/")
+@require_GET
+def api_atendimento_whatsapp_ensaio_wapi_status(request):
+    """Status conectado da W-API. Sem config, não chama a rede."""
+    if not _ensaio_zap_ativo():
+        return JsonResponse({"ok": False, "erro": "Só no ensaio."}, status=404)
+    from produtos.atendimento_whatsapp_wapi import ativo, consultar_conectado
+
+    if not ativo():
+        return JsonResponse({"ok": True, "provedor": "atual"})
+    out = consultar_conectado()
+    corpo = {"ok": bool(out.get("ok")), "provedor": "wapi"}
+    if "connected" in out:
+        corpo["connected"] = out["connected"]
+    if out.get("erro"):
+        corpo["erro"] = str(out["erro"])[:180]
+    return JsonResponse(corpo)

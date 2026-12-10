@@ -58,6 +58,11 @@ def main() -> None:
     token = (wa.get("AGRO_WA_BRIDGE_TOKEN") or "").strip()
     if token:
         os.environ["AGRO_WA_BRIDGE_TOKEN"] = token
+    # W-API do ensaio: vazio = ponte atual. Não imprime o valor.
+    for chave in ("AGRO_WA_WAPI_TOKEN", "AGRO_WA_WAPI_INSTANCE_ID", "AGRO_WA_WAPI_WEBHOOK_URL"):
+        valor = (wa.get(chave) or "").strip()
+        if valor:
+            os.environ[chave] = valor
     os.execv(
         sys.executable,
         [sys.executable, "manage.py", "runserver", "127.0.0.1:8011", "--noreload"],
