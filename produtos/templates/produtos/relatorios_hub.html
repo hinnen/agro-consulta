@@ -75,7 +75,7 @@
             <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-400">Ranking</span>
           </div>
         </div>
-        <p class="text-sm leading-snug text-slate-400">Por preço total ou quantidade. Filtro Centro / Vila / as duas.</p>
+        <p class="text-sm leading-snug text-slate-400">Por preço total ou quantidade. Filtro de fornecedor e Centro / Vila / as duas.</p>
         <div class="mt-4 flex items-center text-sm font-bold text-emerald-400"><span>ABRIR</span><i class="fas fa-arrow-right ml-2 transition-transform group-hover:translate-x-2" aria-hidden="true"></i></div>
       </a>
 
@@ -105,6 +105,20 @@
         </div>
         <p class="text-sm leading-snug text-slate-400">Margem por grupo · comparativo 2–4 meses · filtros cat/sub e investimento · Excel.</p>
         <div class="mt-4 flex items-center text-sm font-bold text-sky-400"><span>ABRIR</span><i class="fas fa-arrow-right ml-2 transition-transform group-hover:translate-x-2" aria-hidden="true"></i></div>
+      </a>
+
+      <a href="{% url 'relatorios_vendas_fornecedor' %}" class="group rounded-2xl border border-slate-700 bg-slate-800/90 p-5 transition-all hover:border-orange-500/50 hover:bg-slate-700/50">
+        <div class="mb-3 flex items-center gap-3">
+          <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-orange-500/20 text-orange-400 transition-transform group-hover:scale-110">
+            <i class="fas fa-truck text-xl" aria-hidden="true"></i>
+          </div>
+          <div class="min-w-0">
+            <h3 class="text-lg font-bold text-white leading-tight">Vendas por fornecedor</h3>
+            <span class="text-[10px] font-bold uppercase tracking-wider text-orange-400">Fornecedor</span>
+          </div>
+        </div>
+        <p class="text-sm leading-snug text-slate-400">Igual ao de grupo, somado por fornecedor. Marque um ou vários. Centro, Vila ou as duas. Excel.</p>
+        <div class="mt-4 flex items-center text-sm font-bold text-orange-400"><span>ABRIR</span><i class="fas fa-arrow-right ml-2 transition-transform group-hover:translate-x-2" aria-hidden="true"></i></div>
       </a>
 
       <a href="{% url 'relatorios_vendas_marca' %}" class="group rounded-2xl border border-slate-700 bg-slate-800/90 p-5 transition-all hover:border-fuchsia-500/50 hover:bg-slate-700/50">

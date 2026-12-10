@@ -16,9 +16,9 @@ AGG = [
     {"produto_id_externo": "3", "qtd": 3, "valor": 30},
 ]
 META = {
-    "1": {"nome": "Racao A", "codigo": "GM1", "categoria": "Racoes", "subcategoria": "Gato", "subcategoria_2": "Premium", "subcategoria_3": "Adulto", "subcategoria_4": "Frango", "custo": 20},
-    "2": {"nome": "Racao B", "codigo": "GM2", "categoria": "Racoes", "subcategoria": "Cachorro", "subcategoria_2": "Premium", "subcategoria_3": "Filhote", "subcategoria_4": "Carne", "custo": 10},
-    "3": {"nome": "Vaso", "codigo": "GM3", "categoria": "Jardim", "subcategoria": "Vasos", "subcategoria_2": "Plastico", "subcategoria_3": "Grande", "subcategoria_4": "Preto", "custo": 5},
+    "1": {"nome": "Racao A", "codigo": "GM1", "categoria": "Racoes", "subcategoria": "Gato", "subcategoria_2": "Premium", "subcategoria_3": "Adulto", "subcategoria_4": "Frango", "fornecedor": "Agro Pets", "custo": 20},
+    "2": {"nome": "Racao B", "codigo": "GM2", "categoria": "Racoes", "subcategoria": "Cachorro", "subcategoria_2": "Premium", "subcategoria_3": "Filhote", "subcategoria_4": "Carne", "fornecedor": "Agro Pets", "custo": 10},
+    "3": {"nome": "Vaso", "codigo": "GM3", "categoria": "Jardim", "subcategoria": "Vasos", "subcategoria_2": "Plastico", "subcategoria_3": "Grande", "subcategoria_4": "Preto", "fornecedor": "Jardim Sul", "custo": 5},
 }
 
 
@@ -143,6 +143,36 @@ class RelatoriosCatalogoUtilTests(SimpleTestCase):
         self.assertAlmostEqual(rows[0]["var_total_venda_pct"], 50.0)
         self.assertEqual(meta["meses"], ["Jan/26", "Fev/26"])
 
+    def test_ranking_filtra_um_ou_varios_fornecedores(self):
+        _, rows_um = ru.facetas_categoria_sub(self.desde, self.ate, fornecedor=["agro pets"])
+        self.assertEqual([r["produto_id"] for r in rows_um], ["1", "2"])
+        facetas, rows = ru.facetas_categoria_sub(
+            self.desde, self.ate, fornecedor=["Agro Pets", "jardim sul"]
+        )
+        self.assertEqual([r["produto_id"] for r in rows], ["1", "2", "3"])
+        self.assertEqual(facetas["fornecedor"], ["Agro Pets", "Jardim Sul"])
+        self.assertIn("Jardim Sul", facetas["fornecedores"])
+        so_jardim = ru.ranking_produtos(
+            self.desde, self.ate, fornecedor=["Jardim Sul"], categoria=["Racoes"], limite=0
+        )
+        self.assertEqual(so_jardim, [])
+
+    def test_vendas_por_fornecedor_agrupa_e_filtra_varios(self):
+        rows, meta = ru.vendas_por_grupo_relatorio(self.desde, self.ate, agrupar="fornecedor")
+        self.assertEqual(meta["col_grupo"], "Fornecedor")
+        pets = next(r for r in rows if r["grupo"] == "Agro Pets")
+        self.assertAlmostEqual(pets["valor"], 150.0)
+        self.assertEqual(pets["skus"], 2)
+        varios, meta_v = ru.vendas_por_grupo_relatorio(
+            self.desde, self.ate, agrupar="fornecedor", fornecedor=["agro pets", "Jardim Sul"]
+        )
+        self.assertEqual({r["grupo"] for r in varios}, {"Agro Pets", "Jardim Sul"})
+        self.assertEqual(meta_v["fornecedor"], ["Agro Pets", "Jardim Sul"])
+        um, _ = ru.vendas_por_grupo_relatorio(
+            self.desde, self.ate, agrupar="fornecedor", fornecedor=["Jardim Sul"]
+        )
+        self.assertEqual([r["grupo"] for r in um], ["Jardim Sul"])
+
     def test_parse_deposito_e_passa_no_ranking(self):
         req = RequestFactory().get("/", {"deposito": "vila"})
         self.assertEqual(ru.parse_deposito_relatorio(req), "vila")
@@ -167,6 +197,7 @@ class RelatoriosCentralViewsHelperTests(SimpleTestCase):
                 "categoria": ["Racoes", "Jardim"],
                 "subcategoria": "Gato",
                 "agrupar": "subcategoria",
+                "fornecedor": ["Agro Pets", "Jardim Sul"],
             },
         )
         qs = views._qs_limpar_catalogo(req)
@@ -175,6 +206,7 @@ class RelatoriosCentralViewsHelperTests(SimpleTestCase):
         self.assertIn("agrupar=subcategoria", qs)
         self.assertNotIn("categoria=", qs)
         self.assertNotIn("subcategoria=", qs)
+        self.assertNotIn("fornecedor=", qs)
 
     def test_extra_filtros_catalogo_resumo(self):
         ef = views._extra_filtros_catalogo(
@@ -269,6 +301,50 @@ class RelatoriosCentralRoutesTests(SimpleTestCase):
         self.assertIn('name="subcategoria"', body)
         self.assertIn("Limpar catálogo", body)
         self.assertIn("Gato", body)
+
+    def test_mais_vendidos_filtro_fornecedor_html_e_xlsx(self):
+        response = self.client.get(
+            reverse("relatorios_mais_vendidos") + "?fornecedor=Agro%20Pets&fornecedor=Jardim%20Sul"
+        )
+        self.assertEqual(response.status_code, 200)
+        body = response.content.decode("utf-8", errors="ignore")
+        self.assertIn('name="fornecedor"', body)
+        self.assertIn("Agro Pets", body)
+        self.assertIn("Jardim Sul", body)
+        self.assertIn("Fornecedor", body)
+        xlsx = self.client.get(
+            reverse("relatorios_mais_vendidos") + "?fornecedor=Jardim%20Sul&export=xlsx"
+        )
+        self.assertEqual(xlsx.status_code, 200)
+        wb = load_workbook(BytesIO(xlsx.content))
+        ws = wb.active
+        linhas = [row for row in ws.iter_rows(min_row=1, values_only=True) if row and row[0] == 1]
+        self.assertEqual(len(linhas), 1)
+        self.assertEqual(linhas[0][2], "Vaso")
+        self.assertEqual(linhas[0][3], "Jardim Sul")
+
+    def test_vendas_fornecedor_html_varios_e_xlsx(self):
+        url = reverse("relatorios_vendas_fornecedor")
+        response = self.client.get(url + "?fornecedor=Agro%20Pets&fornecedor=Jardim%20Sul")
+        self.assertEqual(response.status_code, 200)
+        body = response.content.decode("utf-8", errors="ignore")
+        self.assertIn("Vendas por fornecedor", body)
+        self.assertIn('name="fornecedor"', body)
+        self.assertIn('name="deposito"', body)
+        self.assertIn('name="visao"', body)
+        self.assertIn("Lucro bruto %", body)
+        self.assertIn("vg-table-root", body)
+        self.assertNotIn('name="agrupar"', body)
+        response2 = self.client.get(url + "?visao=comparativo&n_meses=2")
+        self.assertEqual(response2.status_code, 200)
+        body2 = response2.content.decode("utf-8", errors="ignore")
+        self.assertIn("Comparativo mensal", body2)
+        xlsx = self.client.get(url + "?fornecedor=Jardim%20Sul&export=xlsx")
+        self.assertIn("spreadsheetml", xlsx["Content-Type"])
+        wb = load_workbook(BytesIO(xlsx.content))
+        ws = wb.active
+        grupos = [row[1] for row in ws.iter_rows(min_row=1, values_only=True) if row and row[0] == 1]
+        self.assertEqual(grupos, ["Jardim Sul"])
 
     def test_mais_vendidos_e_grupo_filtro_loja_html(self):
         for nome, dep in (
