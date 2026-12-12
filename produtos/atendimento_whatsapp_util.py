@@ -1478,10 +1478,10 @@ def _enfileirar_saida(
 
 
 def _despachar_wapi_texto(m: WhatsAppMensagemAgro, conversa: WhatsAppConversaAgro) -> None:
-    """Texto sai pela W-API só no ensaio, e só se o token e a instância existirem.
+    """Texto sai pela W-API no ensaio, ou pela Z-API na loja, quando a config existe.
 
-    Sem essa config a fila segue para a ponte atual. Mídia, reação e chat sem
-    telefone também ficam na ponte atual. Falha da W-API não devolve o texto
+    Sem config a fila segue para a ponte atual. Mídia, reação e chat sem
+    telefone também ficam na ponte atual. Falha da API não devolve o texto
     para a ponte atual, senão as duas mandam.
     """
     if (m.tipo_midia or "").strip():
@@ -1491,17 +1491,27 @@ def _despachar_wapi_texto(m: WhatsAppMensagemAgro, conversa: WhatsAppConversaAgr
         WhatsAppMensagemAgro.DIRECAO_BOT,
     ):
         return
-    from produtos.atendimento_whatsapp_wapi import ativo, enviar_texto, telefone_para_wapi
+    from produtos.atendimento_whatsapp_wapi import ativo as wapi_ativo
+    from produtos.atendimento_whatsapp_wapi import enviar_texto as wapi_enviar_texto
+    from produtos.atendimento_whatsapp_wapi import telefone_para_wapi
+    from produtos.atendimento_whatsapp_zapi import ativo as zapi_ativo
+    from produtos.atendimento_whatsapp_zapi import enviar_texto as zapi_enviar_texto
 
-    if not ativo():
+    if wapi_ativo():
+        enviar = wapi_enviar_texto
+        erro_rede = "W-API não respondeu."
+    elif zapi_ativo():
+        enviar = zapi_enviar_texto
+        erro_rede = "Z-API não respondeu."
+    else:
         return
     fone = telefone_para_wapi(getattr(conversa, "telefone", ""), getattr(conversa, "jid", ""))
     if not fone:
         return
     try:
-        out = enviar_texto(fone, m.texto or "")
+        out = enviar(fone, m.texto or "")
     except Exception:
-        out = {"ok": False, "usou": True, "erro": "W-API não respondeu."}
+        out = {"ok": False, "usou": True, "erro": erro_rede}
     if not out.get("usou"):
         return
     if out.get("ok"):
@@ -1559,15 +1569,25 @@ def _enviar_menu_botoes_ou_texto(
     delay_seg: int,
     cfg: dict | None = None,
 ) -> None:
-    """Botões da W-API. Sem config ou se o envio falhar, fica o texto de 1 e 2."""
-    from produtos.atendimento_whatsapp_wapi import ativo, enviar_botoes_loja, telefone_para_wapi
+    """Botões. Sem config ou se o envio falhar, fica o texto de 1 e 2."""
+    from produtos.atendimento_whatsapp_wapi import ativo as wapi_ativo
+    from produtos.atendimento_whatsapp_wapi import enviar_botoes_loja as wapi_botoes
+    from produtos.atendimento_whatsapp_wapi import telefone_para_wapi
+    from produtos.atendimento_whatsapp_zapi import ativo as zapi_ativo
+    from produtos.atendimento_whatsapp_zapi import enviar_botoes_loja as zapi_botoes
 
     legenda = _preencher_msg_bot(texto_botoes_loja(cfg), cfg or {}, conversa)
-    if ativo():
+    if wapi_ativo():
+        enviar = wapi_botoes
+    elif zapi_ativo():
+        enviar = zapi_botoes
+    else:
+        enviar = None
+    if enviar is not None:
         fone = telefone_para_wapi(getattr(conversa, "telefone", "") or "", getattr(conversa, "jid", "") or "")
         if fone:
             try:
-                out = enviar_botoes_loja(fone, legenda)
+                out = enviar(fone, legenda)
             except Exception:
                 out = {"ok": False}
             if out.get("ok"):
