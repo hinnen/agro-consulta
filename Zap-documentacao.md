@@ -111,6 +111,8 @@ Centro e Vila têm texto editável, variáveis da grade (`{horarioatual}`, `{hor
 
 O menu de loja sai com os botões Centro e Vila. Em Ajustes, o campo Texto dos botões é a frase que vai junto. Vazio usa o texto de hoje. Se a Z-API recusar, o cliente recebe o texto de 1 e 2. Horário, feriado e a barra lateral continuam.
 
+Mensagem nova grava o dia e a hora de envio que vêm no aviso da Z-API. O despejo da manhã de 12/12 ficou com a hora da chegada; não foi regravado.
+
 ## Cuidado
 
 - Dois processos da ponte ao mesmo tempo derrubam o envio (conflito 440).

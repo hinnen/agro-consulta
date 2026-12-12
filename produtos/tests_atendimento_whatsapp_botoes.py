@@ -8,11 +8,14 @@ from unittest.mock import patch
 
 from django.test import SimpleTestCase, override_settings
 
+from datetime import datetime, timezone as dt_timezone
+
 from produtos.atendimento_whatsapp_util import (
     MSG_BOTOES_LOJA,
     MSG_MENU,
     _enviar_menu_botoes_ou_texto,
     _preencher_msg_bot,
+    _ts_aware,
     corpo_botoes_loja,
     entradas_de_zapi,
     enviar_botoes_loja,
@@ -143,3 +146,35 @@ class BotoesLojaTests(SimpleTestCase):
         self.assertTrue(bot.call_args[1]["ja_enviado"])
         self.assertEqual(bot.call_args[1]["wa_id"], "m9")
         self.assertNotIn("Responda *1*", bot.call_args[0][1])
+
+    def test_hora_de_envio_nao_e_a_hora_da_chegada(self):
+        envio = datetime(2026, 12, 8, 15, 30, tzinfo=dt_timezone.utc)
+        ms = int(envio.timestamp() * 1000)
+        corpo = {
+            "type": "ReceivedCallback",
+            "phone": "5511999998888",
+            "fromMe": False,
+            "momment": ms,
+            "messageId": "MSG-HORA-1",
+            "text": {"message": "oi de segunda"},
+        }
+        itens = entradas_de_zapi(corpo)
+        self.assertEqual(len(itens), 1)
+        self.assertEqual(itens[0]["ts"], ms)
+        quando = _ts_aware(itens[0]["ts"])
+        self.assertEqual(quando.astimezone(dt_timezone.utc).date().isoformat(), "2026-12-08")
+        self.assertEqual(quando.astimezone(dt_timezone.utc).strftime("%H:%M"), "15:30")
+
+    def test_created_em_texto_tambem_vale(self):
+        corpo = {
+            "message": {
+                "_id": "abc",
+                "created": "2026-12-08T15:30:00Z",
+                "sender": {"identifier": "5511999998888", "name": "Ana"},
+                "contents": [{"type": "TEXT", "message": "oi"}],
+            }
+        }
+        itens = entradas_de_zapi(corpo)
+        self.assertEqual(itens[0]["ts"], "2026-12-08T15:30:00Z")
+        quando = _ts_aware(itens[0]["ts"])
+        self.assertEqual(quando.astimezone(dt_timezone.utc).date().isoformat(), "2026-12-08")

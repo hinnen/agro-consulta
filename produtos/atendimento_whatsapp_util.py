@@ -509,7 +509,7 @@ def entradas_de_zapi(corpo: dict) -> list[dict]:
             "nome": nome,
             "wa_id": str(msg.get("_id") or msg.get("messageId") or msg.get("id") or ""),
             "de_mim": de_mim,
-            "ts": msg.get("created"),
+            "ts": _ts_envio_zapi(msg),
             "tipo_midia": tipo_midia,
             "midia_b64": midia_b64,
             "mime": mime,
@@ -1774,9 +1774,49 @@ def telefone_para_jid(tel: str) -> str:
     return f"{d}@s.whatsapp.net"
 
 
+def _ts_envio_zapi(msg: dict):
+    """Hora em que a mensagem foi enviada. Não é a hora em que o aviso chegou."""
+    if not isinstance(msg, dict):
+        return None
+    meta = msg.get("metadata") if isinstance(msg.get("metadata"), dict) else {}
+    for candidato in (
+        msg.get("momment"),
+        msg.get("moment"),
+        meta.get("moment"),
+        meta.get("momment"),
+        msg.get("created"),
+        msg.get("messageTimestamp"),
+    ):
+        if candidato in (None, "", 0, "0"):
+            continue
+        return candidato
+    return None
+
+
+def _ts_de_texto(ts) -> datetime | None:
+    bruto = str(ts or "").strip()
+    if not bruto or bruto.isdigit():
+        return None
+    iso = bruto[:-1] + "+00:00" if bruto.endswith("Z") else bruto
+    try:
+        quando = datetime.fromisoformat(iso)
+    except ValueError:
+        return None
+    if timezone.is_naive(quando):
+        return timezone.make_aware(quando, dt_timezone.utc)
+    return quando
+
+
 def _ts_aware(ts) -> datetime:
+    if isinstance(ts, datetime):
+        if timezone.is_naive(ts):
+            return timezone.make_aware(ts, dt_timezone.utc)
+        return ts
     if ts in (None, "", 0, "0"):
         return timezone.now()
+    lido = _ts_de_texto(ts)
+    if lido is not None:
+        return lido
     try:
         n = float(ts)
     except (TypeError, ValueError):
