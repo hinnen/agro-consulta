@@ -45,7 +45,7 @@ class BotoesLojaTests(SimpleTestCase):
         self.assertEqual(corpo["content"]["type"], "INTERACTIVE_BUTTON")
         self.assertEqual(
             [(b["id"], b["title"]) for b in corpo["content"]["attachments"]],
-            [("1", "Centro"), ("2", "Vila")],
+            [("1", "Centro"), ("2", "Vila Elias")],
         )
         self.assertNotIn("Responda *1*", corpo["content"]["body"]["message"])
 

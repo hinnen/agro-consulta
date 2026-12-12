@@ -350,7 +350,7 @@ def corpo_botoes_loja(phone: str, message: str) -> dict:
             "body": {"message": message},
             "attachments": [
                 {"id": "1", "title": "Centro"},
-                {"id": "2", "title": "Vila"},
+                {"id": "2", "title": "Vila Elias"},
             ],
         },
     }
