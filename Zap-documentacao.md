@@ -4,7 +4,7 @@ Detalhe do Zap. A leitura de todo chat é o **`Zap.md`** (roteiro). Este arquivo
 
 Vale no Cursor da nuvem e no Cursor instalado. Renan chama o detalhe com `@Zap-documentacao`. Ao fechar o assunto, atualizar este arquivo sem perguntar se mudou algo que precisa continuar valendo.
 
-Atualizado **07/12/2026**.
+Atualizado **12/12/2026**.
 
 ## O que é
 
@@ -106,6 +106,10 @@ O programa casa o telefone da venda com a conversa e grava vendeu ou fora. Sem t
 ## Aviso fora do horário (loja · 07/12/2026)
 
 Centro e Vila têm texto editável, variáveis da grade (`{horarioatual}`, `{horariodiaseguinte}`, dias da semana) e feriados do ano corrente. Em dezembro entra o ano seguinte. O horário que cada loja já tinha salvo continua valendo até alguém salvar de novo.
+
+## Menu de botões (loja · 12/12/2026)
+
+O menu de loja sai com os botões Centro e Vila. Em Ajustes, o campo Texto dos botões é a frase que vai junto. Vazio usa o texto de hoje. Se a Z-API recusar, o cliente recebe o texto de 1 e 2. Horário, feriado e a barra lateral continuam.
 
 ## Cuidado
 

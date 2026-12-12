@@ -14,6 +14,7 @@ import time as _tempo
 import unicodedata
 import uuid
 import urllib.error
+import urllib.parse
 import urllib.request
 from datetime import datetime, time, timedelta, timezone as dt_timezone
 from pathlib import Path
@@ -60,6 +61,19 @@ MSG_MENU = (
     "Para ver o fiado em aberto, escreva *fiado*."
 )
 MSG_PEDIR_DE_NOVO = "Responda *1* para o Centro ou *2* para a Vila Elias. Para o fiado, escreva *fiado*."
+# Legenda dos botões. O texto de 1 e 2 acima continua para quando o botão não sai.
+MSG_BOTOES_LOJA = (
+    "Você quer falar com qual loja?\n\n"
+    "Para ver o fiado em aberto, escreva *fiado*."
+)
+
+
+def texto_botoes_loja(cfg: dict | None) -> str:
+    """Legenda dos botões. Campo vazio no Ajustes usa o texto de hoje."""
+    custom = str((cfg or {}).get("msg_botoes_loja") or "").strip()
+    return custom or MSG_BOTOES_LOJA
+
+
 MSG_OK_CENTRO = "Certo! Você está falando com a loja do *Centro*. Em breve alguém atende por aqui."
 MSG_OK_VILA = "Certo! Você está falando com a loja da *Vila Elias*. Em breve alguém atende por aqui."
 
@@ -262,8 +276,17 @@ def _enviar_evolution_mensagem(m: WhatsAppMensagemAgro) -> str:
 
 def zapi_cfg() -> tuple[str, str, str, str, str]:
     url = (getattr(settings, "AGRO_WA_ZAPI_URL", "") or "").strip().rstrip("/")
-    canal = (getattr(settings, "AGRO_WA_ZAPI_CHANNEL", "") or "").strip()
-    secret = (getattr(settings, "AGRO_WA_ZAPI_SECRET", "") or "").strip()
+    canal = (
+        getattr(settings, "AGRO_WA_ZAPI_CHANNEL", "")
+        or os.environ.get("ZAPI_OMNI_CHANNEL")
+        or ""
+    ).strip()
+    secret = (
+        getattr(settings, "AGRO_WA_ZAPI_SECRET", "")
+        or os.environ.get("ZAPI_OMNI_SECRET")
+        or os.environ.get("ZAPI_OMNI_KEYS")
+        or ""
+    ).strip()
     numero = (getattr(settings, "AGRO_WA_ZAPI_NUMERO", "") or "").strip()
     token = (getattr(settings, "AGRO_WA_ZAPI_TOKEN", "") or "").strip()
     return url, canal, secret, numero, token
@@ -291,6 +314,66 @@ def _zapi_post(caminho: str, payload: dict) -> dict:
         return {}
     data = json.loads(corpo)
     return data if isinstance(data, dict) else {}
+
+
+def _texto_escolha_botao(bloco: dict) -> str:
+    """Toque em Centro ou Vila. O id 1 ou 2 vale; se não vier, o nome do botão."""
+    if not isinstance(bloco, dict):
+        return ""
+    botao = bloco.get("button") if isinstance(bloco.get("button"), dict) else {}
+    resposta = bloco.get("buttonReply") if isinstance(bloco.get("buttonReply"), dict) else {}
+    if not resposta and isinstance(bloco.get("buttonsResponseMessage"), dict):
+        resposta = bloco["buttonsResponseMessage"]
+    for candidato in (
+        botao.get("id"),
+        resposta.get("buttonId"),
+        resposta.get("id"),
+        bloco.get("buttonId"),
+        bloco.get("selectedId"),
+        botao.get("title"),
+        botao.get("text"),
+        resposta.get("message"),
+        resposta.get("title"),
+        bloco.get("title"),
+    ):
+        escolhido = str(candidato or "").strip()
+        if escolhido:
+            return escolhido[:80]
+    return ""
+
+
+def corpo_botoes_loja(phone: str, message: str) -> dict:
+    return {
+        "recipient": {"identifier": phone},
+        "content": {
+            "type": "INTERACTIVE_BUTTON",
+            "body": {"message": message},
+            "attachments": [
+                {"id": "1", "title": "Centro"},
+                {"id": "2", "title": "Vila"},
+            ],
+        },
+    }
+
+
+def enviar_botoes_loja(phone: str, message: str) -> dict:
+    """Menu Centro/Vila pela Z-API Omni. Recusa não manda por outro caminho."""
+    if not zapi_ativo():
+        return {"ok": False, "usou": False, "erro": "Z-API sem config."}
+    fone = _telefone_zapi(phone)
+    texto = str(message or "").strip()
+    if not fone or not texto:
+        return {"ok": False, "usou": False, "erro": "Telefone ou texto vazio."}
+    _url, canal, _secret, _numero, _token = zapi_cfg()
+    caminho = "/v1/channels/" + urllib.parse.quote(canal, safe="") + "/send-button-list"
+    try:
+        data = _zapi_post(caminho, corpo_botoes_loja(fone, texto))
+    except urllib.error.HTTPError as exc:
+        return {"ok": False, "usou": True, "erro": f"Z-API recusou ({int(exc.code or 0)})."}
+    except Exception:
+        return {"ok": False, "usou": True, "erro": "Z-API não respondeu."}
+    message_id = str((data or {}).get("messageId") or (data or {}).get("id") or "")[:80]
+    return {"ok": True, "usou": True, "message_id": message_id}
 
 
 def _telefone_zapi(valor: str) -> str:
@@ -330,6 +413,8 @@ def entradas_de_zapi(corpo: dict) -> list[dict]:
             if str(valor or "").strip():
                 texto = str(valor).strip()
                 break
+        if not texto:
+            texto = _texto_escolha_botao(bloco)
         if texto:
             break
     if not texto:
@@ -339,6 +424,8 @@ def entradas_de_zapi(corpo: dict) -> list[dict]:
         else:
             texto = str(bruto_txt or "")
     texto = str(texto or "").strip()
+    if not texto:
+        texto = _texto_escolha_botao(msg)
     tipo_midia = ""
     mime = ""
     midia_b64 = ""
@@ -2428,6 +2515,8 @@ def _enfileirar_saida(
     reply_texto: str = "",
     atualizar_preview: bool = True,
     teto_midia: int = MAX_SAIDA_MIDIA_BYTES,
+    ja_enviado: bool = False,
+    wa_id: str = "",
 ) -> WhatsAppMensagemAgro:
     agora = timezone.now()
     liberar = None
@@ -2435,19 +2524,22 @@ def _enfileirar_saida(
         d = int(delay_seg or 0)
     except (TypeError, ValueError):
         d = 0
-    if d > 0:
+    if d > 0 and not ja_enviado:
         liberar = agora + timedelta(seconds=d)
+    wid = (wa_id or "").strip()[:80]
     m = WhatsAppMensagemAgro(
         conversa=conversa,
         direcao=direcao,
         texto=texto[:TEXTO_MAX],
-        pendente_envio=True,
+        pendente_envio=not ja_enviado,
         autor_nome=(autor or "")[:120],
         liberar_envio_em=liberar,
+        enviado_em=agora if ja_enviado else None,
+        wa_id=wid,
         tipo_midia=(tipo_midia or "")[:16],
         reply_wa_id=(reply_wa_id or "")[:80],
         reply_texto=(reply_texto or "")[:200],
-        ack=0,
+        ack=1 if ja_enviado else 0,
     )
     if midia_raw:
         anexar_midia(
@@ -2458,7 +2550,16 @@ def _enfileirar_saida(
             nome_arquivo=nome_arquivo,
             teto=teto_midia,
         )
-    m.save()
+    from django.db import IntegrityError
+
+    try:
+        m.save()
+    except IntegrityError:
+        if not ja_enviado or not m.wa_id:
+            raise
+        m.wa_id = ""
+        m.save()
+    ack_lista = 1 if ja_enviado else 0
     if atualizar_preview and (tipo_midia or "").strip().lower() != "reaction":
         prev_txt = texto
         if (tipo_midia or "").strip().lower() == "pix_copy" and PIX_COPY_SEP in texto:
@@ -2470,30 +2571,44 @@ def _enfileirar_saida(
             conversa.aguardando_loja = False
             campos.append("aguardando_loja")
             campos.extend(
-                _marcar_ultima_saida(conversa, direcao=direcao, ack=0, zerar_nao_lidas=True)
+                _marcar_ultima_saida(conversa, direcao=direcao, ack=ack_lista, zerar_nao_lidas=True)
             )
         elif direcao == WhatsAppMensagemAgro.DIRECAO_BOT:
             campos.extend(
-                _marcar_ultima_saida(conversa, direcao=direcao, ack=0, zerar_nao_lidas=True)
+                _marcar_ultima_saida(conversa, direcao=direcao, ack=ack_lista, zerar_nao_lidas=True)
             )
         else:
             campos.extend(
-                _marcar_ultima_saida(conversa, direcao=direcao, ack=0, zerar_nao_lidas=False)
+                _marcar_ultima_saida(conversa, direcao=direcao, ack=ack_lista, zerar_nao_lidas=False)
             )
         conversa.save(update_fields=campos)
     elif direcao == WhatsAppMensagemAgro.DIRECAO_OUT and (tipo_midia or "").strip().lower() != "reaction":
         conversa.aguardando_loja = False
         conversa.save(update_fields=["aguardando_loja"])
-    if zapi_ativo():
-        _agendar_envio_zapi(m)
-    elif evo_ativo():
-        _agendar_envio_evolution(m)
+    if not ja_enviado:
+        if zapi_ativo():
+            _agendar_envio_zapi(m)
+        elif evo_ativo():
+            _agendar_envio_evolution(m)
     return m
 
 
-def responder_bot(conversa: WhatsAppConversaAgro, texto: str, *, delay_seg: int = 0) -> WhatsAppMensagemAgro:
+def responder_bot(
+    conversa: WhatsAppConversaAgro,
+    texto: str,
+    *,
+    delay_seg: int = 0,
+    ja_enviado: bool = False,
+    wa_id: str = "",
+) -> WhatsAppMensagemAgro:
     return _enfileirar_saida(
-        conversa, texto, direcao=WhatsAppMensagemAgro.DIRECAO_BOT, autor="Bot", delay_seg=delay_seg
+        conversa,
+        texto,
+        direcao=WhatsAppMensagemAgro.DIRECAO_BOT,
+        autor="Bot",
+        delay_seg=delay_seg,
+        ja_enviado=ja_enviado,
+        wa_id=wa_id,
     )
 
 
@@ -2759,6 +2874,63 @@ def _preencher_msg_bot(txt: str, cfg: dict, conv: WhatsAppConversaAgro | None = 
     return t[:TEXTO_MAX]
 
 
+def texto_pede_digitar_loja(texto: str, cfg: dict, conversa: WhatsAppConversaAgro | None = None) -> bool:
+    """O menu que pede 1 ou 2, inclusive o texto editado no bot."""
+    t = (texto or "").strip()
+    if not t:
+        return False
+    menu = str((cfg or {}).get("msg_menu") or MSG_MENU)
+    from produtos.atendimento_whatsapp_recursos import recurso_on
+
+    if recurso_on(cfg or {}, "feat_menu_curto"):
+        menu += str((cfg or {}).get("msg_menu_curto_extra") or "")
+    pedir = str((cfg or {}).get("msg_pedir_de_novo") or MSG_PEDIR_DE_NOVO)
+    prontos = {
+        _preencher_msg_bot(menu, cfg or {}, conversa).strip(),
+        _preencher_msg_bot(pedir, cfg or {}, conversa).strip(),
+        _preencher_msg_bot(MSG_MENU, cfg or {}, conversa).strip(),
+        _preencher_msg_bot(MSG_PEDIR_DE_NOVO, cfg or {}, conversa).strip(),
+    }
+    return t in prontos
+
+
+def _fone_menu(conversa: WhatsAppConversaAgro) -> str:
+    fone = _telefone_zapi(getattr(conversa, "telefone", "") or "")
+    if fone:
+        return fone
+    jid = str(getattr(conversa, "jid", "") or "")
+    if jid.endswith("@s.whatsapp.net"):
+        return _telefone_zapi(jid.split("@")[0])
+    return ""
+
+
+def _enviar_menu_botoes_ou_texto(
+    conversa: WhatsAppConversaAgro,
+    texto_antigo: str,
+    delay_seg: int,
+    cfg: dict | None = None,
+) -> None:
+    """Botões Centro e Vila. Sem config ou se a Z-API recusar, fica o texto de 1 e 2."""
+    legenda = _preencher_msg_bot(texto_botoes_loja(cfg), cfg or {}, conversa)
+    if zapi_ativo():
+        fone = _fone_menu(conversa)
+        out = {"ok": False}
+        if fone:
+            try:
+                out = enviar_botoes_loja(fone, legenda)
+            except Exception:
+                out = {"ok": False}
+        if out.get("ok"):
+            responder_bot(
+                conversa,
+                legenda,
+                ja_enviado=True,
+                wa_id=str(out.get("message_id") or ""),
+            )
+            return
+    responder_bot(conversa, texto_antigo, delay_seg=delay_seg)
+
+
 def _enviar_lote_bot(conversa: WhatsAppConversaAgro, textos: list[str], cfg: dict) -> None:
     from produtos.atendimento_whatsapp_bot_config import delays_bot
 
@@ -2768,7 +2940,11 @@ def _enviar_lote_bot(conversa: WhatsAppConversaAgro, textos: list[str], cfg: dic
     ds = delays_bot(cfg, len(msgs))
     for i, txt in enumerate(msgs):
         t = _preencher_msg_bot(txt, cfg, conversa)
-        responder_bot(conversa, t, delay_seg=ds[i] if i < len(ds) else 0)
+        atraso = ds[i] if i < len(ds) else 0
+        if texto_pede_digitar_loja(t, cfg, conversa):
+            _enviar_menu_botoes_ou_texto(conversa, t, atraso, cfg)
+        else:
+            responder_bot(conversa, t, delay_seg=atraso)
 
 
 def _texto_eh_so_midia(texto: str, tipo_midia: str) -> bool:

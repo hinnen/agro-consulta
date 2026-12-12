@@ -222,6 +222,8 @@ BOT_DEFAULT: dict = {
     "msg_pedir_de_novo": (
         "Responda *1* para o Centro ou *2* para a Vila Elias. Para o fiado, escreva *fiado*."
     ),
+    # Vazio = o texto padrão que vai junto dos botões. O menu de 1 e 2 fica acima.
+    "msg_botoes_loja": "",
     "repetir_menu": True,
     "loja1_id": "centro",
     "loja1_rotulo": "Centro (Jacupiranga)",

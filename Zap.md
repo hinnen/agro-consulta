@@ -4,7 +4,7 @@ Regras e mapa. O detalhe está em **`Zap-documentacao.md`**. Não ler esse arqui
 
 **Renan:** anexe `@Zap`. Isso puxa este roteiro.
 
-Atualizado **07/12/2026**.
+Atualizado **12/12/2026**.
 
 ---
 
@@ -134,6 +134,7 @@ Depois de copiar: F5 no computador. Fechar e abrir o aplicativo e o Zap de dentr
 - 05/12: o áudio que a loja manda passa no conversor do PC e sai como nota de voz. Evolution e Baileys continuam desligadas. Nenhum áudio foi enviado para cliente.
 - 05/12: o PIN não apaga áudio, foto ou figurinha que já estava pronta; depois do PIN o envio segue com ela. Resposta pelo celular ou WhatsApp Web oficial manda a conversa para o Centro. Vila que já foi respondida no nosso painel não muda. Ainda não está no Zap ligado.
 - 07/12, na loja: aviso fora do horário com variáveis e feriados (Centro e Vila separados). Barra lateral com Vendas Fechadas e botão Voltar/Conversas. Aviso no celular continua. Conversão de venda grava casado ou fora; o gancho simulado fica fechado na loja.
+- 12/12, na loja: o menu pergunta Centro ou Vila com botões. Em Ajustes, o campo Texto dos botões. Se a Z-API recusar o botão, sai o texto de 1 e 2. Horário, feriado e barra lateral continuam.
 - Loja (`producao` / `teste`) é outro sistema.
 
 ## 1. Todo chat de Zap
