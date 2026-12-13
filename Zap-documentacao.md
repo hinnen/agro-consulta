@@ -107,6 +107,8 @@ O programa casa o telefone da venda com a conversa e grava vendeu ou fora. Sem t
 
 Centro e Vila têm texto editável, variáveis da grade (`{horarioatual}`, `{horariodiaseguinte}`, dias da semana) e feriados do ano corrente. Em dezembro entra o ano seguinte. O horário que cada loja já tinha salvo continua valendo até alguém salvar de novo.
 
+13/12: se o cliente escolhe a loja e ela está fechada, sai só o aviso de fechada. O «Certo, como podes ajudar» fica para quando a loja está aberta.
+
 ## Menu de botões (loja · 12/12/2026)
 
 O menu de loja sai com os botões Centro e Vila Elias. Em Ajustes, o campo Texto dos botões é a frase que vai junto. Vazio usa o texto de hoje. Se a Z-API recusar, o cliente recebe o texto de 1 e 2. Horário, feriado e a barra lateral continuam.

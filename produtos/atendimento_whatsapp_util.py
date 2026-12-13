@@ -3020,6 +3020,28 @@ def _centro_se_resposta_fora(conv: WhatsAppConversaAgro) -> bool:
         return False
     conv.loja = WhatsAppConversaAgro.LOJA_CENTRO
     return True
+
+
+def _acrescentar_confirma_loja(
+    lote: list,
+    *,
+    fechada: bool,
+    ok: str,
+    ausencia: str = "",
+    ausencia_ligada: bool = False,
+) -> None:
+    """Loja fechada: não manda o «Certo, como posso ajudar». Aberta: manda."""
+    if fechada:
+        return
+    texto = str(ok or "").strip()
+    if texto:
+        lote.append(texto)
+    if ausencia_ligada:
+        extra = str(ausencia or "").strip()
+        if extra:
+            lote.append(extra)
+
+
 def _loja_para_aviso(conv: WhatsAppConversaAgro, texto: str, cfg: dict) -> str:
     """Loja desta conversa. Sem escolha, vazio — o aviso especial não sai no escuro."""
     from produtos.atendimento_whatsapp_bot_config import cfg_flag
@@ -3524,12 +3546,14 @@ def processar_entrada(
         if ordem_loja_primeiro and escolha:
             conv.loja = escolha
             conv.save(update_fields=campos_base + ["loja"])
-            lote.append(_ok_loja(escolha))
             cfg_esc = _cfg_loja(escolha)
-            if cfg_flag(cfg_esc, "ausencia_ligada"):
-                au = str(cfg_esc.get("msg_ausencia") or "").strip()
-                if au:
-                    lote.append(au)
+            _acrescentar_confirma_loja(
+                lote,
+                fechada=bool(aviso),
+                ok=_ok_loja(escolha),
+                ausencia=str(cfg_esc.get("msg_ausencia") or ""),
+                ausencia_ligada=cfg_flag(cfg_esc, "ausencia_ligada"),
+            )
             _enviar_lote_bot(conv, lote, cfg)
             return msg, ""
         if eh_fiado:
@@ -3545,12 +3569,14 @@ def processar_entrada(
         if escolha:
             conv.loja = escolha
             conv.save(update_fields=campos_base + ["loja"])
-            lote.append(_ok_loja(escolha))
             cfg_esc = _cfg_loja(escolha)
-            if cfg_flag(cfg_esc, "ausencia_ligada"):
-                au = str(cfg_esc.get("msg_ausencia") or "").strip()
-                if au:
-                    lote.append(au)
+            _acrescentar_confirma_loja(
+                lote,
+                fechada=bool(aviso),
+                ok=_ok_loja(escolha),
+                ausencia=str(cfg_esc.get("msg_ausencia") or ""),
+                ausencia_ligada=cfg_flag(cfg_esc, "ausencia_ligada"),
+            )
             _enviar_lote_bot(conv, lote, cfg)
             return msg, ""
         if not conv.menu_enviado:

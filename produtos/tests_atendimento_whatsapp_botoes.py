@@ -11,6 +11,7 @@ from django.test import SimpleTestCase, override_settings
 from datetime import datetime, timezone as dt_timezone
 
 from produtos.atendimento_whatsapp_util import (
+    _acrescentar_confirma_loja,
     MSG_BOTOES_LOJA,
     MSG_MENU,
     _enviar_menu_botoes_ou_texto,
@@ -178,3 +179,26 @@ class BotoesLojaTests(SimpleTestCase):
         self.assertEqual(itens[0]["ts"], "2026-12-08T15:30:00Z")
         quando = _ts_aware(itens[0]["ts"])
         self.assertEqual(quando.astimezone(dt_timezone.utc).date().isoformat(), "2026-12-08")
+
+    def test_loja_fechada_nao_manda_o_certo(self):
+        lote = ["Loja fechada hoje."]
+        _acrescentar_confirma_loja(
+            lote,
+            fechada=True,
+            ok="Certo! Você está falando com a loja do *Vila Elias*.\n\nComo podes ajudar hoje?",
+            ausencia="ocupada",
+            ausencia_ligada=True,
+        )
+        self.assertEqual(lote, ["Loja fechada hoje."])
+
+    def test_loja_aberta_manda_o_certo(self):
+        lote = []
+        _acrescentar_confirma_loja(
+            lote,
+            fechada=False,
+            ok="Certo! Você está falando com a loja do *Centro*.",
+            ausencia="ocupada",
+            ausencia_ligada=True,
+        )
+        self.assertEqual(lote[0], "Certo! Você está falando com a loja do *Centro*.")
+        self.assertEqual(lote[1], "ocupada")
