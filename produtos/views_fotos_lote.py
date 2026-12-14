@@ -35,6 +35,33 @@ def _operador_ativo(request):
     return user
 
 
+def _contexto(request) -> dict:
+    """Operador da Gestão (PIN + perfil ativo), não só a conta do navegador."""
+    user = _operador_ativo(request)
+    if user is None:
+        raise FotoLoteErro("Entre de novo para usar fotos em lote.", 403)
+    if not request.session.get("gestao_pin_liberado"):
+        raise FotoLoteErro("Identifique-se na Gestão com o PIN.", 403)
+    uid = request.session.get("pdv_operador_user_id")
+    try:
+        uid = int(uid)
+    except (TypeError, ValueError):
+        raise FotoLoteErro("Identifique-se na Gestão com o PIN.", 403)
+    from base.models import PerfilUsuario
+
+    perfil = (
+        PerfilUsuario.objects.select_related("user")
+        .filter(user_id=uid, ativo=True)
+        .first()
+    )
+    if perfil is None or not getattr(perfil.user, "is_active", False):
+        raise FotoLoteErro("Este PIN não pode usar fotos em lote.", 403)
+    empresa = request.session.get("gestao_empresa_id", None)
+    if empresa == "":
+        empresa = None
+    return {"user": user, "operador_user_id": int(perfil.user_id), "empresa_id": empresa}
+
+
 def _json(request) -> dict:
     if not request.body:
         return {}
@@ -50,8 +77,6 @@ def _json(request) -> dict:
 @login_required(login_url="/entrar/")
 @require_GET
 def api_fotos_lote_painel(request):
-    if _operador_ativo(request) is None:
-        return JsonResponse({"ok": False, "erro": "Entre de novo para usar fotos em lote."}, status=403)
     if not catalogo_postgres_ligado():
         return JsonResponse(
             {
@@ -62,6 +87,7 @@ def api_fotos_lote_painel(request):
             status=403,
         )
     try:
+        _contexto(request)
         return JsonResponse(painel(request.GET.get("categoria") or ""))
     except FotoLoteErro as exc:
         return _erro(exc)
@@ -70,9 +96,8 @@ def api_fotos_lote_painel(request):
 @login_required(login_url="/entrar/")
 @require_GET
 def api_fotos_lote_planilha(request):
-    if _operador_ativo(request) is None:
-        return JsonResponse({"ok": False, "erro": "Entre de novo para usar fotos em lote."}, status=403)
     try:
+        _contexto(request)
         blob = gerar_planilha(request.GET.get("categoria") or "")
     except FotoLoteErro as exc:
         return _erro(exc)
@@ -91,9 +116,8 @@ def api_fotos_lote_receber(request):
 
     O nome estável é o encaixe de um pacote de fora (fase seguinte, sem implementar).
     """
-    if _operador_ativo(request) is None:
-        return JsonResponse({"ok": False, "erro": "Entre de novo para usar fotos em lote."}, status=403)
     try:
+        ctx = _contexto(request)
         pares: list[tuple[str, bytes]] = []
         for arq in request.FILES.getlist("fotos"):
             pares.append((nome_estavel(arq.name), ler_upload(arq)))
@@ -116,6 +140,8 @@ def api_fotos_lote_receber(request):
                 mapa_planilha=mapa,
                 usuario=request.user,
                 ignorados_extra=ignorados_extra,
+                operador_user_id=ctx["operador_user_id"],
+                empresa_id=ctx["empresa_id"],
             )
         )
     except FotoLoteErro as exc:
@@ -125,9 +151,8 @@ def api_fotos_lote_receber(request):
 @login_required(login_url="/entrar/")
 @require_POST
 def api_fotos_lote_gravar(request, lote_id: int):
-    if _operador_ativo(request) is None:
-        return JsonResponse({"ok": False, "erro": "Entre de novo para usar fotos em lote."}, status=403)
     try:
+        ctx = _contexto(request)
         data = _json(request)
         itens = data.get("itens") if isinstance(data.get("itens"), list) else []
         return JsonResponse(
@@ -136,6 +161,8 @@ def api_fotos_lote_gravar(request, lote_id: int):
                 chave=str(data.get("chave") or ""),
                 escolhas=itens,
                 usuario=request.user,
+                operador_user_id=ctx["operador_user_id"],
+                empresa_id=ctx["empresa_id"],
             )
         )
     except FotoLoteErro as exc:
@@ -145,10 +172,11 @@ def api_fotos_lote_gravar(request, lote_id: int):
 @login_required(login_url="/entrar/")
 @require_GET
 def api_fotos_lote_historico(request):
-    if _operador_ativo(request) is None:
-        return JsonResponse({"ok": False, "erro": "Entre de novo para usar fotos em lote."}, status=403)
     try:
-        return JsonResponse(historico())
+        ctx = _contexto(request)
+        return JsonResponse(
+            historico(operador_user_id=ctx["operador_user_id"], empresa_id=ctx["empresa_id"])
+        )
     except FotoLoteErro as exc:
         return _erro(exc)
 
@@ -156,9 +184,15 @@ def api_fotos_lote_historico(request):
 @login_required(login_url="/entrar/")
 @require_POST
 def api_fotos_lote_desfazer(request, lote_id: int):
-    if _operador_ativo(request) is None:
-        return JsonResponse({"ok": False, "erro": "Entre de novo para usar fotos em lote."}, status=403)
     try:
-        return JsonResponse(desfazer_lote(lote_id=lote_id, usuario=request.user))
+        ctx = _contexto(request)
+        return JsonResponse(
+            desfazer_lote(
+                lote_id=lote_id,
+                usuario=request.user,
+                operador_user_id=ctx["operador_user_id"],
+                empresa_id=ctx["empresa_id"],
+            )
+        )
     except FotoLoteErro as exc:
         return _erro(exc)

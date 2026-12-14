@@ -32,12 +32,20 @@
     </div>
     <div class="px-5 py-3 border-t border-slate-200 bg-slate-50 flex flex-col gap-2 shrink-0">
       <div id="fotos-lote-resultado" class="hidden" role="status" aria-live="assertive"></div>
+      <label class="flex items-center gap-2 text-sm font-black text-slate-900">
+        <input id="fotos-lote-confirma" type="checkbox" class="h-5 w-5">
+        Conferi a lista. Pode gravar só quem está marcado e sem foto.
+      </label>
       <div class="flex flex-wrap gap-2">
         <button type="button" id="fotos-lote-gravar" class="min-h-[3rem] px-5 rounded-xl bg-emerald-600 text-white text-sm font-black uppercase border-2 border-emerald-800">Gravar só quem não tem foto</button>
         <button type="button" id="fotos-lote-historico" class="min-h-[3rem] px-5 rounded-xl border-2 border-slate-300 bg-white text-sm font-black uppercase text-slate-800">Histórico</button>
       </div>
     </div>
   </div>
+</div>
+<div id="fotos-lote-zoom" class="hidden fixed inset-0 z-[210] items-center justify-center p-4 bg-slate-900/80" role="dialog">
+  <button type="button" class="absolute top-3 right-3 min-h-[2.75rem] px-4 rounded-xl bg-white font-black" onclick="this.parentElement.classList.add('hidden')">Fechar</button>
+  <img alt="Foto ampliada" class="max-h-[85dvh] max-w-[90vw] bg-white rounded-xl">
 </div>
 <style>
   .fotos-lote-lista { display: flex; flex-direction: column; gap: 0.4rem; }

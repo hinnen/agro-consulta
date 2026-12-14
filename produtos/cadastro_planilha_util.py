@@ -1437,7 +1437,12 @@ def _ler_planilha(path: Path) -> tuple[list[str], list[dict[str, Any]]]:
         wb = load_workbook(path, read_only=True, data_only=True)
         ws = wb.active
         it = ws.iter_rows(values_only=True)
-        headers = [str(c or "").strip() for c in next(it, [])]
+        header_row = next(it, [])
+        headers = [str(c or "").strip() for c in header_row]
+        if headers and headers[0] in {"SISVALE_FOTOS_V1", "AGRO-FOTOS-LOTE-1"}:
+            raise ValueError(
+                "Esta planilha é a de fotos. Ela não altera preço nem estoque."
+            )
         rows = []
         for row in it:
             if not any(row):

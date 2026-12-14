@@ -8,7 +8,7 @@
 
 **Pronto para envio (14/12):** busca do **PDV** não lista cadastro inativo. Sem migração. Ainda não na loja.
 
-**Fora do pacote (14/12):** **Fotos em lote** não está pronto. Não entra no envio.
+**Fora do pacote (14/12):** **Fotos em lote** não está pronto. Correção da auditoria só no teste. Não entra no envio. Migração `0167`.
 
 **Loja (09/12):** **PLANOGRAMA-EXPOSITOR + QR-ANIV-HTML** no ar · **v27.26.162** @ `27d31010`. Migrate **0163** no build. Render `dep-dccptn7lk1mc73ehca0g` **Live**. Volta: `git push origin 4c081ae5:producao`.
 

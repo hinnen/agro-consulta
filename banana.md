@@ -1758,9 +1758,9 @@ Inativar no cadastro gravava. O caixa guardava a lista velha e, ao buscar o cód
 
 | Pacote | Status | Migração | Prova |
 | ------ | ------ | -------- | ----- |
-| Fotos em lote no cadastro | Fora do pacote · não pronto | `0166_fotos_lote` · três tabelas | Não entra no envio |
+| Fotos em lote no cadastro | Fora do pacote · não pronto | `0166` e `0167` | Correção da auditoria só no teste. Não entra no envio |
 
-Não entra no envio. Continua só no teste.
+Não entra no envio. Continua só no teste. A correção da auditoria (14/12) também fica só no teste: não está pronta para a loja.
 
 No cadastro, modo lista, botão **Fotos em lote**. Escolhe a categoria, vê quem tem foto e quem não tem, manda pasta, fotos ou ZIP e pode baixar a planilha desta tela (não é a planilha de preço). O sistema sugere pelo nome ou pelo código. Peso, filhote/adulto e marca parecida não grudam sozinhos. Só grava depois da conferência, e só em ficha que não tem foto nenhuma. Desfazer tira só essa inclusão, se ninguém mudou a foto depois. Não busca foto na internet. Visual alinhado ao cadastro (faixa verde, botões grandes, sem laranja). A planilha acha o arquivo da pasta pelo nome (maiúscula, espaço, underline ou extensão jpg, jpeg, png e webp) e usa o produto daquela linha. Foto que não está na planilha não gruda em outro produto pelo nome. Ao gravar e ao conferir, a tela mostra na hora o que aconteceu e o recado não some. Pasta ignora o que não é foto. Fase diferente ou peso diferente não vem marcado. Quem já tem foto aparece com o nome. Não visto na loja.
 

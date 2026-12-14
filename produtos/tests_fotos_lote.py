@@ -209,12 +209,13 @@ class PlanilhaTests(TestCase):
         _produto(pid, "Areia Pipicat 4kg", marca="Pipicat")
         blob = gerar_planilha("Racoes")
         wb = load_workbook(io.BytesIO(blob))
-        self.assertEqual(wb.active["A1"].value, "AGRO-FOTOS-LOTE-1")
+        self.assertEqual(wb.active["A1"].value, "SISVALE_FOTOS_V1")
+        self.assertEqual(wb.active.title, "Fotos")
         self.assertEqual(wb.active["A3"].number_format, "@")
         self.assertEqual(str(wb.active["A3"].value), pid)
         mapa = ler_planilha(blob)
         self.assertEqual(mapa, {})
-        wb.active["F3"] = "areia.jpg"
+        wb.active["K3"] = "areia.jpg"
         buf = io.BytesIO()
         wb.save(buf)
         self.assertEqual(ler_planilha(buf.getvalue()), {"areia.jpg": pid})
@@ -490,7 +491,7 @@ class GravacaoTests(TestCase):
         self.assertContains(pagina, 'id="cadastro-btn-fotos-lote"')
         self.assertContains(pagina, 'id="fotos-lote-modal"')
         self.assertContains(pagina, 'id="fotos-lote-resultado"')
-        self.assertContains(pagina, "fotos_lote.js?v=4")
+        self.assertContains(pagina, "fotos_lote.js?v=5")
         detalhe = self.client.get("/produtos/cadastro-erp/produto/u1/")
         self.assertNotContains(detalhe, "cadastro-btn-fotos-lote")
 

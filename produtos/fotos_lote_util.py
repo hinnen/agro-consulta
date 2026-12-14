@@ -11,19 +11,48 @@ from __future__ import annotations
 import base64
 import hashlib
 import io
+import json
 import re
 import unicodedata
 import zipfile
+from datetime import timedelta
 from typing import Any
 
 from django.db import IntegrityError, transaction
+from django.utils import timezone
 
 MAX_FOTOS = 100
 MAX_BYTES = 32 * 1024 * 1024
+MAX_DESCOMPACTADO = 80 * 1024 * 1024
 MAX_ARQUIVO = 8 * 1024 * 1024
+MAX_ENTRADAS_ZIP = 150
+MAX_COMPONENTES = 5
+MAX_EXPANSAO = 200
+MAX_PIXELS = 12_000_000
+MAX_LADO = 6000
+MAX_WEBP_BYTES = 180_000
+MAX_JPEG_BYTES = 675_000
+PREVIEW_MINUTOS = 60
 EXT_OK = {".jpg", ".jpeg", ".png", ".webp"}
-ASSINATURA = "AGRO-FOTOS-LOTE-1"
+ASSINATURA = "SISVALE_FOTOS_V1"
+ASSINATURA_VELHA = "AGRO-FOTOS-LOTE-1"
 AVISO_PLANILHA = "NAO-E-ATUALIZACAO-COMERCIAL"
+SALT_PLANILHA = "sisvale-fotos-v1"
+VALIDADE_PLANILHA_S = 7 * 24 * 3600
+COLUNAS_PLANILHA = [
+    "ID",
+    "GM",
+    "EAN",
+    "Produto",
+    "Marca",
+    "Categoria",
+    "Unidade",
+    "Peso",
+    "Situação",
+    "Nome sugerido",
+    "Arquivo",
+    "Vínculo",
+]
 
 _STOP = {
     "de", "da", "do", "das", "dos", "e", "com", "para", "em", "a", "o", "os", "as",
@@ -154,6 +183,44 @@ def numeros(texto: str) -> tuple[str, ...]:
     return tuple(sorted({_num_key(x) for x in achados}))
 
 
+_PESO_RE = re.compile(r"(?<![\d])(\d+(?:[.,]\d+)?)\s*(kg|g|gr|ml|l)\b", re.I)
+_PARES_CONFLITO = (
+    ("frango", "carne"),
+    ("frango", "peixe"),
+    ("carne", "peixe"),
+    ("cordeiro", "frango"),
+    ("cordeiro", "carne"),
+    ("filhote", "adulto"),
+    ("filhote", "senior"),
+    ("adulto", "senior"),
+    ("granel", "fechado"),
+    ("kit", "individual"),
+    ("pequeno", "grande"),
+    ("mini", "maxi"),
+    ("azul", "vermelho"),
+    ("cao", "gato"),
+)
+
+
+def pesos_explicitos(texto: str) -> tuple[tuple[str, str], ...]:
+    """Peso só com unidade escrita. 15 sem unidade não é 15 kg nem 15 g."""
+    achados = []
+    for m in _PESO_RE.finditer(norm(texto)):
+        unidade = m.group(2).lower()
+        if unidade == "gr":
+            unidade = "g"
+        achados.append((_num_key(m.group(1)), unidade))
+    return tuple(sorted(set(achados)))
+
+
+def _tokens_conflitam(a: str, b: str) -> bool:
+    ta, tb = set(_tokens(a)), set(_tokens(b))
+    for x, y in _PARES_CONFLITO:
+        if (x in ta and y in tb) or (y in ta and x in tb):
+            return True
+    return False
+
+
 def fases(texto: str) -> tuple[str, ...]:
     achou = []
     for tok in norm(texto).split():
@@ -230,55 +297,99 @@ def _ponto_concorrencia() -> None:
     return None
 
 
+_CHAVES_DELIVERY_TEXTO = {
+    "ativo", "obs_interna", "embalagens", "descricao", "titulo", "peso_texto",
+    "permitir_estoque_negativo", "destaque", "ordem", "categoria_id",
+    "subcategoria_id", "subcategoria2_id", "subcategoria3_id", "subcategoria4_id",
+    "galeria_versao", "foto_acao",
+}
+_MSG_REVISAR = "Cadastro da foto não deu para ler — ficou de fora"
+
+
+def _valor_parece_imagem(valor: Any) -> bool:
+    if isinstance(valor, str) and valor.strip():
+        return True
+    if isinstance(valor, (bytes, bytearray)) and valor:
+        return True
+    if isinstance(valor, dict):
+        for chave in ("imagem_base64", "imagem_url", "url", "base64", "src", "data"):
+            if _valor_parece_imagem(valor.get(chave)):
+                return True
+    if isinstance(valor, list):
+        return any(_valor_parece_imagem(x) for x in valor)
+    return False
+
+
 def avaliar_galeria(extras: Any) -> tuple[str, str]:
-    """'vazia', 'tem' ou 'ilegivel'. Dúvida não é vazio."""
-    if extras is None:
+    """vazia, tem (ocupada) ou ilegivel (revisar). Chave inválida não é vazio."""
+    if extras is None or extras == {}:
         return "vazia", ""
     if not isinstance(extras, dict):
-        return "ilegivel", "Cadastro da foto não deu para ler — ficou de fora"
-    if "delivery" not in extras or extras.get("delivery") in (None, {}):
-        if "delivery" in extras and extras.get("delivery") == {}:
-            return "vazia", ""
-        if "delivery" not in extras or extras.get("delivery") is None:
-            return "vazia", ""
+        return "ilegivel", _MSG_REVISAR
+    if "delivery" not in extras:
+        return "vazia", ""
     delivery = extras.get("delivery")
+    if delivery == {}:
+        return "vazia", ""
     if not isinstance(delivery, dict):
-        return "ilegivel", "Cadastro da foto não deu para ler — ficou de fora"
+        return "ilegivel", _MSG_REVISAR
     b64 = delivery.get("imagem_base64", None)
+    if "imagem_base64" in delivery and b64 is None:
+        return "ilegivel", _MSG_REVISAR
     if isinstance(b64, str) and b64.strip():
         return "tem", "Já tem foto"
     if b64 not in (None, "") and not isinstance(b64, str):
-        return "ilegivel", "Cadastro da foto não deu para ler — ficou de fora"
+        return "ilegivel", _MSG_REVISAR
     url = delivery.get("imagem_url", None)
+    if "imagem_url" in delivery and url is None:
+        return "ilegivel", _MSG_REVISAR
     if isinstance(url, str) and url.strip():
         return "tem", "Já tem endereço de foto"
     if url not in (None, "") and not isinstance(url, str):
-        return "ilegivel", "Cadastro da foto não deu para ler — ficou de fora"
+        return "ilegivel", _MSG_REVISAR
     if "imagens_extras" in delivery:
         extras_foto = delivery.get("imagens_extras")
-        if extras_foto in (None, []):
+        if extras_foto is None or extras_foto == "":
+            return "ilegivel", _MSG_REVISAR
+        if extras_foto == []:
             pass
         elif not isinstance(extras_foto, list):
-            return "ilegivel", "Cadastro da foto não deu para ler — ficou de fora"
+            return "ilegivel", _MSG_REVISAR
+        elif len(extras_foto) > 12:
+            return "ilegivel", _MSG_REVISAR
         else:
             for item in extras_foto:
-                if item in (None, "", {}):
-                    continue
+                if item is None or item == "" or item == {}:
+                    return "ilegivel", _MSG_REVISAR
                 if not isinstance(item, dict):
-                    return "ilegivel", "Cadastro da foto não deu para ler — ficou de fora"
+                    return "ilegivel", _MSG_REVISAR
                 eb = item.get("imagem_base64")
                 eu = item.get("imagem_url") if "imagem_url" in item else item.get("url")
+                if eb is None and "imagem_base64" in item:
+                    return "ilegivel", _MSG_REVISAR
                 if isinstance(eb, str) and eb.strip():
                     return "tem", "Já tem foto extra"
                 if eb not in (None, "") and not isinstance(eb, str):
-                    return "ilegivel", "Cadastro da foto não deu para ler — ficou de fora"
+                    return "ilegivel", _MSG_REVISAR
                 if isinstance(eu, str) and eu.strip():
                     return "tem", "Já tem foto extra"
                 if eu not in (None, "") and not isinstance(eu, str):
-                    return "ilegivel", "Cadastro da foto não deu para ler — ficou de fora"
+                    return "ilegivel", _MSG_REVISAR
+                if not (isinstance(eb, str) and eb.strip()) and not (isinstance(eu, str) and eu.strip()):
+                    if _valor_parece_imagem(item):
+                        return "ilegivel", _MSG_REVISAR
     mime = delivery.get("imagem_mime", None)
+    if "imagem_mime" in delivery and mime is None:
+        return "ilegivel", _MSG_REVISAR
     if mime is not None and not isinstance(mime, str):
-        return "ilegivel", "Cadastro da foto não deu para ler — ficou de fora"
+        return "ilegivel", _MSG_REVISAR
+    if isinstance(mime, str) and mime.strip() and not (isinstance(b64, str) and b64.strip()):
+        return "ilegivel", _MSG_REVISAR
+    for chave, valor in delivery.items():
+        if chave in _CHAVES_FOTO or chave in _CHAVES_DELIVERY_TEXTO:
+            continue
+        if valor not in (None, "", [], {}):
+            return "ilegivel", _MSG_REVISAR
     return "vazia", ""
 
 
@@ -330,9 +441,12 @@ def _marca_ok_nome(arquivo: str, prod: dict, todos: list[dict]) -> bool:
 
 
 def _nome_ok(arquivo: str, prod: dict) -> bool:
-    if numeros(arquivo) != numeros(_texto_nome_peso(prod)):
+    texto = _texto_nome_peso(prod)
+    if _tokens_conflitam(arquivo, texto):
         return False
-    if fases(arquivo) != fases(_texto_nome_peso(prod)):
+    if pesos_explicitos(arquivo) != pesos_explicitos(texto):
+        return False
+    if fases(arquivo) != fases(texto):
         return False
     marca = norm(str(prod.get("marca") or ""))
     sig_p = _significativos(_texto_nome_peso(prod), str(prod.get("marca") or ""))
@@ -371,15 +485,15 @@ def _codigo_ok(arquivo: str, prod: dict, todos: list[dict]) -> str:
 
 
 def sugerir_produto(nome_arquivo: str, produtos: list[dict]) -> dict:
-    """Sugere um produto. Não grava. Peso, fase e marca parecida não grudam sozinhos."""
+    """Sugere um produto. Não grava. Quem já tem foto não cede o lugar a outra variação."""
     arquivo = _stem(nome_arquivo)
-    sem_foto = [p for p in produtos if p.get("situacao") == "vazia"]
+    todos = list(produtos)
     codigos = []
     nomes = []
-    for prod in sem_foto:
-        if _codigo_ok(arquivo, prod, sem_foto):
+    for prod in todos:
+        if _codigo_ok(arquivo, prod, todos):
             codigos.append(prod)
-        if _nome_ok(arquivo, prod) and _marca_ok_nome(arquivo, prod, sem_foto):
+        if _nome_ok(arquivo, prod) and _marca_ok_nome(arquivo, prod, todos):
             nomes.append(prod)
     escolhido = None
     confianca = ""
@@ -392,22 +506,39 @@ def sugerir_produto(nome_arquivo: str, produtos: list[dict]) -> dict:
         escolhido = nomes[0]
         confianca = "nome"
     if escolhido is not None:
+        if escolhido.get("situacao") not in (None, "", "vazia"):
+            return {
+                "produto_id": "",
+                "produto_nome": escolhido.get("nome") or "",
+                "confianca": "",
+                "status": "revisar",
+                "marcado": False,
+                "motivo": "A variação certa já tem foto. Não passei para outra.",
+            }
         return {
             "produto_id": escolhido["id"],
             "produto_nome": escolhido["nome"],
             "confianca": confianca,
             "status": "sugerido",
+            "marcado": False,
             "motivo": "Confira a miniatura e grave",
         }
-    dicas = (codigos or nomes or sem_foto)[:5]
+    dicas = (codigos or nomes or todos)[:5]
     return {
         "produto_id": "",
         "produto_nome": "",
         "confianca": "",
         "status": "revisar",
+        "marcado": False,
         "motivo": "Confira na mão — o nome não fecha sozinho",
         "dicas": [{"id": p["id"], "nome": p["nome"], "marca": p.get("marca") or ""} for p in dicas],
     }
+
+
+def _webp_simples(raw: bytes) -> bool:
+    if len(raw) < 16 or raw[:4] != b"RIFF" or raw[8:12] != b"WEBP":
+        return False
+    return raw[12:16] == b"VP8 "
 
 
 def validar_imagem(raw: bytes) -> tuple[bytes, str]:
@@ -423,8 +554,15 @@ def validar_imagem(raw: bytes) -> tuple[bytes, str]:
         from PIL import Image
     except Exception as exc:
         raise FotoLoteErro("Não consegui ler a foto.") from exc
-    Image.MAX_IMAGE_PIXELS = 24_000_000
     try:
+        im = Image.open(io.BytesIO(raw))
+        largura, altura = im.size
+    except Exception as exc:
+        raise FotoLoteErro("Não consegui ler a foto.") from exc
+    if largura > MAX_LADO or altura > MAX_LADO or largura * altura > MAX_PIXELS:
+        raise FotoLoteErro("Foto grande demais.")
+    try:
+        im.verify()
         im = Image.open(io.BytesIO(raw))
         im.load()
     except Exception as exc:
@@ -435,6 +573,15 @@ def validar_imagem(raw: bytes) -> tuple[bytes, str]:
     quadros = getattr(im, "n_frames", 1) or 1
     if quadros > 1 or getattr(im, "is_animated", False):
         raise FotoLoteErro("Foto animada não entra.")
+    if (
+        formato == "WEBP"
+        and _webp_simples(raw)
+        and quadros == 1
+        and largura <= 1024
+        and altura <= 1024
+        and len(raw) <= MAX_WEBP_BYTES
+    ):
+        return raw, "image/webp"
     if im.mode in ("RGBA", "P", "LA"):
         fundo = Image.new("RGB", im.size, (255, 255, 255))
         if im.mode == "P":
@@ -450,7 +597,7 @@ def validar_imagem(raw: bytes) -> tuple[bytes, str]:
     buf = io.BytesIO()
     im.save(buf, format="JPEG", quality=78, optimize=True)
     saida = buf.getvalue()
-    if not saida:
+    if not saida or len(saida) > MAX_JPEG_BYTES:
         raise FotoLoteErro("Não consegui ler a foto.")
     return saida, "image/jpeg"
 
@@ -472,8 +619,28 @@ class _ListaComConta(list):
     ignorados = 0
 
 
+def _caminho_zip_original(nome: str) -> str:
+    """Recusa absoluto e atalho antes de reduzir ao nome do arquivo."""
+    bruto = str(nome or "").strip()
+    if not bruto:
+        return "vazio"
+    if bruto.startswith("/") or bruto.startswith("\\") or re.match(r"^[A-Za-z]:", bruto):
+        return "absoluto"
+    partes = [p for p in bruto.replace("\\", "/").split("/") if p not in ("", ".")]
+    if any(p == ".." for p in partes):
+        return "subida"
+    if len(partes) > MAX_COMPONENTES:
+        return "fundo"
+    return ""
+
+
+def _zip_eh_link(info: zipfile.ZipInfo) -> bool:
+    modo = (info.external_attr >> 16) & 0o170000
+    return modo == 0o120000
+
+
 def ler_zip(blob: bytes) -> list[tuple[str, bytes]]:
-    """Lê o ZIP na memória, sem gravar arquivo no disco."""
+    """Lê o ZIP na memória, sem gravar arquivo no disco e sem extractall."""
     if not blob:
         raise FotoLoteErro("ZIP vazio.")
     if len(blob) > MAX_BYTES:
@@ -483,13 +650,24 @@ def ler_zip(blob: bytes) -> list[tuple[str, bytes]]:
     except zipfile.BadZipFile as exc:
         raise FotoLoteErro("ZIP inválido.") from exc
     infos = [i for i in arquivo.infolist() if not i.is_dir()]
-    if len(infos) > 200:
+    if len(infos) > MAX_ENTRADAS_ZIP:
         raise FotoLoteErro("ZIP com arquivos demais.")
-    if sum(i.file_size for i in infos) > MAX_BYTES:
+    descompactado = sum(i.file_size for i in infos)
+    if descompactado > MAX_DESCOMPACTADO or descompactado > MAX_BYTES * MAX_EXPANSAO:
+        raise FotoLoteErro("O ZIP passou de 32 MB.")
+    if blob and descompactado > len(blob) * MAX_EXPANSAO:
         raise FotoLoteErro("O ZIP passou de 32 MB.")
     saida: _ListaComConta = _ListaComConta()
     ignorados = 0
     for info in infos:
+        if _zip_eh_link(info):
+            raise FotoLoteErro("ZIP inválido.")
+        motivo = _caminho_zip_original(info.filename)
+        if motivo == "absoluto":
+            raise FotoLoteErro("ZIP inválido.")
+        if motivo:
+            ignorados += 1
+            continue
         nome = _nome_zip_seguro(info.filename)
         if not nome or not _ext_ok(nome):
             ignorados += 1
@@ -507,6 +685,8 @@ def ler_zip(blob: bytes) -> list[tuple[str, bytes]]:
 
 def _nome_zip_seguro(nome: str) -> str:
     bruto = str(nome or "").replace("\\", "/").strip()
+    if _caminho_zip_original(bruto):
+        return ""
     if not bruto or bruto.endswith("/"):
         return ""
     partes = [p for p in bruto.split("/") if p not in ("", ".")]
@@ -539,41 +719,58 @@ def montar_entradas(pares: list[tuple[str, bytes]]) -> list[dict]:
     entradas = _ListaComConta()
     entradas.ignorados = ignorados
     vistos: dict[str, int] = {}
+    shas: dict[str, int] = {}
+    preparados = []
     for nome, raw in fotos:
         origem = nome
         chave = nome.casefold()
         vistos[chave] = vistos.get(chave, 0) + 1
-        if vistos[chave] > 1:
-            nome = f"{vistos[chave]}-{nome}"[:180]
         total += len(raw or b"")
-        if total > MAX_BYTES:
+        if total > MAX_DESCOMPACTADO:
             raise FotoLoteErro("Passou de 32 MB.")
+        sha_original = hashlib.sha256(raw or b"").hexdigest()
         try:
-            jpeg, mime = validar_imagem(raw)
+            preparado, mime = validar_imagem(raw)
         except FotoLoteErro as exc:
+            nome_db = nome if vistos[chave] == 1 else f"{nome} · repetido {vistos[chave]}"[:180]
             entradas.append(
                 {
-                    "nome": nome,
+                    "nome": nome_db,
                     "origem": origem,
                     "erro": exc.mensagem,
                     "jpeg": b"",
                     "mime": "",
                     "miniatura": "",
                     "sha": "",
+                    "sha_original": sha_original,
+                    "duplicata": vistos[chave] > 1,
                 }
             )
             continue
-        entradas.append(
+        sha = hashlib.sha256(preparado).hexdigest()
+        shas[sha] = shas.get(sha, 0) + 1
+        nome_db = nome if vistos[chave] == 1 else f"{nome} · repetido {vistos[chave]}"[:180]
+        preparados.append(
             {
-                "nome": nome,
+                "nome": nome_db,
                 "origem": origem,
                 "erro": "",
-                "jpeg": jpeg,
+                "jpeg": preparado,
                 "mime": mime,
-                "miniatura": _miniatura(jpeg),
-                "sha": hashlib.sha256(jpeg).hexdigest(),
+                "miniatura": _miniatura(preparado),
+                "sha": sha,
+                "sha_original": sha_original,
+                "duplicata": vistos[chave] > 1 or shas[sha] > 1,
+                "chave_nome": chave,
             }
         )
+    nomes_repetidos = {k for k, n in vistos.items() if n > 1}
+    shas_repetidos = {s for s, n in shas.items() if n > 1}
+    for item in preparados:
+        if item["chave_nome"] in nomes_repetidos or item["sha"] in shas_repetidos:
+            item["duplicata"] = True
+            item["erro"] = "Arquivo repetido. Resolva na prévia antes de gravar."
+        entradas.append(item)
     if not entradas:
         raise FotoLoteErro("Nenhuma foto JPG, PNG ou WEBP.")
     return entradas
@@ -588,6 +785,39 @@ def ler_upload(arq) -> bytes:
             raise FotoLoteErro("Passou de 32 MB.")
         pedacos.append(pedaco)
     return b"".join(pedacos)
+
+
+def _ids_associados(prod) -> set[str]:
+    ids = set()
+    for valor in (getattr(prod, "produto_externo_id", ""), getattr(prod, "erp_produto_id", "")):
+        texto = str(valor or "").strip()
+        if texto:
+            ids.add(texto)
+    return ids
+
+
+def _algum_id_com_foto(ids: set[str], overlays: dict, pid_atual: str) -> bool:
+    from produtos.models import ProdutoGestaoOverlayAgro
+
+    outros = [i for i in ids if i and i != pid_atual]
+    if not outros:
+        return False
+    faltam = [i for i in outros if i not in overlays]
+    if faltam:
+        for ov in ProdutoGestaoOverlayAgro.objects.filter(produto_externo_id__in=faltam):
+            overlays[ov.produto_externo_id] = ov
+    for i in outros:
+        ov = overlays.get(i)
+        if ov is None:
+            continue
+        if not isinstance(getattr(ov, "cadastro_extras", None), dict):
+            if getattr(ov, "cadastro_extras", None) not in (None, "", {}):
+                return True
+            continue
+        situacao, _motivo = avaliar_galeria(ov.cadastro_extras)
+        if situacao != "vazia":
+            return True
+    return False
 
 
 def _produtos_categoria(categoria: str) -> list[dict]:
@@ -624,6 +854,13 @@ def _produtos_categoria(categoria: str) -> list[dict]:
         if prod.cadastro_inativo or not prod.ativo:
             continue
         ov = overlays.get(pid)
+        if ov is not None and ov.ativo_exibicao is False:
+            continue
+        ids_irmaos = _ids_associados(prod)
+        if _algum_id_com_foto(ids_irmaos, overlays, pid):
+            situacao_irma = "tem"
+        else:
+            situacao_irma = ""
         cat_ef = (ov.categoria or "").strip() if ov and (ov.categoria or "").strip() else (prod.categoria or "").strip()
         if cat_ef.casefold() != cat.casefold():
             continue
@@ -645,15 +882,21 @@ def _produtos_categoria(categoria: str) -> list[dict]:
             situacao, motivo = "ilegivel", "Cadastro da foto não deu para ler — ficou de fora"
         else:
             situacao, motivo = avaliar_galeria(extras if ov else {})
+        if situacao == "vazia" and situacao_irma == "tem":
+            situacao, motivo = "tem", "Já tem foto em outro código deste produto"
         saida.append(
             {
                 "id": pid,
+                "pk": prod.pk,
+                "empresa_id": prod.empresa_id,
+                "erp_produto_id": str(prod.erp_produto_id or "").strip(),
                 "nome": nome,
                 "marca": marca,
                 "codigo": codigo,
                 "codigo_nfe": codigo,
                 "codigo_barras": barras,
                 "peso": peso,
+                "unidade": (ov.unidade or "").strip() if ov and (ov.unidade or "").strip() else (prod.unidade or ""),
                 "situacao": situacao,
                 "motivo_foto": motivo,
             }
@@ -716,6 +959,33 @@ def _celula_texto(valor: Any) -> str:
     return str(valor).strip()
 
 
+def _nome_sugerido_arquivo(pk: int, pid: str) -> str:
+    trecho = hashlib.sha256(str(pid).encode("utf-8")).hexdigest()[:12]
+    return f"P-{pk}-{trecho}.webp"
+
+
+def _payload_vinculo(prod: dict, categoria: str) -> dict:
+    return {
+        "empresa": prod.get("empresa_id") or 0,
+        "pk": prod.get("pk"),
+        "pid": str(prod.get("id") or ""),
+        "gm": str(prod.get("codigo") or ""),
+        "ean": str(prod.get("codigo_barras") or ""),
+        "nome": str(prod.get("nome") or ""),
+        "marca": str(prod.get("marca") or ""),
+        "categoria": categoria,
+        "unidade": str(prod.get("unidade") or ""),
+        "peso": str(prod.get("peso") or ""),
+        "situacao": str(prod.get("situacao") or ""),
+    }
+
+
+def _assinar_linha(prod: dict, categoria: str) -> str:
+    from django.core.signing import dumps
+
+    return dumps(_payload_vinculo(prod, categoria), salt=SALT_PLANILHA)
+
+
 def gerar_planilha(categoria: str) -> bytes:
     _exigir_postgres()
     cat = str(categoria or "").strip()
@@ -726,81 +996,162 @@ def gerar_planilha(categoria: str) -> bytes:
     produtos = _produtos_categoria(cat)
     wb = Workbook()
     ws = wb.active
-    ws.title = "Fotos em lote"
+    ws.title = "Fotos"
     ws["A1"] = ASSINATURA
-    ws["B1"] = "1"
-    ws["C1"] = AVISO_PLANILHA
-    ws["D1"] = "Não apague a primeira linha. Só preencha Arquivo. Não altera preço nem estoque."
-    cabecalhos = ["ID", "Codigo GM", "Nome", "Marca", "Tem foto", "Arquivo"]
-    for col, titulo in enumerate(cabecalhos, 1):
+    ws["B1"] = AVISO_PLANILHA
+    ws["C1"] = "Só preencha Arquivo. Não altera preço nem estoque."
+    for col, titulo in enumerate(COLUNAS_PLANILHA, 1):
         ws.cell(2, col, titulo)
     for i, prod in enumerate(produtos, 3):
-        cel = ws.cell(i, 1, str(prod["id"]))
-        cel.number_format = "@"
-        ws.cell(i, 2, str(prod["codigo"] or ""))
-        ws.cell(i, 3, prod["nome"])
-        ws.cell(i, 4, prod["marca"])
-        ws.cell(i, 5, "Sim" if prod["situacao"] != "vazia" else "Não")
-        arq = ws.cell(i, 6, "")
-        arq.number_format = "@"
-    ws.column_dimensions["A"].width = 28
-    ws.column_dimensions["F"].width = 36
-    ws.auto_filter.ref = f"A2:F{max(2, 2 + len(produtos))}"
+        situacao = "Com foto" if prod["situacao"] != "vazia" else "Sem foto"
+        valores = [
+            str(prod["id"]),
+            str(prod.get("codigo") or ""),
+            str(prod.get("codigo_barras") or ""),
+            prod["nome"],
+            prod.get("marca") or "",
+            cat,
+            str(prod.get("unidade") or ""),
+            str(prod.get("peso") or ""),
+            situacao,
+            _nome_sugerido_arquivo(int(prod["pk"]), str(prod["id"])),
+            "",
+            _assinar_linha(prod, cat),
+        ]
+        for col, valor in enumerate(valores, 1):
+            cel = ws.cell(i, col, valor)
+            if col in (1, 2, 3, 11):
+                cel.number_format = "@"
+    ultima = max(2, 2 + len(produtos))
+    ws.auto_filter.ref = f"A2:L{ultima}"
     ws.freeze_panes = "A3"
-    for celula in ws["A"]:
-        celula.number_format = "@"
+    ws.column_dimensions["A"].width = 28
+    ws.column_dimensions["K"].width = 36
     buf = io.BytesIO()
     wb.save(buf)
     return buf.getvalue()
 
 
+def _planilha_rejeitada(mensagem: str) -> None:
+    raise FotoLoteErro(
+        mensagem
+        or "Esta planilha não é a de fotos. Baixe a planilha desta tela. Ela não altera preço nem estoque."
+    )
+
+
 def ler_planilha(blob: bytes) -> dict[str, str]:
-    """Só ID e Arquivo. Não é atualização comercial."""
+    """Só a coluna Arquivo. O vínculo assinado é revalidado. Não é atualização comercial."""
     if not blob:
         raise FotoLoteErro("Planilha vazia.")
+    from django.core.signing import BadSignature, SignatureExpired, loads
     from openpyxl import load_workbook
 
     try:
-        wb = load_workbook(io.BytesIO(blob), read_only=True, data_only=False)
+        wb = load_workbook(io.BytesIO(blob), read_only=False, data_only=False)
     except Exception as exc:
         raise FotoLoteErro("Não consegui abrir a planilha.") from exc
-    ws = wb[wb.sheetnames[0]]
-    linhas = list(ws.iter_rows(values_only=True))
-    if not linhas:
-        raise FotoLoteErro("Planilha vazia.")
-    a1 = _celula_texto(linhas[0][0] if linhas[0] else "")
-    c1 = _celula_texto(linhas[0][2] if linhas[0] and len(linhas[0]) > 2 else "")
-    if a1 != ASSINATURA or AVISO_PLANILHA not in c1:
-        raise FotoLoteErro(
+    if list(wb.sheetnames) != ["Fotos"]:
+        _planilha_rejeitada(
             "Esta planilha não é a de fotos. Baixe a planilha desta tela. Ela não altera preço nem estoque."
         )
-    cab = None
-    for idx, linha in enumerate(linhas[:6]):
-        textos = [_celula_texto(c).casefold() for c in linha]
-        if "id" in textos and "arquivo" in textos:
-            cab = (idx, textos.index("id"), textos.index("arquivo"))
-            break
-    if cab is None:
-        raise FotoLoteErro("Não achei as colunas ID e Arquivo.")
-    ini, col_id, col_arq = cab
+    ws = wb["Fotos"]
+    if _celula_texto(ws["A1"].value) != ASSINATURA or AVISO_PLANILHA not in _celula_texto(ws["B1"].value):
+        _planilha_rejeitada(
+            "Esta planilha não é a de fotos. Baixe a planilha desta tela. Ela não altera preço nem estoque."
+        )
+    cab = [_celula_texto(ws.cell(2, col).value) for col in range(1, len(COLUNAS_PLANILHA) + 1)]
+    if cab != COLUNAS_PLANILHA:
+        _planilha_rejeitada("A planilha de fotos foi alterada. Baixe de novo nesta tela.")
     mapa: dict[str, str] = {}
-    for linha in linhas[ini + 1 :]:
-        pid = _celula_texto(linha[col_id] if len(linha) > col_id else "")
-        arq = nome_estavel(_celula_texto(linha[col_arq] if len(linha) > col_arq else ""))
-        if not pid or not arq:
+    vistos_pid: set[str] = set()
+    vistos_arq: set[str] = set()
+    for linha in ws.iter_rows(min_row=3, max_col=len(COLUNAS_PLANILHA)):
+        if any(getattr(cel, "data_type", "") == "f" for cel in linha):
+            _planilha_rejeitada("A planilha de fotos não aceita fórmula.")
+        textos = [_celula_texto(cel.value) for cel in linha]
+        if not any(textos):
             continue
-        mapa[arq.casefold()] = pid
+        if any(t.startswith("=") or t.startswith("[") for t in textos):
+            _planilha_rejeitada("A planilha de fotos não aceita fórmula.")
+        pid, gm, ean, nome, marca, categoria, unidade, peso, situacao, _sugerido, arquivo, vinculo = textos
+        arq = nome_estavel(arquivo)
+        if not vinculo and not arq:
+            _planilha_rejeitada("A planilha de fotos foi alterada. Baixe de novo nesta tela.")
+        if not vinculo:
+            _planilha_rejeitada("A planilha de fotos foi alterada. Baixe de novo nesta tela.")
+        try:
+            dados = loads(vinculo, salt=SALT_PLANILHA, max_age=VALIDADE_PLANILHA_S)
+        except SignatureExpired:
+            _planilha_rejeitada("A planilha de fotos venceu. Baixe de novo nesta tela.")
+        except BadSignature:
+            _planilha_rejeitada("A planilha de fotos foi alterada. Baixe de novo nesta tela.")
+        if not isinstance(dados, dict):
+            _planilha_rejeitada("A planilha de fotos foi alterada. Baixe de novo nesta tela.")
+        if str(dados.get("pid") or "") != pid or str(dados.get("gm") or "") != gm:
+            _planilha_rejeitada("A planilha de fotos foi alterada. Baixe de novo nesta tela.")
+        if not _produto_ainda_bate(dados, pid, gm, ean, nome, marca, categoria, unidade, peso, situacao):
+            _planilha_rejeitada("A planilha de fotos não bate mais com o cadastro. Baixe de novo.")
+        if not arq:
+            continue
+        chave = arq.casefold()
+        if chave in vistos_arq or pid in vistos_pid:
+            _planilha_rejeitada("A planilha de fotos tem produto ou arquivo repetido.")
+        vistos_arq.add(chave)
+        vistos_pid.add(pid)
+        mapa[chave] = pid
     return mapa
 
 
+def _produto_ainda_bate(dados: dict, pid, gm, ean, nome, marca, categoria, unidade, peso, situacao) -> bool:
+    from produtos.models import Produto
+
+    esperado = {
+        "pid": pid,
+        "gm": gm,
+        "ean": ean,
+        "nome": nome,
+        "marca": marca,
+        "categoria": categoria,
+        "unidade": unidade,
+        "peso": peso,
+        "situacao": "vazia" if situacao == "Sem foto" else "tem" if situacao == "Com foto" else situacao,
+    }
+    for chave in ("pid", "gm", "ean", "nome", "marca", "categoria", "unidade", "peso"):
+        if str(dados.get(chave) or "") != str(esperado[chave] or ""):
+            return False
+    if str(dados.get("situacao") or "") != esperado["situacao"] and str(dados.get("situacao") or "") not in {"", esperado["situacao"]}:
+        if str(dados.get("situacao") or "") != esperado["situacao"]:
+            return False
+    pk = dados.get("pk")
+    try:
+        prod = Produto.objects.get(pk=pk)
+    except (Produto.DoesNotExist, ValueError, TypeError):
+        return False
+    if str(prod.produto_externo_id or "") != pid:
+        return False
+    if (dados.get("empresa") or 0) != (prod.empresa_id or 0):
+        return False
+    return True
+
+
 def _item_publico(item) -> dict:
+    conf = item.confirmacao if isinstance(getattr(item, "confirmacao", None), dict) else {}
     return {
         "id": item.id,
         "arquivo": item.nome_arquivo,
         "produto_id": item.produto_externo_id,
+        "produto_nome": conf.get("nome") or "",
+        "marca": conf.get("marca") or "",
+        "codigo": conf.get("gm") or "",
+        "ean": conf.get("ean") or "",
+        "peso": conf.get("peso") or "",
+        "unidade": conf.get("unidade") or "",
+        "categoria": conf.get("categoria") or "",
+        "situacao_galeria": conf.get("situacao") or "",
         "status": item.status,
         "motivo": item.motivo,
         "confianca": item.confianca,
+        "marcado": False,
         "miniatura": f"data:image/jpeg;base64,{item.miniatura_b64}" if item.miniatura_b64 else "",
     }
 
@@ -812,9 +1163,11 @@ def _fase_diferente(arquivo: str, prod: dict) -> bool:
 
 
 def _peso_diferente(arquivo: str, prod: dict) -> bool:
-    do_arquivo = numeros(arquivo)
-    do_produto = numeros(_texto_nome_peso(prod))
-    return bool(do_arquivo and do_produto and do_arquivo != do_produto)
+    do_arquivo = pesos_explicitos(arquivo)
+    do_produto = pesos_explicitos(_texto_nome_peso(prod))
+    if not do_arquivo and not do_produto:
+        return False
+    return do_arquivo != do_produto
 
 
 def _motivo_conflito(arquivo: str, prod: dict) -> str:
@@ -825,7 +1178,28 @@ def _motivo_conflito(arquivo: str, prod: dict) -> str:
     return ""
 
 
-def criar_lote(*, categoria: str, pares: list[tuple[str, bytes]], mapa_planilha: dict[str, str] | None, usuario, ignorados_extra: int = 0) -> dict:
+def _confirmacao_de(prod: dict | None, entrada: dict, categoria: str) -> dict:
+    base = prod or {}
+    return {
+        "produto_id": str(base.get("id") or ""),
+        "pk": base.get("pk"),
+        "empresa_id": base.get("empresa_id"),
+        "erp_produto_id": str(base.get("erp_produto_id") or ""),
+        "nome": str(base.get("nome") or ""),
+        "marca": str(base.get("marca") or ""),
+        "gm": str(base.get("codigo") or ""),
+        "ean": str(base.get("codigo_barras") or ""),
+        "peso": str(base.get("peso") or ""),
+        "unidade": str(base.get("unidade") or ""),
+        "categoria": categoria,
+        "situacao": str(base.get("situacao") or ""),
+        "sha": str(entrada.get("sha") or ""),
+        "sha_original": str(entrada.get("sha_original") or ""),
+        "mime": str(entrada.get("mime") or ""),
+    }
+
+
+def criar_lote(*, categoria: str, pares: list[tuple[str, bytes]], mapa_planilha: dict[str, str] | None, usuario, ignorados_extra: int = 0, operador_user_id: int | None = None, empresa_id: int | None = None) -> dict:
     _exigir_postgres()
     cat = str(categoria or "").strip()
     if not cat:
@@ -856,14 +1230,35 @@ def criar_lote(*, categoria: str, pares: list[tuple[str, bytes]], mapa_planilha:
         "confianca": "",
     }
     with transaction.atomic():
-        lote = FotoLoteAgro.objects.create(categoria=cat, usuario=usuario if getattr(usuario, "is_authenticated", False) else None)
+        empresas = {p.get("empresa_id") for p in produtos}
+        empresa_lote = empresa_id
+        if empresa_lote is None and len(empresas) == 1:
+            empresa_lote = next(iter(empresas))
+        lote = FotoLoteAgro.objects.create(
+            categoria=cat,
+            usuario=usuario if getattr(usuario, "is_authenticated", False) else None,
+            operador_user_id=operador_user_id,
+            empresa_id=empresa_lote,
+            expira_em=timezone.now() + timedelta(minutes=PREVIEW_MINUTOS),
+        )
         for idx, entrada in enumerate(entradas):
+            if entrada.get("duplicata"):
+                FotoLoteItemAgro.objects.create(
+                    lote=lote,
+                    nome_arquivo=entrada["nome"],
+                    status="duplicata",
+                    motivo=(entrada.get("erro") or "Arquivo repetido. Resolva na prévia antes de gravar.")[:200],
+                    sha_original=entrada.get("sha_original") or "",
+                    imagem_sha="",
+                )
+                continue
             if entrada["erro"]:
                 FotoLoteItemAgro.objects.create(
                     lote=lote,
                     nome_arquivo=entrada["nome"],
                     status="bloqueado",
                     motivo=entrada["erro"][:200],
+                    sha_original=entrada.get("sha_original") or "",
                 )
                 continue
             pid_plan = ligacao.get(idx) or ""
@@ -878,16 +1273,20 @@ def criar_lote(*, categoria: str, pares: list[tuple[str, bytes]], mapa_planilha:
                 sug = sem_planilha
             else:
                 sug = sugerir_produto(entrada["nome"], produtos)
+            prod_conf = por_id.get(sug.get("produto_id") or "") or por_id.get(pid_plan) or {}
             FotoLoteItemAgro.objects.create(
                 lote=lote,
                 nome_arquivo=entrada["nome"],
                 produto_externo_id=sug.get("produto_id") or "",
+                produto_pk=prod_conf.get("pk"),
                 status=sug.get("status") or "revisar",
                 motivo=(sug.get("motivo") or "")[:200],
                 confianca=sug.get("confianca") or "",
                 imagem=entrada["jpeg"] or None,
                 imagem_sha=entrada["sha"],
+                sha_original=entrada.get("sha_original") or "",
                 miniatura_b64=entrada["miniatura"],
+                confirmacao=_confirmacao_de(prod_conf if sug.get("produto_id") else prod_conf, entrada, cat),
             )
         for arq in mapa:
             if arq in achados:
@@ -947,16 +1346,42 @@ def _sha_b64(b64: str) -> str:
     return hashlib.sha256(str(b64 or "").encode("ascii", errors="ignore")).hexdigest()
 
 
-def _gravar_um(pid: str, jpeg: bytes, usuario) -> tuple[str, str]:
+def _xmin_linha(modelo, pk: int) -> str:
+    from django.db import connection
+
+    if connection.vendor != "postgresql" or not pk:
+        return ""
+    tabela = modelo._meta.db_table
+    with connection.cursor() as cursor:
+        cursor.execute(f"SELECT xmin::text FROM {tabela} WHERE id = %s", [pk])
+        linha = cursor.fetchone()
+    return str(linha[0]) if linha else ""
+
+
+def _nome_efetivo(prod, ov) -> str:
+    if ov is not None and (ov.nome or "").strip():
+        return (ov.nome or "").strip()
+    return (prod.nome or "").strip()
+
+
+def _gravar_um(pid: str, blob: bytes, mime: str, usuario, confirmacao: dict | None = None) -> tuple[str, str, dict]:
     from produtos.cadastro_overlay_orfao_util import eh_id_overlay_sintetico_validade
     from produtos.models import Produto, ProdutoGestaoOverlayAgro
 
-    pid = str(pid or "").strip()[:64]
-    if not pid or eh_id_overlay_sintetico_validade(pid):
-        return "bloqueado", "Esse código não é ficha de produto"
-    prod = Produto.objects.filter(produto_externo_id=pid).first()
-    if prod is None:
-        return "bloqueado", "Produto não está no Agro"
+    pid = str(pid or "").strip()
+    if not pid or len(pid) > 64 or eh_id_overlay_sintetico_validade(pid):
+        return "bloqueado", "Esse código não é ficha de produto", {}
+    travados = list(Produto.objects.select_for_update().filter(produto_externo_id=pid))
+    if len(travados) != 1:
+        return "bloqueado", "Produto não está no Agro" if not travados else "Cadastro ambíguo — ficou de fora", {}
+    prod = travados[0]
+    if prod.cadastro_inativo or not prod.ativo:
+        return "bloqueado", "Cadastro inativo — ficou de fora", {}
+    conf = confirmacao if isinstance(confirmacao, dict) else {}
+    if conf.get("pk") and int(conf["pk"]) != int(prod.pk):
+        return "bloqueado", "A ficha mudou depois da conferência", {}
+    if conf.get("empresa_id") not in (None, "") and conf.get("empresa_id") != prod.empresa_id:
+        return "bloqueado", "A ficha mudou depois da conferência", {}
     _ponto_concorrencia()
     ov = ProdutoGestaoOverlayAgro.objects.select_for_update().filter(produto_externo_id=pid).first()
     if ov is None:
@@ -970,207 +1395,347 @@ def _gravar_um(pid: str, jpeg: bytes, usuario) -> tuple[str, str]:
             ov = ProdutoGestaoOverlayAgro.objects.select_for_update().get(produto_externo_id=pid)
         else:
             ov = ProdutoGestaoOverlayAgro.objects.select_for_update().get(pk=ov.pk)
+    if ov.ativo_exibicao is False:
+        return "bloqueado", "Cadastro oculto — ficou de fora", {}
+    if conf.get("nome") and conf["nome"] != _nome_efetivo(prod, ov):
+        return "bloqueado", "O nome mudou depois da conferência", {}
+    irmaos = _ids_associados(prod)
+    if _algum_id_com_foto(irmaos, {pid: ov}, pid):
+        return "pulado", "Já tem foto em outro código deste produto", {}
     if not isinstance(ov.cadastro_extras, dict) and ov.cadastro_extras not in (None, "", {}):
-        return "bloqueado", "Cadastro da foto não deu para ler — ficou de fora"
-    situacao, motivo = avaliar_galeria(ov.cadastro_extras if isinstance(ov.cadastro_extras, dict) else {})
+        return "bloqueado", "Cadastro da foto não deu para ler — ficou de fora", {}
+    bruto = ov.cadastro_extras if isinstance(ov.cadastro_extras, dict) else {}
+    situacao, motivo = avaliar_galeria(bruto)
     if situacao != "vazia":
-        return "pulado", motivo or "Já tem foto"
-    ex = dict(ov.cadastro_extras) if isinstance(ov.cadastro_extras, dict) else {}
+        return "pulado", motivo or "Já tem foto", {}
+    ex = dict(bruto)
+    delivery_existia = "delivery" in ex
     delivery = ex.get("delivery")
+    chaves_antes = {}
     if delivery is None:
         delivery = {}
     elif isinstance(delivery, dict):
         delivery = dict(delivery)
+        for chave in _CHAVES_FOTO:
+            if chave in delivery:
+                chaves_antes[chave] = delivery[chave]
     else:
-        return "bloqueado", "Cadastro da foto não deu para ler — ficou de fora"
-    b64 = base64.b64encode(jpeg).decode("ascii")
+        return "bloqueado", "Cadastro da foto não deu para ler — ficou de fora", {}
+    b64 = base64.b64encode(blob).decode("ascii")
+    mime_final = mime if mime in {"image/jpeg", "image/webp", "image/png"} else "image/jpeg"
     delivery["imagem_base64"] = b64
-    delivery["imagem_mime"] = "image/jpeg"
+    delivery["imagem_mime"] = mime_final
     ex["delivery"] = delivery
     ov.cadastro_extras = ex
     ov.save(update_fields=["cadastro_extras", "atualizado_em"])
-    return "gravado", _sha_b64(b64)
+    ov.refresh_from_db()
+    recibo = {
+        "produto_pk": prod.pk,
+        "produto_externo_id": pid,
+        "empresa_id": prod.empresa_id,
+        "overlay_pk": ov.pk,
+        "delivery_existia": delivery_existia,
+        "chaves_antes": chaves_antes,
+        "nome_depois": _nome_efetivo(prod, ov),
+        "sha_inserido": _sha_b64(b64),
+        "mime": mime_final,
+        "xmin": _xmin_linha(ProdutoGestaoOverlayAgro, ov.pk),
+        "atualizado_em": ov.atualizado_em.isoformat() if ov.atualizado_em else "",
+    }
+    return "gravado", recibo["sha_inserido"], recibo
 
 
-def gravar_lote(*, lote_id: int, chave: str, escolhas: list[dict], usuario) -> dict:
-    """Grava só o que o operador marcou, de novo com a ficha travada e sem foto."""
+def _digest_escolhas(lote, escolhas: list[dict]) -> str:
+    itens = []
+    for escolha in escolhas:
+        if not isinstance(escolha, dict):
+            continue
+        try:
+            item_id = int(escolha.get("id") or 0)
+        except (TypeError, ValueError):
+            item_id = 0
+        itens.append({"id": item_id, "produto_id": str(escolha.get("produto_id") or "").strip()})
+    itens.sort(key=lambda row: (row["id"], row["produto_id"]))
+    shas = [str(s or "") for s in lote.itens.order_by("id").values_list("imagem_sha", flat=True)]
+    return hashlib.sha256(
+        json.dumps({"itens": itens, "shas": shas}, sort_keys=True).encode("utf-8")
+    ).hexdigest()
+
+
+def _lote_do_operador(lote, operador_user_id, empresa_id):
+    if operador_user_id and lote.operador_user_id and int(operador_user_id) != int(lote.operador_user_id):
+        raise FotoLoteErro("Lote não encontrado.", 404)
+    if empresa_id not in (None, "") and lote.empresa_id not in (None, "") and int(empresa_id) != int(lote.empresa_id):
+        raise FotoLoteErro("Lote não encontrado.", 404)
+
+
+def gravar_lote(*, lote_id: int, chave: str, escolhas: list[dict], usuario, operador_user_id: int | None = None, empresa_id: int | None = None) -> dict:
+    """Grava só o destino conferido no servidor, um item por vez."""
     _exigir_postgres()
+    import time
+
     chave = str(chave or "").strip()[:64]
     if not chave:
         raise FotoLoteErro("Confirme de novo para gravar.")
     from produtos.models import FotoLoteAgro, FotoLoteEventoAgro
 
+    escolhas_ok = [
+        e for e in (escolhas or [])
+        if isinstance(e, dict) and str(e.get("produto_id") or "").strip()
+    ]
+    if not escolhas_ok:
+        raise FotoLoteErro("Marque quem vai receber a foto.")
     with transaction.atomic():
         lote = FotoLoteAgro.objects.select_for_update().filter(pk=lote_id).first()
         if lote is None:
             raise FotoLoteErro("Lote não encontrado.", 404)
+        _lote_do_operador(lote, operador_user_id, empresa_id)
         if lote.status == FotoLoteAgro.Status.DESFEITO:
             raise FotoLoteErro("Este lote já foi desfeito.")
+        if lote.expira_em and timezone.now() > lote.expira_em and not lote.chave_gravacao:
+            raise FotoLoteErro("A conferência venceu. Confira de novo.")
+        digest = _digest_escolhas(lote, escolhas_ok)
         if lote.chave_gravacao:
-            pronto = dict(lote.resultado or {"ok": True})
-            pronto["repetido"] = True
-            return pronto
-        escolhas_ok = [
-            e for e in (escolhas or [])
-            if isinstance(e, dict) and str(e.get("produto_id") or "").strip()
-        ]
-        if not escolhas_ok:
-            raise FotoLoteErro("Marque quem vai receber a foto.")
-        lote.chave_gravacao = chave
+            if lote.conteudo_sha and lote.conteudo_sha != digest:
+                raise FotoLoteErro("Esta confirmação já foi usada com outro conteúdo.", 409)
+            if (lote.resultado or {}).get("fechado"):
+                pronto = dict(lote.resultado or {"ok": True})
+                pronto["repetido"] = True
+                return pronto
+            em_andamento = True
+        else:
+            em_andamento = False
+            lote.chave_gravacao = chave
+            lote.conteudo_sha = digest
+            try:
+                lote.save(update_fields=["chave_gravacao", "conteudo_sha", "atualizado_em"])
+            except IntegrityError as exc:
+                raise FotoLoteErro("Não deu para usar esta confirmação.", 409) from exc
+    if em_andamento:
+        for _ in range(80):
+            time.sleep(0.05)
+            lote = FotoLoteAgro.objects.filter(pk=lote_id).first()
+            if lote and (lote.resultado or {}).get("fechado"):
+                pronto = dict(lote.resultado)
+                pronto["repetido"] = True
+                return pronto
+        raise FotoLoteErro("Requisição em processamento.", 409)
+    produtos = {p["id"]: p for p in _produtos_categoria(lote.categoria)}
+    gravados = []
+    pulados = []
+    vistos_pid: set[str] = set()
+    for escolha in escolhas_ok:
+        try:
+            item_id = int(escolha.get("id") or 0)
+        except (TypeError, ValueError):
+            continue
+        pid_pedido = str(escolha.get("produto_id") or "").strip()
         try:
             with transaction.atomic():
-                lote.save(update_fields=["chave_gravacao"])
-        except IntegrityError:
-            outro = FotoLoteAgro.objects.filter(chave_gravacao=chave).first()
-            pronto = dict((outro.resultado if outro else None) or {"ok": True, "repetido": True})
-            pronto["repetido"] = True
-            return pronto
-        produtos = {p["id"]: p for p in _produtos_categoria(lote.categoria)}
-        por_item = {int(it.id): it for it in lote.itens.select_for_update()}
-        gravados = []
-        pulados = []
-        vistos_pid: set[str] = set()
-        for escolha in escolhas_ok:
-            if not isinstance(escolha, dict):
-                continue
-            try:
-                item_id = int(escolha.get("id") or 0)
-            except (TypeError, ValueError):
-                continue
-            item = por_item.get(item_id)
-            if item is None or not item.imagem:
-                pulados.append({
-                    "id": item_id,
-                    "arquivo": item.nome_arquivo if item is not None else "",
-                    "produto": "",
-                    "motivo": "Foto não encontrada",
-                })
-                continue
-            pid = str(escolha.get("produto_id") or "").strip()[:64]
-            if not pid:
-                continue
-            prod = produtos.get(pid)
-            nome_prod = (prod.get("nome") if prod else "") or ""
-            if pid in vistos_pid:
-                pulados.append({
-                    "id": item.id,
-                    "arquivo": item.nome_arquivo,
-                    "produto": nome_prod,
-                    "motivo": "Foto repetida no mesmo produto",
-                })
-                continue
-            if prod is None:
-                pulados.append({
-                    "id": item.id,
-                    "arquivo": item.nome_arquivo,
-                    "produto": "",
-                    "motivo": "Não está nesta categoria",
-                })
-                continue
-            status, info = _gravar_um(pid, bytes(item.imagem), usuario)
-            if status == "gravado":
-                vistos_pid.add(pid)
-                item.produto_externo_id = pid
-                item.status = "gravado"
-                item.gravado_sha = info
-                item.motivo = "Foto gravada"
-                item.imagem = None
-                item.save(update_fields=["produto_externo_id", "status", "gravado_sha", "motivo", "imagem"])
-                gravados.append({
-                    "id": item.id,
-                    "produto_id": pid,
-                    "produto": nome_prod,
-                    "arquivo": item.nome_arquivo,
-                })
-            else:
-                item.status = "pulado"
-                item.motivo = info[:200]
-                item.save(update_fields=["status", "motivo"])
-                pulados.append({
-                    "id": item.id,
-                    "arquivo": item.nome_arquivo,
-                    "produto": nome_prod,
-                    "motivo": info,
-                })
-        resultado = {
-            "ok": True,
-            "lote_id": lote.id,
-            "gravados": len(gravados),
-            "pulados": len(pulados),
-            "itens_gravados": gravados,
-            "itens_pulados": pulados,
-            "repetido": False,
-        }
-        lote.chave_gravacao = chave
+                item = lote.itens.select_for_update().filter(pk=item_id).first()
+                prod = produtos.get(pid_pedido)
+                nome_prod = (prod.get("nome") if prod else "") or ""
+                if item is None or not item.imagem or item.status in {"bloqueado", "duplicata"}:
+                    pulados.append({
+                        "id": item_id,
+                        "arquivo": item.nome_arquivo if item is not None else "",
+                        "produto": nome_prod,
+                        "motivo": "Foto não encontrada" if item is None or item.status != "duplicata" else "Arquivo repetido",
+                    })
+                    continue
+                congelado = str(item.produto_externo_id or "").strip()
+                if not pid_pedido or len(pid_pedido) > 64 or pid_pedido != congelado:
+                    pulados.append({
+                        "id": item.id,
+                        "arquivo": item.nome_arquivo,
+                        "produto": nome_prod,
+                        "motivo": "O destino não é o da conferência",
+                    })
+                    continue
+                if pid_pedido in vistos_pid:
+                    pulados.append({
+                        "id": item.id,
+                        "arquivo": item.nome_arquivo,
+                        "produto": nome_prod,
+                        "motivo": "Foto repetida no mesmo produto",
+                    })
+                    continue
+                if prod is None:
+                    pulados.append({
+                        "id": item.id,
+                        "arquivo": item.nome_arquivo,
+                        "produto": "",
+                        "motivo": "Não está nesta categoria",
+                    })
+                    continue
+                mime = "image/jpeg"
+                conf = item.confirmacao if isinstance(item.confirmacao, dict) else {}
+                if str(conf.get("mime") or "") == "image/webp":
+                    mime = "image/webp"
+                status, info, recibo = _gravar_um(pid_pedido, bytes(item.imagem), mime, usuario, conf)
+                if status == "gravado":
+                    vistos_pid.add(pid_pedido)
+                    item.produto_externo_id = pid_pedido
+                    item.status = "gravado"
+                    item.gravado_sha = info
+                    item.motivo = "Foto gravada"
+                    item.imagem = None
+                    item.recibo = recibo
+                    item.save(update_fields=["produto_externo_id", "status", "gravado_sha", "motivo", "imagem", "recibo"])
+                    FotoLoteEventoAgro.objects.create(
+                        lote=lote,
+                        tipo="gravou_item",
+                        detalhe={"produto_id": pid_pedido, "item": item.id, "sha": info},
+                        usuario=usuario if getattr(usuario, "is_authenticated", False) else None,
+                    )
+                    gravados.append({
+                        "id": item.id,
+                        "produto_id": pid_pedido,
+                        "produto": nome_prod,
+                        "arquivo": item.nome_arquivo,
+                    })
+                else:
+                    item.status = "pulado"
+                    item.motivo = info[:200]
+                    item.save(update_fields=["status", "motivo"])
+                    pulados.append({
+                        "id": item.id,
+                        "arquivo": item.nome_arquivo,
+                        "produto": nome_prod,
+                        "motivo": info,
+                    })
+        except FotoLoteErro:
+            raise
+        except Exception:
+            pulados.append({
+                "id": item_id,
+                "arquivo": "",
+                "produto": "",
+                "motivo": "Não gravei este item.",
+            })
+            break
+    resultado = {
+        "ok": True,
+        "lote_id": lote.id,
+        "gravados": len(gravados),
+        "pulados": len(pulados),
+        "itens_gravados": gravados,
+        "itens_pulados": pulados,
+        "repetido": False,
+        "fechado": True,
+    }
+    with transaction.atomic():
+        lote = FotoLoteAgro.objects.select_for_update().get(pk=lote.id)
         lote.status = FotoLoteAgro.Status.GRAVADO if gravados else FotoLoteAgro.Status.PARCIAL
         lote.resultado = resultado
-        lote.save(update_fields=["chave_gravacao", "status", "resultado", "atualizado_em"])
-        FotoLoteEventoAgro.objects.create(
-            lote=lote,
-            tipo="gravou",
-            detalhe={"gravados": len(gravados), "pulados": len(pulados), "ids": [g["produto_id"] for g in gravados]},
-            usuario=usuario if getattr(usuario, "is_authenticated", False) else None,
-        )
+        lote.save(update_fields=["status", "resultado", "atualizado_em"])
         if gravados:
             transaction.on_commit(invalidar_cache_fotos_lote)
-        return resultado
+    return resultado
 
 
-def desfazer_lote(*, lote_id: int, usuario) -> dict:
-    """Tira só a foto incluída, se ela ainda for a mesma."""
+def _restaurar_chaves(delivery: dict, chaves_antes: dict) -> dict:
+    novo = dict(delivery)
+    for chave in _CHAVES_FOTO:
+        if chave in chaves_antes:
+            novo[chave] = chaves_antes[chave]
+        else:
+            novo.pop(chave, None)
+    return novo
+
+
+def desfazer_lote(*, lote_id: int, usuario, operador_user_id: int | None = None, empresa_id: int | None = None) -> dict:
+    """Restaura só as chaves da foto, se ninguém alterou a ficha depois."""
     _exigir_postgres()
-    from produtos.models import FotoLoteAgro, FotoLoteEventoAgro, ProdutoGestaoOverlayAgro
+    from produtos.models import FotoLoteAgro, FotoLoteEventoAgro, FotoLoteItemAgro, Produto, ProdutoGestaoOverlayAgro
 
     with transaction.atomic():
         lote = FotoLoteAgro.objects.select_for_update().filter(pk=lote_id).first()
         if lote is None:
             raise FotoLoteErro("Lote não encontrado.", 404)
-        if lote.status == FotoLoteAgro.Status.DESFEITO:
-            return {"ok": True, "repetido": True, "desfeitos": 0, "mantidos": 0}
+        _lote_do_operador(lote, operador_user_id, empresa_id)
+        guardado = (lote.resultado or {}).get("desfazer") if isinstance(lote.resultado, dict) else None
+        if lote.status == FotoLoteAgro.Status.DESFEITO or isinstance(guardado, dict):
+            base = dict(guardado or {"ok": True, "desfeitos": 0, "mantidos": 0})
+            base["repetido"] = True
+            return base
         desfeitos = []
         mantidos = []
+        recusados = []
         for item in lote.itens.select_for_update().filter(status="gravado"):
+            item = FotoLoteItemAgro.objects.select_for_update().get(pk=item.pk)
+            recibo = item.recibo if isinstance(item.recibo, dict) else {}
             pid = str(item.produto_externo_id or "").strip()
             ov = ProdutoGestaoOverlayAgro.objects.select_for_update().filter(produto_externo_id=pid).first()
-            delivery = {}
-            if ov and isinstance(ov.cadastro_extras, dict):
-                bruto = ov.cadastro_extras.get("delivery")
-                if isinstance(bruto, dict):
-                    delivery = bruto
+            if ov is None or not isinstance(ov.cadastro_extras, dict):
+                recusados.append({"arquivo": item.nome_arquivo, "motivo": "A ficha mudou depois"})
+                continue
+            prod = Produto.objects.select_for_update().filter(pk=recibo.get("produto_pk") or 0).first()
+            delivery = ov.cadastro_extras.get("delivery")
+            if not isinstance(delivery, dict):
+                recusados.append({"arquivo": item.nome_arquivo, "motivo": "A ficha mudou depois"})
+                continue
             b64 = str(delivery.get("imagem_base64") or "")
             if not item.gravado_sha or _sha_b64(b64) != item.gravado_sha:
-                mantidos.append({"arquivo": item.nome_arquivo, "motivo": "Alguém mudou a foto depois"})
+                mantidos.append({"arquivo": item.nome_arquivo, "motivo": "Alguém mudou a foto depois", "resultado": "recusado"})
+                continue
+            if recibo.get("nome_depois") and prod is not None and recibo["nome_depois"] != _nome_efetivo(prod, ov):
+                mantidos.append({"arquivo": item.nome_arquivo, "motivo": "O nome mudou depois", "resultado": "recusado"})
+                continue
+            chaves_agora = {k: delivery.get(k) for k in _CHAVES_FOTO if k in delivery}
+            extras_novos = [k for k in delivery if k not in _CHAVES_FOTO and k not in (recibo.get("chaves_antes") or {})]
+            if any(k not in ("imagem_base64", "imagem_mime") and k in delivery for k in _CHAVES_FOTO if k not in (recibo.get("chaves_antes") or {}) and k not in ("imagem_base64", "imagem_mime")):
+                mantidos.append({"arquivo": item.nome_arquivo, "motivo": "A foto extra mudou depois", "resultado": "recusado"})
+                continue
+            if "imagens_extras" in delivery and "imagens_extras" not in (recibo.get("chaves_antes") or {}):
+                mantidos.append({"arquivo": item.nome_arquivo, "motivo": "A foto extra mudou depois", "resultado": "recusado"})
                 continue
             ex = dict(ov.cadastro_extras)
-            novo = dict(delivery)
-            novo["imagem_base64"] = ""
-            novo["imagem_mime"] = "image/jpeg"
-            ex["delivery"] = novo
+            ex["delivery"] = _restaurar_chaves(delivery, recibo.get("chaves_antes") or {})
             ov.cadastro_extras = ex
             ov.save(update_fields=["cadastro_extras", "atualizado_em"])
             item.status = "desfeito"
             item.motivo = "Foto desfeita"
             item.save(update_fields=["status", "motivo"])
             desfeitos.append(pid)
-        lote.status = FotoLoteAgro.Status.DESFEITO
-        lote.save(update_fields=["status", "atualizado_em"])
+        resposta = {
+            "ok": True,
+            "desfeitos": len(desfeitos),
+            "mantidos": len(mantidos) + len(recusados),
+            "itens_mantidos": mantidos + recusados,
+            "completo": bool(desfeitos) and not mantidos and not recusados,
+            "recusado": bool(mantidos or recusados) and not desfeitos,
+        }
+        if desfeitos and not mantidos and not recusados:
+            lote.status = FotoLoteAgro.Status.DESFEITO
+        elif desfeitos:
+            lote.status = FotoLoteAgro.Status.PARCIAL
+        resultado = dict(lote.resultado or {})
+        resultado["desfazer"] = resposta
+        lote.resultado = resultado
+        lote.save(update_fields=["status", "resultado", "atualizado_em"])
         FotoLoteEventoAgro.objects.create(
             lote=lote,
             tipo="desfez",
-            detalhe={"desfeitos": desfeitos, "mantidos": mantidos},
+            detalhe={"desfeitos": desfeitos, "mantidos": mantidos, "recusados": recusados},
             usuario=usuario if getattr(usuario, "is_authenticated", False) else None,
         )
         if desfeitos:
             transaction.on_commit(invalidar_cache_fotos_lote)
-        return {"ok": True, "desfeitos": len(desfeitos), "mantidos": len(mantidos), "itens_mantidos": mantidos}
+        return resposta
 
 
-def historico(limite: int = 20) -> dict:
+def historico(limite: int = 20, operador_user_id: int | None = None, empresa_id: int | None = None) -> dict:
     _exigir_postgres()
     from produtos.models import FotoLoteAgro
 
+    qs = FotoLoteAgro.objects.all()
+    if operador_user_id:
+        qs = qs.filter(operador_user_id=operador_user_id)
+    if empresa_id not in (None, ""):
+        qs = qs.filter(empresa_id=empresa_id)
     lotes = []
-    for lote in FotoLoteAgro.objects.order_by("-id")[: max(1, min(int(limite or 20), 50))]:
+    for lote in qs.order_by("-id")[: max(1, min(int(limite or 20), 50))]:
         res = lote.resultado if isinstance(lote.resultado, dict) else {}
         lotes.append(
             {
@@ -1185,22 +1750,24 @@ def historico(limite: int = 20) -> dict:
 
 
 def invalidar_cache_fotos_lote() -> None:
-    """Galeria e PDV depois do commit. Sem cache.clear()."""
-    try:
-        from django.core.cache import cache
-        from django.utils import timezone
+    """Galeria, busca do PDV e listagens depois do commit. Sem cache.clear()."""
+    from django.core.cache import cache
 
-        from produtos.catalogo_agro import invalidar_cache_facetas_gestao
-        from produtos.views import CATALOGO_PDV_CACHE_ENTRY_KEY, CATALOGO_PDV_CACHE_PREV_ENTRY_KEY
+    from produtos.bca_busca_cache_util import bca_busca_cache_bump_invalidate
+    from produtos.catalogo_agro import invalidar_cache_catalogo_slim_pdv, invalidar_cache_facetas_gestao
+    from produtos.views import CATALOGO_PDV_CACHE_ENTRY_KEY, CATALOGO_PDV_CACHE_PREV_ENTRY_KEY
 
-        cache.delete(CATALOGO_PDV_CACHE_ENTRY_KEY)
-        cache.delete(CATALOGO_PDV_CACHE_PREV_ENTRY_KEY)
-        hoje = timezone.localdate().isoformat()
-        for n in range(2, 9):
-            cache.delete(f"pdv_catalogo_slim_v{n}:{hoje}")
-        invalidar_cache_facetas_gestao()
-    except Exception:
-        pass
+    bca_busca_cache_bump_invalidate()
+    cache.delete(CATALOGO_PDV_CACHE_ENTRY_KEY)
+    cache.delete(CATALOGO_PDV_CACHE_PREV_ENTRY_KEY)
+    invalidar_cache_catalogo_slim_pdv()
+    invalidar_cache_facetas_gestao()
+    for chave in (
+        "catalogo_vitrine_home",
+        "catalogo_delivery_vitrine",
+        "pdv_galeria_miniaturas",
+    ):
+        cache.delete(chave)
 
 
 def decidir_delivery_modal(ov, d_del: dict, raw_del: dict) -> tuple[str, Any]:
@@ -1222,13 +1789,25 @@ def decidir_delivery_modal(ov, d_del: dict, raw_del: dict) -> tuple[str, Any]:
     if "delivery" in extras and not isinstance(extras.get("delivery"), dict):
         return "intocado", extras.get("delivery")
     prev = extras.get("delivery") if isinstance(extras.get("delivery"), dict) else {}
-    estado, _motivo = avaliar_galeria(extras)
     cliente = str((raw_del or {}).get("galeria_versao") or "").strip()
+    acao = str((raw_del or {}).get("foto_acao") or "").strip().upper()
     atual = versao_galeria(prev, getattr(locked, "atualizado_em", None))
-    if estado == "vazia" or (cliente and cliente == atual):
-        return "normal", d_del
-    out = dict(prev) if isinstance(prev, dict) else {}
-    for chave, valor in (d_del or {}).items():
-        if chave not in _CHAVES_FOTO:
-            out[chave] = valor
-    return "protegido", out
+    if acao not in {"MANTER", "SUBSTITUIR", "REMOVER"}:
+        acao = "SUBSTITUIR" if cliente and cliente == atual else "MANTER"
+    if acao == "SUBSTITUIR" and cliente and cliente != atual:
+        acao = "MANTER"
+    if acao == "MANTER":
+        out = dict(prev) if isinstance(prev, dict) else {}
+        for chave, valor in (d_del or {}).items():
+            if chave not in _CHAVES_FOTO:
+                out[chave] = valor
+        return "protegido", out
+    if acao == "REMOVER":
+        out = dict(prev) if isinstance(prev, dict) else {}
+        for chave in _CHAVES_FOTO:
+            out.pop(chave, None)
+        for chave, valor in (d_del or {}).items():
+            if chave not in _CHAVES_FOTO:
+                out[chave] = valor
+        return "protegido", out
+    return "normal", d_del

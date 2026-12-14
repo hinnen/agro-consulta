@@ -4404,7 +4404,11 @@ class FotoLoteAgro(models.Model):
         max_length=16, choices=Status.choices, default=Status.RASCUNHO, db_index=True
     )
     chave_gravacao = models.CharField(max_length=64, null=True, blank=True, unique=True)
+    conteudo_sha = models.CharField(max_length=64, blank=True, default="")
     resultado = models.JSONField(default=dict, blank=True)
+    operador_user_id = models.IntegerField(null=True, blank=True, db_index=True)
+    empresa_id = models.IntegerField(null=True, blank=True, db_index=True)
+    expira_em = models.DateTimeField(null=True, blank=True)
     usuario = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,
@@ -4431,6 +4435,10 @@ class FotoLoteItemAgro(models.Model):
     imagem = models.BinaryField(null=True, blank=True)
     imagem_sha = models.CharField(max_length=64, blank=True, default="")
     gravado_sha = models.CharField(max_length=64, blank=True, default="")
+    sha_original = models.CharField(max_length=64, blank=True, default="")
+    produto_pk = models.IntegerField(null=True, blank=True)
+    confirmacao = models.JSONField(default=dict, blank=True)
+    recibo = models.JSONField(default=dict, blank=True)
     miniatura_b64 = models.TextField(blank=True, default="")
 
     class Meta:
