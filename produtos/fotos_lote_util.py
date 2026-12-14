@@ -468,6 +468,10 @@ def _miniatura(jpeg: bytes) -> str:
     return base64.b64encode(buf.getvalue()).decode("ascii")
 
 
+class _ListaComConta(list):
+    ignorados = 0
+
+
 def ler_zip(blob: bytes) -> list[tuple[str, bytes]]:
     """Lê o ZIP na memória, sem gravar arquivo no disco."""
     if not blob:
@@ -483,10 +487,12 @@ def ler_zip(blob: bytes) -> list[tuple[str, bytes]]:
         raise FotoLoteErro("ZIP com arquivos demais.")
     if sum(i.file_size for i in infos) > MAX_BYTES:
         raise FotoLoteErro("O ZIP passou de 32 MB.")
-    saida: list[tuple[str, bytes]] = []
+    saida: _ListaComConta = _ListaComConta()
+    ignorados = 0
     for info in infos:
         nome = _nome_zip_seguro(info.filename)
         if not nome or not _ext_ok(nome):
+            ignorados += 1
             continue
         if info.file_size > MAX_ARQUIVO:
             raise FotoLoteErro(f"{nome} é grande demais.")
@@ -495,6 +501,7 @@ def ler_zip(blob: bytes) -> list[tuple[str, bytes]]:
             raise FotoLoteErro("No máximo 100 fotos.")
     if not saida:
         raise FotoLoteErro("O ZIP não tem foto JPG, PNG ou WEBP.")
+    saida.ignorados = ignorados
     return saida
 
 
@@ -518,15 +525,21 @@ def montar_entradas(pares: list[tuple[str, bytes]]) -> list[dict]:
     inclusive feito por IA, usa este mesmo formato numa fase seguinte — não
     implementada. Não busca imagem na internet e não grava aqui.
     """
-    if len(pares) > MAX_FOTOS:
-        raise FotoLoteErro("No máximo 100 fotos.")
-    total = 0
-    entradas = []
-    vistos: dict[str, int] = {}
+    fotos: list[tuple[str, bytes]] = []
+    ignorados = 0
     for nome_bruto, raw in pares:
         nome = nome_estavel(nome_bruto)
         if not nome or not _ext_ok(nome):
+            ignorados += 1
             continue
+        fotos.append((nome, raw))
+    if len(fotos) > MAX_FOTOS:
+        raise FotoLoteErro("No máximo 100 fotos.")
+    total = 0
+    entradas = _ListaComConta()
+    entradas.ignorados = ignorados
+    vistos: dict[str, int] = {}
+    for nome, raw in fotos:
         origem = nome
         chave = nome.casefold()
         vistos[chave] = vistos.get(chave, 0) + 1
@@ -792,12 +805,33 @@ def _item_publico(item) -> dict:
     }
 
 
-def criar_lote(*, categoria: str, pares: list[tuple[str, bytes]], mapa_planilha: dict[str, str] | None, usuario) -> dict:
+def _fase_diferente(arquivo: str, prod: dict) -> bool:
+    do_arquivo = fases(arquivo)
+    do_produto = fases(_texto_nome_peso(prod))
+    return bool(do_arquivo and do_produto and do_arquivo != do_produto)
+
+
+def _peso_diferente(arquivo: str, prod: dict) -> bool:
+    do_arquivo = numeros(arquivo)
+    do_produto = numeros(_texto_nome_peso(prod))
+    return bool(do_arquivo and do_produto and do_arquivo != do_produto)
+
+
+def _motivo_conflito(arquivo: str, prod: dict) -> str:
+    if _fase_diferente(arquivo, prod):
+        return "O arquivo e o produto não são a mesma fase. Confira antes de gravar."
+    if _peso_diferente(arquivo, prod):
+        return "O peso do arquivo não é o do produto. Confira antes de gravar."
+    return ""
+
+
+def criar_lote(*, categoria: str, pares: list[tuple[str, bytes]], mapa_planilha: dict[str, str] | None, usuario, ignorados_extra: int = 0) -> dict:
     _exigir_postgres()
     cat = str(categoria or "").strip()
     if not cat:
         raise FotoLoteErro("Escolha a categoria.")
     entradas = montar_entradas(pares)
+    ignorados = int(getattr(entradas, "ignorados", 0) or 0) + int(ignorados_extra or 0)
     produtos = _produtos_categoria(cat)
     por_id = {p["id"]: p for p in produtos}
     from produtos.models import FotoLoteAgro, FotoLoteEventoAgro, FotoLoteItemAgro
@@ -835,6 +869,11 @@ def criar_lote(*, categoria: str, pares: list[tuple[str, bytes]], mapa_planilha:
             pid_plan = ligacao.get(idx) or ""
             if pid_plan:
                 sug = _sugerir_planilha(pid_plan, por_id)
+                conflito = _motivo_conflito(entrada["nome"], por_id.get(pid_plan) or {})
+                if sug.get("status") == "sugerido" and conflito:
+                    sug = dict(sug)
+                    sug["status"] = "revisar"
+                    sug["motivo"] = conflito
             elif mapa:
                 sug = sem_planilha
             else:
@@ -866,7 +905,14 @@ def criar_lote(*, categoria: str, pares: list[tuple[str, bytes]], mapa_planilha:
             usuario=lote.usuario,
         )
     itens = [_item_publico(it) for it in lote.itens.order_by("id")]
-    return {"ok": True, "lote_id": lote.id, "categoria": cat, "itens": itens, "gravado": False}
+    return {
+        "ok": True,
+        "lote_id": lote.id,
+        "categoria": cat,
+        "itens": itens,
+        "gravado": False,
+        "ignorados": ignorados,
+    }
 
 
 def _sugerir_planilha(pid: str, por_id: dict[str, dict]) -> dict:
@@ -879,10 +925,14 @@ def _sugerir_planilha(pid: str, por_id: dict[str, dict]) -> dict:
     if prod is None:
         return {"produto_id": "", "status": "revisar", "motivo": "Não está nesta categoria", "confianca": ""}
     if prod["situacao"] != "vazia":
+        motivo = prod["motivo_foto"] or "Já tem foto"
+        nome = str(prod.get("nome") or "").strip()
+        if nome:
+            motivo = f"{motivo} — {nome}"
         return {
             "produto_id": "",
             "status": "ja_tem" if prod["situacao"] == "tem" else "bloqueado",
-            "motivo": prod["motivo_foto"] or "Já tem foto",
+            "motivo": motivo,
             "confianca": "",
         }
     return {

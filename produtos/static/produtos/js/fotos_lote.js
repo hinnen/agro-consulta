@@ -8,12 +8,14 @@
   var avisoEl = document.getElementById('fotos-lote-aviso');
   var resultadoEl = document.getElementById('fotos-lote-resultado');
   var gravarBtn = document.getElementById('fotos-lote-gravar');
+  var conferirBtn = document.getElementById('fotos-lote-conferir');
   var listaEl = document.getElementById('fotos-lote-lista');
   var histEl = document.getElementById('fotos-lote-hist');
   var produtos = [];
   var loteId = null;
   var chaveGravar = '';
   var planilhaArquivo = null;
+  var ocupado = false;
 
   function csrf() {
     var meta = document.querySelector('meta[name="csrfmiddlewaretoken"]');
@@ -24,9 +26,43 @@
     return '';
   }
 
-  function aviso(texto) {
-    avisoEl.textContent = texto || '';
-    avisoEl.classList.toggle('hidden', !texto);
+  function aviso(texto, tipo) {
+    if (!texto) return;
+    mostrarResultado(tipo || 'erro', '<p>' + escapar(texto) + '</p>');
+  }
+
+  function nomeArquivo(f) {
+    var bruto = (f && (f.webkitRelativePath || f.name)) || '';
+    var partes = String(bruto).split(/[/\\]/);
+    return partes[partes.length - 1] || (f && f.name) || 'foto';
+  }
+
+  function resumoConferencia(data) {
+    var itens = data.itens || [];
+    var prontas = 0;
+    var ja = 0;
+    var nao = 0;
+    var mao = 0;
+    var bloqueado = 0;
+    itens.forEach(function (item) {
+      if (item.motivo === 'Arquivo não veio') nao += 1;
+      else if (item.status === 'ja_tem') ja += 1;
+      else if (item.status === 'bloqueado') bloqueado += 1;
+      else if (item.status === 'sugerido' && item.produto_id) prontas += 1;
+      else mao += 1;
+    });
+    var partes = ['<p>Conferi ' + itens.length + (itens.length === 1 ? ' item.' : ' itens.') + '</p><ul>'];
+    if (prontas) partes.push('<li>' + prontas + (prontas === 1 ? ' pronta' : ' prontas') + ' para gravar.</li>');
+    if (ja) partes.push('<li>' + ja + (ja === 1 ? ' já tem foto e fica de fora.' : ' já têm foto e ficam de fora.') + '</li>');
+    if (nao) partes.push('<li>' + nao + ' da planilha não acharam o arquivo.</li>');
+    if (mao) partes.push('<li>' + mao + ' para conferir na mão.</li>');
+    if (bloqueado) partes.push('<li>' + bloqueado + ' não deu para ler.</li>');
+    if (data.ignorados) partes.push('<li>' + data.ignorados + ' arquivos não são JPG, PNG ou WEBP.</li>');
+    partes.push('</ul>');
+    return {
+      tipo: (ja || nao || mao || bloqueado || data.ignorados) ? 'parcial' : 'ok',
+      html: partes.join('')
+    };
   }
 
   function mostrarResultado(tipo, html) {
@@ -106,7 +142,6 @@
         aviso(data.erro || 'Fotos em lote está desligado.');
         return;
       }
-      aviso('');
       var atual = categoriaEl.value;
       categoriaEl.innerHTML = '<option value="">Escolha a categoria</option>' + (data.categorias || []).map(function (c) {
         return '<option value="' + escapar(c) + '">' + escapar(c) + '</option>';
@@ -162,30 +197,47 @@
   }
 
   function conferir() {
+    if (ocupado) return;
     if (!categoriaEl.value) { aviso('Escolha a categoria.'); return; }
     var fotos = arquivosEscolhidos();
     var zip = (document.getElementById('fotos-lote-zip').files || [])[0];
     if (!fotos.length && !zip) { aviso('Mande a pasta, as fotos ou o ZIP.'); return; }
+    ocupado = true;
+    var rotulo = conferirBtn.textContent;
+    conferirBtn.disabled = true;
+    conferirBtn.textContent = 'Conferindo…';
+    gravarBtn.disabled = true;
+    aviso('Conferindo…', 'espera');
     var fd = new FormData();
     fd.append('categoria', categoriaEl.value);
-    fotos.forEach(function (f) { fd.append('fotos', f, f.name); });
+    fotos.forEach(function (f) { fd.append('fotos', f, nomeArquivo(f)); });
     if (zip) fd.append('zip', zip, zip.name);
     if (planilhaArquivo) fd.append('planilha', planilhaArquivo, planilhaArquivo.name);
-    aviso('Conferindo…');
     fetch('/api/produtos/cadastro/fotos-lote/receber/', {
       method: 'POST', credentials: 'same-origin', headers: { 'X-CSRFToken': csrf() }, body: fd
-    }).then(function (r) { return r.json(); }).then(function (data) {
-      if (!data.ok) { aviso(data.erro || 'Não conferi.'); return; }
+    }).then(function (r) { return r.text(); }).then(function (txt) {
+      var data = null;
+      try { data = JSON.parse(txt); } catch (e) { data = null; }
+      if (!data || data.ok === false) {
+        aviso((data && data.erro) || 'Não conferi.');
+        return;
+      }
       loteId = data.lote_id;
       chaveGravar = '';
-      aviso('');
-      resultadoEl.className = 'hidden';
-      resultadoEl.innerHTML = '';
       mostrarItens(data.itens || []);
-    }).catch(function () { aviso('Não conferi.'); });
+      var resumo = resumoConferencia(data);
+      mostrarResultado(resumo.tipo, resumo.html);
+    }).catch(function () { aviso('Não conferi. A ligação falhou.'); })
+      .then(function () {
+        ocupado = false;
+        conferirBtn.disabled = false;
+        conferirBtn.textContent = rotulo;
+        gravarBtn.disabled = false;
+      });
   }
 
   function gravar() {
+    if (ocupado || gravarBtn.disabled) return;
     if (!loteId) { mostrarResultado('erro', '<p>Confira as fotos antes de gravar.</p>'); return; }
     var itens = [];
     listaEl.querySelectorAll('.fotos-lote-item').forEach(function (linha) {
@@ -196,7 +248,9 @@
     });
     if (!itens.length) { mostrarResultado('erro', '<p>Marque quem vai receber a foto.</p>'); return; }
     if (!chaveGravar) chaveGravar = String(Date.now()) + '-' + Math.random().toString(16).slice(2);
+    ocupado = true;
     var rotulo = gravarBtn.textContent;
+    conferirBtn.disabled = true;
     gravarBtn.disabled = true;
     gravarBtn.setAttribute('aria-busy', 'true');
     gravarBtn.textContent = 'Gravando…';
@@ -220,21 +274,26 @@
     }).catch(function () {
       mostrarResultado('erro', '<p>Não gravei. A ligação falhou. Atualize a página antes de gravar de novo.</p>');
     }).then(function () {
+      ocupado = false;
+      conferirBtn.disabled = false;
       gravarBtn.disabled = false;
       gravarBtn.removeAttribute('aria-busy');
       gravarBtn.textContent = rotulo;
     });
   }
 
-  function historico() {
+  function historico(silencioso) {
+    if (!silencioso) aviso('Abrindo o histórico…', 'espera');
     fetch('/api/produtos/cadastro/fotos-lote/historico/', { credentials: 'same-origin' })
       .then(function (r) { return r.json(); })
       .then(function (data) {
+        if (!data.ok) { aviso(data.erro || 'Não abri o histórico.'); return; }
         histEl.classList.remove('hidden');
         histEl.innerHTML = '';
+        var rotuloStatus = { gravado: 'Gravado', parcial: 'Gravou uma parte', desfeito: 'Desfeito', recebeu: 'Conferido' };
         (data.lotes || []).forEach(function (lote) {
           var linha = document.createElement('div');
-          linha.innerHTML = '<strong>' + escapar(lote.categoria) + '</strong> · ' + escapar(lote.status) + ' · ' + (lote.gravados || 0);
+          linha.innerHTML = '<strong>' + escapar(lote.categoria) + '</strong> · ' + escapar(rotuloStatus[lote.status] || lote.status) + ' · ' + (lote.gravados || 0);
           if (lote.status === 'gravado' || lote.status === 'parcial') {
             var sim = document.createElement('button');
             sim.type = 'button';
@@ -252,12 +311,18 @@
                 sim.className = 'min-h-[2.75rem] px-4 rounded-xl bg-emerald-600 text-white text-xs font-black uppercase border-2 border-emerald-800';
                 return;
               }
+              if (ocupado) return;
+              ocupado = true;
+              sim.disabled = true;
               fetch('/api/produtos/cadastro/fotos-lote/' + lote.id + '/desfazer/', {
                 method: 'POST', credentials: 'same-origin', headers: { 'X-CSRFToken': csrf() }
               }).then(function (r) { return r.json(); }).then(function (res) {
-                aviso(res.ok ? ('Desfez ' + (res.desfeitos || 0) + '.') : (res.erro || 'Não desfez.'));
-                historico();
-              });
+                if (!res.ok) aviso(res.erro || 'Não desfez.');
+                else if (res.repetido) aviso('Já estava desfeito.', 'ok');
+                else aviso('Desfez ' + (res.desfeitos || 0) + '. Manteve ' + (res.mantidos || 0) + '.', res.mantidos ? 'parcial' : 'ok');
+                historico(true);
+              }).catch(function () { aviso('Não desfez. A ligação falhou.'); })
+                .then(function () { ocupado = false; sim.disabled = false; });
             });
             linha.appendChild(sim);
             linha.appendChild(nao);
@@ -265,8 +330,13 @@
           }
           histEl.appendChild(linha);
         });
-        if (!(data.lotes || []).length) histEl.textContent = 'Nenhum lote ainda.';
-      });
+        if (!(data.lotes || []).length) {
+          histEl.textContent = 'Nenhum lote ainda.';
+          if (!silencioso) aviso('Nenhum lote ainda.', 'ok');
+        } else if (!silencioso) {
+          aviso('Histórico aberto.', 'ok');
+        }
+      }).catch(function () { aviso('Não abri o histórico.'); });
   }
 
   abrirBtn.addEventListener('click', abrir);
@@ -281,9 +351,9 @@
   });
   document.getElementById('fotos-lote-planilha').addEventListener('change', function () {
     planilhaArquivo = (this.files || [])[0] || null;
-    aviso(planilhaArquivo ? 'Planilha pronta. Agora confira.' : '');
+    aviso(planilhaArquivo ? 'Planilha pronta. Agora confira.' : 'Planilha retirada.', 'ok');
   });
   document.getElementById('fotos-lote-conferir').addEventListener('click', conferir);
   document.getElementById('fotos-lote-gravar').addEventListener('click', gravar);
-  document.getElementById('fotos-lote-historico').addEventListener('click', historico);
+  document.getElementById('fotos-lote-historico').addEventListener('click', function () { historico(false); });
 })();

@@ -97,13 +97,16 @@ def api_fotos_lote_receber(request):
         pares: list[tuple[str, bytes]] = []
         for arq in request.FILES.getlist("fotos"):
             pares.append((nome_estavel(arq.name), ler_upload(arq)))
-        zip_arq = request.FILES.get("zip")
-        if zip_arq is not None:
-            pares.extend(ler_zip(ler_upload(zip_arq)))
         mapa = None
         plan = request.FILES.get("planilha")
         if plan is not None:
             mapa = ler_planilha(ler_upload(plan))
+        ignorados_extra = 0
+        zip_arq = request.FILES.get("zip")
+        if zip_arq is not None:
+            do_zip = ler_zip(ler_upload(zip_arq))
+            ignorados_extra += int(getattr(do_zip, "ignorados", 0) or 0)
+            pares.extend(do_zip)
         if not pares:
             raise FotoLoteErro("Mande a pasta, as fotos ou o ZIP.")
         return JsonResponse(
@@ -112,6 +115,7 @@ def api_fotos_lote_receber(request):
                 pares=pares,
                 mapa_planilha=mapa,
                 usuario=request.user,
+                ignorados_extra=ignorados_extra,
             )
         )
     except FotoLoteErro as exc:

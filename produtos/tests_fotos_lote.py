@@ -175,6 +175,9 @@ class ImagemTests(TestCase):
                 ler_zip(_zip([("a.jpg", _jpeg())]))
         entradas = montar_entradas([("foto.svg.jpg", b"<svg></svg>"), ("boa.jpg", _jpeg())])
         self.assertEqual(entradas[0]["erro"] != "", True)
+        pasta = montar_entradas([("leia.txt", b"oi")] * 120 + [("boa.jpg", _jpeg())])
+        self.assertEqual(len(pasta), 1)
+        self.assertEqual(pasta.ignorados, 120)
         self.assertEqual(nome_estavel("pasta/sub/boa.jpg"), "boa.jpg")
         nomes = ["AREIA  PIPICAT.jpeg", "Outra Foto.webp", "shampoo.png"]
         self.assertEqual(casar_arquivo("areia pipicat.jpg", nomes), "AREIA  PIPICAT.jpeg")
@@ -299,6 +302,16 @@ class GravacaoTests(TestCase):
         self.assertEqual(res["pulados"], 1)
         self.assertEqual(res["itens_pulados"][0]["produto"], "Areia Pipicat 4kg")
         self.assertTrue(res["itens_pulados"][0]["motivo"])
+        lote_nome = criar_lote(
+            categoria="Racoes",
+            pares=[("foto.jpg", _jpeg((8, 8, 8)))],
+            mapa_planilha={"foto.jpg": "t1"},
+            usuario=self.user,
+        )
+        item = lote_nome["itens"][0]
+        self.assertEqual(item["status"], "ja_tem")
+        self.assertEqual(item["produto_id"], "")
+        self.assertIn("Areia Pipicat", item["motivo"])
 
     def test_trava_se_a_foto_apareceu_depois_da_sugestao(self):
         _produto("t2", "Areia Pipicat 4kg", marca="Pipicat")
@@ -456,6 +469,10 @@ class GravacaoTests(TestCase):
         self.assertEqual(por_arq["akiles adulto carne 18 azul.webp"]["confianca"], "planilha")
         self.assertEqual(por_arq["Billy_Dog_Adulto_Carne.webp"]["produto_id"], "filhote")
         self.assertEqual(por_arq["Billy_Dog_Adulto_Carne.webp"]["confianca"], "planilha")
+        self.assertEqual(por_arq["Billy_Dog_Adulto_Carne.webp"]["status"], "revisar")
+        self.assertIn("fase", por_arq["Billy_Dog_Adulto_Carne.webp"]["motivo"].casefold())
+        self.assertEqual(por_arq["akiles adulto carne 18 azul.webp"]["status"], "revisar")
+        self.assertIn("peso", por_arq["akiles adulto carne 18 azul.webp"]["motivo"].casefold())
         fora = por_arq["Ração Fictícia Cão Filhote 10kg.jpg"]
         self.assertEqual(fora["produto_id"], "")
         self.assertEqual(fora["confianca"], "")
@@ -473,7 +490,7 @@ class GravacaoTests(TestCase):
         self.assertContains(pagina, 'id="cadastro-btn-fotos-lote"')
         self.assertContains(pagina, 'id="fotos-lote-modal"')
         self.assertContains(pagina, 'id="fotos-lote-resultado"')
-        self.assertContains(pagina, "fotos_lote.js?v=3")
+        self.assertContains(pagina, "fotos_lote.js?v=4")
         detalhe = self.client.get("/produtos/cadastro-erp/produto/u1/")
         self.assertNotContains(detalhe, "cadastro-btn-fotos-lote")
 
