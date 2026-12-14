@@ -1239,6 +1239,14 @@
         return State.resolveProdutoId ? State.resolveProdutoId(produto) : String((produto && produto.id) || '').trim();
     }
 
+    function produtoCatalogoPdvInativo(p) {
+        if (!p || typeof p !== 'object') return false;
+        if (p.inativo === true || p.inativo === 1 || p.inativo === '1' || p.inativo === 'true') return true;
+        if (p.cadastro_inativo === true || p.cadastro_inativo === 1 || p.cadastro_inativo === '1') return true;
+        if (p.ativo_exibicao === false || p.ativo_exibicao === 0 || p.ativo_exibicao === '0') return true;
+        return false;
+    }
+
     function normalizeWizardCatalogProduct(p) {
         if (!p || typeof p !== 'object') return null;
         var id = resolveProdutoId(p);
@@ -1253,11 +1261,29 @@
         var seen = {};
         (arr || []).forEach(function (p) {
             var n = normalizeWizardCatalogProduct(p);
-            if (!n || seen[n.id]) return;
+            /* Inativo do cadastro não entra na busca, nem se a lista velha ainda tiver ele. */
+            if (!n || seen[n.id] || produtoCatalogoPdvInativo(n)) return;
             seen[n.id] = true;
             out.push(n);
         });
         return out;
+    }
+
+    function buscaCodigoServidorCompleta(query, remote) {
+        /* /api/buscar do PDV devolve no máximo 80. Abaixo disso a lista do código está inteira. */
+        return looksLikeSkuCode(query) && Array.isArray(remote) && remote.length < 80;
+    }
+
+    function semInativosForaDoServidor(merged, remote, query, serverOk) {
+        var lista = normalizeWizardCatalogList(merged);
+        if (!serverOk || !buscaCodigoServidorCompleta(query, remote)) return lista;
+        var vivos = {};
+        normalizeWizardCatalogList(remote).forEach(function (p) {
+            vivos[String(p.id)] = true;
+        });
+        return lista.filter(function (p) {
+            return !!vivos[String(p.id)];
+        });
     }
 
     function localSkuCacheSufficient(localList, ql) {
@@ -1823,6 +1849,7 @@
         if (wizardCatalogBootAt && Date.now() - wizardCatalogBootAt < 2500) return;
 
         agroWizardAplicarFilaPatchLocal(true);
+        reconciliarWizardCatalogoInativosSlim();
 
         var now = Date.now();
         if (now - wizardCatalogLastFocusDeltaAt < WIZARD_FOCUS_DELTA_MIN_MS) return;
@@ -1867,7 +1894,7 @@
 
     function fetchWizardCatalogSlim() {
         /* Plano B: catálogo leve PG (nome/GM/EAN) — restaura busca local de barras. */
-        return fetch('/api/pdv/catalogo-slim/', { credentials: 'same-origin' })
+        return fetch('/api/pdv/catalogo-slim/', { credentials: 'same-origin', cache: 'no-store' })
             .then(function (res) {
                 if (!res.ok) throw new Error('slim HTTP ' + res.status);
                 return res.json();
@@ -1880,6 +1907,56 @@
                 }
                 return false;
             });
+    }
+
+    var wizardSlimReconcileP = null;
+    var wizardSlimReconcileAt = 0;
+
+    function reconciliarWizardCatalogoInativosSlim() {
+        /* Lista do navegador dura horas. O catálogo completo está desligado, então
+           só o pacote leve tira quem foi inativado no cadastro. */
+        if (!wizardProductCatalog.length) return Promise.resolve();
+        if (wizardSlimReconcileAt && Date.now() - wizardSlimReconcileAt < WIZARD_FOCUS_DELTA_MIN_MS) {
+            return Promise.resolve();
+        }
+        if (wizardSlimReconcileP) return wizardSlimReconcileP;
+        wizardSlimReconcileP = fetch('/api/pdv/catalogo-slim/', { credentials: 'same-origin', cache: 'no-store' })
+            .then(function (res) {
+                if (!res.ok) return null;
+                return res.json();
+            })
+            .then(function (d) {
+                if (!d || d.slim !== true || !Array.isArray(d.produtos) || !d.produtos.length) return;
+                wizardSlimReconcileAt = Date.now();
+                var vivos = {};
+                d.produtos.forEach(function (p) {
+                    var n = normalizeWizardCatalogProduct(p);
+                    if (!n || produtoCatalogoPdvInativo(n)) return;
+                    vivos[n.id] = true;
+                });
+                if (!Object.keys(vivos).length) return;
+                var mantidos = wizardProductCatalog.filter(function (p) {
+                    var id = String(resolveProdutoId(p) || '');
+                    return !!vivos[id];
+                });
+                if (mantidos.length === wizardProductCatalog.length) return;
+                aplicarWizardCatalogRows(mantidos, true);
+                var shared = lerWizardCatalogSharedCache();
+                salvarWizardCatalogSharedCache({
+                    produtos: wizardProductCatalog,
+                    catalog_version: (d.catalog_version || (shared && shared.catalog_version) || ''),
+                    catalog_updated_at: (d.catalog_updated_at || (shared && shared.catalog_updated_at) || ''),
+                });
+                var q = dom.productSearch ? String(dom.productSearch.value || '').trim() : '';
+                if (q && typeof runProductSearch === 'function') {
+                    try { runProductSearch(q, 'text'); } catch (eReq) {}
+                }
+            })
+            .catch(function () {})
+            .finally(function () {
+                wizardSlimReconcileP = null;
+            });
+        return wizardSlimReconcileP;
     }
 
     function pdvCatalogBootShow() {
@@ -1911,6 +1988,7 @@
                         agroWizardAplicarFilaPatchLocal(true);
                         var shared = lerWizardCatalogSharedCache();
                         syncWizardCatalogDelta(shared && shared.catalog_version ? shared.catalog_version : '');
+                        reconciliarWizardCatalogoInativosSlim();
                         return Promise.resolve();
                     }
                 }
@@ -1922,6 +2000,7 @@
             aplicarWizardCatalogRows(sharedCache.produtos, true);
             agroWizardAplicarFilaPatchLocal(true);
             syncWizardCatalogDelta(sharedCache.catalog_version || '');
+            reconciliarWizardCatalogoInativosSlim();
             return Promise.resolve();
         }
 
@@ -2066,6 +2145,7 @@
     }
 
     function scoreProduct(p, qRaw, barcodeMode) {
+        if (produtoCatalogoPdvInativo(p)) return 0;
         var q = stripAccents(qRaw.trim()).toLowerCase();
         if (!q) return 0;
         var nome = stripAccents(p.nome || '').toLowerCase();
@@ -12643,6 +12723,7 @@
                     localList: localList,
                     skuCode: skuCode,
                     mode: mode,
+                    serverOk: true,
                 };
             })
             .catch(function () {
@@ -12652,6 +12733,7 @@
                     localList: localList,
                     skuCode: skuCode,
                     mode: mode,
+                    serverOk: false,
                 };
             })
             .then(function (payload) {
@@ -12660,8 +12742,15 @@
                 productSearchAwaitingServer = false;
                 var remote = payload.remote;
                 // Ordem do cache local; servidor atualiza preço / grupos no mesmo id.
+                // Código (GM…): se o servidor respondeu a lista inteira, o que só está
+                // na lista velha do navegador não aparece — é o inativo.
                 var merged = refinarListaBuscaPdv(
-                    mergeProductsById(payload.localList || [], remote),
+                    semInativosForaDoServidor(
+                        mergeProductsById(payload.localList || [], remote),
+                        remote,
+                        query,
+                        !!payload.serverOk
+                    ),
                     query
                 );
                 // Código de barras: tenta incluir na venda; se falhar (caixa fechado,

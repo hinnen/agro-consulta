@@ -235,12 +235,44 @@ def produto_agro_para_row(
     return aplicar_nome_resolvido_em_row(row, p, ov)
 
 
+# v8: inativo do cadastro sai da lista. v7 ficava 30 min depois de inativar.
+PDV_CATALOGO_SLIM_VERSAO = 8
+
+
+def invalidar_cache_catalogo_slim_pdv() -> None:
+    """Apaga o pacote leve do PDV (hoje). Sem isso o caixa reabre com produto já inativo."""
+    from django.core.cache import cache
+    from django.utils import timezone
+
+    hoje = timezone.localdate().isoformat()
+    for n in range(1, PDV_CATALOGO_SLIM_VERSAO + 1):
+        cache.delete(f"pdv_catalogo_slim_v{n}:{hoje}")
+
+
+def chave_cache_catalogo_slim_pdv(hoje: str | None = None) -> str:
+    from django.utils import timezone
+
+    dia = hoje or timezone.localdate().isoformat()
+    return f"pdv_catalogo_slim_v{PDV_CATALOGO_SLIM_VERSAO}:{dia}"
+
+
+def _ids_overlay_fora_da_listagem():
+    """Cadastro «Somente ativos» olha o overlay. O PDV tem que usar a mesma regra."""
+    return (
+        ProdutoGestaoOverlayAgro.objects.filter(ativo_exibicao=False)
+        .exclude(produto_externo_id="")
+        .values("produto_externo_id")
+    )
+
+
 def queryset_catalogo_ativos(*, inativos: bool = False):
     from produtos.cadastro_overlay_orfao_util import queryset_produto_sem_fantasmas_agro_vn
 
     qs = Produto.objects.all()
     if not inativos:
         qs = qs.filter(cadastro_inativo=False, ativo=True)
+        fora = _ids_overlay_fora_da_listagem()
+        qs = qs.exclude(Q(produto_externo_id__in=fora) | Q(erp_produto_id__in=fora))
     return queryset_produto_sem_fantasmas_agro_vn(qs)
 
 
@@ -2011,6 +2043,7 @@ def listar_slim_rows_pdv() -> list[dict]:
                 "fornecedor_texto",
                 "peso_etiqueta",
                 "cadastro_extras",
+                "ativo_exibicao",
             ):
                 pid = str(o.get("produto_externo_id") or "").strip()[:64]
                 if pid:
@@ -2022,6 +2055,9 @@ def listar_slim_rows_pdv() -> list[dict]:
         if not pid:
             continue
         ov = ov_map.get(pid[:64]) or {}
+        # Overlay manda na listagem: inativo não entra no pacote do caixa.
+        if ov.get("ativo_exibicao") is False:
+            continue
         nome = (ov.get("nome") or r.get("nome") or "").strip() or pid
         codigo = (r.get("codigo_interno") or "").strip()
         codigo_nfe = (ov.get("codigo_nfe") or r.get("codigo_nfe") or codigo or "").strip()

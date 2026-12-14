@@ -1,0 +1,76 @@
+"""PDV não lista cadastro inativo — mesma regra do «Somente ativos»."""
+from django.core.cache import cache
+from django.test import TestCase
+
+from produtos.models import Produto, ProdutoGestaoOverlayAgro
+
+
+class PdvCatalogoInativoTests(TestCase):
+    def test_overlay_inativo_sai_da_busca_e_do_pacote_do_pdv(self):
+        from produtos.catalogo_agro import buscar, listar_slim_rows_pdv, queryset_catalogo_ativos
+
+        Produto.objects.create(
+            produto_externo_id="gm0059-15",
+            codigo_interno="5915",
+            codigo_nfe="GM0059-15",
+            nome="Ração origens 15kg",
+            ativo=True,
+            cadastro_inativo=False,
+        )
+        Produto.objects.create(
+            produto_externo_id="gm0059-1",
+            codigo_interno="5901",
+            codigo_nfe="GM0059-1",
+            nome="Gran Plus GM0059-1",
+            ativo=True,
+            cadastro_inativo=False,
+        )
+        ProdutoGestaoOverlayAgro.objects.create(
+            produto_externo_id="gm0059-1",
+            ativo_exibicao=False,
+            codigo_nfe="GM0059-1",
+            nome="Gran Plus GM0059-1",
+        )
+
+        ids = set(queryset_catalogo_ativos().values_list("produto_externo_id", flat=True))
+        self.assertIn("gm0059-15", ids)
+        self.assertNotIn("gm0059-1", ids)
+
+        nomes = [r.get("nome") or "" for r in buscar("GM0059", limit=20)]
+        self.assertTrue(any("origens" in n.lower() for n in nomes), nomes)
+        self.assertFalse(any("Gran Plus" in n for n in nomes), nomes)
+
+        slim_ids = {r.get("id") for r in listar_slim_rows_pdv()}
+        self.assertIn("gm0059-15", slim_ids)
+        self.assertNotIn("gm0059-1", slim_ids)
+
+    def test_overlay_no_id_erp_tambem_sai(self):
+        from produtos.catalogo_agro import queryset_catalogo_ativos
+
+        Produto.objects.create(
+            produto_externo_id="canon-gm",
+            erp_produto_id="erp-gm0059-10",
+            codigo_interno="5910",
+            codigo_nfe="GM0059-10",
+            nome="Gran Plus 10kg",
+            ativo=True,
+            cadastro_inativo=False,
+        )
+        ProdutoGestaoOverlayAgro.objects.create(
+            produto_externo_id="erp-gm0059-10",
+            ativo_exibicao=False,
+        )
+        ids = set(queryset_catalogo_ativos().values_list("produto_externo_id", flat=True))
+        self.assertNotIn("canon-gm", ids)
+
+    def test_invalidar_apaga_pacote_slim_atual(self):
+        from produtos.catalogo_agro import (
+            chave_cache_catalogo_slim_pdv,
+            invalidar_cache_catalogo_slim_pdv,
+        )
+
+        ck = chave_cache_catalogo_slim_pdv()
+        self.assertIn("pdv_catalogo_slim_v8:", ck)
+        cache.set(ck, {"produtos": [{"id": "velho"}], "slim": True}, 60)
+        invalidar_cache_catalogo_slim_pdv()
+        self.assertIsNone(cache.get(ck))

@@ -1746,6 +1746,14 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 | **Volta** | `git push origin 27d31010:producao` · `docs/ROLLBACK-CHECKLIST-1012-rel-fornecedor.md` |
 | **Smoke** | `/healthz` 200 · mais vendidos 200 com filtro · vendas por fornecedor 200 · grupo 200 · hub com as duas |
 
+### 🟡 Só no teste — **14/12** · Busca do PDV sem inativo
+
+| Pacote | Status | Migração | Prova |
+| ------ | ------ | -------- | ----- |
+| PDV não lista cadastro inativo | 🟡 Só no teste | Não | GM0059: ativo fica; inativo sai da busca e do pacote do caixa |
+
+Inativar no cadastro gravava. O caixa guardava a lista velha por horas e, ao buscar o código, mantinha quem já não está ativo. Agora o inativo sai ao abrir o PDV e ao buscar o código. Preço, estoque e nota não mudam. **v27.26.177**. Na loja ainda não. Lá, só recarregar não tira. Quando subir, abrir o PDV de novo (Ctrl+F5 uma vez) já atualiza.
+
 ### 🟡 Só no teste — **14/12** · Fotos em lote
 
 | Pacote | Status | Migração | Prova |

@@ -1196,7 +1196,7 @@ def invalidar_cache_fotos_lote() -> None:
         cache.delete(CATALOGO_PDV_CACHE_ENTRY_KEY)
         cache.delete(CATALOGO_PDV_CACHE_PREV_ENTRY_KEY)
         hoje = timezone.localdate().isoformat()
-        for n in range(2, 8):
+        for n in range(2, 9):
             cache.delete(f"pdv_catalogo_slim_v{n}:{hoje}")
         invalidar_cache_facetas_gestao()
     except Exception:

@@ -3563,6 +3563,10 @@ def _api_produtos_gestao_overlay_salvar_core(request):
             cache.set(CATALOGO_PDV_CACHE_PREV_ENTRY_KEY, cur_cat, timeout=86400 * 3)
         cache.delete(CATALOGO_PDV_CACHE_ENTRY_KEY)
         hoje_slim = timezone.localdate().isoformat()
+        # Literais v2–v5: provas antigas. v6–v8: o caixa usa a chave nova.
+        cache.delete(f"pdv_catalogo_slim_v8:{hoje_slim}")
+        cache.delete(f"pdv_catalogo_slim_v7:{hoje_slim}")
+        cache.delete(f"pdv_catalogo_slim_v6:{hoje_slim}")
         cache.delete(f"pdv_catalogo_slim_v5:{hoje_slim}")
         cache.delete(f"pdv_catalogo_slim_v4:{hoje_slim}")
         cache.delete(f"pdv_catalogo_slim_v3:{hoje_slim}")
@@ -32250,8 +32254,10 @@ def api_pdv_catalogo_slim(request):
     from produtos import catalogo_agro as cat_agro
 
     hoje = timezone.localdate().isoformat()
-    # v6: não manda modo=grupos sem precos_grupos (bug #24 milho/lista).
-    ck = f"pdv_catalogo_slim_v7:{hoje}"
+    # v8: não reaproveita pacote de antes de inativar (v7 durava 30 min).
+    from produtos.catalogo_agro import chave_cache_catalogo_slim_pdv
+
+    ck = chave_cache_catalogo_slim_pdv(hoje)
     hit = cache.get(ck)
     if isinstance(hit, dict) and isinstance(hit.get("produtos"), list) and hit["produtos"]:
         return JsonResponse(hit)
@@ -32265,7 +32271,7 @@ def api_pdv_catalogo_slim(request):
         "ok": True,
         "slim": True,
         "produtos": produtos,
-        "catalog_version": f"slim-v5-{hoje}-{len(produtos)}",
+        "catalog_version": f"slim-v8-{hoje}-{len(produtos)}",
         "catalog_updated_at": timezone.now().isoformat(),
     }
     cache.set(ck, body, timeout=1800)
