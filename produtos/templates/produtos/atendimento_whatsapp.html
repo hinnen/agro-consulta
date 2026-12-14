@@ -17,7 +17,7 @@
   <link rel="icon" type="image/x-icon" href="{% static 'produtos/pwa/zap-verde.ico' %}">
   <link rel="apple-touch-icon" href="{% static 'produtos/pwa/zap-verde-192.png' %}">
   <link rel="icon" type="image/png" sizes="192x192" href="{% static 'produtos/pwa/zap-verde-192.png' %}">
-  <link rel="stylesheet" href="{% static 'produtos/css/wa_desktop_v2.css' %}?v={{ agro_asset_v|default:agro_build.version|default:'1' }}-pix-loja">
+  <link rel="stylesheet" href="{% static 'produtos/css/wa_desktop_v2.css' %}?v={{ agro_asset_v|default:agro_build.version|default:'1' }}-loja-release">
   <script>
   (function () {
     try {
@@ -222,13 +222,7 @@
 {% include "produtos/_wa_ficha.html" %}
 {% include "produtos/_wa_dlg.html" %}
 <form class="hidden" aria-hidden="true" id="wa-csrf-form">{% csrf_token %}</form>
-{% if zap_ensaio_pc %}
-<div class="wa-ensaio-banner shrink-0 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-950 mb-2" role="status">
-  Ensaio PC Renan — use só <a class="underline" href="http://127.0.0.1:8011/atendimento-whatsapp/">http://127.0.0.1:8011/atendimento-whatsapp/</a>
-  (não localhost nem :8000). «Zap Teste» instalado em outra URL mostra lista vazia.
-</div>
-{% endif %}
-<script src="{% static 'produtos/js/atendimento_whatsapp.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'1' }}-pix-loja"></script>
+<script src="{% static 'produtos/js/atendimento_whatsapp.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'1' }}-loja-release"></script>
 <script>
 (function () {
   var DICA_KEY = "agro_wa_pc_pwa_dica_v1";

@@ -1501,3 +1501,46 @@ class FilaEResumoTests(SimpleTestCase):
         ok, err2 = _b64_para_bytes(base64.b64encode(b"abc").decode(), teto=MAX_IMAGEM_ZAPI_BYTES)
         self.assertEqual(ok, b"abc")
         self.assertEqual(err2, "")
+
+
+class PdfNaConversaTests(TestCase):
+    def test_pdf_grava_na_mensagem_que_so_tinha_o_rotulo(self):
+        import base64
+        import copy
+        from unittest.mock import patch
+
+        from produtos.atendimento_whatsapp_bot_config import BOT_DEFAULT
+        from produtos.atendimento_whatsapp_util import _ext_midia
+        from produtos.views_atendimento_whatsapp import _ctype_pelos_bytes
+
+        cfg = copy.deepcopy(BOT_DEFAULT)
+        cfg["bot_ligado"] = False
+        self.assertEqual(_ext_midia("document", "application/pdf", ""), ".pdf")
+        self.assertEqual(_ext_midia("document", "", "comprovante.pdf"), ".pdf")
+        self.assertEqual(_ctype_pelos_bytes(b"%PDF-1.4\nresto", "application/octet-stream"), "application/pdf")
+        pdf = b"%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF"
+        b64 = base64.b64encode(pdf).decode()
+        jid = "5513999000781@s.whatsapp.net"
+        with patch("produtos.atendimento_whatsapp_bot_config.carregar_bot", return_value=cfg):
+            m, err = processar_entrada(
+                jid=jid,
+                texto="[arquivo]",
+                wa_id="pdf-cleo",
+                tipo_midia="document",
+                historico=True,
+            )
+            self.assertEqual(err, "")
+            self.assertFalse(getattr(m.arquivo, "name", ""))
+            m2, err2 = processar_entrada(
+                jid=jid,
+                texto="[arquivo]",
+                wa_id="pdf-cleo",
+                tipo_midia="document",
+                midia_b64=b64,
+                mime="application/pdf",
+                nome_arquivo="comprovante.pdf",
+                historico=True,
+            )
+        self.assertEqual(err2, "")
+        self.assertEqual(m2.pk, m.pk)
+        self.assertTrue(str(m2.arquivo.name).endswith(".pdf"))

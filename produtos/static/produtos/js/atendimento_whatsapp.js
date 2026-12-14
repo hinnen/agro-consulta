@@ -1090,9 +1090,22 @@
         } else if (m.hora) {
           metaHtml = '<div class="wa-meta is-hora-so">' + escapeHtml(m.hora) + '</div>';
         }
-        var corpoTxt = m.texto || '';
-        if (!m.apagada && (corpoTxt === '[imagem]' || corpoTxt === '[áudio]' || corpoTxt === '[figurinha]')) corpoTxt = '';
-        var corpo = htmlCorpoMsg(corpoTxt, !!m.apagada);
+        var textoCorpo = m.texto || '';
+        if (
+          !m.apagada &&
+          (textoCorpo === '[imagem]' || textoCorpo === '[áudio]' || textoCorpo === '[figurinha]')
+        ) {
+          textoCorpo = '';
+        }
+        if (
+          !m.apagada &&
+          m.midia_url &&
+          m.tipo_midia === 'document' &&
+          textoEhRotuloArquivo(textoCorpo)
+        ) {
+          textoCorpo = '';
+        }
+        var corpo = htmlCorpoMsg(textoCorpo, !!m.apagada);
         var idOk =
           !m.apagada &&
           String(m.id || '').indexOf('tmp-') !== 0 &&
@@ -1118,6 +1131,20 @@
             '" />';
         } else if (!m.apagada && m.midia_url && m.tipo_midia === 'audio') {
           midia = '<audio class="wa-aud" controls src="' + escapeHtml(m.midia_url) + '"></audio>';
+        } else if (!m.apagada && m.midia_url && m.tipo_midia === 'document') {
+          var nomeDoc = String(m.texto || '').trim();
+          if (!nomeDoc || nomeDoc.toLowerCase() === '[arquivo]') nomeDoc = 'PDF';
+          midia =
+            '<div class="wa-doc">' +
+            '<iframe class="wa-doc-ver" title="' +
+            escapeHtml(nomeDoc) +
+            '" src="' +
+            escapeHtml(m.midia_url) +
+            '"></iframe>' +
+            '<a class="wa-doc-abre" href="' +
+            escapeHtml(m.midia_url) +
+            '" target="_blank" rel="noopener">Abrir</a>' +
+            '</div>';
         } else if (!m.apagada && m.midia_perdida && (m.tipo_midia === 'image' || m.tipo_midia === 'sticker')) {
           midia = '<span class="text-xs text-slate-500">Foto</span>';
         } else if (!m.apagada && m.midia_perdida && m.tipo_midia === 'audio') {
@@ -2327,6 +2354,12 @@
     fecharGavetaFig();
     var ep = $('wa-emoji-panel');
     if (ep) ep.classList.add('hidden');
+  }
+
+  function textoEhRotuloArquivo(texto) {
+    var t = String(texto || '').trim();
+    if (!t || t.toLowerCase() === '[arquivo]') return true;
+    return /\.pdf$/i.test(t) && t.indexOf('\n') < 0 && t.length < 180;
   }
 
   function htmlCorpoMsg(texto, apagada) {

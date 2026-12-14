@@ -615,6 +615,7 @@
   }
   html[data-wa-skin="v2"] .wa-skin .wa-b .wa-pic,
   html[data-wa-skin="v2"] .wa-skin .wa-b .wa-aud,
+  html[data-wa-skin="v2"] .wa-skin .wa-b .wa-doc,
   html[data-wa-skin="v2"] .wa-skin .wa-b > span.text-xs { order: -1; flex: 0 0 100%; max-width: 100%; margin: 0 0 4px; }
   html[data-wa-skin="v2"] .wa-skin .wa-b .wa-pic { border-radius: 6px; }
   html[data-wa-skin="v2"] .wa-skin .wa-b.is-apagada { opacity: .7; color: var(--wa2-text-2); }
@@ -1074,3 +1075,6 @@
 @keyframes wa-giro {
   to { transform: rotate(360deg); }
 }
+.wa-doc { display: flex; flex-direction: column; gap: 4px; width: 240px; max-width: 100%; }
+.wa-doc-ver { width: 240px; height: 280px; border: 0; border-radius: 6px; background: #fff; }
+.wa-doc-abre { font-size: 13px; line-height: 18px; }

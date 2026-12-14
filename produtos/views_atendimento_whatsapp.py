@@ -904,6 +904,8 @@ def _ctype_pelos_bytes(raw: bytes, ctype: str) -> str:
         return "video/webm" if ctype.startswith("video") else "audio/webm"
     if raw.startswith(b"RIFF") and raw[8:12] == b"WAVE":
         return "audio/wav"
+    if raw.startswith(b"%PDF"):
+        return "application/pdf"
     if raw.startswith(b"\x89PNG"):
         return "image/png"
     if raw.startswith(b"\xff\xd8"):
@@ -942,6 +944,8 @@ def _arquivo_midia_response(m) -> FileResponse:
             ctype = "audio/mpeg"
         elif name.endswith(".webm"):
             ctype = "audio/webm"
+    elif name.endswith(".pdf"):
+        ctype = "application/pdf"
     fh = m.arquivo.open("rb")
     try:
         head = fh.read(16)
@@ -953,7 +957,10 @@ def _arquivo_midia_response(m) -> FileResponse:
         except Exception:
             fh.close()
             raise
-    return FileResponse(fh, content_type=ctype)
+    resp = FileResponse(fh, content_type=ctype)
+    if ctype == "application/pdf":
+        resp["Content-Disposition"] = "inline"
+    return resp
 
 
 @login_required_zap_api
