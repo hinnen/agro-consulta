@@ -6,6 +6,8 @@
 
 **Loja (10/12):** relatórios por fornecedor no ar · **v27.26.167** @ `f81e0328`. Sem migrate. Render `dep-dcdg0cjm8hqs73d9tik0` **Live**. Volta: `git push origin 27d31010:producao`.
 
+**Só no teste (14/12):** **Fotos em lote** no cadastro, modo lista. Migração **0166**. Ainda não na loja.
+
 **Loja (09/12):** **PLANOGRAMA-EXPOSITOR + QR-ANIV-HTML** no ar · **v27.26.162** @ `27d31010`. Migrate **0163** no build. Render `dep-dccptn7lk1mc73ehca0g` **Live**. Volta: `git push origin 4c081ae5:producao`.
 
 **Loja (07/12b):** **LINK-CURTO-CENTRO-VILA** (base) · **v27.26.159** @ `4c081ae5`. Sem migrate. Volta do corte 09/12: `4c081ae5`.

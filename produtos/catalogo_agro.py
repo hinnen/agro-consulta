@@ -829,6 +829,12 @@ def produto_model_para_detalhe(p: Produto) -> dict:
         ce,
         descricao_overlay=str(getattr(ov, "descricao", None) or "") if ov else "",
     )
+    from produtos.fotos_produto_util import versao_galeria
+
+    raw_galeria = ce.get("delivery") if isinstance(ce.get("delivery"), dict) else {}
+    row["galeria_versao"] = versao_galeria(
+        raw_galeria, getattr(ov, "atualizado_em", None) if ov else None
+    )
 
     return {
         **row,

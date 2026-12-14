@@ -3674,6 +3674,7 @@
     setChk('edit-permite-negativo', negOn);
 
     var del = ce.delivery && typeof ce.delivery === 'object' ? ce.delivery : {};
+    modalEdit._galeriaVersao = String(produto.galeria_versao || '');
     setChk('edit-delivery-ativo', !!del.ativo);
     setVal('edit-delivery-titulo', del.titulo || '');
     setVal('edit-delivery-desc', del.descricao || '');
@@ -4070,7 +4071,8 @@
         subcategoria4_id: gv('edit-delivery-subcategoria4') || '0',
         embalagens: payloadDeliveryEmbalagens(),
         imagem_base64: gv('edit-delivery-imagem-b64'),
-        imagem_mime: gv('edit-delivery-imagem-mime') || 'image/jpeg'
+        imagem_mime: gv('edit-delivery-imagem-mime') || 'image/jpeg',
+        galeria_versao: modalEdit._galeriaVersao || ''
       },
       planograma: {
         largura_cm: gv('edit-plano-largura'),

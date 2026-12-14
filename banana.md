@@ -1739,6 +1739,14 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 **Não subiu:** RT-SN · frete · catálogo · merge do teste.
 **Shell:** sem chave daqui. O build já migra; este pacote não cria tabela. Smoke no site.
 
+### 🟡 Só no teste — **14/12** · Fotos em lote
+
+| Pacote | Status | Migração | Prova |
+| ------ | ------ | -------- | ----- |
+| Fotos em lote no cadastro | 🟡 Só no teste | `0166_fotos_lote` · três tabelas | 18 testes no PostgreSQL descartável, inclusive dois cliques ao mesmo tempo |
+
+No cadastro, modo lista, botão **Fotos em lote**. Escolhe a categoria, vê quem tem foto e quem não tem, manda pasta, fotos ou ZIP e pode baixar a planilha desta tela (não é a planilha de preço). O sistema sugere pelo nome ou pelo código. Peso, filhote/adulto e marca parecida não grudam sozinhos. Só grava depois da conferência, e só em ficha que não tem foto nenhuma. Desfazer tira só essa inclusão, se ninguém mudou a foto depois. Não busca foto na internet. Não visto na loja.
+
 | Campo | Valor |
 | ----- | ----- |
 | **Loja git** | `producao` @ **`f81e0328`** · em cima de **v27.26.162** @ `27d31010` |

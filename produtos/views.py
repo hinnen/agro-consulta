@@ -3062,7 +3062,14 @@ def _api_produtos_gestao_overlay_salvar_core(request):
             prev_del = ex.get("delivery") if isinstance(ex.get("delivery"), dict) else {}
             if isinstance(prev_del.get("imagens_extras"), list) and prev_del.get("imagens_extras"):
                 d_del["imagens_extras"] = prev_del["imagens_extras"]
-        if d_del.get("ativo") or any(
+        from produtos.fotos_lote_util import decidir_delivery_modal
+
+        modo_foto, foto_final = decidir_delivery_modal(ov, d_del, raw_del)
+        if modo_foto == "intocado":
+            ex["delivery"] = foto_final
+        elif modo_foto == "protegido":
+            ex["delivery"] = foto_final
+        elif d_del.get("ativo") or any(
             (
                 d_del.get("titulo"),
                 d_del.get("descricao"),

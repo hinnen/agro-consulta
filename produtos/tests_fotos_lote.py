@@ -1,0 +1,523 @@
+"""Fotos em lote: sugestão, conferência e trava. Banco descartável."""
+
+from __future__ import annotations
+
+import io
+import zipfile
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from threading import Barrier
+from unittest.mock import patch
+
+from django.contrib.auth.models import User
+from django.db import connection, connections
+from django.test import Client, TestCase, TransactionTestCase, override_settings
+from openpyxl import Workbook, load_workbook
+
+from produtos.fotos_lote_util import (
+    avaliar_galeria,
+    criar_lote,
+    desfazer_lote,
+    gerar_planilha,
+    gravar_lote,
+    ler_planilha,
+    ler_zip,
+    montar_entradas,
+    nome_estavel,
+    sugerir_produto,
+    validar_imagem,
+)
+from produtos.fotos_produto_util import versao_galeria
+from produtos.models import FotoLoteItemAgro, Produto, ProdutoGestaoOverlayAgro
+
+FONTE = override_settings(AGRO_FONTE_CATALOGO="agro_pg")
+
+
+def _jpeg(cor=(20, 140, 60)) -> bytes:
+    from PIL import Image
+
+    im = Image.new("RGB", (90, 70), cor)
+    buf = io.BytesIO()
+    im.save(buf, format="JPEG", quality=85)
+    return buf.getvalue()
+
+
+def _gif() -> bytes:
+    from PIL import Image
+
+    im = Image.new("RGB", (20, 20), (1, 2, 3))
+    buf = io.BytesIO()
+    im.save(buf, format="GIF")
+    return buf.getvalue()
+
+
+def _webp_animado() -> bytes:
+    from PIL import Image
+
+    a = Image.new("RGB", (16, 16), (255, 0, 0))
+    b = Image.new("RGB", (16, 16), (0, 0, 255))
+    buf = io.BytesIO()
+    a.save(buf, format="WEBP", save_all=True, append_images=[b], duration=80, loop=0)
+    return buf.getvalue()
+
+
+def _zip(pares: list[tuple[str, bytes]]) -> bytes:
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as arquivo:
+        for nome, raw in pares:
+            arquivo.writestr(nome, raw)
+    return buf.getvalue()
+
+
+def _ficha(**kwargs) -> dict:
+    base = {
+        "id": "p1",
+        "nome": "Racao Max 15kg",
+        "marca": "",
+        "codigo": "",
+        "codigo_nfe": "",
+        "codigo_barras": "",
+        "peso": "",
+        "situacao": "vazia",
+    }
+    base.update(kwargs)
+    return base
+
+
+def _produto(pid: str, nome: str, *, categoria="Racoes", marca="", codigo="", preco="12.50") -> Produto:
+    return Produto.objects.create(
+        produto_externo_id=pid,
+        codigo_interno=f"ci-{pid}"[:50],
+        nome=nome,
+        categoria=categoria,
+        marca=marca,
+        codigo_nfe=codigo,
+        ncm="23099010",
+        preco_venda=preco,
+        ativo=True,
+        cadastro_inativo=False,
+    )
+
+
+@FONTE
+class SugestaoTests(TestCase):
+    def test_peso_fase_e_marca_parecida_nao_grudam(self):
+        dezoito = _ficha(id="a", nome="Racao Max 18kg")
+        vinte = _ficha(id="b", nome="Racao Max 27kg")
+        self.assertEqual(sugerir_produto("racao max 18kg.jpg", [vinte])["produto_id"], "")
+        self.assertEqual(sugerir_produto("racao max 18kg.jpg", [dezoito, vinte])["produto_id"], "a")
+        filhote = _ficha(id="f", nome="Racao Max Filhote 15kg", marca="Golden")
+        adulto = _ficha(id="d", nome="Racao Max Adulto 15kg", marca="Golden")
+        self.assertEqual(
+            sugerir_produto("golden racao max filhote 15kg.jpg", [adulto])["produto_id"], ""
+        )
+        self.assertEqual(
+            sugerir_produto("golden racao max filhote 15kg.jpg", [filhote, adulto])["produto_id"],
+            "f",
+        )
+        golden = _ficha(id="g", nome="Racao Golden 15kg", marca="Golden")
+        special = _ficha(id="s", nome="Racao Golden Special 15kg", marca="Golden Special")
+        confuso = sugerir_produto("golden 15kg.jpg", [golden, special])
+        self.assertEqual(confuso["produto_id"], "")
+        self.assertEqual(confuso["status"], "revisar")
+        certo = sugerir_produto("golden special 15kg.jpg", [golden, special])
+        self.assertEqual(certo["produto_id"], "s")
+        premier = _ficha(id="p", nome="Racao Premier 15kg", marca="Premier")
+        pet = _ficha(id="r", nome="Racao Premier Pet 15kg", marca="PremieR Pet")
+        self.assertEqual(sugerir_produto("premier 15kg.jpg", [premier, pet])["produto_id"], "")
+        self.assertEqual(sugerir_produto("premier pet 15kg.jpg", [premier, pet])["produto_id"], "r")
+        igual = _ficha(id="i", nome="Racao Premier 15kg", marca="PremieR")
+        self.assertEqual(sugerir_produto("premier racao 15kg.jpg", [igual])["confianca"], "nome")
+
+    def test_codigo_exato_nao_e_prefixo_e_fase_conflita(self):
+        curto = _ficha(id="c", nome="Outro nome", codigo="GM0037", codigo_nfe="GM0037")
+        longo = _ficha(id="l", nome="Outro maior", codigo="GM00371", codigo_nfe="GM00371")
+        self.assertEqual(sugerir_produto("foto GM0037.jpg", [curto, longo])["produto_id"], "c")
+        self.assertEqual(sugerir_produto("foto GM0037.jpg", [longo])["produto_id"], "")
+        adulto = _ficha(id="d", nome="Racao Adulto", codigo="GM0037", codigo_nfe="GM0037")
+        self.assertEqual(sugerir_produto("GM0037 filhote.jpg", [adulto])["produto_id"], "")
+
+    def test_nome_unico_so_sugere(self):
+        unico = _ficha(id="u", nome="Areia Pipicat 4kg", marca="Pipicat")
+        sug = sugerir_produto("pipicat areia 4kg.jpg", [unico])
+        self.assertEqual(sug["status"], "sugerido")
+        self.assertEqual(sug["produto_id"], "u")
+
+
+@FONTE
+class ImagemTests(TestCase):
+    def test_rejeita_svg_gif_e_animada(self):
+        with self.assertRaises(Exception):
+            validar_imagem(b"<svg xmlns='http://www.w3.org/2000/svg'></svg>")
+        with self.assertRaises(Exception):
+            validar_imagem(_gif())
+        with self.assertRaises(Exception):
+            validar_imagem(_webp_animado())
+        jpeg, mime = validar_imagem(_jpeg())
+        self.assertEqual(mime, "image/jpeg")
+        self.assertTrue(jpeg.startswith(b"\xff\xd8"))
+
+    def test_zip_sem_extractall_recusa_caminho_e_estouro(self):
+        fonte = Path("produtos/fotos_lote_util.py").read_text(encoding="utf-8")
+        self.assertNotIn(".extractall(", fonte)
+        self.assertNotIn("requests", fonte)
+        self.assertNotIn("aplicar_importacao_cadastro", fonte)
+        self.assertNotIn("gravar_slot_foto", fonte)
+        self.assertIn("pacote gerado fora", fonte)
+        bom = ler_zip(_zip([("pasta/ok.jpg", _jpeg()), ("../x.jpg", _jpeg()), ("__MACOSX/._ok.jpg", _jpeg())]))
+        self.assertEqual([nome for nome, _ in bom], ["ok.jpg"])
+        with self.assertRaises(Exception):
+            with patch("produtos.fotos_lote_util.MAX_FOTOS", 1):
+                ler_zip(_zip([("a.jpg", _jpeg()), ("b.jpg", _jpeg((1, 1, 1)))]))
+        with self.assertRaises(Exception):
+            with patch("produtos.fotos_lote_util.MAX_BYTES", 50):
+                ler_zip(_zip([("a.jpg", _jpeg())]))
+        entradas = montar_entradas([("foto.svg.jpg", b"<svg></svg>"), ("boa.jpg", _jpeg())])
+        self.assertEqual(entradas[0]["erro"] != "", True)
+        self.assertEqual(nome_estavel("pasta/sub/boa.jpg"), "boa.jpg")
+
+    def test_galeria_duvida_nao_e_vazia(self):
+        self.assertEqual(avaliar_galeria({})[0], "vazia")
+        self.assertEqual(avaliar_galeria({"delivery": {"imagem_base64": "abc"}})[0], "tem")
+        self.assertEqual(avaliar_galeria({"delivery": {"imagem_url": "http://x"}})[0], "tem")
+        self.assertEqual(avaliar_galeria({"delivery": {"imagens_extras": [{"imagem_base64": "abc"}]}})[0], "tem")
+        self.assertEqual(avaliar_galeria({"delivery": "texto"})[0], "ilegivel")
+        self.assertEqual(avaliar_galeria({"delivery": {"imagem_base64": 12}})[0], "ilegivel")
+        self.assertEqual(avaliar_galeria("nao")[0], "ilegivel")
+
+
+@FONTE
+class PlanilhaTests(TestCase):
+    def test_assinatura_e_id_texto(self):
+        pid = "12345678901234567890"
+        _produto(pid, "Areia Pipicat 4kg", marca="Pipicat")
+        blob = gerar_planilha("Racoes")
+        wb = load_workbook(io.BytesIO(blob))
+        self.assertEqual(wb.active["A1"].value, "AGRO-FOTOS-LOTE-1")
+        self.assertEqual(wb.active["A3"].number_format, "@")
+        self.assertEqual(str(wb.active["A3"].value), pid)
+        mapa = ler_planilha(blob)
+        self.assertEqual(mapa, {})
+        wb.active["F3"] = "areia.jpg"
+        buf = io.BytesIO()
+        wb.save(buf)
+        self.assertEqual(ler_planilha(buf.getvalue()), {"areia.jpg": pid})
+        comercial = Workbook()
+        comercial.active["A1"] = "Preço"
+        comercial.active["B1"] = "NCM"
+        cru = io.BytesIO()
+        comercial.save(cru)
+        with self.assertRaises(Exception) as ctx:
+            ler_planilha(cru.getvalue())
+        self.assertIn("não é a de fotos", str(ctx.exception))
+
+
+@FONTE
+class GravacaoTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user("caixa", password="caixa-teste")
+        self.client = Client()
+        self.client.login(username="caixa", password="caixa-teste")
+
+    def _par(self, nome="pipicat areia 4kg.jpg"):
+        return [(nome, _jpeg())]
+
+    def test_receber_nao_grava_e_gravar_so_a_foto(self):
+        prod = _produto("u1", "Areia Pipicat 4kg", marca="Pipicat", preco="19.90")
+        ov = ProdutoGestaoOverlayAgro.objects.create(
+            produto_externo_id="u1",
+            cadastro_extras={
+                "fiscal": {"ncm": "23099010"},
+                "delivery": {"ativo": False, "obs_interna": "manter", "embalagens": [{"q": 1}]},
+            },
+        )
+        antes = Produto.objects.count()
+        lote = criar_lote(categoria="Racoes", pares=self._par(), mapa_planilha=None, usuario=self.user)
+        ov.refresh_from_db()
+        self.assertFalse(ov.cadastro_extras["delivery"].get("imagem_base64"))
+        self.assertEqual(lote["itens"][0]["status"], "sugerido")
+        self.assertEqual(Produto.objects.count(), antes)
+        with patch("produtos.catalogo_delivery_util.normalizar_delivery", side_effect=AssertionError("nao")), \
+             patch("produtos.fotos_produto_util.gravar_slot_foto", side_effect=AssertionError("nao")), \
+             patch("produtos.cadastro_planilha_util.aplicar_importacao_cadastro", side_effect=AssertionError("nao")):
+            vazio = None
+            try:
+                gravar_lote(lote_id=lote["lote_id"], chave="k-vazio", escolhas=[], usuario=self.user)
+            except Exception as exc:
+                vazio = str(exc)
+            self.assertIn("Marque", vazio or "")
+            res = gravar_lote(
+                lote_id=lote["lote_id"],
+                chave="k1",
+                escolhas=[{"id": lote["itens"][0]["id"], "produto_id": "u1"}],
+                usuario=self.user,
+            )
+        self.assertEqual(res["gravados"], 1)
+        ov.refresh_from_db()
+        delivery = ov.cadastro_extras["delivery"]
+        self.assertTrue(delivery["imagem_base64"])
+        self.assertEqual(delivery["imagem_mime"], "image/jpeg")
+        self.assertEqual(delivery["obs_interna"], "manter")
+        self.assertEqual(delivery["embalagens"], [{"q": 1}])
+        self.assertFalse(delivery["ativo"])
+        self.assertEqual(ov.cadastro_extras["fiscal"]["ncm"], "23099010")
+        prod.refresh_from_db()
+        self.assertEqual(str(prod.preco_venda), "19.90")
+        self.assertTrue(prod.ativo)
+        self.assertEqual(Produto.objects.count(), antes)
+
+    def test_quem_ja_tem_foto_url_extra_ou_ilegivel_fica_de_fora(self):
+        _produto("t1", "Areia Pipicat 4kg", marca="Pipicat")
+        ProdutoGestaoOverlayAgro.objects.create(
+            produto_externo_id="t1",
+            cadastro_extras={"delivery": {"imagem_base64": "ja-tem", "imagem_mime": "image/jpeg"}},
+        )
+        lote = criar_lote(categoria="Racoes", pares=self._par(), mapa_planilha=None, usuario=self.user)
+        self.assertEqual(lote["itens"][0]["produto_id"], "")
+        res = gravar_lote(
+            lote_id=lote["lote_id"],
+            chave="k-tem",
+            escolhas=[{"id": lote["itens"][0]["id"], "produto_id": "t1"}],
+            usuario=self.user,
+        )
+        self.assertEqual(res["gravados"], 0)
+        self.assertEqual(res["pulados"], 1)
+
+    def test_trava_se_a_foto_apareceu_depois_da_sugestao(self):
+        _produto("t2", "Areia Pipicat 4kg", marca="Pipicat")
+        lote = criar_lote(categoria="Racoes", pares=self._par(), mapa_planilha=None, usuario=self.user)
+        self.assertEqual(lote["itens"][0]["status"], "sugerido")
+        ProdutoGestaoOverlayAgro.objects.create(
+            produto_externo_id="t2",
+            cadastro_extras={"delivery": {"imagem_url": "http://loja/foto.jpg"}},
+        )
+        res = gravar_lote(
+            lote_id=lote["lote_id"],
+            chave="k-tarde",
+            escolhas=[{"id": lote["itens"][0]["id"], "produto_id": "t2"}],
+            usuario=self.user,
+        )
+        self.assertEqual(res["gravados"], 0)
+        ov = ProdutoGestaoOverlayAgro.objects.get(produto_externo_id="t2")
+        self.assertEqual(ov.cadastro_extras["delivery"]["imagem_url"], "http://loja/foto.jpg")
+        self.assertFalse(ov.cadastro_extras["delivery"].get("imagem_base64"))
+
+    def test_recusa_fantasma_outra_categoria_e_catalogo_legado(self):
+        _produto("ok1", "Areia Pipicat 4kg", marca="Pipicat")
+        lote = criar_lote(categoria="Racoes", pares=self._par("foto.jpg"), mapa_planilha={"foto.jpg": "agro:vn:1"}, usuario=self.user)
+        self.assertEqual(lote["itens"][0]["produto_id"], "")
+        res = gravar_lote(
+            lote_id=lote["lote_id"],
+            chave="k-vn",
+            escolhas=[{"id": lote["itens"][0]["id"], "produto_id": "agro:vn:1"}],
+            usuario=self.user,
+        )
+        self.assertEqual(res["gravados"], 0)
+        self.assertFalse(Produto.objects.filter(produto_externo_id="agro:vn:1").exists())
+        lote2 = criar_lote(categoria="Racoes", pares=self._par(), mapa_planilha=None, usuario=self.user)
+        res2 = gravar_lote(
+            lote_id=lote2["lote_id"],
+            chave="k-outra",
+            escolhas=[{"id": lote2["itens"][0]["id"], "produto_id": "nao-existe"}],
+            usuario=self.user,
+        )
+        self.assertEqual(res2["gravados"], 0)
+        with override_settings(AGRO_FONTE_CATALOGO="legacy"):
+            r = self.client.get("/api/produtos/cadastro/fotos-lote/painel/")
+        self.assertEqual(r.status_code, 403)
+        self.assertIn("desligado", r.json()["erro"])
+
+    def test_categoria_do_overlay_manda(self):
+        _produto("med1", "Shampoo", categoria="Racoes", marca="Vet")
+        ProdutoGestaoOverlayAgro.objects.create(produto_externo_id="med1", categoria="Medicamentos", nome="Shampoo Vet")
+        from produtos.fotos_lote_util import painel
+
+        racoes = painel("Racoes")
+        meds = painel("Medicamentos")
+        self.assertEqual([p["id"] for p in racoes["produtos"]], [])
+        self.assertEqual([p["id"] for p in meds["produtos"]], ["med1"])
+
+    def test_idempotente_e_desfaz_so_se_a_foto_for_a_mesma(self):
+        prod = _produto("u2", "Areia Pipicat 4kg", marca="Pipicat", preco="8.00")
+        lote = criar_lote(categoria="Racoes", pares=self._par(), mapa_planilha=None, usuario=self.user)
+        escolha = [{"id": lote["itens"][0]["id"], "produto_id": "u2"}]
+        a = gravar_lote(lote_id=lote["lote_id"], chave="igual", escolhas=escolha, usuario=self.user)
+        b = gravar_lote(lote_id=lote["lote_id"], chave="igual", escolhas=escolha, usuario=self.user)
+        self.assertEqual(a["gravados"], 1)
+        self.assertTrue(b["repetido"])
+        self.assertEqual(b["gravados"], 1)
+        des = desfazer_lote(lote_id=lote["lote_id"], usuario=self.user)
+        self.assertEqual(des["desfeitos"], 1)
+        ov = ProdutoGestaoOverlayAgro.objects.get(produto_externo_id="u2")
+        self.assertFalse(str(ov.cadastro_extras["delivery"].get("imagem_base64") or "").strip())
+        prod.preco_venda = "30.00"
+        prod.save(update_fields=["preco_venda"])
+        lote2 = criar_lote(categoria="Racoes", pares=self._par("pipicat areia 4kg.png"), mapa_planilha=None, usuario=self.user)
+        gravar_lote(
+            lote_id=lote2["lote_id"],
+            chave="k2",
+            escolhas=[{"id": lote2["itens"][0]["id"], "produto_id": "u2"}],
+            usuario=self.user,
+        )
+        ov.refresh_from_db()
+        ov.cadastro_extras["delivery"]["imagem_base64"] = "trocada-por-outro"
+        ov.save(update_fields=["cadastro_extras"])
+        prod.preco_venda = "44.00"
+        prod.save(update_fields=["preco_venda"])
+        des2 = desfazer_lote(lote_id=lote2["lote_id"], usuario=self.user)
+        self.assertEqual(des2["desfeitos"], 0)
+        self.assertEqual(des2["mantidos"], 1)
+        ov.refresh_from_db()
+        self.assertEqual(ov.cadastro_extras["delivery"]["imagem_base64"], "trocada-por-outro")
+        prod.refresh_from_db()
+        self.assertEqual(str(prod.preco_venda), "44.00")
+
+    def test_planilha_arquivo_que_nao_veio(self):
+        _produto("u3", "Areia Pipicat 4kg", marca="Pipicat")
+        lote = criar_lote(
+            categoria="Racoes",
+            pares=self._par(),
+            mapa_planilha={"outra.jpg": "u3"},
+            usuario=self.user,
+        )
+        motivos = [i["motivo"] for i in lote["itens"]]
+        self.assertIn("Arquivo não veio", motivos)
+
+    def test_csrf_e_botao_so_na_lista(self):
+        cru = Client(enforce_csrf_checks=True)
+        cru.login(username="caixa", password="caixa-teste")
+        r = cru.post("/api/produtos/cadastro/fotos-lote/receber/", {})
+        self.assertEqual(r.status_code, 403)
+        pagina = self.client.get("/produtos/cadastro-erp/")
+        self.assertContains(pagina, 'id="cadastro-btn-fotos-lote"')
+        self.assertContains(pagina, 'id="fotos-lote-modal"')
+        detalhe = self.client.get("/produtos/cadastro-erp/produto/u1/")
+        self.assertNotContains(detalhe, "cadastro-btn-fotos-lote")
+
+    def test_modal_antigo_nao_apaga_a_foto_nova(self):
+        _produto("u4", "Areia Pipicat 4kg", marca="Pipicat")
+        jpeg = _jpeg()
+        import base64
+
+        b64 = base64.b64encode(jpeg).decode("ascii")
+        ov = ProdutoGestaoOverlayAgro.objects.create(
+            produto_externo_id="u4",
+            cadastro_extras={
+                "fiscal": {"ncm": "23099010"},
+                "delivery": {
+                    "imagem_base64": b64,
+                    "imagem_mime": "image/jpeg",
+                    "descricao": "antes",
+                    "ativo": False,
+                    "obs_interna": "manter",
+                },
+            },
+        )
+        ov.refresh_from_db()
+        atual = versao_galeria(ov.cadastro_extras["delivery"], ov.atualizado_em)
+        corpo = {
+            "produto_id": "u4",
+            "delivery": {
+                "descricao": "depois",
+                "imagem_base64": "",
+                "imagem_mime": "image/jpeg",
+                "ativo": False,
+                "galeria_versao": "modal-antigo",
+            },
+        }
+        r = self.client.post(
+            "/api/produtos/gestao/overlay/",
+            data=__import__("json").dumps(corpo),
+            content_type="application/json",
+        )
+        self.assertEqual(r.status_code, 200, r.content[:500])
+        ov.refresh_from_db()
+        self.assertEqual(ov.cadastro_extras["delivery"]["imagem_base64"], b64)
+        self.assertEqual(ov.cadastro_extras["delivery"]["descricao"], "depois")
+        self.assertEqual(ov.cadastro_extras["delivery"]["obs_interna"], "manter")
+        self.assertEqual(ov.cadastro_extras["fiscal"]["ncm"], "23099010")
+        self.assertFalse(ov.cadastro_extras["delivery"]["ativo"])
+        corpo["delivery"]["galeria_versao"] = atual
+        corpo["delivery"]["descricao"] = "limpa de proposito"
+        r2 = self.client.post(
+            "/api/produtos/gestao/overlay/",
+            data=__import__("json").dumps(corpo),
+            content_type="application/json",
+        )
+        self.assertEqual(r2.status_code, 200, r2.content[:500])
+        ov.refresh_from_db()
+        self.assertFalse(str(ov.cadastro_extras["delivery"].get("imagem_base64") or "").strip())
+        self.assertEqual(ov.cadastro_extras["delivery"]["descricao"], "limpa de proposito")
+
+
+@FONTE
+class ConcorrenciaTests(TransactionTestCase):
+    def setUp(self):
+        self.user = User.objects.create_user("caixa2", password="caixa-teste")
+
+    def _lote(self, pid, nome_arquivo):
+        _produto(pid, "Areia Pipicat 4kg", marca="Pipicat")
+        return criar_lote(
+            categoria="Racoes",
+            pares=[(nome_arquivo, _jpeg())],
+            mapa_planilha=None,
+            usuario=self.user,
+        )
+
+    def test_dois_cliques_na_mesma_chave(self):
+        if connection.vendor != "postgresql":
+            self.skipTest("A trava é validada no PostgreSQL.")
+        lote = self._lote("c1", "pipicat areia 4kg.jpg")
+        escolha = [{"id": lote["itens"][0]["id"], "produto_id": "c1"}]
+
+        def um():
+            try:
+                return gravar_lote(lote_id=lote["lote_id"], chave="duplo", escolhas=escolha, usuario=self.user)
+            finally:
+                connections.close_all()
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            saidas = list(pool.map(lambda _: um(), range(2)))
+        self.assertEqual(sorted(s["gravados"] for s in saidas), [1, 1])
+        self.assertEqual(sum(1 for s in saidas if s.get("repetido")), 1)
+        ov = ProdutoGestaoOverlayAgro.objects.get(produto_externo_id="c1")
+        self.assertTrue(ov.cadastro_extras["delivery"]["imagem_base64"])
+        self.assertEqual(FotoLoteItemAgro.objects.filter(lote_id=lote["lote_id"], status="gravado").count(), 1)
+
+    def test_dois_lotes_no_mesmo_produto(self):
+        if connection.vendor != "postgresql":
+            self.skipTest("A trava é validada no PostgreSQL.")
+        primeiro = self._lote("c2", "pipicat areia 4kg.jpg")
+        segundo = criar_lote(
+            categoria="Racoes",
+            pares=[("pipicat areia 4kg.webp", _jpeg((9, 9, 9)))],
+            mapa_planilha=None,
+            usuario=self.user,
+        )
+        barreira = Barrier(2)
+
+        def ponto():
+            barreira.wait(timeout=15)
+
+        def um(lote, chave):
+            try:
+                return gravar_lote(
+                    lote_id=lote["lote_id"],
+                    chave=chave,
+                    escolhas=[{"id": lote["itens"][0]["id"], "produto_id": "c2"}],
+                    usuario=self.user,
+                )
+            finally:
+                connections.close_all()
+
+        with patch("produtos.fotos_lote_util._ponto_concorrencia", side_effect=ponto):
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                futuros = [
+                    pool.submit(um, primeiro, "lote-a"),
+                    pool.submit(um, segundo, "lote-b"),
+                ]
+                saidas = [f.result(timeout=20) for f in futuros]
+        gravados = sum(s["gravados"] for s in saidas)
+        pulados = sum(s["pulados"] for s in saidas)
+        self.assertEqual(gravados, 1)
+        self.assertEqual(pulados, 1)

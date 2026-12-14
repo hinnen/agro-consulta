@@ -33,6 +33,7 @@ from . import views_planos_conta
 from . import views_conta_bancaria_loja
 from . import contagem_ciclica_views
 from . import contagem_ciclica_admin_views
+from . import views_fotos_lote
 from . import views_fotos_produto
 from . import views_etiquetas_solicitacao
 from . import views_meta_vendas
@@ -1376,6 +1377,36 @@ urlpatterns = [
     path('api/planograma/expositores', planograma_views.api_planograma_expositores, name='api_planograma_expositores'),
     path('api/planograma/expositores/<int:pk>', planograma_views.api_planograma_expositor, name='api_planograma_expositor'),
     path('api/produtos/cadastro/', views.api_produtos_cadastro, name='api_produtos_cadastro'),
+    path(
+        'api/produtos/cadastro/fotos-lote/painel/',
+        views_fotos_lote.api_fotos_lote_painel,
+        name='api_fotos_lote_painel',
+    ),
+    path(
+        'api/produtos/cadastro/fotos-lote/planilha/',
+        views_fotos_lote.api_fotos_lote_planilha,
+        name='api_fotos_lote_planilha',
+    ),
+    path(
+        'api/produtos/cadastro/fotos-lote/receber/',
+        views_fotos_lote.api_fotos_lote_receber,
+        name='api_fotos_lote_receber',
+    ),
+    path(
+        'api/produtos/cadastro/fotos-lote/historico/',
+        views_fotos_lote.api_fotos_lote_historico,
+        name='api_fotos_lote_historico',
+    ),
+    path(
+        'api/produtos/cadastro/fotos-lote/<int:lote_id>/gravar/',
+        views_fotos_lote.api_fotos_lote_gravar,
+        name='api_fotos_lote_gravar',
+    ),
+    path(
+        'api/produtos/cadastro/fotos-lote/<int:lote_id>/desfazer/',
+        views_fotos_lote.api_fotos_lote_desfazer,
+        name='api_fotos_lote_desfazer',
+    ),
     path(
         'api/produtos/cadastro/export-xlsx/',
         views.api_produtos_cadastro_export_xlsx,
