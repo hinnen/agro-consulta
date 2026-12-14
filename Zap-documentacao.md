@@ -119,7 +119,7 @@ Mensagem nova grava o dia e a hora de envio que vêm no aviso da Z-API. O despej
 
 Quem ainda não escolheu a loja recebe só o menu. Quem já tem loja recebe só a saudação. As duas não saem juntas.
 
-Em Ajustes → Recursos, «Áudio → texto» começa desligado. Ligado, o áudio novo ganha o texto neste PC, com «Transcrevendo...» e a rodinha. O áudio continua. O modelo medium já está no PC.
+Em Ajustes → Recursos, «Áudio → texto» está desligado. Ligado, a tela parava de mostrar mensagem nova enquanto transcrevia e o banco enchia. 14/12 17:19: desligado de novo e as conexões paradas do banco foram soltas. A conversa não foi apagada.
 
 ## Cuidado
 
