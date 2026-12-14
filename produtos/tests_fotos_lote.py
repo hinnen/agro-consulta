@@ -181,6 +181,13 @@ class ImagemTests(TestCase):
         self.assertEqual(casar_arquivo("OUTRA  FOTO.PNG", nomes), "Outra Foto.webp")
         self.assertEqual(casar_arquivo("Shampoo.jpeg", nomes), "shampoo.png")
         self.assertEqual(casar_arquivo("nao tem.jpg", nomes), "")
+        fotos_renan = ["Billy_Dog_Adulto_Carne.webp", "akiles adulto carne 18 azul.webp"]
+        self.assertEqual(
+            casar_arquivo("Akiles_Adulto_Carne_18_Azul.webp", fotos_renan),
+            "akiles adulto carne 18 azul.webp",
+        )
+        self.assertEqual(casar_arquivo("Billy_Dog_Adulto_Carne", fotos_renan), "Billy_Dog_Adulto_Carne.webp")
+        self.assertEqual(casar_arquivo("Ração Fictícia Cão Adulto", fotos_renan), "")
 
     def test_galeria_duvida_nao_e_vazia(self):
         self.assertEqual(avaliar_galeria({})[0], "vazia")
@@ -422,6 +429,36 @@ class GravacaoTests(TestCase):
             [i["motivo"] for i in lote["itens"]].count("Arquivo não veio"),
             1,
         )
+
+    def test_planilha_liga_arquivo_na_linha_e_nao_sugere_pelo_nome(self):
+        _produto("adulto", "Ração Fictícia Cão Adulto 15kg", marca="Demo Local")
+        _produto("filhote", "Ração Fictícia Cão Filhote 10kg", marca="Demo Local")
+        lote = criar_lote(
+            categoria="Racoes",
+            pares=[
+                ("Billy_Dog_Adulto_Carne.webp", _jpeg()),
+                ("akiles adulto carne 18 azul.webp", _jpeg((2, 2, 2))),
+                ("Ração Fictícia Cão Filhote 10kg.jpg", _jpeg((3, 3, 3))),
+            ],
+            mapa_planilha={
+                "Akiles_Adulto_Carne_18_Azul.webp": "adulto",
+                "Billy_Dog_Adulto_Carne": "filhote",
+                "Ração Fictícia Cão Adulto": "gato",
+            },
+            usuario=self.user,
+        )
+        por_arq = {i["arquivo"]: i for i in lote["itens"]}
+        self.assertEqual(por_arq["akiles adulto carne 18 azul.webp"]["produto_id"], "adulto")
+        self.assertEqual(por_arq["akiles adulto carne 18 azul.webp"]["confianca"], "planilha")
+        self.assertEqual(por_arq["Billy_Dog_Adulto_Carne.webp"]["produto_id"], "filhote")
+        self.assertEqual(por_arq["Billy_Dog_Adulto_Carne.webp"]["confianca"], "planilha")
+        fora = por_arq["Ração Fictícia Cão Filhote 10kg.jpg"]
+        self.assertEqual(fora["produto_id"], "")
+        self.assertEqual(fora["confianca"], "")
+        self.assertEqual(fora["motivo"], "Não está na planilha")
+        nao_veio = [i for i in lote["itens"] if i["motivo"] == "Arquivo não veio"]
+        self.assertEqual(len(nao_veio), 1)
+        self.assertEqual(nao_veio[0]["arquivo"], "Ração Fictícia Cão Adulto")
 
     def test_csrf_e_botao_so_na_lista(self):
         cru = Client(enforce_csrf_checks=True)

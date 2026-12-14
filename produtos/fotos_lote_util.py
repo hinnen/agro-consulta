@@ -77,11 +77,15 @@ def nome_estavel(nome: str) -> str:
 _EXT_FOTO = (".jpeg", ".jpg", ".png", ".webp")
 
 
-def _sem_espaco(nome: str) -> str:
-    s = str(nome or "")
+def _normalizar_arquivo(nome: str) -> str:
+    """Mesmo arquivo: maiúscula, acento, espaço, underline ou hífen não separam."""
+    s = nome_estavel(nome)
+    n = unicodedata.normalize("NFKD", s)
+    n = "".join(ch for ch in n if not unicodedata.combining(ch))
+    n = n.casefold().replace("_", " ").replace("-", " ")
     for espaco in ("\u00a0", "\u2007", "\u202f", "\u2009", "\u3000"):
-        s = s.replace(espaco, " ")
-    return re.sub(r"\s+", "", s).casefold()
+        n = n.replace(espaco, " ")
+    return re.sub(r"\s+", "", n)
 
 
 def _ext_foto(chave: str) -> str:
@@ -97,17 +101,18 @@ def _stem_foto(chave: str) -> str:
 
 
 def casar_arquivo(nome_planilha: str, nomes: list[str]) -> str:
-    """Nome da pasta que fecha com a planilha. Vazio se não achou.
+    """Nome da pasta que fecha com a coluna Arquivo. Vazio se não achou.
 
-    Maiúscula, espaço e .jpg/.jpeg/.png/.webp não separam o mesmo arquivo.
+    Casa o nome do arquivo, não o nome do produto. Maiúscula, acento, espaço,
+    underline, hífen e .jpg/.jpeg/.png/.webp não separam o mesmo arquivo.
     """
-    chave = _sem_espaco(nome_estavel(nome_planilha))
+    chave = _normalizar_arquivo(nome_planilha)
     if not chave or not nomes:
         return ""
     por_chave: dict[str, list[str]] = {}
     por_stem: dict[str, list[str]] = {}
     for nome in nomes:
-        k = _sem_espaco(nome_estavel(nome))
+        k = _normalizar_arquivo(nome)
         if not k:
             continue
         por_chave.setdefault(k, []).append(nome)
@@ -119,7 +124,7 @@ def casar_arquivo(nome_planilha: str, nomes: list[str]) -> str:
     if not candidatos:
         return ""
     if _ext_foto(chave) in {".jpg", ".jpeg"}:
-        familia = [n for n in candidatos if _ext_foto(_sem_espaco(nome_estavel(n))) in {".jpg", ".jpeg"}]
+        familia = [n for n in candidatos if _ext_foto(_normalizar_arquivo(n)) in {".jpg", ".jpeg"}]
         if familia:
             return familia[0]
     if len(candidatos) == 1:
@@ -799,7 +804,7 @@ def criar_lote(*, categoria: str, pares: list[tuple[str, bytes]], mapa_planilha:
 
     mapa = mapa_planilha or {}
     ligacao: dict[int, str] = {}
-    stems_achados: set[str] = set()
+    achados: set[str] = set()
     livres = list(range(len(entradas)))
     for arq, pid in mapa.items():
         nomes_livres = [entradas[i].get("origem") or entradas[i]["nome"] for i in livres]
@@ -809,7 +814,13 @@ def criar_lote(*, categoria: str, pares: list[tuple[str, bytes]], mapa_planilha:
         pos = nomes_livres.index(escolhido)
         idx = livres.pop(pos)
         ligacao[idx] = str(pid or "").strip()
-        stems_achados.add(_stem_foto(_sem_espaco(nome_estavel(arq))))
+        achados.add(arq)
+    sem_planilha = {
+        "produto_id": "",
+        "status": "revisar",
+        "motivo": "Não está na planilha",
+        "confianca": "",
+    }
     with transaction.atomic():
         lote = FotoLoteAgro.objects.create(categoria=cat, usuario=usuario if getattr(usuario, "is_authenticated", False) else None)
         for idx, entrada in enumerate(entradas):
@@ -824,6 +835,8 @@ def criar_lote(*, categoria: str, pares: list[tuple[str, bytes]], mapa_planilha:
             pid_plan = ligacao.get(idx) or ""
             if pid_plan:
                 sug = _sugerir_planilha(pid_plan, por_id)
+            elif mapa:
+                sug = sem_planilha
             else:
                 sug = sugerir_produto(entrada["nome"], produtos)
             FotoLoteItemAgro.objects.create(
@@ -838,7 +851,7 @@ def criar_lote(*, categoria: str, pares: list[tuple[str, bytes]], mapa_planilha:
                 miniatura_b64=entrada["miniatura"],
             )
         for arq in mapa:
-            if _stem_foto(_sem_espaco(nome_estavel(arq))) in stems_achados:
+            if arq in achados:
                 continue
             FotoLoteItemAgro.objects.create(
                 lote=lote,

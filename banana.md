@@ -1750,9 +1750,9 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 | Pacote | Status | Migração | Prova |
 | ------ | ------ | -------- | ----- |
-| Fotos em lote no cadastro | 🟡 Só no teste | `0166_fotos_lote` · três tabelas | 18 testes no PostgreSQL descartável, inclusive dois cliques ao mesmo tempo |
+| Fotos em lote no cadastro | 🟡 Só no teste | `0166_fotos_lote` · três tabelas | 20 testes no PostgreSQL descartável, inclusive dois cliques ao mesmo tempo |
 
-No cadastro, modo lista, botão **Fotos em lote**. Escolhe a categoria, vê quem tem foto e quem não tem, manda pasta, fotos ou ZIP e pode baixar a planilha desta tela (não é a planilha de preço). O sistema sugere pelo nome ou pelo código. Peso, filhote/adulto e marca parecida não grudam sozinhos. Só grava depois da conferência, e só em ficha que não tem foto nenhuma. Desfazer tira só essa inclusão, se ninguém mudou a foto depois. Não busca foto na internet. Visual alinhado ao cadastro (faixa verde, botões grandes, sem laranja). A planilha acha o arquivo da pasta mesmo com maiúscula, espaço ou extensão jpg, jpeg, png e webp. Não visto na loja.
+No cadastro, modo lista, botão **Fotos em lote**. Escolhe a categoria, vê quem tem foto e quem não tem, manda pasta, fotos ou ZIP e pode baixar a planilha desta tela (não é a planilha de preço). O sistema sugere pelo nome ou pelo código. Peso, filhote/adulto e marca parecida não grudam sozinhos. Só grava depois da conferência, e só em ficha que não tem foto nenhuma. Desfazer tira só essa inclusão, se ninguém mudou a foto depois. Não busca foto na internet. Visual alinhado ao cadastro (faixa verde, botões grandes, sem laranja). A planilha acha o arquivo da pasta pelo nome (maiúscula, espaço, underline ou extensão jpg, jpeg, png e webp) e usa o produto daquela linha. Foto que não está na planilha não gruda em outro produto pelo nome. Não visto na loja.
 
 ### 🟡 Só no teste — **09/12** · Fretes e pedidos online
 
