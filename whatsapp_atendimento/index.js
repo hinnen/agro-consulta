@@ -206,7 +206,12 @@ function textoDe(msg) {
   if (m.imageMessage) return String(m.imageMessage.caption || "[imagem]");
   if (m.videoMessage) return String(m.videoMessage.caption || "[vídeo]");
   if (m.audioMessage) return "[áudio]";
-  if (m.documentMessage) return String(m.documentMessage.fileName || "[arquivo]");
+  if (m.documentMessage) {
+    const doc = m.documentMessage;
+    const cap = String(doc.caption || "").trim();
+    if (cap) return cap;
+    return String(doc.fileName || doc.title || "[arquivo]");
+  }
   if (m.stickerMessage) return "[figurinha]";
   if (m.reactionMessage) return String(m.reactionMessage.text || "");
   return "";
@@ -1071,9 +1076,11 @@ async function baixarMidiaCompleta(m, tipos) {
       (inner.imageMessage ||
         inner.audioMessage ||
         inner.stickerMessage ||
-        inner.videoMessage)) ||
+        inner.videoMessage ||
+        inner.documentMessage)) ||
     null;
-  const kind = tipo === "sticker" ? "sticker" : tipo === "video" ? "video" : tipo;
+  const kind =
+    tipo === "sticker" ? "sticker" : tipo === "video" ? "video" : tipo === "document" ? "document" : tipo;
   for (let i = 0; i < 4; i++) {
     try {
       let buf = null;
@@ -1100,8 +1107,14 @@ async function baixarMidiaCompleta(m, tipos) {
   return { tipo, b64: "", mime: mimeDe(m) };
 }
 
+function nomeArquivoDe(m) {
+  const doc = conteudoDe(m) && conteudoDe(m).documentMessage;
+  if (!doc) return "";
+  return String(doc.fileName || doc.title || "");
+}
+
 async function baixarMidia(m) {
-  return baixarMidiaCompleta(m, ["image", "audio", "sticker"]);
+  return baixarMidiaCompleta(m, ["image", "audio", "sticker", "document"]);
 }
 
 function autorDeStatus(m) {
@@ -1261,7 +1274,7 @@ async function enviarEntrada(m, extra) {
       tipo_midia: midia.tipo || tipo,
       midia_b64: midia.b64 || "",
       mime: midia.mime || "",
-      nome_arquivo: String((conteudoDe(m) && conteudoDe(m).documentMessage && conteudoDe(m).documentMessage.fileName) || ""),
+      nome_arquivo: nomeArquivoDe(m),
       reply_wa_id: quote.reply_wa_id || "",
       reply_texto: quote.reply_texto || "",
       buraco: !!(extra && extra.buraco),

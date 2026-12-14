@@ -1869,10 +1869,12 @@ def _nome_cadastro_misturado(nome: str) -> bool:
 
 def _ext_midia(tipo: str, mime: str, nome: str) -> str:
     n = (nome or "").lower()
-    for ext in (".jpg", ".jpeg", ".png", ".webp", ".ogg", ".opus", ".mp3", ".m4a", ".mp4", ".webm"):
+    for ext in (".jpg", ".jpeg", ".png", ".webp", ".ogg", ".opus", ".mp3", ".m4a", ".mp4", ".webm", ".pdf"):
         if n.endswith(ext):
             return ext if ext != ".jpeg" else ".jpg"
     m = (mime or "").lower()
+    if "pdf" in m:
+        return ".pdf"
     if "png" in m:
         return ".png"
     if "webp" in m:
@@ -3411,8 +3413,26 @@ def processar_entrada(
         }.get(tipo_n, "[mensagem sem texto]")
     t = t[:TEXTO_MAX]
     wa = (wa_id or "").strip()[:80]
-    if wa and WhatsAppMensagemAgro.objects.filter(wa_id=wa).exists():
-        return None, "duplicada"
+    if wa:
+        antiga = WhatsAppMensagemAgro.objects.filter(wa_id=wa).first()
+        if antiga is not None:
+            if (
+                tipo_n == "document"
+                and (midia_b64 or "").strip()
+                and not getattr(antiga.arquivo, "name", "")
+            ):
+                err_arq = anexar_midia(
+                    antiga,
+                    tipo_midia="document",
+                    midia_b64=midia_b64,
+                    mime=mime,
+                    nome_arquivo=nome_arquivo,
+                )
+                if not err_arq and getattr(antiga.arquivo, "name", ""):
+                    antiga.save(update_fields=["arquivo", "tipo_midia"])
+                    _bump_msg_rev(antiga.conversa)
+                    return antiga, ""
+            return None, "duplicada"
 
     quando = _ts_aware(ts)
     idade_seg = (timezone.now() - quando).total_seconds() if ts not in (None, "", 0, "0") else 0
