@@ -74,6 +74,59 @@ def nome_estavel(nome: str) -> str:
     return base[:180]
 
 
+_EXT_FOTO = (".jpeg", ".jpg", ".png", ".webp")
+
+
+def _sem_espaco(nome: str) -> str:
+    s = str(nome or "")
+    for espaco in ("\u00a0", "\u2007", "\u202f", "\u2009", "\u3000"):
+        s = s.replace(espaco, " ")
+    return re.sub(r"\s+", "", s).casefold()
+
+
+def _ext_foto(chave: str) -> str:
+    for ext in _EXT_FOTO:
+        if chave.endswith(ext):
+            return ext
+    return ""
+
+
+def _stem_foto(chave: str) -> str:
+    ext = _ext_foto(chave)
+    return chave[: -len(ext)] if ext else chave
+
+
+def casar_arquivo(nome_planilha: str, nomes: list[str]) -> str:
+    """Nome da pasta que fecha com a planilha. Vazio se não achou.
+
+    Maiúscula, espaço e .jpg/.jpeg/.png/.webp não separam o mesmo arquivo.
+    """
+    chave = _sem_espaco(nome_estavel(nome_planilha))
+    if not chave or not nomes:
+        return ""
+    por_chave: dict[str, list[str]] = {}
+    por_stem: dict[str, list[str]] = {}
+    for nome in nomes:
+        k = _sem_espaco(nome_estavel(nome))
+        if not k:
+            continue
+        por_chave.setdefault(k, []).append(nome)
+        por_stem.setdefault(_stem_foto(k), []).append(nome)
+    exatos = por_chave.get(chave) or []
+    if exatos:
+        return exatos[0]
+    candidatos = list(por_stem.get(_stem_foto(chave)) or [])
+    if not candidatos:
+        return ""
+    if _ext_foto(chave) in {".jpg", ".jpeg"}:
+        familia = [n for n in candidatos if _ext_foto(_sem_espaco(nome_estavel(n))) in {".jpg", ".jpeg"}]
+        if familia:
+            return familia[0]
+    if len(candidatos) == 1:
+        return candidatos[0]
+    return ""
+
+
 def norm(texto: str) -> str:
     n = unicodedata.normalize("NFKD", str(texto or ""))
     n = "".join(ch for ch in n if not unicodedata.combining(ch))
@@ -469,6 +522,7 @@ def montar_entradas(pares: list[tuple[str, bytes]]) -> list[dict]:
         nome = nome_estavel(nome_bruto)
         if not nome or not _ext_ok(nome):
             continue
+        origem = nome
         chave = nome.casefold()
         vistos[chave] = vistos.get(chave, 0) + 1
         if vistos[chave] > 1:
@@ -482,6 +536,7 @@ def montar_entradas(pares: list[tuple[str, bytes]]) -> list[dict]:
             entradas.append(
                 {
                     "nome": nome,
+                    "origem": origem,
                     "erro": exc.mensagem,
                     "jpeg": b"",
                     "mime": "",
@@ -493,6 +548,7 @@ def montar_entradas(pares: list[tuple[str, bytes]]) -> list[dict]:
         entradas.append(
             {
                 "nome": nome,
+                "origem": origem,
                 "erro": "",
                 "jpeg": jpeg,
                 "mime": mime,
@@ -742,12 +798,22 @@ def criar_lote(*, categoria: str, pares: list[tuple[str, bytes]], mapa_planilha:
     from produtos.models import FotoLoteAgro, FotoLoteEventoAgro, FotoLoteItemAgro
 
     mapa = mapa_planilha or {}
+    ligacao: dict[int, str] = {}
+    stems_achados: set[str] = set()
+    livres = list(range(len(entradas)))
+    for arq, pid in mapa.items():
+        nomes_livres = [entradas[i].get("origem") or entradas[i]["nome"] for i in livres]
+        escolhido = casar_arquivo(arq, nomes_livres)
+        if not escolhido:
+            continue
+        pos = nomes_livres.index(escolhido)
+        idx = livres.pop(pos)
+        ligacao[idx] = str(pid or "").strip()
+        stems_achados.add(_stem_foto(_sem_espaco(nome_estavel(arq))))
     with transaction.atomic():
         lote = FotoLoteAgro.objects.create(categoria=cat, usuario=usuario if getattr(usuario, "is_authenticated", False) else None)
-        usados = set()
-        for entrada in entradas:
+        for idx, entrada in enumerate(entradas):
             if entrada["erro"]:
-                usados.add(nome_estavel(entrada["nome"]).casefold())
                 FotoLoteItemAgro.objects.create(
                     lote=lote,
                     nome_arquivo=entrada["nome"],
@@ -755,12 +821,7 @@ def criar_lote(*, categoria: str, pares: list[tuple[str, bytes]], mapa_planilha:
                     motivo=entrada["erro"][:200],
                 )
                 continue
-            chave = nome_estavel(entrada["nome"]).casefold()
-            # duplicata ganha prefixo; a planilha casa o nome original
-            chave_plan = chave.split("-", 1)[-1] if entrada["nome"][:2].isdigit() and "-" in entrada["nome"][:4] else chave
-            usados.add(chave)
-            usados.add(chave_plan)
-            pid_plan = mapa.get(chave) or mapa.get(chave_plan) or ""
+            pid_plan = ligacao.get(idx) or ""
             if pid_plan:
                 sug = _sugerir_planilha(pid_plan, por_id)
             else:
@@ -777,7 +838,7 @@ def criar_lote(*, categoria: str, pares: list[tuple[str, bytes]], mapa_planilha:
                 miniatura_b64=entrada["miniatura"],
             )
         for arq in mapa:
-            if arq in usados:
+            if _stem_foto(_sem_espaco(nome_estavel(arq))) in stems_achados:
                 continue
             FotoLoteItemAgro.objects.create(
                 lote=lote,

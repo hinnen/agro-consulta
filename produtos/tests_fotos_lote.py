@@ -22,6 +22,7 @@ from produtos.fotos_lote_util import (
     gravar_lote,
     ler_planilha,
     ler_zip,
+    casar_arquivo,
     montar_entradas,
     nome_estavel,
     sugerir_produto,
@@ -175,6 +176,11 @@ class ImagemTests(TestCase):
         entradas = montar_entradas([("foto.svg.jpg", b"<svg></svg>"), ("boa.jpg", _jpeg())])
         self.assertEqual(entradas[0]["erro"] != "", True)
         self.assertEqual(nome_estavel("pasta/sub/boa.jpg"), "boa.jpg")
+        nomes = ["AREIA  PIPICAT.jpeg", "Outra Foto.webp", "shampoo.png"]
+        self.assertEqual(casar_arquivo("areia pipicat.jpg", nomes), "AREIA  PIPICAT.jpeg")
+        self.assertEqual(casar_arquivo("OUTRA  FOTO.PNG", nomes), "Outra Foto.webp")
+        self.assertEqual(casar_arquivo("Shampoo.jpeg", nomes), "shampoo.png")
+        self.assertEqual(casar_arquivo("nao tem.jpg", nomes), "")
 
     def test_galeria_duvida_nao_e_vazia(self):
         self.assertEqual(avaliar_galeria({})[0], "vazia")
@@ -382,6 +388,40 @@ class GravacaoTests(TestCase):
         )
         motivos = [i["motivo"] for i in lote["itens"]]
         self.assertIn("Arquivo não veio", motivos)
+
+    def test_planilha_acha_jpg_jpeg_png_webp_com_espaco_e_maiuscula(self):
+        _produto("j1", "Areia Pipicat 4kg", marca="Pipicat")
+        _produto("w1", "Racao Golden 15kg", marca="Golden")
+        _produto("p1", "Shampoo Vet", marca="Vet")
+        lote = criar_lote(
+            categoria="Racoes",
+            pares=[
+                ("Racoes/AREIA  PIPICAT.jpeg", _jpeg()),
+                ("Outra Foto.webp", _jpeg((2, 2, 2))),
+                ("shampoo vet.png", _jpeg((3, 3, 3))),
+                ("sem planilha.jpg", _jpeg((4, 4, 4))),
+            ],
+            mapa_planilha={
+                "areia pipicat.jpg": "j1",
+                "OUTRA  FOTO.PNG": "w1",
+                "Shampoo Vet.webp": "p1",
+                "nao esta na pasta.jpg": "j1",
+            },
+            usuario=self.user,
+        )
+        por_arq = {i["arquivo"]: i for i in lote["itens"]}
+        self.assertEqual(por_arq["AREIA  PIPICAT.jpeg"]["produto_id"], "j1")
+        self.assertEqual(por_arq["AREIA  PIPICAT.jpeg"]["confianca"], "planilha")
+        self.assertEqual(por_arq["Outra Foto.webp"]["produto_id"], "w1")
+        self.assertEqual(por_arq["Outra Foto.webp"]["confianca"], "planilha")
+        self.assertEqual(por_arq["shampoo vet.png"]["produto_id"], "p1")
+        self.assertEqual(por_arq["shampoo vet.png"]["confianca"], "planilha")
+        self.assertIn("sem planilha.jpg", por_arq)
+        self.assertEqual(por_arq["sem planilha.jpg"]["confianca"], "")
+        self.assertEqual(
+            [i["motivo"] for i in lote["itens"]].count("Arquivo não veio"),
+            1,
+        )
 
     def test_csrf_e_botao_so_na_lista(self):
         cru = Client(enforce_csrf_checks=True)
