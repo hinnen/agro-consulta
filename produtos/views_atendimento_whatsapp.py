@@ -1350,10 +1350,16 @@ def api_atendimento_whatsapp_recurso_acao(request):
     elif acao == "audio_texto":
         if not recurso_on(cfg, "feat_audio_texto"):
             return JsonResponse({"ok": False, "erro": "Recurso desligado (Bot → Recursos)."}, status=400)
-        return JsonResponse(
-            {"ok": False, "erro": "Áudio em texto ainda não transcreve."},
-            status=400,
-        )
+        from produtos.atendimento_whatsapp_audio_texto import transcrever_mensagem
+
+        try:
+            mid = int(data.get("mensagem_id") or 0)
+        except (TypeError, ValueError):
+            mid = 0
+        texto, err_audio = transcrever_mensagem(mid, cid)
+        if err_audio:
+            return JsonResponse({"ok": False, "erro": err_audio}, status=400)
+        return JsonResponse({"ok": True, "texto": texto})
     else:
         return JsonResponse({"ok": False, "erro": "Ação desconhecida."}, status=400)
 

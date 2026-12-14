@@ -1392,8 +1392,21 @@ def _enfileirar_saida(
             teto=MAX_SAIDA_MIDIA_BYTES,
         )
     m.save()
+    if (tipo_midia or "").strip().lower() == "audio" and getattr(m.arquivo, "name", ""):
+        from produtos.atendimento_whatsapp_audio_texto import agendar_transcricao, deve_transcrever
+        from produtos.atendimento_whatsapp_bot_config import carregar_bot
+        from produtos.atendimento_whatsapp_recursos import recurso_on
+
+        if deve_transcrever(
+            ligado=recurso_on(carregar_bot(), "feat_audio_texto"),
+            historico=False,
+            tipo="audio",
+            tem_arquivo=True,
+        ):
+            agendar_transcricao(m.pk)
+            m.refresh_from_db(fields=["texto"])
     if atualizar_preview and (tipo_midia or "").strip().lower() != "reaction":
-        prev_txt = texto
+        prev_txt = m.texto if (tipo_midia or "").strip().lower() == "audio" and (m.texto or "").strip() else texto
         if (tipo_midia or "").strip().lower() == "pix_copy" and PIX_COPY_SEP in texto:
             prev_txt = texto.replace(PIX_COPY_SEP, " ").strip()
         conversa.ultima_preview = _preview(prev_txt)
@@ -1901,6 +1914,19 @@ def processar_entrada(
         msg.save()
     except IntegrityError:
         return None, "duplicada"
+    if getattr(msg.arquivo, "name", ""):
+        from produtos.atendimento_whatsapp_audio_texto import agendar_transcricao, deve_transcrever
+        from produtos.atendimento_whatsapp_recursos import recurso_on
+
+        if deve_transcrever(
+            ligado=recurso_on(cfg, "feat_audio_texto"),
+            historico=historico,
+            tipo=tipo_n,
+            tem_arquivo=True,
+        ):
+            agendar_transcricao(msg.pk)
+            msg.refresh_from_db(fields=["texto"])
+            t = msg.texto or t
     conv.ultima_preview = _preview(t)
     if buraco:
         era_ultima = not conv.ultima_em or quando >= conv.ultima_em

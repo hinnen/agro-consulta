@@ -826,3 +826,18 @@
   html[data-wa-skin="v2"] .wa-skin .wa-b:focus-within .wa-chevron { display: block; }
   html[data-wa-skin="v2"] .wa-skin .wa-chevron:hover { background: #fff; color: #111b21; }
 }
+
+.wa-giro {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 6px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  vertical-align: -1px;
+  animation: wa-giro 0.7s linear infinite;
+}
+@keyframes wa-giro {
+  to { transform: rotate(360deg); }
+}
