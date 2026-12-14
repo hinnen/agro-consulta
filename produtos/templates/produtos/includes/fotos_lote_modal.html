@@ -30,9 +30,12 @@
       <div id="fotos-lote-lista" class="fotos-lote-lista"></div>
       <div id="fotos-lote-hist" class="fotos-lote-hist hidden"></div>
     </div>
-    <div class="px-5 py-3 border-t border-slate-200 bg-slate-50 flex flex-wrap gap-2 shrink-0">
-      <button type="button" id="fotos-lote-gravar" class="min-h-[3rem] px-5 rounded-xl bg-emerald-600 text-white text-sm font-black uppercase border-2 border-emerald-800">Gravar só quem não tem foto</button>
-      <button type="button" id="fotos-lote-historico" class="min-h-[3rem] px-5 rounded-xl border-2 border-slate-300 bg-white text-sm font-black uppercase text-slate-800">Histórico</button>
+    <div class="px-5 py-3 border-t border-slate-200 bg-slate-50 flex flex-col gap-2 shrink-0">
+      <div id="fotos-lote-resultado" class="hidden" role="status" aria-live="assertive"></div>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" id="fotos-lote-gravar" class="min-h-[3rem] px-5 rounded-xl bg-emerald-600 text-white text-sm font-black uppercase border-2 border-emerald-800">Gravar só quem não tem foto</button>
+        <button type="button" id="fotos-lote-historico" class="min-h-[3rem] px-5 rounded-xl border-2 border-slate-300 bg-white text-sm font-black uppercase text-slate-800">Histórico</button>
+      </div>
     </div>
   </div>
 </div>
@@ -57,4 +60,7 @@
   .fotos-lote-motivo { font-size: 0.85rem; font-weight: 700; color: #334155; }
   .fotos-lote-hist { display: flex; flex-direction: column; gap: 0.45rem; border-top: 2px solid #e2e8f0; padding-top: 0.5rem; }
   .fotos-lote-hist > div { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; font-weight: 700; color: #0f172a; }
+  #fotos-lote-resultado ul { margin: 0.2rem 0 0.35rem 1.1rem; }
+  #fotos-lote-resultado li { margin: 0.1rem 0; }
+  #fotos-lote-gravar:disabled { cursor: wait; }
 </style>

@@ -989,16 +989,33 @@ def gravar_lote(*, lote_id: int, chave: str, escolhas: list[dict], usuario) -> d
                 continue
             item = por_item.get(item_id)
             if item is None or not item.imagem:
+                pulados.append({
+                    "id": item_id,
+                    "arquivo": item.nome_arquivo if item is not None else "",
+                    "produto": "",
+                    "motivo": "Foto não encontrada",
+                })
                 continue
             pid = str(escolha.get("produto_id") or "").strip()[:64]
             if not pid:
                 continue
-            if pid in vistos_pid:
-                pulados.append({"id": item.id, "arquivo": item.nome_arquivo, "motivo": "Foto repetida no mesmo produto"})
-                continue
             prod = produtos.get(pid)
+            nome_prod = (prod.get("nome") if prod else "") or ""
+            if pid in vistos_pid:
+                pulados.append({
+                    "id": item.id,
+                    "arquivo": item.nome_arquivo,
+                    "produto": nome_prod,
+                    "motivo": "Foto repetida no mesmo produto",
+                })
+                continue
             if prod is None:
-                pulados.append({"id": item.id, "arquivo": item.nome_arquivo, "motivo": "Não está nesta categoria"})
+                pulados.append({
+                    "id": item.id,
+                    "arquivo": item.nome_arquivo,
+                    "produto": "",
+                    "motivo": "Não está nesta categoria",
+                })
                 continue
             status, info = _gravar_um(pid, bytes(item.imagem), usuario)
             if status == "gravado":
@@ -1009,12 +1026,22 @@ def gravar_lote(*, lote_id: int, chave: str, escolhas: list[dict], usuario) -> d
                 item.motivo = "Foto gravada"
                 item.imagem = None
                 item.save(update_fields=["produto_externo_id", "status", "gravado_sha", "motivo", "imagem"])
-                gravados.append({"id": item.id, "produto_id": pid, "arquivo": item.nome_arquivo})
+                gravados.append({
+                    "id": item.id,
+                    "produto_id": pid,
+                    "produto": nome_prod,
+                    "arquivo": item.nome_arquivo,
+                })
             else:
                 item.status = "pulado"
                 item.motivo = info[:200]
                 item.save(update_fields=["status", "motivo"])
-                pulados.append({"id": item.id, "arquivo": item.nome_arquivo, "motivo": info})
+                pulados.append({
+                    "id": item.id,
+                    "arquivo": item.nome_arquivo,
+                    "produto": nome_prod,
+                    "motivo": info,
+                })
         resultado = {
             "ok": True,
             "lote_id": lote.id,

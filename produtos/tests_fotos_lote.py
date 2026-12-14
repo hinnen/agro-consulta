@@ -266,6 +266,8 @@ class GravacaoTests(TestCase):
                 usuario=self.user,
             )
         self.assertEqual(res["gravados"], 1)
+        self.assertEqual(res["itens_gravados"][0]["produto"], "Areia Pipicat 4kg")
+        self.assertEqual(res["itens_gravados"][0]["arquivo"], "pipicat areia 4kg.jpg")
         ov.refresh_from_db()
         delivery = ov.cadastro_extras["delivery"]
         self.assertTrue(delivery["imagem_base64"])
@@ -295,6 +297,8 @@ class GravacaoTests(TestCase):
         )
         self.assertEqual(res["gravados"], 0)
         self.assertEqual(res["pulados"], 1)
+        self.assertEqual(res["itens_pulados"][0]["produto"], "Areia Pipicat 4kg")
+        self.assertTrue(res["itens_pulados"][0]["motivo"])
 
     def test_trava_se_a_foto_apareceu_depois_da_sugestao(self):
         _produto("t2", "Areia Pipicat 4kg", marca="Pipicat")
@@ -468,6 +472,8 @@ class GravacaoTests(TestCase):
         pagina = self.client.get("/produtos/cadastro-erp/")
         self.assertContains(pagina, 'id="cadastro-btn-fotos-lote"')
         self.assertContains(pagina, 'id="fotos-lote-modal"')
+        self.assertContains(pagina, 'id="fotos-lote-resultado"')
+        self.assertContains(pagina, "fotos_lote.js?v=3")
         detalhe = self.client.get("/produtos/cadastro-erp/produto/u1/")
         self.assertNotContains(detalhe, "cadastro-btn-fotos-lote")
 
