@@ -29,12 +29,14 @@
 
   function abrir() {
     modal.classList.remove('hidden');
+    modal.classList.add('flex');
     categoriaEl.focus();
     carregarPainel(categoriaEl.value || '');
   }
 
   function fechar() {
     modal.classList.add('hidden');
+    modal.classList.remove('flex');
     abrirBtn.focus();
   }
 
@@ -157,15 +159,20 @@
           if (lote.status === 'gravado' || lote.status === 'parcial') {
             var sim = document.createElement('button');
             sim.type = 'button';
-            sim.className = 'cadastro-erp-btn fotos-lote-laranja';
+            sim.className = 'min-h-[2.75rem] px-4 rounded-xl bg-slate-700 text-white text-xs font-black uppercase';
             sim.textContent = 'Desfazer só a inclusão';
             var nao = document.createElement('button');
             nao.type = 'button';
-            nao.className = 'cadastro-erp-btn';
+            nao.className = 'min-h-[2.75rem] px-4 rounded-xl border-2 border-slate-300 bg-white text-xs font-black uppercase text-slate-800';
             nao.textContent = 'Não';
             nao.hidden = true;
             sim.addEventListener('click', function () {
-              if (nao.hidden) { nao.hidden = false; sim.textContent = 'Sim, desfazer'; return; }
+              if (nao.hidden) {
+                nao.hidden = false;
+                sim.textContent = 'Sim, desfazer';
+                sim.className = 'min-h-[2.75rem] px-4 rounded-xl bg-emerald-600 text-white text-xs font-black uppercase border-2 border-emerald-800';
+                return;
+              }
               fetch('/api/produtos/cadastro/fotos-lote/' + lote.id + '/desfazer/', {
                 method: 'POST', credentials: 'same-origin', headers: { 'X-CSRFToken': csrf() }
               }).then(function (r) { return r.json(); }).then(function (res) {
