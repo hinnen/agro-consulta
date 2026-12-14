@@ -2599,9 +2599,22 @@ def _enfileirar_saida(
             raise
         m.wa_id = ""
         m.save()
+    if (tipo_midia or "").strip().lower() == "audio" and getattr(m.arquivo, "name", ""):
+        from produtos.atendimento_whatsapp_audio_texto import agendar_transcricao, deve_transcrever
+        from produtos.atendimento_whatsapp_bot_config import carregar_bot
+        from produtos.atendimento_whatsapp_recursos import recurso_on
+
+        if deve_transcrever(
+            ligado=recurso_on(carregar_bot(), "feat_audio_texto"),
+            historico=False,
+            tipo="audio",
+            tem_arquivo=True,
+        ):
+            agendar_transcricao(m.pk)
+            m.refresh_from_db(fields=["texto"])
     ack_lista = 1 if ja_enviado else 0
     if atualizar_preview and (tipo_midia or "").strip().lower() != "reaction":
-        prev_txt = texto
+        prev_txt = m.texto if (tipo_midia or "").strip().lower() == "audio" and (m.texto or "").strip() else texto
         if (tipo_midia or "").strip().lower() == "pix_copy" and PIX_COPY_SEP in texto:
             prev_txt = texto.replace(PIX_COPY_SEP, " ").strip()
         conversa.ultima_preview = _preview(prev_txt)
@@ -3022,6 +3035,15 @@ def _centro_se_resposta_fora(conv: WhatsAppConversaAgro) -> bool:
     return True
 
 
+def textos_saudacao_ou_menu(*, tem_loja: bool, saudacao: str, menu: str) -> list[str]:
+    """Quem já tem loja recebe só a saudação. Quem não tem recebe só o menu."""
+    if tem_loja:
+        texto = str(saudacao or "").strip()
+    else:
+        texto = str(menu or "").strip()
+    return [texto] if texto else []
+
+
 def _acrescentar_confirma_loja(
     lote: list,
     *,
@@ -3261,6 +3283,19 @@ def processar_entrada(
         msg.save()
     except IntegrityError:
         return None, "duplicada"
+    if getattr(msg.arquivo, "name", ""):
+        from produtos.atendimento_whatsapp_audio_texto import agendar_transcricao, deve_transcrever
+        from produtos.atendimento_whatsapp_recursos import recurso_on
+
+        if deve_transcrever(
+            ligado=recurso_on(cfg, "feat_audio_texto"),
+            historico=historico,
+            tipo=tipo_n,
+            tem_arquivo=True,
+        ):
+            agendar_transcricao(msg.pk)
+            msg.refresh_from_db(fields=["texto"])
+            t = msg.texto or t
     conv.ultima_preview = _preview(t)
     if buraco:
         era_ultima = not conv.ultima_em or quando >= conv.ultima_em
@@ -3387,29 +3422,38 @@ def processar_entrada(
     def _texto_saudacao() -> str:
         return str(cfg.get("msg_boas_vindas") or "").strip()
 
-    def _menu_textos() -> list[str]:
-        out = []
-        if _deve_enviar_saudacao():
-            bv = _texto_saudacao()
-            if bv:
-                out.append(bv)
-                _marcar_saudacao_hoje()
-        if cfg_flag(cfg, "saudacao_depois_menu", default=True):
-            menu = str(cfg.get("msg_menu") or MSG_MENU)
-            from produtos.atendimento_whatsapp_recursos import recurso_on
+    def _texto_menu_loja() -> str:
+        menu = str(cfg.get("msg_menu") or MSG_MENU)
+        from produtos.atendimento_whatsapp_recursos import recurso_on
 
-            if recurso_on(cfg, "feat_menu_curto"):
-                menu += str(cfg.get("msg_menu_curto_extra") or "")
-            out.append(menu)
-        elif not out:
-            # Sem saudação e sem menu após: ainda manda o menu (cliente precisa escolher loja)
-            menu = str(cfg.get("msg_menu") or MSG_MENU)
-            from produtos.atendimento_whatsapp_recursos import recurso_on
+        if recurso_on(cfg, "feat_menu_curto"):
+            menu += str(cfg.get("msg_menu_curto_extra") or "")
+        return menu
 
-            if recurso_on(cfg, "feat_menu_curto"):
-                menu += str(cfg.get("msg_menu_curto_extra") or "")
-            out.append(menu)
+    def _ja_saudou_hoje() -> bool:
+        extras = conv.extras if isinstance(conv.extras, dict) else {}
+        return str(extras.get("saudacao_dia") or "") == timezone.localdate().isoformat()
+
+    def _saudacao_sozinha() -> list[str]:
+        if not _deve_enviar_saudacao() or _ja_saudou_hoje():
+            return []
+        out = textos_saudacao_ou_menu(
+            tem_loja=True,
+            saudacao=_texto_saudacao(),
+            menu=_texto_menu_loja(),
+        )
+        if out:
+            _marcar_saudacao_hoje()
         return out
+
+    def _menu_textos() -> list[str]:
+        tem = (getattr(conv, "loja", "") or "") in (
+            WhatsAppConversaAgro.LOJA_CENTRO,
+            WhatsAppConversaAgro.LOJA_VILA,
+        )
+        if tem:
+            return _saudacao_sozinha()
+        return textos_saudacao_ou_menu(tem_loja=False, saudacao="", menu=_texto_menu_loja())
 
     def _atraso_saudacao_cfg() -> dict:
         c = dict(cfg)
@@ -3599,6 +3643,12 @@ def processar_entrada(
         lote.append(montar_texto_fiado(fone, cfg))
         _enviar_lote_bot(conv, lote, cfg)
         return msg, ""
+
+    if not lote and conv.loja in (
+        WhatsAppConversaAgro.LOJA_CENTRO,
+        WhatsAppConversaAgro.LOJA_VILA,
+    ):
+        lote.extend(_saudacao_sozinha())
 
     conv.save(update_fields=campos_base)
     if lote:

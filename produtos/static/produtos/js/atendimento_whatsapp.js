@@ -1081,7 +1081,7 @@
         }
         var corpoTxt = m.texto || '';
         if (!m.apagada && (corpoTxt === '[imagem]' || corpoTxt === '[áudio]' || corpoTxt === '[figurinha]')) corpoTxt = '';
-        var corpo = '<span class="wa-txt">' + escapeHtml(corpoTxt) + '</span>';
+        var corpo = htmlCorpoMsg(corpoTxt, !!m.apagada);
         var idOk =
           !m.apagada &&
           String(m.id || '').indexOf('tmp-') !== 0 &&
@@ -2280,16 +2280,61 @@
     if (ep) ep.classList.add('hidden');
   }
 
+  function htmlCorpoMsg(texto, apagada) {
+    var bruto = String(texto || '');
+    if (apagada) return '<span class="wa-txt">' + escapeHtml(bruto) + '</span>';
+    var espera = false;
+    var resto = [];
+    bruto.split('\n').forEach(function (ln) {
+      if (ln.trim() === 'Transcrevendo...') espera = true;
+      else resto.push(ln);
+    });
+    if (!espera) return '<span class="wa-txt">' + escapeHtml(bruto) + '</span>';
+    var antes = resto.join('\n').trim();
+    return (
+      '<span class="wa-txt wa-transcrevendo">' +
+      (antes ? escapeHtml(antes) + '\n' : '') +
+      '<span class="wa-giro" aria-hidden="true"></span>Transcrevendo...</span>'
+    );
+  }
+
+  function textoAindaTranscreve(texto) {
+    return String(texto || '')
+      .split('\n')
+      .some(function (ln) {
+        return ln.trim() === 'Transcrevendo...';
+      });
+  }
+
   function pollMsgs() {
     if (!convId) return Promise.resolve();
     var idSnap = convId;
     var seqSnap = convAbreSeq;
     var afterSnap = afterId;
-    return fetchJson(
-      '/api/atendimento-whatsapp/mensagens/?conversa_id=' + idSnap + '&after_id=' + afterSnap
-    ).then(function (j) {
+    var espera = !!document.querySelector('#wa-msgs .wa-transcrevendo');
+    var url = espera
+      ? '/api/atendimento-whatsapp/mensagens/?conversa_id=' + idSnap + '&limit=80'
+      : '/api/atendimento-whatsapp/mensagens/?conversa_id=' + idSnap + '&after_id=' + afterSnap;
+    return fetchJson(url).then(function (j) {
       if (idSnap !== convId || seqSnap !== convAbreSeq) return;
       var rows = (j && j.mensagens) || [];
+      if (espera) {
+        rows.forEach(function (m) {
+          if (textoAindaTranscreve(m.texto)) return;
+          var bubble = document.querySelector(
+            '#wa-msgs .wa-b[data-msg-id="' + String(m.id) + '"] .wa-transcrevendo'
+          );
+          if (!bubble) return;
+          var corpoTxt = m.texto || '';
+          if (!m.apagada && (corpoTxt === '[imagem]' || corpoTxt === '[áudio]' || corpoTxt === '[figurinha]')) {
+            corpoTxt = '';
+          }
+          var html = htmlCorpoMsg(corpoTxt, !!m.apagada);
+          if (!html) bubble.remove();
+          else bubble.outerHTML = html;
+        });
+        return;
+      }
       if (!rows.length) return;
       pintarMsgs(rows, true);
       guardarMsgs(idSnap, rows, true);

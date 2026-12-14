@@ -12,6 +12,7 @@ from datetime import datetime, timezone as dt_timezone
 
 from produtos.atendimento_whatsapp_util import (
     _acrescentar_confirma_loja,
+    textos_saudacao_ou_menu,
     MSG_BOTOES_LOJA,
     MSG_MENU,
     _enviar_menu_botoes_ou_texto,
@@ -202,3 +203,19 @@ class BotoesLojaTests(SimpleTestCase):
         )
         self.assertEqual(lote[0], "Certo! Você está falando com a loja do *Centro*.")
         self.assertEqual(lote[1], "ocupada")
+
+    def test_sem_loja_so_o_menu(self):
+        lote = textos_saudacao_ou_menu(
+            tem_loja=False,
+            saudacao="Olá! Bem-vindo à *GM Agro*.",
+            menu="Por qual loja você quer falar?",
+        )
+        self.assertEqual(lote, ["Por qual loja você quer falar?"])
+
+    def test_com_loja_so_a_saudacao(self):
+        lote = textos_saudacao_ou_menu(
+            tem_loja=True,
+            saudacao="Olá! Bem-vindo à *GM Agro*.",
+            menu="Por qual loja você quer falar?",
+        )
+        self.assertEqual(lote, ["Olá! Bem-vindo à *GM Agro*."])

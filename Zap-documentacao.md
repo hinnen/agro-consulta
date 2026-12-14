@@ -115,6 +115,12 @@ O menu de loja sai com os botões Centro e Vila Elias. Em Ajustes, o campo Texto
 
 Mensagem nova grava o dia e a hora de envio que vêm no aviso da Z-API. O despejo da manhã de 12/12 ficou com a hora da chegada; não foi regravado.
 
+## Saudação e áudio (loja · 14/12/2026)
+
+Quem ainda não escolheu a loja recebe só o menu. Quem já tem loja recebe só a saudação. As duas não saem juntas.
+
+Em Ajustes → Recursos, «Áudio → texto» começa desligado. Ligado, o áudio novo ganha o texto neste PC, com «Transcrevendo...» e a rodinha. O áudio continua. O modelo medium já está no PC.
+
 ## Cuidado
 
 - Dois processos da ponte ao mesmo tempo derrubam o envio (conflito 440).

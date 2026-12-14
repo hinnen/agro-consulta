@@ -58,7 +58,7 @@ def test_arquivos_path() -> None:
     check("listar arquivadas", '"arquivadas"' in util)
     check("filas excluem arquivada", "arquivada=False" in util)
     check("codes {hora}{loja}", '"{hora}"' in util and '"{loja}"' in util)
-    check("saudacao_depois_menu", "saudacao_depois_menu" in util)
+    check("saudacao ou menu", "def textos_saudacao_ou_menu" in util)
     check("saudacao_so_em_horario", "saudacao_so_em_horario" in util)
 
     cfg = _read("produtos/atendimento_whatsapp_bot_config.py")
