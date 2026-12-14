@@ -6,9 +6,9 @@
 
 **Loja (10/12):** relatórios por fornecedor no ar · **v27.26.167** @ `f81e0328`. Sem migrate. Render `dep-dcdg0cjm8hqs73d9tik0` **Live**. Volta: `git push origin 27d31010:producao`.
 
-**Só no teste (14/12):** busca do **PDV** não lista cadastro inativo. Nome fica no computador. Código pergunta o servidor uma vez. Ao abrir o caixa, a lista do navegador atualiza. Sem migração. Ainda não na loja.
+**Pronto para envio (14/12):** busca do **PDV** não lista cadastro inativo. Sem migração. Ainda não na loja.
 
-**Só no teste (14/12):** **Fotos em lote** no cadastro, modo lista. A planilha liga o arquivo da pasta ao produto da linha. Conferir e gravar avisam na hora. Migração **0166**. Ainda não na loja.
+**Fora do pacote (14/12):** **Fotos em lote** não está pronto. Não entra no envio.
 
 **Loja (09/12):** **PLANOGRAMA-EXPOSITOR + QR-ANIV-HTML** no ar · **v27.26.162** @ `27d31010`. Migrate **0163** no build. Render `dep-dccptn7lk1mc73ehca0g` **Live**. Volta: `git push origin 4c081ae5:producao`.
 
