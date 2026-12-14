@@ -1229,6 +1229,7 @@
     if (txt) return txt;
     if (bubble.querySelector('.wa-pic')) return 'Foto';
     if (bubble.querySelector('.wa-aud')) return 'Áudio';
+    if (bubble.querySelector('.wa-doc')) return 'PDF';
     var q = bubble.querySelector('.wa-quote-txt');
     if (q) return String(q.textContent || '').trim().slice(0, 120) || 'Mensagem';
     return 'Mensagem';
