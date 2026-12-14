@@ -1928,24 +1928,15 @@
             .then(function (d) {
                 if (!d || d.slim !== true || !Array.isArray(d.produtos) || !d.produtos.length) return;
                 wizardSlimReconcileAt = Date.now();
-                var vivos = {};
-                d.produtos.forEach(function (p) {
-                    var n = normalizeWizardCatalogProduct(p);
-                    if (!n || produtoCatalogoPdvInativo(n)) return;
-                    vivos[n.id] = true;
-                });
-                if (!Object.keys(vivos).length) return;
-                var mantidos = wizardProductCatalog.filter(function (p) {
-                    var id = String(resolveProdutoId(p) || '');
-                    return !!vivos[id];
-                });
-                if (mantidos.length === wizardProductCatalog.length) return;
-                aplicarWizardCatalogRows(mantidos, true);
-                var shared = lerWizardCatalogSharedCache();
+                var vivos = normalizeWizardCatalogList(d.produtos);
+                if (!vivos.length) return;
+                /* Pacote curto demais: não apaga a lista do caixa. */
+                if (wizardProductCatalog.length > 200 && vivos.length * 2 < wizardProductCatalog.length) return;
+                aplicarWizardCatalogRows(vivos, true);
                 salvarWizardCatalogSharedCache({
                     produtos: wizardProductCatalog,
-                    catalog_version: (d.catalog_version || (shared && shared.catalog_version) || ''),
-                    catalog_updated_at: (d.catalog_updated_at || (shared && shared.catalog_updated_at) || ''),
+                    catalog_version: d.catalog_version || '',
+                    catalog_updated_at: d.catalog_updated_at || '',
                 });
                 var q = dom.productSearch ? String(dom.productSearch.value || '').trim() : '';
                 if (q && typeof runProductSearch === 'function') {
@@ -12686,19 +12677,33 @@
         var skuCode = looksLikeSkuCode(query);
         if (catalogReady) {
             var rLocal = filterCatalogLocal(query, mode);
-            if (rLocal.barcodeHit) {
-                productSearchAwaitingServer = false;
-                tryAddProductFromSearch(rLocal.barcodeHit, {
+            /* Só o código igual (bip) entra direto. GM0059 não pode lançar o GM0059-15
+               e deixar a lista anterior na tela. Família segue para a lista e o servidor. */
+            var hitExato = rLocal.barcodeHit && productMatchesQueryExact(rLocal.barcodeHit, query);
+            if (hitExato) {
+                var addedBc = tryAddProductFromSearch(rLocal.barcodeHit, {
                     okMsg: 'Item adicionado pela leitura do código.',
                     query: query,
                     forceServer: true,
                 });
-                return;
+                if (addedBc) {
+                    productSearchAwaitingServer = false;
+                    return;
+                }
+                renderProductResults([rLocal.barcodeHit]);
+            } else if (rLocal.barcodeHit) {
+                rLocal = filterCatalogLocal(query, 'manual');
             }
             localList = normalizeWizardCatalogList(rLocal.list || []);
-            if (mode === 'barcode' && localList.length === 1) {
+            /* Um só na lista e o código é igual: bip lança. Se o caixa está fechado,
+               a lista fica na tela. Prefixo (GM0059 → GM0059-15) não lança sozinho. */
+            if (
+                mode === 'barcode' &&
+                localList.length === 1 &&
+                productMatchesQueryExact(localList[0], query) &&
+                tryAutoAddBarcodeHit(localList[0])
+            ) {
                 productSearchAwaitingServer = false;
-                tryAutoAddBarcodeHit(localList[0]);
                 return;
             }
             if (localList.length >= AUTOCOMPLETE_PAGE_SIZE) {
@@ -12706,7 +12711,15 @@
             }
             if (localList.length) {
                 renderProductResults(localList);
+            } else if (skuCode || mode === 'barcode') {
+                renderProductResults([]);
             }
+        }
+        /* Nome: a lista do caixa já responde. Código (GM, barras) confirma no servidor
+           para tirar inativo e variante que o pacote local ainda guarda. */
+        if (mode !== 'barcode' && !skuCode && localTextCacheSufficient(localList)) {
+            finishLocalProductSearch(localList);
+            return;
         }
         dom.productSearchFeedback.textContent = localList.length
             ? 'Cache local · conferindo servidor…'

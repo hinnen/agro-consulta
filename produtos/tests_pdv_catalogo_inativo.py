@@ -44,6 +44,18 @@ class PdvCatalogoInativoTests(TestCase):
         self.assertIn("gm0059-15", slim_ids)
         self.assertNotIn("gm0059-1", slim_ids)
 
+        from produtos.views import _mongo_produtos_por_overlay_codigo_busca
+
+        reinjetados = _mongo_produtos_por_overlay_codigo_busca("GM0059", None, None, set())
+        nomes_inj = [str(d.get("Nome") or d.get("nome") or "") for d in reinjetados]
+        self.assertFalse(any("Gran Plus" in n for n in nomes_inj), nomes_inj)
+
+        com_inativo = _mongo_produtos_por_overlay_codigo_busca(
+            "GM0059", None, None, set(), include_inactive=True
+        )
+        nomes_todos = [str(d.get("Nome") or d.get("nome") or "") for d in com_inativo]
+        self.assertTrue(any("Gran Plus" in n for n in nomes_todos), nomes_todos)
+
     def test_overlay_no_id_erp_tambem_sai(self):
         from produtos.catalogo_agro import queryset_catalogo_ativos
 

@@ -6,7 +6,7 @@
 
 **Loja (10/12):** relatórios por fornecedor no ar · **v27.26.167** @ `f81e0328`. Sem migrate. Render `dep-dcdg0cjm8hqs73d9tik0` **Live**. Volta: `git push origin 27d31010:producao`.
 
-**Só no teste (14/12):** busca do **PDV** não lista cadastro inativo. Ao abrir o caixa, a lista do navegador atualiza. Sem migração. Ainda não na loja.
+**Só no teste (14/12):** busca do **PDV** não lista cadastro inativo. Nome fica no computador. Código pergunta o servidor uma vez. Ao abrir o caixa, a lista do navegador atualiza. Sem migração. Ainda não na loja.
 
 **Só no teste (14/12):** **Fotos em lote** no cadastro, modo lista. A planilha liga o arquivo da pasta ao produto da linha. Conferir e gravar avisam na hora. Migração **0166**. Ainda não na loja.
 

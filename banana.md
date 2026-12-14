@@ -1750,9 +1750,9 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 | Pacote | Status | Migração | Prova |
 | ------ | ------ | -------- | ----- |
-| PDV não lista cadastro inativo | 🟡 Só no teste | Não | GM0059: ativo fica; inativo sai da busca e do pacote do caixa |
+| PDV não lista cadastro inativo | 🟡 Só no teste | Não | Tela do caixa: nome local; GM0059 só o ativo |
 
-Inativar no cadastro gravava. O caixa guardava a lista velha por horas e, ao buscar o código, mantinha quem já não está ativo. Agora o inativo sai ao abrir o PDV e ao buscar o código. Preço, estoque e nota não mudam. **v27.26.177**. Na loja ainda não. Lá, só recarregar não tira. Quando subir, abrir o PDV de novo (Ctrl+F5 uma vez) já atualiza.
+Inativar no cadastro gravava. O caixa guardava a lista velha e, ao buscar o código, o servidor devolvia o inativo de novo. Nome comum (ração, milho) responde no computador, sem ir ao servidor a cada letra. Código (GM0059, GM0058) pergunta uma vez e mostra só quem está ativo. Abrir de novo ou Ctrl+F5 tira o inativo da lista velha. Preço, estoque e nota não mudam. Prova no navegador, catálogo de 2802. Na loja ainda não. Lá, só recarregar não tira. Quando subir, abrir o PDV de novo (Ctrl+F5 uma vez).
 
 ### 🟡 Só no teste — **14/12** · Fotos em lote
 

@@ -900,7 +900,12 @@ def _overlay_mapa_por_ids_chunked(ids: list[str]) -> dict[str, ProdutoGestaoOver
 
 
 def _mongo_produtos_por_overlay_codigo_busca(
-    q_raw: str, db, client_m, ja_ids: set[str]
+    q_raw: str,
+    db,
+    client_m,
+    ja_ids: set[str],
+    *,
+    include_inactive: bool = False,
 ) -> list[dict]:
     """Resolve produtos pelo código/barras gravados só no overlay Agro (SQLite) e variações locais.
 
@@ -929,12 +934,26 @@ def _mongo_produtos_por_overlay_codigo_busca(
         ProdutoMarcaVariacaoAgro.objects.filter(qv).values_list("produto_externo_id", flat=True)[:30]
     )
     seen_p: set[str] = set()
-    out: list[dict] = []
+    candidatos: list[str] = []
     for raw_pid in pids + pids_m:
         ps = str(raw_pid or "").strip()
         if not ps or ps in ja_ids or ps in seen_p:
             continue
         seen_p.add(ps)
+        candidatos.append(ps)
+    # «Somente ativos» grava no overlay. Sem este corte, a família GM volta
+    # inteira na busca do código mesmo depois de inativar.
+    if not include_inactive and candidatos:
+        fora = set(
+            ProdutoGestaoOverlayAgro.objects.filter(
+                produto_externo_id__in=[c[:64] for c in candidatos],
+                ativo_exibicao=False,
+            ).values_list("produto_externo_id", flat=True)
+        )
+        if fora:
+            candidatos = [c for c in candidatos if c[:64] not in fora]
+    out: list[dict] = []
+    for ps in candidatos:
         doc = _produto_mongo_por_id_externo(db, client_m, ps) if db is not None and client_m else None
         if doc:
             doc = _enriquecer_doc_mongo_nome_postgres(doc, ps)
@@ -24327,11 +24346,15 @@ def _merge_produtos_overlay_codigo_consulta(
     prods: list[dict],
     db,
     client_m,
+    *,
+    include_inactive: bool = False,
 ) -> list[dict]:
     """Prefixa achados por código só no overlay Agro — mesmo merge que ``/api/buscar/?q=``."""
     q = str(q or "").strip()
     vistos = {str(p.get("Id") or p["_id"]) for p in (prods or [])}
-    extras = _mongo_produtos_por_overlay_codigo_busca(q, db, client_m, vistos)
+    extras = _mongo_produtos_por_overlay_codigo_busca(
+        q, db, client_m, vistos, include_inactive=include_inactive
+    )
     if extras:
         return list(extras) + list(prods)
     return list(prods)
@@ -24368,7 +24391,9 @@ def motor_busca_consulta_documentos(
         regex_stage3_cap=regex_stage3_cap,
         regex_stage3b_cap=regex_stage3b_cap,
     )
-    return _merge_produtos_overlay_codigo_consulta(q, prods, db, client_m)
+    return _merge_produtos_overlay_codigo_consulta(
+        q, prods, db, client_m, include_inactive=include_inactive
+    )
 
 
 def _buscar_mongo_lite_consulta(

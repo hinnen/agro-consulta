@@ -145,6 +145,7 @@ def _enriquecer_e_injetar_overlay_codigo(
     client,
     *,
     limit: int = 80,
+    include_inactive: bool = False,
 ) -> list[dict]:
     """Aplica GM/barras do overlay nos docs e injeta irmãos (família GM) que só existem no overlay."""
     from produtos.cadastro_busca_codigo_util import overlay_pids_por_codigo, parece_codigo_cadastro
@@ -198,10 +199,22 @@ def _enriquecer_e_injetar_overlay_codigo(
     try:
         from produtos.views import _mongo_produtos_por_overlay_codigo_busca
 
-        extras = _mongo_produtos_por_overlay_codigo_busca(termo, db, client, have)
+        extras = _mongo_produtos_por_overlay_codigo_busca(
+            termo, db, client, have, include_inactive=include_inactive
+        )
     except Exception:
         extras = []
         pids = overlay_pids_por_codigo(termo, limit=lim)
+        if pids and not include_inactive:
+            from produtos.models import ProdutoGestaoOverlayAgro
+
+            fora = set(
+                ProdutoGestaoOverlayAgro.objects.filter(
+                    produto_externo_id__in=[str(x)[:64] for x in pids if x],
+                    ativo_exibicao=False,
+                ).values_list("produto_externo_id", flat=True)
+            )
+            pids = [x for x in pids if str(x)[:64] not in fora]
         if pids:
             try:
                 from produtos import catalogo_agro as cat_agro
@@ -462,7 +475,9 @@ def buscar_documentos_unificado(
     else:
         prods = []
 
-    prods = _enriquecer_e_injetar_overlay_codigo(termo, prods, db, client, limit=lim)
+    prods = _enriquecer_e_injetar_overlay_codigo(
+        termo, prods, db, client, limit=lim, include_inactive=include_inactive
+    )
     prods = _filtrar_gm_estrito(termo, prods)
     from produtos.busca_filtro_pdv_util import filtrar_documentos_estilo_pdv, score_relevancia_doc
 
