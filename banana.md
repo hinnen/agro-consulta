@@ -1765,15 +1765,24 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 **Kit teste:** `scripts/prep_patch_checklist_1512_ncm_fotos_pdv.patch` · alvo PREP **`6c9bc7c3`** · `prep_ready_1512_ncm_fotos_pdv.sha`.
 
-### 🟢 CHECKLIST ÚNICO — **15/12** · **PACOTE loja (NFC + fotos)** · pronto para envio à produção
+### ✅ CHECKLIST ÚNICO — **15/12** · **PACOTE loja (NFC + fotos)** · ✅ no ar · **v27.26.196** @ `c61e4f3b`
 
 | # | Pacote | Status | Migrate | Prova |
 | - | ------ | ------ | ------- | ----- |
-| 1 | **NFC-E-AUTO-DINHEIRO** | 🟢 pronto para envio | **NÃO** | `verify_nfce_auto_dinheiro_path` · `PREP_CHECKPOINT_OK` (corte isolado) |
-| 2 | **NFCE-MANUAL-LISTA** | 🟢 pronto para envio | **NÃO** | `NfcePodeEmitirManualTests` 3/3 · `verify_nfe_saida_path` (`lista_sem_nfe55`) |
-| 3 | **FOTOS-LOTE-GESTAO** | 🟢 pronto para envio | **NÃO** | Central fotos: PIN Gestão sem duplicar · categorias no painel · `GestaoAuthPainelTests` 3/3 |
+| 1 | **NFC-E-AUTO-DINHEIRO** | ✅ Live | **NÃO** | default **OFF** · `verify_nfce_auto_dinheiro_path` |
+| 2 | **NFCE-MANUAL-LISTA** | ✅ Live | **NÃO** | Emitir NFC-e na lista de vendas |
+| 3 | **FOTOS-LOTE-GESTAO** | ✅ Live | **NÃO** | Gestão: lote fotos + PIN painel |
 
-**Base loja:** `producao` @ **`6c9bc7c3`** (v27.26.184). **Corte conjunto:** **`f01e4566`** · v **27.26.196** (`teste`). **Deploy:** push corte + senha · Render **`NFC_E_AUTO_DINHEIRO=false`** (interruptor off). **Volta:** `docs/ROLLBACK-NFCE-AUTO-DINHEIRO.md` (código). Cupom dinheiro automático = flag `true` depois.
+**15/12 ~20:38 (Brasília, nuvem):** cutover `./scripts/cutover_loja_checklist_1512_pacote_nfc_fotos.sh --exec` · `6c9bc7c3` → **`c61e4f3b`** · Render `dep-dcgsukou01pc738lc590` **Live** · **`NFC_E_AUTO_DINHEIRO=false`** (ou omitir no Render).
+
+| Campo | Valor |
+| ----- | ----- |
+| **Loja git** | `producao` @ **`c61e4f3bb129038fb7dcba9bb1817678a253ac52`** · VERSION **27.26.196** · base **`6c9bc7c3`** (v27.26.184) |
+| **Render** | `dep-dcgsukou01pc738lc590` **Live** · Sistvale Produção `srv-d6rhp8ua2pns73aht0eg` |
+| **Volta** | `git push origin 6c9bc7c3:producao` (senha) · `docs/ROLLBACK-CHECKLIST-1512-pacote-nfc-fotos.md` |
+| **Smoke Renan** | **Ctrl+F5** PDV e Vendas · cupom NFC manual na lista · fotos lote na Gestão · conferir Render sem auto dinheiro |
+
+**Kit:** `scripts/prep_patch_checklist_1512_pacote_nfc_fotos.patch` · `prep_ready_1512_pacote_nfc_fotos.sha`. Cupom dinheiro automático = `NFC_E_AUTO_DINHEIRO=true` só quando a loja quiser ligar.
 
 ### ✅ Dados loja (Postgres) — **15/12** · planilha contador NCM + CSOSN PDF
 

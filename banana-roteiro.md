@@ -4,9 +4,9 @@
 
 **Renan:** anexe `@banana-roteiro` (ou só descreva a tarefa — a rule Cursor já puxa este arquivo).
 
-**Loja (15/12):** **LOTE NCM + FOTOS + PDV-INATIVO** no ar · **v27.26.184** @ `6c9bc7c3` · Migrate **0166+0167** no build. Render `dep-dcgoa3flot8c73fern90` **Live** · `srv-d6rhp8ua2pns73aht0eg`. Volta: `git push origin f81e0328:producao` (senha) · `docs/ROLLBACK-CHECKLIST-1512-ncm-fotos-pdv.md`.
+**Loja (15/12):** **PACOTE NFC + fotos Gestão** no ar · **v27.26.196** @ `c61e4f3b` · sem migrate novo. Render `dep-dcgsukou01pc738lc590` **Live** · `srv-d6rhp8ua2pns73aht0eg`. Volta: `git push origin 6c9bc7c3:producao` (senha) · `docs/ROLLBACK-CHECKLIST-1512-pacote-nfc-fotos.md`. Base anterior: **v27.26.184** @ `6c9bc7c3` (NCM+fotos+PDV inativo · migrate **0166+0167**).
 
-**Pronto para produção (15/12):** **PACOTE loja** — NFC (auto + lista) + **FOTOS-LOTE-GESTAO** · v **27.26.196** @ `c61e4f3b` · cutover preparado · NFC **OFF** · `docs/DEPLOY-PREP-CHECKLIST-1512-pacote-nfc-fotos.md`.
+**Loja (15/12 · base anterior):** **LOTE NCM + FOTOS + PDV-INATIVO** · **v27.26.184** @ `6c9bc7c3` · Render `dep-dcgoa3flot8c73fern90`. Volta do lote NCM: `git push origin f81e0328:producao` · `docs/ROLLBACK-CHECKLIST-1512-ncm-fotos-pdv.md`.
 
 **Fora do pacote:** catálogo pedidos online · frete 0165 · operação 0164 · GPS catálogo · WhatsApp catálogo · RT-SN · Zap horário · resto do `teste`.
 

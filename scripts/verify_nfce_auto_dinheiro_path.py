@@ -55,9 +55,28 @@ def main() -> int:
         check=True,
     )
     prod = r.stdout.strip()
-    base = (ROOT / "scripts/prep_ready_nfce_auto_dinheiro.base").read_text().strip()
-    assert prod == base, f"producao={prod[:8]} base={base[:8]}"
-    ok("producao alinhada ao PREP")
+    pacote_sha_f = ROOT / "scripts/prep_ready_1512_pacote_nfc_fotos.sha"
+    pacote_base_f = ROOT / "scripts/prep_ready_1512_pacote_nfc_fotos.base"
+    if pacote_sha_f.is_file() and pacote_base_f.is_file():
+        alvo = pacote_sha_f.read_text().strip()
+        base_loja = pacote_base_f.read_text().strip()
+        if prod == alvo:
+            ok("producao no corte PACOTE 1512 NFC+fotos")
+        elif prod == base_loja:
+            ok("producao na base antes do pacote 1512 (corte ainda nao subiu)")
+        else:
+            solo_base_f = ROOT / "scripts/prep_ready_nfce_auto_dinheiro.base"
+            solo = solo_base_f.read_text().strip() if solo_base_f.is_file() else ""
+            if solo and prod == solo:
+                ok("producao alinhada ao PREP solo NFC-E-AUTO-DINHEIRO")
+            else:
+                raise AssertionError(
+                    f"producao={prod[:8]} esperado pacote {alvo[:8]} ou base {base_loja[:8]}"
+                )
+    else:
+        base = (ROOT / "scripts/prep_ready_nfce_auto_dinheiro.base").read_text().strip()
+        assert prod == base, f"producao={prod[:8]} base={base[:8]}"
+        ok("producao alinhada ao PREP")
 
     py = ROOT / ".venv/bin/python"
     if py.is_file():
