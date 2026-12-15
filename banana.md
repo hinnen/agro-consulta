@@ -1765,7 +1765,7 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 **Kit teste:** `scripts/prep_patch_checklist_1512_ncm_fotos_pdv.patch` · alvo PREP **`6c9bc7c3`** · `prep_ready_1512_ncm_fotos_pdv.sha`.
 
-### 🟢 CHECKLIST ÚNICO — **15/12** · **PACOTE NFC (loja)** · pronto para envio à produção
+### 🟢 CHECKLIST ÚNICO — **15/12** · **PACOTE loja (NFC + fotos)** · pronto para envio à produção
 
 | # | Pacote | Status | Migrate | Prova |
 | - | ------ | ------ | ------- | ----- |
@@ -1773,7 +1773,7 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 | 2 | **NFCE-MANUAL-LISTA** | 🟢 pronto para envio | **NÃO** | `NfcePodeEmitirManualTests` 3/3 · `verify_nfe_saida_path` (`lista_sem_nfe55`) |
 | 3 | **FOTOS-LOTE-GESTAO** | 🟢 pronto para envio | **NÃO** | Central fotos: PIN Gestão sem duplicar · categorias no painel · `GestaoAuthPainelTests` 3/3 |
 
-**Base loja:** `producao` @ **`6c9bc7c3`** (v27.26.184). **Corte conjunto:** **`a5e1191d`** · v **27.26.195** (`teste`). **Deploy:** push corte + senha · Render **`NFC_E_AUTO_DINHEIRO=false`** (interruptor off). **Volta:** `docs/ROLLBACK-NFCE-AUTO-DINHEIRO.md` (código). Cupom dinheiro automático = flag `true` depois.
+**Base loja:** `producao` @ **`6c9bc7c3`** (v27.26.184). **Corte conjunto:** **`f01e4566`** · v **27.26.196** (`teste`). **Deploy:** push corte + senha · Render **`NFC_E_AUTO_DINHEIRO=false`** (interruptor off). **Volta:** `docs/ROLLBACK-NFCE-AUTO-DINHEIRO.md` (código). Cupom dinheiro automático = flag `true` depois.
 
 **Fora deste pacote (só teste):** FISCAL-PDF-CSOSN-MASSA · import NCM planilha · catálogo/frete/Zap.
 
