@@ -15,7 +15,7 @@ import json
 import re
 import unicodedata
 import zipfile
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Any
 
 from django.db import IntegrityError, transaction
@@ -213,10 +213,22 @@ def pesos_explicitos(texto: str) -> tuple[tuple[str, str], ...]:
     return tuple(sorted(set(achados)))
 
 
+_GENERICOS = {"racao", "alimento", "comida", "foto", "img", "imagem"}
+_MIMES_PADRAO = {"image/jpeg", "image/jpg", "image/png", "image/webp"}
+
+
 def _tokens_conflitam(a: str, b: str) -> bool:
+    """Conflito só quando cada lado tem um sabor e não o outro.
+
+    Carne e frango no mesmo nome não briga com carne e frango.
+    """
     ta, tb = set(_tokens(a)), set(_tokens(b))
     for x, y in _PARES_CONFLITO:
-        if (x in ta and y in tb) or (y in ta and x in tb):
+        so_x = x in ta and y not in ta
+        so_y = y in ta and x not in ta
+        outro_x = x in tb and y not in tb
+        outro_y = y in tb and x not in tb
+        if (so_x and outro_y) or (so_y and outro_x):
             return True
     return False
 
@@ -384,7 +396,8 @@ def avaliar_galeria(extras: Any) -> tuple[str, str]:
     if mime is not None and not isinstance(mime, str):
         return "ilegivel", _MSG_REVISAR
     if isinstance(mime, str) and mime.strip() and not (isinstance(b64, str) and b64.strip()):
-        return "ilegivel", _MSG_REVISAR
+        if mime.strip().lower() not in _MIMES_PADRAO:
+            return "ilegivel", _MSG_REVISAR
     for chave, valor in delivery.items():
         if chave in _CHAVES_FOTO or chave in _CHAVES_DELIVERY_TEXTO:
             continue
@@ -440,6 +453,14 @@ def _marca_ok_nome(arquivo: str, prod: dict, todos: list[dict]) -> bool:
     return True
 
 
+def _especificos(texto: str, marca: str = "", codigo: str = "") -> set[str]:
+    saida = _significativos(texto, marca) - _GENERICOS
+    cod = norm(codigo).replace(" ", "")
+    if cod:
+        saida = {tok for tok in saida if tok.replace(" ", "") != cod}
+    return saida
+
+
 def _nome_ok(arquivo: str, prod: dict) -> bool:
     texto = _texto_nome_peso(prod)
     if _tokens_conflitam(arquivo, texto):
@@ -448,12 +469,10 @@ def _nome_ok(arquivo: str, prod: dict) -> bool:
         return False
     if fases(arquivo) != fases(texto):
         return False
-    marca = norm(str(prod.get("marca") or ""))
-    sig_p = _significativos(_texto_nome_peso(prod), str(prod.get("marca") or ""))
-    sig_f = _significativos(arquivo, marca)
-    if sig_p and not sig_p <= sig_f and not (marca and _contem_frase(arquivo, marca)):
+    marca = str(prod.get("marca") or "")
+    if _especificos(texto, marca) != _especificos(arquivo, marca):
         return False
-    if not sig_p and not norm(str(prod.get("marca") or "")):
+    if not _especificos(texto, marca) and not norm(marca):
         return False
     return True
 
@@ -467,7 +486,16 @@ def _codigo_ok(arquivo: str, prod: dict, todos: list[dict]) -> str:
             break
     if not codigo_bateu:
         return ""
-    if fases(arquivo) and fases(arquivo) != fases(_texto_nome_peso(prod)):
+    texto = _texto_nome_peso(prod)
+    if _tokens_conflitam(arquivo, texto):
+        return ""
+    if pesos_explicitos(arquivo) != pesos_explicitos(texto):
+        return ""
+    if fases(arquivo) and fases(arquivo) != fases(texto):
+        return ""
+    marca = str(prod.get("marca") or "")
+    do_arquivo = _especificos(arquivo, marca, codigo_bateu)
+    if do_arquivo and do_arquivo != _especificos(texto, marca, codigo_bateu):
         return ""
     extras_num = set(numeros(arquivo)) - set(numeros(codigo_bateu))
     if not extras_num <= set(numeros(_texto_nome_peso(prod))):
@@ -796,7 +824,7 @@ def _ids_associados(prod) -> set[str]:
     return ids
 
 
-def _algum_id_com_foto(ids: set[str], overlays: dict, pid_atual: str) -> bool:
+def _algum_id_com_foto(ids: set[str], overlays: dict, pid_atual: str, travar: bool = False) -> bool:
     from produtos.models import ProdutoGestaoOverlayAgro
 
     outros = [i for i in ids if i and i != pid_atual]
@@ -804,7 +832,10 @@ def _algum_id_com_foto(ids: set[str], overlays: dict, pid_atual: str) -> bool:
         return False
     faltam = [i for i in outros if i not in overlays]
     if faltam:
-        for ov in ProdutoGestaoOverlayAgro.objects.filter(produto_externo_id__in=faltam):
+        qs = ProdutoGestaoOverlayAgro.objects.filter(produto_externo_id__in=faltam)
+        if travar:
+            qs = qs.select_for_update()
+        for ov in qs:
             overlays[ov.produto_externo_id] = ov
     for i in outros:
         ov = overlays.get(i)
@@ -820,7 +851,7 @@ def _algum_id_com_foto(ids: set[str], overlays: dict, pid_atual: str) -> bool:
     return False
 
 
-def _produtos_categoria(categoria: str) -> list[dict]:
+def _produtos_categoria(categoria: str, empresa_id: int | None = None) -> list[dict]:
     from produtos.cadastro_overlay_orfao_util import eh_id_overlay_sintetico_validade
     from produtos.catalogo_agro import queryset_catalogo_ativos
     from produtos.models import Produto, ProdutoGestaoOverlayAgro
@@ -855,6 +886,8 @@ def _produtos_categoria(categoria: str) -> list[dict]:
             continue
         ov = overlays.get(pid)
         if ov is not None and ov.ativo_exibicao is False:
+            continue
+        if empresa_id not in (None, "") and prod.empresa_id not in (None, "", int(empresa_id)):
             continue
         ids_irmaos = _ids_associados(prod)
         if _algum_id_com_foto(ids_irmaos, overlays, pid):
@@ -919,10 +952,10 @@ def listar_categorias() -> list[str]:
     return sorted(cats, key=str.casefold)
 
 
-def painel(categoria: str = "") -> dict:
+def painel(categoria: str = "", empresa_id: int | None = None) -> dict:
     _exigir_postgres()
     cat = str(categoria or "").strip()
-    produtos = _produtos_categoria(cat) if cat else []
+    produtos = _produtos_categoria(cat, empresa_id=empresa_id) if cat else []
     return {
         "ok": True,
         "ligado": True,
@@ -937,6 +970,7 @@ def painel(categoria: str = "") -> dict:
                 "nome": p["nome"],
                 "marca": p["marca"],
                 "codigo": p["codigo"],
+                "codigo_barras": p.get("codigo_barras") or "",
                 "tem_foto": p["situacao"] != "vazia",
                 "situacao": p["situacao"],
             }
@@ -976,7 +1010,7 @@ def _payload_vinculo(prod: dict, categoria: str) -> dict:
         "categoria": categoria,
         "unidade": str(prod.get("unidade") or ""),
         "peso": str(prod.get("peso") or ""),
-        "situacao": str(prod.get("situacao") or ""),
+        "situacao": "vazia" if prod.get("situacao") == "vazia" else "tem",
     }
 
 
@@ -986,14 +1020,14 @@ def _assinar_linha(prod: dict, categoria: str) -> str:
     return dumps(_payload_vinculo(prod, categoria), salt=SALT_PLANILHA)
 
 
-def gerar_planilha(categoria: str) -> bytes:
+def gerar_planilha(categoria: str, empresa_id: int | None = None) -> bytes:
     _exigir_postgres()
     cat = str(categoria or "").strip()
     if not cat:
         raise FotoLoteErro("Escolha a categoria.")
     from openpyxl import Workbook
 
-    produtos = _produtos_categoria(cat)
+    produtos = _produtos_categoria(cat, empresa_id=empresa_id)
     wb = Workbook()
     ws = wb.active
     ws.title = "Fotos"
@@ -1131,6 +1165,34 @@ def _produto_ainda_bate(dados: dict, pid, gm, ean, nome, marca, categoria, unida
         return False
     if (dados.get("empresa") or 0) != (prod.empresa_id or 0):
         return False
+    from produtos.models import ProdutoGestaoOverlayAgro
+
+    ov = ProdutoGestaoOverlayAgro.objects.filter(produto_externo_id=pid).first()
+    nome = (ov.nome or "").strip() if ov and (ov.nome or "").strip() else (prod.nome or "").strip()
+    marca = (ov.marca or "").strip() if ov and (ov.marca or "").strip() else (prod.marca or "").strip()
+    unidade = (ov.unidade or "").strip() if ov and (ov.unidade or "").strip() else (prod.unidade or "")
+    peso = (ov.peso_etiqueta or "").strip() if ov else ""
+    codigo = (
+        (ov.codigo_nfe or "").strip()
+        if ov and (ov.codigo_nfe or "").strip()
+        else (prod.codigo_nfe or prod.codigo_interno or "").strip()
+    )
+    barras = (
+        (ov.codigo_barras or "").strip()
+        if ov and (ov.codigo_barras or "").strip()
+        else (prod.codigo_barras or "").strip()
+    )
+    atual = {
+        "gm": codigo,
+        "ean": barras,
+        "nome": nome,
+        "marca": marca,
+        "unidade": str(unidade or ""),
+        "peso": peso,
+    }
+    for chave, valor in atual.items():
+        if str(dados.get(chave) or "") != str(valor or ""):
+            return False
     return True
 
 
@@ -1206,7 +1268,7 @@ def criar_lote(*, categoria: str, pares: list[tuple[str, bytes]], mapa_planilha:
         raise FotoLoteErro("Escolha a categoria.")
     entradas = montar_entradas(pares)
     ignorados = int(getattr(entradas, "ignorados", 0) or 0) + int(ignorados_extra or 0)
-    produtos = _produtos_categoria(cat)
+    produtos = _produtos_categoria(cat, empresa_id=empresa_id)
     por_id = {p["id"]: p for p in produtos}
     from produtos.models import FotoLoteAgro, FotoLoteEventoAgro, FotoLoteItemAgro
 
@@ -1230,10 +1292,12 @@ def criar_lote(*, categoria: str, pares: list[tuple[str, bytes]], mapa_planilha:
         "confianca": "",
     }
     with transaction.atomic():
-        empresas = {p.get("empresa_id") for p in produtos}
+        reais = {p.get("empresa_id") for p in produtos if p.get("empresa_id") not in (None, "")}
         empresa_lote = empresa_id
-        if empresa_lote is None and len(empresas) == 1:
-            empresa_lote = next(iter(empresas))
+        if empresa_lote is None and len(reais) > 1:
+            raise FotoLoteErro("Esta categoria mistura empresas. Não gravei.")
+        if empresa_lote is None and len(reais) == 1:
+            empresa_lote = next(iter(reais))
         lote = FotoLoteAgro.objects.create(
             categoria=cat,
             usuario=usuario if getattr(usuario, "is_authenticated", False) else None,
@@ -1303,6 +1367,17 @@ def criar_lote(*, categoria: str, pares: list[tuple[str, bytes]], mapa_planilha:
             detalhe={"n": lote.itens.count(), "categoria": cat},
             usuario=lote.usuario,
         )
+        from collections import Counter
+
+        contagem = Counter(
+            pid for pid in lote.itens.filter(status="sugerido").values_list("produto_externo_id", flat=True) if pid
+        )
+        iguais = [pid for pid, n in contagem.items() if n > 1]
+        if iguais:
+            lote.itens.filter(produto_externo_id__in=iguais, status="sugerido").update(
+                status="revisar",
+                motivo="Duas fotos para o mesmo produto. Escolha uma.",
+            )
     itens = [_item_publico(it) for it in lote.itens.order_by("id")]
     return {
         "ok": True,
@@ -1364,6 +1439,57 @@ def _nome_efetivo(prod, ov) -> str:
     return (prod.nome or "").strip()
 
 
+def _campo_efetivo(prod, ov, campo: str) -> str:
+    if campo == "nome":
+        return _nome_efetivo(prod, ov)
+    if campo == "marca":
+        if ov is not None and (ov.marca or "").strip():
+            return (ov.marca or "").strip()
+        return (prod.marca or "").strip()
+    if campo == "categoria":
+        if ov is not None and (ov.categoria or "").strip():
+            return (ov.categoria or "").strip()
+        return (prod.categoria or "").strip()
+    if campo == "unidade":
+        if ov is not None and (ov.unidade or "").strip():
+            return (ov.unidade or "").strip()
+        return str(prod.unidade or "")
+    if campo == "peso":
+        return (ov.peso_etiqueta or "").strip() if ov is not None else ""
+    if campo == "gm":
+        if ov is not None and (ov.codigo_nfe or "").strip():
+            return (ov.codigo_nfe or "").strip()
+        return (prod.codigo_nfe or prod.codigo_interno or "").strip()
+    if campo == "ean":
+        if ov is not None and (ov.codigo_barras or "").strip():
+            return (ov.codigo_barras or "").strip()
+        return (prod.codigo_barras or "").strip()
+    return ""
+
+
+def _ficha_mudou(prod, ov, conf: dict) -> str:
+    """Recusa se peso, código ou nome mudaram depois da conferência. Não cria ficha."""
+    if not conf:
+        return ""
+    pares = (
+        ("nome", "O nome mudou depois da conferência"),
+        ("marca", "A marca mudou depois da conferência"),
+        ("categoria", "A categoria mudou depois da conferência"),
+        ("unidade", "A unidade mudou depois da conferência"),
+        ("peso", "O peso mudou depois da conferência"),
+        ("gm", "O código mudou depois da conferência"),
+        ("ean", "O código de barras mudou depois da conferência"),
+    )
+    for campo, mensagem in pares:
+        if campo not in conf and campo not in ("nome",):
+            continue
+        if campo == "nome" and not conf.get("nome"):
+            continue
+        if str(conf.get(campo) or "") != _campo_efetivo(prod, ov, campo):
+            return mensagem
+    return ""
+
+
 def _gravar_um(pid: str, blob: bytes, mime: str, usuario, confirmacao: dict | None = None) -> tuple[str, str, dict]:
     from produtos.cadastro_overlay_orfao_util import eh_id_overlay_sintetico_validade
     from produtos.models import Produto, ProdutoGestaoOverlayAgro
@@ -1371,19 +1497,34 @@ def _gravar_um(pid: str, blob: bytes, mime: str, usuario, confirmacao: dict | No
     pid = str(pid or "").strip()
     if not pid or len(pid) > 64 or eh_id_overlay_sintetico_validade(pid):
         return "bloqueado", "Esse código não é ficha de produto", {}
+    conf = confirmacao if isinstance(confirmacao, dict) else {}
+    digest = hashlib.sha256(blob).hexdigest()
+    if conf.get("sha") and conf.get("sha") != digest:
+        return "bloqueado", "A foto mudou depois da conferência", {}
+    _ponto_concorrencia()
     travados = list(Produto.objects.select_for_update().filter(produto_externo_id=pid))
     if len(travados) != 1:
         return "bloqueado", "Produto não está no Agro" if not travados else "Cadastro ambíguo — ficou de fora", {}
     prod = travados[0]
     if prod.cadastro_inativo or not prod.ativo:
         return "bloqueado", "Cadastro inativo — ficou de fora", {}
-    conf = confirmacao if isinstance(confirmacao, dict) else {}
     if conf.get("pk") and int(conf["pk"]) != int(prod.pk):
         return "bloqueado", "A ficha mudou depois da conferência", {}
     if conf.get("empresa_id") not in (None, "") and conf.get("empresa_id") != prod.empresa_id:
-        return "bloqueado", "A ficha mudou depois da conferência", {}
-    _ponto_concorrencia()
+        return "bloqueado", "Este produto é de outra empresa", {}
     ov = ProdutoGestaoOverlayAgro.objects.select_for_update().filter(produto_externo_id=pid).first()
+    if ov is not None and ov.ativo_exibicao is False:
+        return "bloqueado", "Cadastro oculto — ficou de fora", {}
+    mudou = _ficha_mudou(prod, ov, conf)
+    if mudou:
+        return "bloqueado", mudou, {}
+    irmaos = _ids_associados(prod)
+    if _algum_id_com_foto(irmaos, {pid: ov} if ov is not None else {}, pid, travar=True):
+        return "pulado", "Já tem foto em outro código deste produto", {}
+    if ov is not None:
+        bruto_antes = ov.cadastro_extras if isinstance(ov.cadastro_extras, dict) else {}
+        if avaliar_galeria(bruto_antes)[0] != "vazia":
+            return "pulado", avaliar_galeria(bruto_antes)[1] or "Já tem foto", {}
     if ov is None:
         try:
             with transaction.atomic():
@@ -1395,13 +1536,6 @@ def _gravar_um(pid: str, blob: bytes, mime: str, usuario, confirmacao: dict | No
             ov = ProdutoGestaoOverlayAgro.objects.select_for_update().get(produto_externo_id=pid)
         else:
             ov = ProdutoGestaoOverlayAgro.objects.select_for_update().get(pk=ov.pk)
-    if ov.ativo_exibicao is False:
-        return "bloqueado", "Cadastro oculto — ficou de fora", {}
-    if conf.get("nome") and conf["nome"] != _nome_efetivo(prod, ov):
-        return "bloqueado", "O nome mudou depois da conferência", {}
-    irmaos = _ids_associados(prod)
-    if _algum_id_com_foto(irmaos, {pid: ov}, pid):
-        return "pulado", "Já tem foto em outro código deste produto", {}
     if not isinstance(ov.cadastro_extras, dict) and ov.cadastro_extras not in (None, "", {}):
         return "bloqueado", "Cadastro da foto não deu para ler — ficou de fora", {}
     bruto = ov.cadastro_extras if isinstance(ov.cadastro_extras, dict) else {}
@@ -1436,6 +1570,7 @@ def _gravar_um(pid: str, blob: bytes, mime: str, usuario, confirmacao: dict | No
         "overlay_pk": ov.pk,
         "delivery_existia": delivery_existia,
         "chaves_antes": chaves_antes,
+        "chaves_gravadas": ["imagem_base64", "imagem_mime"],
         "nome_depois": _nome_efetivo(prod, ov),
         "sha_inserido": _sha_b64(b64),
         "mime": mime_final,
@@ -1463,10 +1598,55 @@ def _digest_escolhas(lote, escolhas: list[dict]) -> str:
 
 
 def _lote_do_operador(lote, operador_user_id, empresa_id):
-    if operador_user_id and lote.operador_user_id and int(operador_user_id) != int(lote.operador_user_id):
-        raise FotoLoteErro("Lote não encontrado.", 404)
+    if operador_user_id:
+        if not lote.operador_user_id or int(operador_user_id) != int(lote.operador_user_id):
+            raise FotoLoteErro("Lote não encontrado.", 404)
     if empresa_id not in (None, "") and lote.empresa_id not in (None, "") and int(empresa_id) != int(lote.empresa_id):
         raise FotoLoteErro("Lote não encontrado.", 404)
+
+
+def escolher_produto(*, lote_id: int, item_id: int, produto_id: str, usuario, operador_user_id: int | None = None, empresa_id: int | None = None) -> dict:
+    """O operador escolhe o produto na mão. A gravação continua exigindo essa escolha."""
+    _exigir_postgres()
+    from produtos.models import FotoLoteAgro
+
+    pid = str(produto_id or "").strip()
+    if not pid or len(pid) > 64:
+        raise FotoLoteErro("Escolha o produto na lista.")
+    with transaction.atomic():
+        lote = FotoLoteAgro.objects.select_for_update().filter(pk=lote_id).first()
+        if lote is None:
+            raise FotoLoteErro("Lote não encontrado.", 404)
+        _lote_do_operador(lote, operador_user_id, empresa_id)
+        if (lote.resultado or {}).get("fechado"):
+            raise FotoLoteErro("Este lote já foi gravado.")
+        item = lote.itens.select_for_update().filter(pk=item_id).first()
+        if item is None or not item.imagem or item.status in {"bloqueado", "duplicata", "gravado"}:
+            raise FotoLoteErro("Esta foto não pode trocar de produto.")
+        produtos = {p["id"]: p for p in _produtos_categoria(lote.categoria, empresa_id=lote.empresa_id or empresa_id)}
+        prod = produtos.get(pid)
+        if prod is None:
+            raise FotoLoteErro("Esse produto não está nesta categoria.")
+        if prod.get("situacao") != "vazia":
+            raise FotoLoteErro("Esse produto já tem foto.")
+        if lote.empresa_id not in (None, "") and prod.get("empresa_id") not in (None, "", lote.empresa_id):
+            raise FotoLoteErro("Esse produto é de outra empresa.")
+        item.produto_externo_id = pid
+        item.produto_pk = prod.get("pk")
+        item.status = "sugerido"
+        item.confianca = "manual"
+        item.motivo = "Escolhido na mão. Confira e grave."
+        item.confirmacao = _confirmacao_de(prod, {
+            "sha": item.imagem_sha,
+            "sha_original": item.sha_original,
+            "mime": (item.confirmacao or {}).get("mime") if isinstance(item.confirmacao, dict) else "",
+        }, lote.categoria)
+        item.save()
+        if lote.chave_gravacao and not (lote.resultado or {}).get("fechado"):
+            lote.chave_gravacao = None
+            lote.conteudo_sha = ""
+            lote.save(update_fields=["chave_gravacao", "conteudo_sha", "atualizado_em"])
+    return {"ok": True, "item": _item_publico(item)}
 
 
 def gravar_lote(*, lote_id: int, chave: str, escolhas: list[dict], usuario, operador_user_id: int | None = None, empresa_id: int | None = None) -> dict:
@@ -1495,35 +1675,73 @@ def gravar_lote(*, lote_id: int, chave: str, escolhas: list[dict], usuario, oper
         if lote.expira_em and timezone.now() > lote.expira_em and not lote.chave_gravacao:
             raise FotoLoteErro("A conferência venceu. Confira de novo.")
         digest = _digest_escolhas(lote, escolhas_ok)
+        resultado_atual = dict(lote.resultado or {})
         if lote.chave_gravacao:
             if lote.conteudo_sha and lote.conteudo_sha != digest:
                 raise FotoLoteErro("Esta confirmação já foi usada com outro conteúdo.", 409)
-            if (lote.resultado or {}).get("fechado"):
-                pronto = dict(lote.resultado or {"ok": True})
+            if resultado_atual.get("fechado"):
+                pronto = dict(resultado_atual or {"ok": True})
                 pronto["repetido"] = True
                 return pronto
-            em_andamento = True
+            proc = resultado_atual.get("processando_em") or ""
+            fresco = False
+            if proc:
+                try:
+                    quando = datetime.fromisoformat(proc)
+                    if timezone.is_naive(quando):
+                        quando = timezone.make_aware(quando, timezone.get_current_timezone())
+                    fresco = (timezone.now() - quando).total_seconds() < 20
+                except (TypeError, ValueError):
+                    fresco = False
+            if fresco:
+                em_andamento = True
+            else:
+                em_andamento = False
+                resultado_atual["processando_em"] = timezone.now().isoformat()
+                lote.resultado = resultado_atual
+                lote.save(update_fields=["resultado", "atualizado_em"])
         else:
             em_andamento = False
             lote.chave_gravacao = chave
             lote.conteudo_sha = digest
+            resultado_atual["processando_em"] = timezone.now().isoformat()
+            lote.resultado = resultado_atual
             try:
-                lote.save(update_fields=["chave_gravacao", "conteudo_sha", "atualizado_em"])
+                lote.save(update_fields=["chave_gravacao", "conteudo_sha", "resultado", "atualizado_em"])
             except IntegrityError as exc:
                 raise FotoLoteErro("Não deu para usar esta confirmação.", 409) from exc
     if em_andamento:
+        retomou = False
         for _ in range(80):
             time.sleep(0.05)
             lote = FotoLoteAgro.objects.filter(pk=lote_id).first()
-            if lote and (lote.resultado or {}).get("fechado"):
+            res = (lote.resultado or {}) if lote else {}
+            if res.get("fechado"):
+                pronto = dict(res)
+                pronto["repetido"] = True
+                return pronto
+            if not res.get("processando_em"):
+                retomou = True
+                break
+        if not retomou:
+            raise FotoLoteErro("Requisição em processamento.", 409)
+        with transaction.atomic():
+            lote = FotoLoteAgro.objects.select_for_update().get(pk=lote_id)
+            if (lote.resultado or {}).get("fechado"):
                 pronto = dict(lote.resultado)
                 pronto["repetido"] = True
                 return pronto
-        raise FotoLoteErro("Requisição em processamento.", 409)
-    produtos = {p["id"]: p for p in _produtos_categoria(lote.categoria)}
+            res = dict(lote.resultado or {})
+            res["processando_em"] = timezone.now().isoformat()
+            lote.resultado = res
+            lote.save(update_fields=["resultado", "atualizado_em"])
+    produtos = {p["id"]: p for p in _produtos_categoria(lote.categoria, empresa_id=lote.empresa_id)}
     gravados = []
     pulados = []
     vistos_pid: set[str] = set()
+    pedidos = [str(e.get("produto_id") or "").strip() for e in escolhas_ok]
+    repetidos_pid = {pid for pid in pedidos if pid and pedidos.count(pid) > 1}
+    incompleto = False
     for escolha in escolhas_ok:
         try:
             item_id = int(escolha.get("id") or 0)
@@ -1535,6 +1753,15 @@ def gravar_lote(*, lote_id: int, chave: str, escolhas: list[dict], usuario, oper
                 item = lote.itens.select_for_update().filter(pk=item_id).first()
                 prod = produtos.get(pid_pedido)
                 nome_prod = (prod.get("nome") if prod else "") or ""
+                if item is not None and item.status == "gravado":
+                    vistos_pid.add(pid_pedido)
+                    gravados.append({
+                        "id": item.id,
+                        "produto_id": pid_pedido,
+                        "produto": nome_prod,
+                        "arquivo": item.nome_arquivo,
+                    })
+                    continue
                 if item is None or not item.imagem or item.status in {"bloqueado", "duplicata"}:
                     pulados.append({
                         "id": item_id,
@@ -1544,6 +1771,26 @@ def gravar_lote(*, lote_id: int, chave: str, escolhas: list[dict], usuario, oper
                     })
                     continue
                 congelado = str(item.produto_externo_id or "").strip()
+                if pid_pedido in repetidos_pid:
+                    pulados.append({
+                        "id": item.id,
+                        "arquivo": item.nome_arquivo,
+                        "produto": nome_prod,
+                        "motivo": "Duas fotos para o mesmo produto. Escolha uma.",
+                    })
+                    continue
+                if (
+                    lote.empresa_id not in (None, "")
+                    and prod is not None
+                    and prod.get("empresa_id") not in (None, "", lote.empresa_id)
+                ):
+                    pulados.append({
+                        "id": item.id,
+                        "arquivo": item.nome_arquivo,
+                        "produto": nome_prod,
+                        "motivo": "Este produto é de outra empresa",
+                    })
+                    continue
                 if not pid_pedido or len(pid_pedido) > 64 or pid_pedido != congelado:
                     pulados.append({
                         "id": item.id,
@@ -1613,6 +1860,7 @@ def gravar_lote(*, lote_id: int, chave: str, escolhas: list[dict], usuario, oper
                 "produto": "",
                 "motivo": "Não gravei este item.",
             })
+            incompleto = True
             break
     resultado = {
         "ok": True,
@@ -1622,26 +1870,40 @@ def gravar_lote(*, lote_id: int, chave: str, escolhas: list[dict], usuario, oper
         "itens_gravados": gravados,
         "itens_pulados": pulados,
         "repetido": False,
-        "fechado": True,
+        "fechado": not incompleto,
+        "incompleto": incompleto,
     }
     with transaction.atomic():
         lote = FotoLoteAgro.objects.select_for_update().get(pk=lote.id)
-        lote.status = FotoLoteAgro.Status.GRAVADO if gravados else FotoLoteAgro.Status.PARCIAL
+        if incompleto:
+            lote.status = FotoLoteAgro.Status.PARCIAL
+        else:
+            lote.status = FotoLoteAgro.Status.GRAVADO if gravados else FotoLoteAgro.Status.PARCIAL
         lote.resultado = resultado
         lote.save(update_fields=["status", "resultado", "atualizado_em"])
-        if gravados:
+        if gravados and not incompleto:
             transaction.on_commit(invalidar_cache_fotos_lote)
     return resultado
 
 
-def _restaurar_chaves(delivery: dict, chaves_antes: dict) -> dict:
-    novo = dict(delivery)
-    for chave in _CHAVES_FOTO:
+def _recibo_completo(recibo: dict) -> bool:
+    return bool(
+        recibo.get("sha_inserido")
+        and "chaves_antes" in recibo
+        and recibo.get("produto_pk")
+        and recibo.get("atualizado_em")
+    )
+
+
+def _galeria_posterior(delivery: dict, chaves_antes: dict) -> bool:
+    """True se extra ou endereço mudou depois da inclusão."""
+    for chave in ("imagem_url", "imagens_extras"):
         if chave in chaves_antes:
-            novo[chave] = chaves_antes[chave]
-        else:
-            novo.pop(chave, None)
-    return novo
+            if delivery.get(chave) != chaves_antes[chave]:
+                return True
+        elif chave in delivery and delivery.get(chave) not in (None, "", []):
+            return True
+    return False
 
 
 def desfazer_lote(*, lote_id: int, usuario, operador_user_id: int | None = None, empresa_id: int | None = None) -> dict:
@@ -1675,6 +1937,9 @@ def desfazer_lote(*, lote_id: int, usuario, operador_user_id: int | None = None,
             if not isinstance(delivery, dict):
                 recusados.append({"arquivo": item.nome_arquivo, "motivo": "A ficha mudou depois"})
                 continue
+            if not _recibo_completo(recibo):
+                recusados.append({"arquivo": item.nome_arquivo, "motivo": "Este lote antigo não desfaz sozinho", "resultado": "recusado"})
+                continue
             b64 = str(delivery.get("imagem_base64") or "")
             if not item.gravado_sha or _sha_b64(b64) != item.gravado_sha:
                 mantidos.append({"arquivo": item.nome_arquivo, "motivo": "Alguém mudou a foto depois", "resultado": "recusado"})
@@ -1682,16 +1947,23 @@ def desfazer_lote(*, lote_id: int, usuario, operador_user_id: int | None = None,
             if recibo.get("nome_depois") and prod is not None and recibo["nome_depois"] != _nome_efetivo(prod, ov):
                 mantidos.append({"arquivo": item.nome_arquivo, "motivo": "O nome mudou depois", "resultado": "recusado"})
                 continue
-            chaves_agora = {k: delivery.get(k) for k in _CHAVES_FOTO if k in delivery}
-            extras_novos = [k for k in delivery if k not in _CHAVES_FOTO and k not in (recibo.get("chaves_antes") or {})]
-            if any(k not in ("imagem_base64", "imagem_mime") and k in delivery for k in _CHAVES_FOTO if k not in (recibo.get("chaves_antes") or {}) and k not in ("imagem_base64", "imagem_mime")):
-                mantidos.append({"arquivo": item.nome_arquivo, "motivo": "A foto extra mudou depois", "resultado": "recusado"})
+            if recibo.get("atualizado_em") and ov.atualizado_em and ov.atualizado_em.isoformat() != recibo.get("atualizado_em"):
+                mantidos.append({"arquivo": item.nome_arquivo, "motivo": "A ficha mudou depois", "resultado": "recusado"})
                 continue
-            if "imagens_extras" in delivery and "imagens_extras" not in (recibo.get("chaves_antes") or {}):
+            if recibo.get("xmin") and _xmin_linha(ProdutoGestaoOverlayAgro, ov.pk) not in ("", recibo.get("xmin")):
+                mantidos.append({"arquivo": item.nome_arquivo, "motivo": "A ficha mudou depois", "resultado": "recusado"})
+                continue
+            if _galeria_posterior(delivery, recibo.get("chaves_antes") or {}):
                 mantidos.append({"arquivo": item.nome_arquivo, "motivo": "A foto extra mudou depois", "resultado": "recusado"})
                 continue
             ex = dict(ov.cadastro_extras)
-            ex["delivery"] = _restaurar_chaves(delivery, recibo.get("chaves_antes") or {})
+            novo = dict(delivery)
+            for chave in ("imagem_base64", "imagem_mime"):
+                if chave in (recibo.get("chaves_antes") or {}):
+                    novo[chave] = recibo["chaves_antes"][chave]
+                else:
+                    novo.pop(chave, None)
+            ex["delivery"] = novo
             ov.cadastro_extras = ex
             ov.save(update_fields=["cadastro_extras", "atualizado_em"])
             item.status = "desfeito"
@@ -1796,6 +2068,9 @@ def decidir_delivery_modal(ov, d_del: dict, raw_del: dict) -> tuple[str, Any]:
         acao = "SUBSTITUIR" if cliente and cliente == atual else "MANTER"
     if acao == "SUBSTITUIR" and cliente and cliente != atual:
         acao = "MANTER"
+    if "imagem_url" not in (raw_del or {}) and isinstance(prev, dict):
+        d_del = dict(d_del or {})
+        d_del["imagem_url"] = prev.get("imagem_url") or ""
     if acao == "MANTER":
         out = dict(prev) if isinstance(prev, dict) else {}
         for chave, valor in (d_del or {}).items():
@@ -1811,3 +2086,28 @@ def decidir_delivery_modal(ov, d_del: dict, raw_del: dict) -> tuple[str, Any]:
                 out[chave] = valor
         return "protegido", out
     return "normal", d_del
+
+
+def _tem_foto_valor(chave: str, valor) -> bool:
+    if chave == "imagens_extras":
+        if not isinstance(valor, list):
+            return False
+        for item in valor:
+            if isinstance(item, dict) and (
+                str(item.get("imagem_base64") or "").strip()
+                or str(item.get("imagem_url") or item.get("url") or "").strip()
+            ):
+                return True
+        return False
+    return isinstance(valor, str) and bool(valor.strip())
+
+
+def preservar_foto_posterior(atual, restaurado):
+    """Não apaga foto que entrou depois do backup da planilha."""
+    if not isinstance(atual, dict):
+        return restaurado
+    base = dict(restaurado) if isinstance(restaurado, dict) else {}
+    for chave in _CHAVES_FOTO:
+        if _tem_foto_valor(chave, atual.get(chave)) and not _tem_foto_valor(chave, base.get(chave)):
+            base[chave] = atual[chave]
+    return base

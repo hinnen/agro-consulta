@@ -2299,10 +2299,19 @@ def _reverter_item_import(item: dict, db, client, user) -> None:
 
             ex = _extras_dict(ov)
             blob = overlay_antes.get("_delivery_blob")
+            atual = ex.get("delivery") if isinstance(ex.get("delivery"), dict) else {}
+            from produtos.fotos_lote_util import preservar_foto_posterior
+
             if isinstance(blob, dict) and blob:
-                ex["delivery"] = normalizar_delivery(blob, processar_imagem=False)
+                ex["delivery"] = preservar_foto_posterior(
+                    atual, normalizar_delivery(blob, processar_imagem=False)
+                )
             else:
-                ex.pop("delivery", None)
+                mantida = preservar_foto_posterior(atual, {})
+                if mantida:
+                    ex["delivery"] = mantida
+                else:
+                    ex.pop("delivery", None)
             ov.cadastro_extras = ex
         if any(k in MED_IMPORT_KEYS for k in patch_keys):
             from produtos.medicamento_vet_taxonomia import aplicar_palavras_e_classes_em_extras
@@ -2340,7 +2349,14 @@ def _reverter_item_import(item: dict, db, client, user) -> None:
             _gravar_overlay_import_campo(ov, k, None if k == COL_PRECO_VENDA else "")
         if any(k in DELIVERY_IMPORT_KEYS for k in patch_keys):
             ex = _extras_dict(ov)
-            ex.pop("delivery", None)
+            atual = ex.get("delivery") if isinstance(ex.get("delivery"), dict) else {}
+            from produtos.fotos_lote_util import preservar_foto_posterior
+
+            mantida = preservar_foto_posterior(atual, {})
+            if mantida:
+                ex["delivery"] = mantida
+            else:
+                ex.pop("delivery", None)
             ov.cadastro_extras = ex
         if any(k in MED_IMPORT_KEYS for k in patch_keys):
             ex = _extras_dict(ov)

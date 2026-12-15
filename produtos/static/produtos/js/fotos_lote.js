@@ -159,11 +159,24 @@
     });
   }
 
+  function termoBusca() {
+    var campo = document.getElementById('fotos-lote-busca');
+    return campo ? String(campo.value || '').toLowerCase().trim() : '';
+  }
+
+  function produtoVisivel(p) {
+    var termo = termoBusca();
+    if (!termo) return true;
+    var texto = [p.nome, p.marca, p.codigo, p.codigo_barras].join(' ').toLowerCase();
+    return texto.indexOf(termo) >= 0;
+  }
+
   function opcoes(selecionado) {
     var html = '<option value="">Conferir na mão</option>';
     produtos.forEach(function (p) {
       if (p.tem_foto && String(p.id) !== String(selecionado || '')) return;
-      html += '<option value="' + escapar(p.id) + '"' + (String(p.id) === String(selecionado || '') ? ' selected' : '') + '>' + escapar(p.nome) + (p.marca ? ' · ' + escapar(p.marca) : '') + '</option>';
+      if (!produtoVisivel(p) && String(p.id) !== String(selecionado || '')) return;
+      html += '<option value="' + escapar(p.id) + '"' + (String(p.id) === String(selecionado || '') ? ' selected' : '') + '>' + escapar(p.nome) + (p.marca ? ' · ' + escapar(p.marca) : '') + (p.codigo ? ' · ' + escapar(p.codigo) : '') + '</option>';
     });
     return html;
   }
@@ -208,10 +221,30 @@
       var chk = linha.querySelector('input');
       var img = linha.querySelector('img');
       sel.addEventListener('change', function () {
-        chk.disabled = !sel.value;
         chk.checked = false;
+        chk.disabled = true;
         chaveGravar = '';
         gravarBtn.disabled = true;
+        var confirma = document.getElementById('fotos-lote-confirma');
+        if (confirma) confirma.checked = false;
+        if (!sel.value || !loteId) return;
+        fetch('/api/produtos/cadastro/fotos-lote/' + loteId + '/escolher/', {
+          method: 'POST', credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf() },
+          body: JSON.stringify({ item_id: Number(linha.dataset.id), produto_id: sel.value })
+        }).then(function (r) { return r.json(); }).then(function (data) {
+          if (!data || data.ok === false) {
+            sel.value = '';
+            aviso((data && data.erro) || 'Não consegui escolher esse produto.');
+            return;
+          }
+          chk.disabled = false;
+          var det = linha.querySelector('.fotos-lote-detalhe');
+          if (det && data.item) det.textContent = detalheItem(data.item);
+        }).catch(function () {
+          sel.value = '';
+          aviso('Não consegui escolher esse produto.');
+        });
       });
       chk.addEventListener('change', function () {
         chaveGravar = '';
@@ -402,6 +435,18 @@
     limparPrevia();
     aviso(planilhaArquivo ? 'Planilha pronta. Agora confira.' : 'Planilha retirada.', 'ok');
   });
+  var buscaEl = document.getElementById('fotos-lote-busca');
+  if (buscaEl) {
+    buscaEl.addEventListener('input', function () {
+      if (listaEl.querySelector('.fotos-lote-item')) {
+        listaEl.querySelectorAll('.fotos-lote-item select').forEach(function (sel) {
+          var atual = sel.value;
+          sel.innerHTML = opcoes(atual);
+          sel.value = atual;
+        });
+      }
+    });
+  }
   ['fotos-lote-pasta', 'fotos-lote-fotos', 'fotos-lote-zip'].forEach(function (id) {
     var el = document.getElementById(id);
     if (!el) return;

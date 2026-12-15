@@ -13,6 +13,7 @@ from produtos.fotos_lote_util import (
     catalogo_postgres_ligado,
     criar_lote,
     desfazer_lote,
+    escolher_produto,
     gerar_planilha,
     gravar_lote,
     historico,
@@ -50,15 +51,16 @@ def _contexto(request) -> dict:
     from base.models import PerfilUsuario
 
     perfil = (
-        PerfilUsuario.objects.select_related("user")
+        PerfilUsuario.objects.select_related("user", "funcionario")
         .filter(user_id=uid, ativo=True)
         .first()
     )
     if perfil is None or not getattr(perfil.user, "is_active", False):
         raise FotoLoteErro("Este PIN não pode usar fotos em lote.", 403)
-    empresa = request.session.get("gestao_empresa_id", None)
-    if empresa == "":
-        empresa = None
+    empresa = None
+    func = getattr(perfil, "funcionario", None)
+    if func is not None and getattr(func, "empresa_id", None):
+        empresa = int(func.empresa_id)
     return {"user": user, "operador_user_id": int(perfil.user_id), "empresa_id": empresa}
 
 
@@ -87,8 +89,8 @@ def api_fotos_lote_painel(request):
             status=403,
         )
     try:
-        _contexto(request)
-        return JsonResponse(painel(request.GET.get("categoria") or ""))
+        ctx = _contexto(request)
+        return JsonResponse(painel(request.GET.get("categoria") or "", empresa_id=ctx["empresa_id"]))
     except FotoLoteErro as exc:
         return _erro(exc)
 
@@ -97,8 +99,8 @@ def api_fotos_lote_painel(request):
 @require_GET
 def api_fotos_lote_planilha(request):
     try:
-        _contexto(request)
-        blob = gerar_planilha(request.GET.get("categoria") or "")
+        ctx = _contexto(request)
+        blob = gerar_planilha(request.GET.get("categoria") or "", empresa_id=ctx["empresa_id"])
     except FotoLoteErro as exc:
         return _erro(exc)
     resp = HttpResponse(
@@ -146,6 +148,28 @@ def api_fotos_lote_receber(request):
         )
     except FotoLoteErro as exc:
         return _erro(exc)
+
+
+@login_required(login_url="/entrar/")
+@require_POST
+def api_fotos_lote_escolher(request, lote_id: int):
+    try:
+        ctx = _contexto(request)
+        data = _json(request)
+        return JsonResponse(
+            escolher_produto(
+                lote_id=lote_id,
+                item_id=int(data.get("item_id") or 0),
+                produto_id=str(data.get("produto_id") or ""),
+                usuario=request.user,
+                operador_user_id=ctx["operador_user_id"],
+                empresa_id=ctx["empresa_id"],
+            )
+        )
+    except FotoLoteErro as exc:
+        return _erro(exc)
+    except (TypeError, ValueError):
+        return JsonResponse({"ok": False, "erro": "Não entendi o produto."}, status=400)
 
 
 @login_required(login_url="/entrar/")
