@@ -1853,6 +1853,14 @@ Reenvio seguro, validações e limite de requisições. Gestão com cobertura po
 
 **Ordem na loja:** 1) import planilha NCM · 2) este comando · 3) amostra com contador (risco **ST**).
 
+### 🟡 só no teste — **15/12** · **NFC-E-AUTO-DINHEIRO** · **v27.26.188** @ `466d2fed`
+
+| # | Pacote | Status | Migrate |
+| - | ------ | ------ | ------- |
+| 1 | **NFC-E-AUTO-DINHEIRO** | 🟡 só no teste | **NÃO** |
+
+**O quê:** variável Render **`NFC_E_AUTO_DINHEIRO`** (padrão **`false`**). **`false`:** igual hoje (PIX + cartões automático). **`true`:** **Dinheiro** entra na lista `formas_auto` (PDV + backend); fiado, vale, cashback e outro **inalterados**. Ligar só em produção quando Renan pedir + deploy. Doc: `docs/NFCE-PRODUCAO.md`. Testes: `NfceFormasAutoDinheiroTests`.
+
 ### 🟡 só no teste — **05/12** · **RT-SN-IBSCBS** · **v27.26.155** @ `77bc7745`
 
 | # | Pacote | Status | Migrate | Prova |
