@@ -4,15 +4,11 @@
 
 **Renan:** anexe `@banana-roteiro` (ou só descreva a tarefa — a rule Cursor já puxa este arquivo).
 
-**Loja (10/12):** relatórios por fornecedor no ar · **v27.26.167** @ `f81e0328`. Sem migrate. Render `dep-dcdg0cjm8hqs73d9tik0` **Live**. Volta: `git push origin 27d31010:producao`.
+**Loja (10/12):** relatórios por fornecedor no ar · **v27.26.167** @ `f81e0328`. Sem migrate. Render `dep-dcdg0cjm8hqs73d9tik0` **Live**. Volta do lote 15/12: `git push origin f81e0328:producao`.
 
-**Pronto para envio (14/12):** busca do **PDV** não lista cadastro inativo. Sem migração. Ainda não na loja.
+**Pronto para produção (15/12):** **CHECKLIST ÚNICO** — **NCM sistêmico** + **Fotos em lote (modo simplificado)** + **PDV sem inativo** · alvo **v27.26.184** @ corte `0336d25a` (patch em `scripts/prep_patch_checklist_1512_ncm_fotos_pdv.patch`). **Não** merge `teste`. Migrate no build: **0166+0167** (fotos); **sem** 0164/0165. Ainda não na loja até pausa + frase + senha.
 
-**Pronto para produção (15/12):** **Fotos em lote — modo simplificado** (só pasta/ZIP + escolha manual). Sem migração nova (`0166` e `0167` já no código). Ainda não na loja até frase + senha.
-
-**Pronto para produção (15/12):** **NCM sistêmico** — sem genérico, entrada só sugere, painel pendências, import planilha. Sem migrate. Ainda não na loja.
-
-**Fora do pacote (15/12):** PDV inativo e outros itens do teste — não entram neste corte de fotos.
+**Fora do pacote:** catálogo pedidos online · frete 0165 · operação 0164 · GPS catálogo · WhatsApp catálogo · RT-SN · Zap horário · resto do `teste`.
 
 **Loja (09/12):** **PLANOGRAMA-EXPOSITOR + QR-ANIV-HTML** no ar · **v27.26.162** @ `27d31010`. Migrate **0163** no build. Render `dep-dccptn7lk1mc73ehca0g` **Live**. Volta: `git push origin 4c081ae5:producao`.
 

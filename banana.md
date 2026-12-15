@@ -1746,35 +1746,33 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 | **Volta** | `git push origin 27d31010:producao` · `docs/ROLLBACK-CHECKLIST-1012-rel-fornecedor.md` |
 | **Smoke** | `/healthz` 200 · mais vendidos 200 com filtro · vendas por fornecedor 200 · grupo 200 · hub com as duas |
 
-### 🟢 CHECKLIST ÚNICO — **14/12** · PDV sem inativo · pronto para envio à produção
+### 🟢 CHECKLIST ÚNICO — **15/12** · LOTE **NCM + FOTOS + PDV-INATIVO** · pronto para produção
 
-| Pacote | Status | Migração | Prova |
-| ------ | ------ | -------- | ----- |
-| PDV não lista cadastro inativo | 🟢 pronto para envio | Não | Nome sem chamada. Código uma chamada. Inativo não aparece. |
+| # | Pacote | Status | Migrate | Prova (PC local) |
+| - | ------ | ------ | ------- | ---------------- |
+| 1 | **NCM-SISTEMICO** — entrada só sugere, pendências, planilha, anti-genérico | 🟢 **pronto para produção** | **NÃO** (só código) | `produtos.tests_entrada_nf_fiscal_xml` (**6** casos) |
+| 2 | **FOTOS-LOTE-SIMPLIFICADO** — pasta/ZIP + escolha manual (default) | 🟢 **pronto para produção** | **0166+0167** no build Render | `produtos.tests_fotos_lote` (**23**) + regressão |
+| 3 | **PDV sem inativo** — busca não lista cadastro inativo | 🟢 **pronto para produção** | **NÃO** | `produtos.tests_pdv_catalogo_inativo` (**3**) |
 
-Inativar no cadastro gravava. O caixa guardava a lista velha e, ao buscar o código, o servidor devolvia o inativo de novo. Nome comum (ração, milho) responde no computador, sem ir ao servidor a cada letra. Código (GM0059) pergunta uma vez e mostra só quem está ativo. Abrir de novo ou Ctrl+F5 tira o inativo da lista velha. Preço, estoque e nota não mudam. Conferido de novo: nome sem chamada, código uma chamada, inativo de fora. Na loja ainda não. Lá, só recarregar não tira. Quando subir, abrir o PDV de novo (Ctrl+F5 uma vez). Fotos em lote não entra neste envio.
+**Base loja hoje:** **v27.26.167** @ `f81e0328096d55683135ff68bf0833f2d29d2491` · **não** merge `teste` (diff completo ≈ catálogo 0164/0165 e centenas de arquivos fora).
 
-### 🟢 CHECKLIST ÚNICO — **15/12** · **NCM-SISTEMICO** · pronto para produção
+**Corte isolado (PREP):** commit alvo **`0336d25a9703b989c81e6e6d4ebe3fbaa49ba73c`** · **VERSION 27.26.184** · 41 arquivos · patch `scripts/prep_patch_checklist_1512_ncm_fotos_pdv.patch`. Commits-fonte no `teste` (ordem): `91f3f9e0` → `88595a6d` (fotos/PDV) + `9d55c890` (NCM). **Dry-run:** `./scripts/prep_checkpoint_checklist_1512_ncm_fotos_pdv.sh` → `PREP_CHECKPOINT_OK`.
 
-| Pacote | Status | Migração | Prova |
-| ------ | ------ | -------- | ----- |
-| Classificação NCM (anti-genérico, entrada sugere, cupom/nota, planilha, pendências) | 🟢 **pronto para produção** | **Não** | `tests_entrada_nf_fiscal_xml` atualizado · imports OK na nuvem · Renan valida no PC/teste |
+**Entra:** NCM pendente no cadastro; nota de compra **sugere** fiscal (não grava direto); fotos em lote modo simplificado (`FOTOS_LOTE_MODO_SIMPLIFICADO=true`); PDV busca sem inativo (nome local, código uma ida ao servidor).
 
-**O quê:** nota de compra **não** grava NCM/imposto na ficha — só **sugestão** pendente. Cadastro sem `23099020` padrão; NCM precisa **8 dígitos**. Botão **NCM pendente** no cadastro ERP (lista). Bloqueio na cobrança **desligado** (`NCM_PROVA_BLOQUEIO_COBRANCA` ≠ `1`). Sem import de dados reais neste pacote.
+**Não entra:** pedidos online no PDV · frete bairro **0165** · operação catálogo **0164** · GPS/WhatsApp catálogo · RT-SN · Zap horário · qualquer migration além **0166/0167** neste patch.
 
-**Não entra neste corte:** fotos simplificado e PDV inativo (pacotes separados). **Não** push `producao` até frase + senha.
+**Prova nuvem (15/12):** imports no tip do corte OK · suite Django **não** rodou migrate de teste aqui (bloqueio sqlite legado) — **Renan confere no PC** (`6+23+3` casos). **Não** mexe em fluxo de caixa/venda além da busca do PDV e telas citadas.
 
-### 🟢 CHECKLIST ÚNICO — **15/12** · **FOTOS-LOTE-SIMPLIFICADO** · pronto para produção
+**Volta:** `git push origin f81e0328096d55683135ff68bf0833f2d29d2491:producao` · `docs/ROLLBACK-CHECKLIST-1512-ncm-fotos-pdv.md`.
 
-| Pacote | Status | Migração | Prova |
-| ------ | ------ | -------- | ----- |
-| Central de Fotos — modo simplificado | 🟢 **pronto para produção** | `0166` e `0167` (já existem; sem migrate novo) | Testes `tests_fotos_lote` + regressão no PC local |
+**Roteiro loja (passo 3 — só com senha, lojas abertas):**
 
-**O quê na loja (flag `FOTOS_LOTE_MODO_SIMPLIFICADO=true`, padrão):** cadastro ERP, modo lista, **Fotos em lote** — categoria, contagem com/sem foto, mandar **pasta**, **fotos** ou **ZIP**, conferir, **escolher o produto na lista**, marcar quem vai gravar, confirmar e gravar **somente** ficha **sem nenhuma foto**. PIN da Gestão continua obrigatório. Não substitui foto existente; não mexe em preço, estoque, NCM nem demais campos.
-
-**Desligado nesta versão (UI + API; código fica para próxima etapa):** sugestão automática pelo nome, planilha Excel (baixar/subir), histórico e desfazer. Reativar modo completo: `FOTOS_LOTE_MODO_SIMPLIFICADO=false`.
-
-**Não entra neste corte:** PDV inativo e demais itens só no teste. **Não** push `producao` até frase + senha.
+1. **Pausar vendas** nos dois PDVs (botão Pedir loja / aviso operacional — 2–3 min).
+2. No chat com senha: `./scripts/cutover_loja_checklist_1512_ncm_fotos_pdv.sh --exec <frase> 99738595` (frase + senha na mesma linha).
+3. Aguardar Render **Live** · Shell: `bash scripts/post_deploy_checklist_1512_ncm_fotos_pdv.sh`.
+4. **Smoke:** Ctrl+F5 no PDV (código de produto inativo não aparece) · cadastro abre **NCM pendente** · fotos em lote mostra fluxo pasta/ZIP.
+5. **Despausar** vendas.
 
 ### 🟡 Só no teste — **09/12** · Fretes e pedidos online
 
