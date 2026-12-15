@@ -1765,13 +1765,14 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 **Kit teste:** `scripts/prep_patch_checklist_1512_ncm_fotos_pdv.patch` · alvo PREP **`6c9bc7c3`** · `prep_ready_1512_ncm_fotos_pdv.sha`.
 
-### 🟢 CHECKLIST ÚNICO — **15/12** · **NFC-E-AUTO-DINHEIRO** · pronto para envio à produção
+### 🟢 CHECKLIST ÚNICO — **15/12** · **PACOTE NFC (loja)** · pronto para envio à produção
 
 | # | Pacote | Status | Migrate | Prova |
 | - | ------ | ------ | ------- | ----- |
-| 1 | **NFC-E-AUTO-DINHEIRO** | 🟢 pronto para envio | **NÃO** | `PREP_CHECKPOINT_OK` · `verify_nfce_auto_dinheiro_path` |
+| 1 | **NFC-E-AUTO-DINHEIRO** | 🟢 pronto para envio | **NÃO** | `verify_nfce_auto_dinheiro_path` · `PREP_CHECKPOINT_OK` (corte isolado) |
+| 2 | **NFCE-MANUAL-LISTA** | 🟢 pronto para envio | **NÃO** | `NfcePodeEmitirManualTests` 3/3 · `verify_nfe_saida_path` (`lista_sem_nfe55`) |
 
-**Base loja:** `producao` @ **`6c9bc7c3`** (v27.26.184). **Corte:** **`0478055a`** · v **27.26.191**. **PREP:** `scripts/prep_checkpoint_nfce_auto_dinheiro.sh`. **Deploy:** cutover `--exec` + senha · Render **`NFC_E_AUTO_DINHEIRO=false`** · pós: `scripts/post_deploy_checklist_nfce_auto_dinheiro.sh`. **Volta:** `docs/ROLLBACK-NFCE-AUTO-DINHEIRO.md`. Cupom em dinheiro automático = só mudar flag para `true` depois.
+**Base loja:** `producao` @ **`6c9bc7c3`** (v27.26.184). **Corte conjunto:** **`10d41287`** · v **27.26.193** (`teste`). **Deploy:** push corte + senha · Render **`NFC_E_AUTO_DINHEIRO=false`** (interruptor off). **Volta:** `docs/ROLLBACK-NFCE-AUTO-DINHEIRO.md` (código). Cupom dinheiro automático = flag `true` depois.
 
 **Fora deste pacote (só teste):** FISCAL-PDF-CSOSN-MASSA · import NCM planilha · catálogo/frete/Zap.
 
@@ -1852,16 +1853,6 @@ Reenvio seguro, validações e limite de requisições. Gestão com cobertura po
 **Próximo (não nesta entrega):** carga em massa / Excel com as **mesmas chaves** (`cst_ibs_cbs`, `c_class_trib`, `c_ativ_sn`).
 
 **Não mexe:** PDV visual · caixa · estoque · Zap · planilha · `AGRO_RT_SN_MODO` (continua off). Sem migrate.
-
-### 🟡 só no teste — **15/12** · **NFCE-MANUAL-LISTA** · **v27.26.193**
-
-| # | Pacote | Status | Migrate |
-| - | ------ | ------ | ------- |
-| 1 | **NFCE-MANUAL-LISTA** | 🟡 só no teste | **NÃO** |
-
-**O quê:** vendas em dinheiro (cupom **Interno**) voltam a ter **Emitir NFC-e** na lista e no detalhe (`pode_emitir_manual` em `painel_nfce_venda`). **4º botão da lista** = só cupom fiscal (Emitir / Reemitir / Imprimir NFC-e) — **sem** NF-e 55 na grade (NF-e 55 só no detalhe da venda). Fiado não ganha emitir manual na lista.
-
-**Prova:** `produtos.tests_nfce_loja.NfcePodeEmitirManualTests` · `verify_nfe_saida_path` (`lista_sem_nfe55`).
 
 ### 🟡 só no teste — **15/12** · **FISCAL-PDF-CSOSN-MASSA** · após **NCM-SISTEMICO**
 
