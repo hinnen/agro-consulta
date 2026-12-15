@@ -6,7 +6,7 @@
 
 **Loja (15/12):** **LOTE NCM + FOTOS + PDV-INATIVO** no ar · **v27.26.184** @ `6c9bc7c3` · Migrate **0166+0167** no build. Render `dep-dcgoa3flot8c73fern90` **Live** · `srv-d6rhp8ua2pns73aht0eg`. Volta: `git push origin f81e0328:producao` (senha) · `docs/ROLLBACK-CHECKLIST-1512-ncm-fotos-pdv.md`.
 
-**Pronto para envio (15/12):** **PACOTE loja** — NFC (auto + lista) + **FOTOS-LOTE-GESTAO** · v **27.26.196** @ `f01e4566` · NFC **OFF** · CHECKPOINT banana.
+**Pronto para produção (15/12):** **PACOTE loja** — NFC (auto + lista) + **FOTOS-LOTE-GESTAO** · v **27.26.196** @ `c61e4f3b` · cutover preparado · NFC **OFF** · `docs/DEPLOY-PREP-CHECKLIST-1512-pacote-nfc-fotos.md`.
 
 **Fora do pacote:** catálogo pedidos online · frete 0165 · operação 0164 · GPS catálogo · WhatsApp catálogo · RT-SN · Zap horário · resto do `teste`.
 

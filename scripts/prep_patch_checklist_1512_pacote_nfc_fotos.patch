@@ -1,0 +1,703 @@
+diff --git a/.env.example b/.env.example
+index a87cfb77..9af9fa16 100644
+--- a/.env.example
++++ b/.env.example
+@@ -112,6 +112,7 @@ MP_POINT_VILA_TERMINAL_ID=
+ # manual (padrão) = PIX/cartões automático · demais formas = checkbox no PDV
+ # auto = emite NFC-e em toda venda
+ # NFC_E_MODO=manual
++# NFC_E_AUTO_DINHEIRO=false  # true = Dinheiro entra na lista automática (PIX/cartões iguais)
+ # Tributos aproximados (Lei 12.741) — opcional: token IBPT (deolhonoimposto.com.br)
+ # NFC_E_IBPT_TOKEN=
+ # NFC_E_IBPT_CNPJ=48900774000103
+diff --git a/VERSION b/VERSION
+index 442947be..35e5548f 100644
+--- a/VERSION
++++ b/VERSION
+@@ -1 +1 @@
+-27.26.184
++27.26.196
+diff --git a/docs/NFCE-PRODUCAO.md b/docs/NFCE-PRODUCAO.md
+index 52ccc3cf..cc8ba109 100644
+--- a/docs/NFCE-PRODUCAO.md
++++ b/docs/NFCE-PRODUCAO.md
+@@ -21,6 +21,8 @@ Com `NFC_E_MODO=manual` (padrão):
+ | Cartão de crédito parcelado | **Automática** |
+ | Dinheiro, Fiado, Vale crédito, Cashback, Outro… | **Opcional** — checkbox no PDV |
+ 
++Com **`NFC_E_AUTO_DINHEIRO=true`** no Render (modo `manual` mantido): **Dinheiro** passa a **automático** como PIX/cartões; Fiado, vale, cashback e outro continuam opcionais. Padrão **`false`** (desligado).
++
+ - **`auto`**: emite NFC-e em **toda** venda (ignora regra acima).
+ - Venda mista (ex.: PIX + Dinheiro) → NFC-e **automática** (há forma automática).
+ 
+diff --git a/produtos/nfce_config_util.py b/produtos/nfce_config_util.py
+index ec891d2b..a42185bc 100644
+--- a/produtos/nfce_config_util.py
++++ b/produtos/nfce_config_util.py
+@@ -34,8 +34,21 @@ NFCE_MAQUINAS_SEM_EMISSAO_AUTO: frozenset[str] = frozenset(
+ )
+ 
+ 
++def nfce_auto_dinheiro_habilitado() -> bool:
++    """Render/.env: NFC_E_AUTO_DINHEIRO=true inclui Dinheiro nas formas com NFC-e automática."""
++    raw = (_cfg("NFC_E_AUTO_DINHEIRO", "false") or "false").strip().lower()
++    return raw in ("1", "true", "sim", "yes", "on")
++
++
++def nfce_formas_pagamento_auto_conjunto() -> frozenset[str]:
++    formas = set(NFCE_FORMAS_PAGAMENTO_AUTO)
++    if nfce_auto_dinheiro_habilitado():
++        formas.add("Dinheiro")
++    return frozenset(formas)
++
++
+ def nfce_formas_pagamento_auto() -> list[str]:
+-    return sorted(NFCE_FORMAS_PAGAMENTO_AUTO)
++    return sorted(nfce_formas_pagamento_auto_conjunto())
+ 
+ 
+ def nfce_maquina_ids_no_payload(data: dict | None) -> list[str]:
+@@ -135,7 +148,7 @@ def _formas_pagamento_no_payload(data: dict) -> list[str]:
+ def nfce_venda_tem_forma_pagamento_auto(data: dict | None) -> bool:
+     if not isinstance(data, dict):
+         return False
+-    auto = NFCE_FORMAS_PAGAMENTO_AUTO
++    auto = nfce_formas_pagamento_auto_conjunto()
+     return any(f in auto for f in _formas_pagamento_no_payload(data))
+ 
+ 
+@@ -359,6 +372,7 @@ def nfce_config_resumo(loja: str | None = "centro") -> dict[str, Any]:
+         "ativo_vila": nfce_configurada(loja="vila", warmup=False),
+         "loja": loja_n,
+         "modo": "auto" if nfce_emissao_automatica() else "por_forma",
++        "auto_dinheiro": nfce_auto_dinheiro_habilitado(),
+         "formas_auto": nfce_formas_pagamento_auto(),
+         "tp_amb": c["tp_amb"],
+         "serie": c["serie"],
+diff --git a/produtos/nfce_venda_util.py b/produtos/nfce_venda_util.py
+index fc4c022b..2e63de3a 100644
+--- a/produtos/nfce_venda_util.py
++++ b/produtos/nfce_venda_util.py
+@@ -56,6 +56,31 @@ def venda_nfce_pendente(venda: VendaAgro) -> bool:
+     return False
+ 
+ 
++def venda_nfce_forma_permite_emissao_manual(venda: VendaAgro) -> bool:
++    """Venda com fiado / crédito loja: NFC-e manual na lista não (fluxo de quitação)."""
++    from produtos.fiado_credito_util import venda_local_tem_fiado
++
++    return not venda_local_tem_fiado(venda)
++
++
++def _preencher_pode_emitir_manual(
++    venda: VendaAgro, loja: str, out: dict[str, Any]
++) -> None:
++    if out.get("autorizada") or out.get("processando") or out.get("pendente"):
++        out["pode_emitir_manual"] = False
++        return
++    if venda.devolvida_em:
++        out["pode_emitir_manual"] = False
++        return
++    if not out.get("ativo"):
++        out["pode_emitir_manual"] = False
++        return
++    if not nfce_configurada(loja=loja, warmup=False):
++        out["pode_emitir_manual"] = False
++        return
++    out["pode_emitir_manual"] = venda_nfce_forma_permite_emissao_manual(venda)
++
++
+ def _erro_nfce_venda(venda: VendaAgro, nfce: NfceDocumentoAgro | None) -> str:
+     if nfce:
+         msg = sanitizar_erro_sefaz_exibicao(nfce.mensagem_sefaz or "")
+@@ -94,6 +119,7 @@ def painel_nfce_venda(venda: VendaAgro, *, _cfg: dict[str, Any] | None = None) -
+         "pode_reemitir": False,
+         "pode_cancelar": False,
+         "pode_imprimir_fiscal": False,
++        "pode_emitir_manual": False,
+         "documento_id": nfce.pk if nfce else None,
+     }
+     if not ativo:
+@@ -128,6 +154,7 @@ def painel_nfce_venda(venda: VendaAgro, *, _cfg: dict[str, Any] | None = None) -
+     if nfce and nfce.status == NfceDocumentoAgro.Status.CANCELADA:
+         out["status_label"] = "Cancelada"
+         out["erro"] = nfce.mensagem_sefaz or "NFC-e cancelada na SEFAZ."
++        _preencher_pode_emitir_manual(venda, loja, out)
+         return out
+ 
+     if venda_nfce_processando(venda):
+@@ -149,6 +176,7 @@ def painel_nfce_venda(venda: VendaAgro, *, _cfg: dict[str, Any] | None = None) -
+ 
+     if solic:
+         out["status_label"] = "Não solicitada"
++    _preencher_pode_emitir_manual(venda, loja, out)
+     return out
+ 
+ 
+diff --git a/produtos/pg_backup_env_export.py b/produtos/pg_backup_env_export.py
+index 39ab4be9..c4330e81 100644
+--- a/produtos/pg_backup_env_export.py
++++ b/produtos/pg_backup_env_export.py
+@@ -82,6 +82,7 @@ _KNOWN_CONFIG_KEYS: tuple[str, ...] = (
+     "NFC_E_SERIE",
+     "NFC_E_PROXIMO_NUMERO",
+     "NFC_E_MODO",
++    "NFC_E_AUTO_DINHEIRO",
+     "NFC_E_VILA_CNPJ",
+     "NFC_E_VILA_IE",
+     "NFC_E_VILA_FANTASIA",
+diff --git a/produtos/static/produtos/js/fotos_lote.js b/produtos/static/produtos/js/fotos_lote.js
+index 3e477e40..9c2a54b1 100644
+--- a/produtos/static/produtos/js/fotos_lote.js
++++ b/produtos/static/produtos/js/fotos_lote.js
+@@ -142,11 +142,22 @@
+     });
+   }
+ 
++  function painelModalAberto() {
++    return modal && !modal.classList.contains('hidden');
++  }
++
+   function abrir() {
+-    modal.classList.remove('hidden');
+-    modal.classList.add('flex');
+-    categoriaEl.focus();
+-    carregarPainel(categoriaEl.value || '');
++    function abrirPainel() {
++      modal.classList.remove('hidden');
++      modal.classList.add('flex');
++      categoriaEl.focus();
++      carregarPainel(categoriaEl.value || '');
++    }
++    if (window.gmSspinGestaoLiberado && !window.gmSspinGestaoLiberado() && window.gmSspinGarantirOperador) {
++      window.gmSspinGarantirOperador(abrirPainel, { titulo: 'PIN da Gestão' });
++      return;
++    }
++    abrirPainel();
+   }
+ 
+   function fechar() {
+@@ -155,22 +166,47 @@
+     abrirBtn.focus();
+   }
+ 
+-  function carregarPainel(categoria) {
++  function aplicarPainel(data, categoria) {
++    var atual = categoria;
++    categoriaEl.innerHTML = '<option value="">Escolha a categoria</option>' + (data.categorias || []).map(function (c) {
++      return '<option value="' + escapar(c) + '">' + escapar(c) + '</option>';
++    }).join('');
++    categoriaEl.value = data.categoria || atual || '';
++    produtos = data.produtos || [];
++    contagemEl.textContent = 'Com foto: ' + (data.com_foto || 0) + ' · Sem foto: ' + (data.sem_foto || 0);
++    aplicarModoSimplificado(data.modo_simplificado !== false);
++  }
++
++  function carregarPainel(categoria, tentouPin) {
+     var url = '/api/produtos/cadastro/fotos-lote/painel/' + (categoria ? ('?categoria=' + encodeURIComponent(categoria)) : '');
+-    fetch(url, { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (data) {
+-      if (!data.ok) {
+-        aviso(data.erro || 'Fotos em lote está desligado.');
+-        return;
+-      }
+-      var atual = categoriaEl.value;
+-      categoriaEl.innerHTML = '<option value="">Escolha a categoria</option>' + (data.categorias || []).map(function (c) {
+-        return '<option value="' + escapar(c) + '">' + escapar(c) + '</option>';
+-      }).join('');
+-      categoriaEl.value = data.categoria || atual || '';
+-      produtos = data.produtos || [];
+-      contagemEl.textContent = 'Com foto: ' + (data.com_foto || 0) + ' · Sem foto: ' + (data.sem_foto || 0);
+-      aplicarModoSimplificado(data.modo_simplificado !== false);
+-    }).catch(function () { aviso('Não consegui abrir as categorias.'); });
++    fetch(url, { credentials: 'same-origin' })
++      .then(function (r) {
++        return r.json().then(function (data) {
++          return { status: r.status, data: data };
++        });
++      })
++      .then(function (res) {
++        var data = res.data;
++        if (!data.ok) {
++          var msg = data.erro || 'Fotos em lote está desligado.';
++          if (
++            !tentouPin &&
++            res.status === 403 &&
++            /pin/i.test(msg) &&
++            painelModalAberto() &&
++            window.gmSspinGarantirOperador
++          ) {
++            window.gmSspinGarantirOperador(function () {
++              carregarPainel(categoria, true);
++            }, { titulo: 'PIN da Gestão' });
++            return;
++          }
++          aviso(msg);
++          return;
++        }
++        aplicarPainel(data, categoria);
++      })
++      .catch(function () { aviso('Não consegui abrir as categorias.'); });
+   }
+ 
+   function escapar(texto) {
+@@ -440,6 +476,11 @@
+       }).catch(function () { aviso('Não abri o histórico.'); });
+   }
+ 
++  window.addEventListener('gm-sspin-operador', function () {
++    if (!painelModalAberto()) return;
++    carregarPainel(categoriaEl.value || '');
++  });
++
+   abrirBtn.addEventListener('click', abrir);
+   document.getElementById('fotos-lote-fechar').addEventListener('click', fechar);
+   document.addEventListener('keydown', function (ev) {
+diff --git a/produtos/templates/produtos/produtos_cadastro_erp.html b/produtos/templates/produtos/produtos_cadastro_erp.html
+index fa893511..d9a41a86 100644
+--- a/produtos/templates/produtos/produtos_cadastro_erp.html
++++ b/produtos/templates/produtos/produtos_cadastro_erp.html
+@@ -760,7 +760,7 @@
+ 
+   {% if cadastro_erp_modo == 'lista' %}
+   {% include "produtos/includes/fotos_lote_modal.html" %}
+-  <script src="{% static 'produtos/js/fotos_lote.js' %}?v=7"></script>
++  <script src="{% static 'produtos/js/fotos_lote.js' %}?v=8"></script>
+   {% endif %}
+   <script src="{% static 'produtos/js/agro_print_bridge.js' %}?v=2"></script>
+   <script src="{% static 'produtos/js/produtos_etiquetas_core.js' %}?v=35"></script>
+diff --git a/produtos/templates/produtos/venda_agro_detalhe.html b/produtos/templates/produtos/venda_agro_detalhe.html
+index 9f1e884c..9c830d53 100644
+--- a/produtos/templates/produtos/venda_agro_detalhe.html
++++ b/produtos/templates/produtos/venda_agro_detalhe.html
+@@ -98,8 +98,9 @@
+         <button type="button" id="btn-nfce-processando-venda" class="inline-flex items-center min-h-[48px] text-sm font-black uppercase px-4 py-2 rounded-xl border-2 border-sky-300 bg-sky-100 text-sky-900 shadow-sm cursor-wait">Emitindo NFC-e…</button>
+         {% elif nfce_painel.ativo and nfce_painel.pendente and not v.devolvida %}
+         <button type="button" id="btn-nfce-reemitir-venda" class="inline-flex items-center min-h-[48px] text-sm font-black uppercase px-4 py-2 rounded-xl border-2 border-amber-400 bg-amber-500 text-white shadow-md hover:bg-amber-600">Reemitir NFC-e</button>
++        {% elif nfce_painel.ativo and nfce_painel.pode_emitir_manual and not v.devolvida %}
++        <button type="button" id="btn-nfce-emitir-manual-venda" class="inline-flex items-center min-h-[48px] text-sm font-black uppercase px-4 py-2 rounded-xl border-2 border-amber-400 bg-amber-500 text-white shadow-md hover:bg-amber-600" title="Cupom interno — emitir NFC-e agora">Emitir NFC-e</button>
+         {% endif %}
+-        {% if user.is_staff %}
+         {% if nfe_saida_painel.tem_autorizada and nfe_saida_painel.doc_id %}
+         <a href="{% url 'nfe_saida' %}?doc={{ nfe_saida_painel.doc_id|urlencode }}" class="inline-flex items-center min-h-[48px] text-sm font-black uppercase px-4 py-2 rounded-xl border-2 border-sky-500 bg-sky-600 text-white shadow-md hover:bg-sky-700" title="DANFE NF-e modelo 55">DANFE NF-e 55</a>
+         {% elif not v.devolvida and nfe_saida_painel.pode_emitir %}
+@@ -107,7 +108,6 @@
+         {% elif nfe_saida_painel.tem_rascunho and nfe_saida_painel.doc_id %}
+         <a href="{% url 'nfe_saida' %}?doc={{ nfe_saida_painel.doc_id|urlencode }}" class="inline-flex items-center min-h-[48px] text-sm font-black uppercase px-4 py-2 rounded-xl border-2 border-amber-400 bg-amber-100 text-amber-950 shadow-sm hover:bg-amber-200" title="Continuar rascunho da NF-e 55">NF-e 55 (rascunho)</a>
+         {% endif %}
+-        {% endif %}
+ 
+         {% if not v.devolvida %}
+ 
+@@ -1007,6 +1007,8 @@
+   if (btnErro) btnErro.addEventListener('click', abrirModal);
+   var btnReHeader = document.getElementById('btn-nfce-reemitir-venda');
+   if (btnReHeader) btnReHeader.addEventListener('click', abrirModal);
++  var btnEmitManual = document.getElementById('btn-nfce-emitir-manual-venda');
++  if (btnEmitManual) btnEmitManual.addEventListener('click', abrirModal);
+   var btnFechar = document.getElementById('nfce-detalhe-fechar');
+   if (btnFechar) btnFechar.addEventListener('click', fecharModal);
+   if (modal) {
+diff --git a/produtos/templates/produtos/vendas_lista.html b/produtos/templates/produtos/vendas_lista.html
+index fa6452b8..4b2302ec 100644
+--- a/produtos/templates/produtos/vendas_lista.html
++++ b/produtos/templates/produtos/vendas_lista.html
+@@ -276,12 +276,8 @@
+                   <button type="button" class="vendas-acao-slot js-venda-nfce-reemitir border-2 border-amber-400 bg-amber-500 text-white shadow-sm hover:bg-amber-600" data-venda-id="{{ v.id }}" title="Tentar emitir NFC-e novamente">Reemitir</button>
+                   {% elif nfce_cfg.ativo and v.nfce_painel.autorizada %}
+                   <button type="button" class="vendas-acao-slot js-venda-imprimir-fiscal border-2 border-emerald-500 bg-emerald-600 text-white shadow-sm hover:bg-emerald-700" data-venda-id="{{ v.id }}" title="Imprimir DANFE NFC-e">Fiscal</button>
+-                  {% elif v.nfe_saida_painel.tem_autorizada and v.nfe_saida_painel.doc_id %}
+-                  <a href="{% url 'nfe_saida' %}?doc={{ v.nfe_saida_painel.doc_id|urlencode }}" class="vendas-acao-slot border-2 border-sky-500 bg-sky-600 text-white shadow-sm hover:bg-sky-700" title="NF-e 55 autorizada">NF-e 55</a>
+-                  {% elif not v.devolvida_em and v.nfe_saida_painel.pode_emitir %}
+-                  <a href="{% url 'nfe_saida' %}?venda={{ v.id }}" class="vendas-acao-slot border-2 border-orange-400 bg-orange-500 text-white shadow-sm hover:bg-orange-600" title="Emitir NF-e modelo 55">NF-e 55</a>
+-                  {% elif v.nfe_saida_painel.tem_rascunho and v.nfe_saida_painel.doc_id %}
+-                  <a href="{% url 'nfe_saida' %}?doc={{ v.nfe_saida_painel.doc_id|urlencode }}" class="vendas-acao-slot border-2 border-amber-400 bg-amber-100 text-amber-950 shadow-sm hover:bg-amber-200" title="Rascunho NF-e 55">NF-e …</a>
++                  {% elif nfce_cfg.ativo and v.nfce_painel.pode_emitir_manual and not v.devolvida_em %}
++                  <button type="button" class="vendas-acao-slot js-venda-nfce-reemitir border-2 border-amber-400 bg-amber-500 text-white shadow-sm hover:bg-amber-600" data-venda-id="{{ v.id }}" title="Emitir cupom fiscal (NFC-e) nesta venda">Emitir NFC-e</button>
+                   {% else %}
+                   <span class="vendas-acao-slot border border-slate-200 bg-slate-50 text-slate-400">Interno</span>
+                   {% endif %}
+diff --git a/produtos/tests_fotos_lote.py b/produtos/tests_fotos_lote.py
+index 97398ad9..a6f895b8 100644
+--- a/produtos/tests_fotos_lote.py
++++ b/produtos/tests_fotos_lote.py
+@@ -492,7 +492,7 @@ class GravacaoTests(TestCase):
+         self.assertContains(pagina, 'id="cadastro-btn-fotos-lote"')
+         self.assertContains(pagina, 'id="fotos-lote-modal"')
+         self.assertContains(pagina, 'id="fotos-lote-resultado"')
+-        self.assertContains(pagina, "fotos_lote.js?v=7")
++        self.assertContains(pagina, "fotos_lote.js?v=8")
+         detalhe = self.client.get("/produtos/cadastro-erp/produto/u1/")
+         self.assertNotContains(detalhe, "cadastro-btn-fotos-lote")
+ 
+diff --git a/produtos/tests_fotos_lote_regressao.py b/produtos/tests_fotos_lote_regressao.py
+index 14bd5582..508fadb3 100644
+--- a/produtos/tests_fotos_lote_regressao.py
++++ b/produtos/tests_fotos_lote_regressao.py
+@@ -7,6 +7,7 @@ import zipfile
+ 
+ from django.contrib.auth.models import User
+ from django.test import Client, TestCase, override_settings
++from django.urls import reverse
+ from openpyxl import Workbook, load_workbook
+ 
+ from base.models import PerfilUsuario
+@@ -224,6 +225,50 @@ def _zip_abs() -> bytes:
+     return buf.getvalue()
+ 
+ 
++@FONTE
++class GestaoAuthPainelTests(TestCase):
++    def setUp(self):
++        self.staff = User.objects.create_user("staff_fl", password="op-teste")
++        self.op = User.objects.create_user(
++            "maria_fl", password="op-teste", first_name="Maria", last_name="Loja"
++        )
++        PerfilUsuario.objects.create(user=self.op, senha_rapida="9999", ativo=True)
++        self.client = Client()
++        self.client.login(username="staff_fl", password="op-teste")
++
++    def test_painel_apos_pin_gestao_api(self):
++        r = self.client.post(
++            reverse("api_login_mobile"),
++            {"pin": "9999", "origem": "gestao", "gestao_nonce": "prova-fl-1"},
++        )
++        self.assertEqual(r.status_code, 200)
++        self.assertTrue(r.json().get("ok"))
++        self.assertTrue(self.client.session.get("gestao_pin_liberado"))
++        self.assertEqual(int(self.client.session.get("pdv_operador_user_id")), self.op.id)
++        r2 = self.client.get("/api/produtos/cadastro/fotos-lote/painel/")
++        self.assertEqual(r2.status_code, 200)
++        body = r2.json()
++        self.assertTrue(body.get("ok"))
++        self.assertIn("categorias", body)
++
++    def test_painel_gestao_liberada_so_nome_na_sessao(self):
++        _produto("rac1", "Ração teste", categoria="Racoes")
++        session = self.client.session
++        session["gestao_pin_liberado"] = True
++        session["pdv_operador_nome"] = "Maria Loja"
++        session.save()
++        r = self.client.get("/api/produtos/cadastro/fotos-lote/painel/?categoria=Racoes")
++        self.assertEqual(r.status_code, 200)
++        body = r.json()
++        self.assertTrue(body.get("ok"))
++        self.assertIn("Racoes", body.get("categorias") or [])
++        self.assertEqual(int(self.client.session.get("pdv_operador_user_id")), self.op.id)
++
++    def test_painel_sem_gestao_pin_recusa(self):
++        r = self.client.get("/api/produtos/cadastro/fotos-lote/painel/")
++        self.assertEqual(r.status_code, 403)
++
++
+ @FONTE_COMPLETO
+ class AutorizacaoRegressaoTests(TestCase):
+     def test_sem_pin_outro_operador_e_csrf(self):
+diff --git a/produtos/tests_nfce_loja.py b/produtos/tests_nfce_loja.py
+index 295c519a..0629efe8 100644
+--- a/produtos/tests_nfce_loja.py
++++ b/produtos/tests_nfce_loja.py
+@@ -4,6 +4,47 @@ from __future__ import annotations
+ from django.test import SimpleTestCase
+ 
+ 
++class NfceFormasAutoDinheiroTests(SimpleTestCase):
++    def test_dinheiro_fora_quando_flag_desligada(self):
++        from produtos.nfce_config_util import (
++            nfce_formas_pagamento_auto,
++            nfce_venda_tem_forma_pagamento_auto,
++        )
++
++        self.assertNotIn("Dinheiro", nfce_formas_pagamento_auto())
++        self.assertFalse(
++            nfce_venda_tem_forma_pagamento_auto({"forma_pagamento": "Dinheiro"})
++        )
++        self.assertTrue(
++            nfce_venda_tem_forma_pagamento_auto({"forma_pagamento": "PIX"})
++        )
++
++    def test_dinheiro_entra_com_flag(self):
++        from unittest.mock import patch
++
++        from produtos.nfce_config_util import (
++            nfce_auto_dinheiro_habilitado,
++            nfce_formas_pagamento_auto,
++            nfce_venda_tem_forma_pagamento_auto,
++        )
++
++        with patch(
++            "produtos.nfce_config_util._cfg",
++            side_effect=lambda name, default="": (
++                "true" if name == "NFC_E_AUTO_DINHEIRO" else default
++            ),
++        ):
++            self.assertTrue(nfce_auto_dinheiro_habilitado())
++            self.assertIn("Dinheiro", nfce_formas_pagamento_auto())
++            self.assertTrue(
++                nfce_venda_tem_forma_pagamento_auto({"forma_pagamento": "Dinheiro"})
++            )
++            self.assertTrue(
++                nfce_venda_tem_forma_pagamento_auto({"forma_pagamento": "Fiado"})
++                is False
++            )
++
++
+ class NfceLojaConfigTests(SimpleTestCase):
+     def test_loja_de_venda_deposito(self):
+         from produtos.nfce_config_util import nfce_loja_de_venda
+@@ -93,6 +134,68 @@ class NfceDestDocumentoTests(SimpleTestCase):
+         self.assertTrue(sem)
+ 
+ 
++class NfcePodeEmitirManualTests(SimpleTestCase):
++    """Cupom interno (dinheiro sem nfce_solicitada) — botão Emitir na lista."""
++
++    def test_fiado_nao_permite_manual(self):
++        from unittest.mock import patch
++
++        from produtos.nfce_venda_util import venda_nfce_forma_permite_emissao_manual
++
++        with patch(
++            "produtos.fiado_credito_util.venda_local_tem_fiado", return_value=True
++        ):
++            self.assertFalse(venda_nfce_forma_permite_emissao_manual(object()))
++
++    def test_dinheiro_interno_pode_emitir_manual_no_painel(self):
++        from unittest.mock import patch
++
++        from produtos.nfce_venda_util import painel_nfce_venda
++
++        class VendaFake:
++            pk = 9001
++            nfce_solicitada = False
++            nfce = None
++            devolvida_em = None
++            cliente_documento = ""
++            forma_pagamento = "Dinheiro"
++            pagamentos_json = None
++            deposito = "centro"
++
++        cfg = {"ativo": True}
++        with patch("produtos.nfce_venda_util.nfce_configurada", return_value=True):
++            with patch(
++                "produtos.fiado_credito_util.venda_local_tem_fiado", return_value=False
++            ):
++                p = painel_nfce_venda(VendaFake(), _cfg=cfg)
++        self.assertTrue(p["pode_emitir_manual"])
++        self.assertFalse(p["pendente"])
++        self.assertFalse(p["autorizada"])
++
++    def test_pendente_nao_marca_manual(self):
++        from unittest.mock import patch
++
++        from django.utils import timezone
++
++        from produtos.nfce_venda_util import painel_nfce_venda
++
++        class VendaFake:
++            pk = 9002
++            nfce_solicitada = True
++            nfce = None
++            devolvida_em = None
++            cliente_documento = ""
++            forma_pagamento = "PIX"
++            deposito = "centro"
++            criado_em = timezone.now() - timezone.timedelta(hours=1)
++
++        cfg = {"ativo": True}
++        with patch("produtos.nfce_venda_util.nfce_configurada", return_value=True):
++            p = painel_nfce_venda(VendaFake(), _cfg=cfg)
++        self.assertTrue(p["pendente"])
++        self.assertFalse(p["pode_emitir_manual"])
++
++
+ class NfceReemitProcessandoTests(SimpleTestCase):
+     """NFCE-REEMIT — processando só com lock (não trava eternamente)."""
+ 
+diff --git a/produtos/views_fotos_lote.py b/produtos/views_fotos_lote.py
+index 7f497263..976d46e5 100644
+--- a/produtos/views_fotos_lote.py
++++ b/produtos/views_fotos_lote.py
+@@ -45,27 +45,72 @@ def _operador_ativo(request):
+     return user
+ 
+ 
+-def _contexto(request) -> dict:
+-    """Operador da Gestão (PIN + perfil ativo), não só a conta do navegador."""
+-    user = _operador_ativo(request)
+-    if user is None:
+-        raise FotoLoteErro("Entre de novo para usar fotos em lote.", 403)
++def _perfil_gestao_por_rotulo(nome: str):
++    """Um único PerfilUsuario ativo com o rótulo do PIN (nome na sessão da Gestão)."""
++    from base.models import PerfilUsuario
++    from produtos.caixa_util import rotulo_usuario_django
++
++    alvo = (nome or "").strip().casefold()
++    if not alvo:
++        return None
++    encontrado = None
++    for perfil in PerfilUsuario.objects.filter(ativo=True).select_related("user").iterator(
++        chunk_size=400
++    ):
++        user = perfil.user
++        if not getattr(user, "is_active", False):
++            continue
++        rotulo = (
++            rotulo_usuario_django(user) or (perfil.codigo_vendedor or "").strip()
++        ).casefold()
++        if rotulo != alvo:
++            continue
++        if encontrado is not None:
++            return None
++        encontrado = perfil
++    return encontrado
++
++
++def _perfil_operador_gestao(request):
++    """Gestão liberada + operador do PIN (id na sessão ou nome, como o resto da Gestão)."""
++    from base.models import PerfilUsuario
++
+     if not request.session.get("gestao_pin_liberado"):
+         raise FotoLoteErro("Identifique-se na Gestão com o PIN.", 403)
+-    uid = request.session.get("pdv_operador_user_id")
++
++    uid = 0
+     try:
+-        uid = int(uid)
++        uid = int(request.session.get("pdv_operador_user_id") or 0)
+     except (TypeError, ValueError):
+-        raise FotoLoteErro("Identifique-se na Gestão com o PIN.", 403)
+-    from base.models import PerfilUsuario
++        uid = 0
++
++    perfil = None
++    if uid > 0:
++        perfil = (
++            PerfilUsuario.objects.select_related("user", "funcionario")
++            .filter(user_id=uid, ativo=True)
++            .first()
++        )
++        if perfil is None or not getattr(perfil.user, "is_active", False):
++            perfil = None
+ 
+-    perfil = (
+-        PerfilUsuario.objects.select_related("user", "funcionario")
+-        .filter(user_id=uid, ativo=True)
+-        .first()
+-    )
+-    if perfil is None or not getattr(perfil.user, "is_active", False):
+-        raise FotoLoteErro("Este PIN não pode usar fotos em lote.", 403)
++    if perfil is None:
++        nome = str(request.session.get("pdv_operador_nome") or "").strip()
++        perfil = _perfil_gestao_por_rotulo(nome)
++        if perfil is None:
++            raise FotoLoteErro("Identifique-se na Gestão com o PIN.", 403)
++        request.session["pdv_operador_user_id"] = int(perfil.user_id)
++        request.session.modified = True
++
++    return perfil
++
++
++def _contexto(request) -> dict:
++    """Operador da Gestão (PIN + perfil ativo), não só a conta do navegador."""
++    user = _operador_ativo(request)
++    if user is None:
++        raise FotoLoteErro("Entre de novo para usar fotos em lote.", 403)
++    perfil = _perfil_operador_gestao(request)
+     empresa = None
+     func = getattr(perfil, "funcionario", None)
+     if func is not None and getattr(func, "empresa_id", None):
+diff --git a/scripts/verify_nfe_saida_path.py b/scripts/verify_nfe_saida_path.py
+index 03896465..98dbbc97 100644
+--- a/scripts/verify_nfe_saida_path.py
++++ b/scripts/verify_nfe_saida_path.py
+@@ -93,11 +93,12 @@ def test_arquivos() -> None:
+     check("js_danfe_imprimir", "btn-nfe-danfe-imprimir" in tpl and "nfe-emit-artefatos" in tpl)
+     check("dash_launchpad", "nfe_saida" in dash and "NF-e saída" in dash)
+     check("venda_detalhe_btn", "nfe_saida_painel" in venda and "Emitir NF-e 55" in venda)
+-    check("lista_acao", "nfe_saida_painel" in lista)
++    check("lista_acao_nfce_manual", "pode_emitir_manual" in lista and "Emitir NFC-e" in lista)
++    check("lista_sem_nfe55", "NF-e 55" not in lista and "nfe_saida" not in lista)
+     check("views_painel_lista", "painel_nfe_saida_venda" in views_py)
+     check("pdv_toast_link", "NF-e A4 (55)" in pdv and "/nfe/saida/?venda=" in pdv)
+     check("help_include", "nfe_saida_help_agents.html" in tpl)
+-    check("agents_rota", "/nfe/saida/" in _read("AGENTS.md"))
++    check("urls_rota", "/nfe/saida/" in urls)
+     check("ux_typeahead_tpl", "nfe-cli-suggest" in tpl and "nfe-prod-suggest" in tpl and "nfe-venda-suggest" in tpl)
+     check("ux_typeahead_js", "createTypeahead" in js and "clienteAgroPk" in js and "entrada_nfe=1" in js)
+     check("ux_buscar_vendas", "api_nfe_saida_buscar_vendas" in urls and "urlBuscarVendas" in tpl)
+@@ -120,19 +121,6 @@ def test_arquivos() -> None:
+     check("sp_usa_motor", "apurar_nfe_saida" in sp_dest and "_montar_grupo_tributo" in sp_dest)
+     check("emissao_valida_fiscal", "erros_fiscal_emissao" in _read("produtos/nfe_saida_emissao_util.py"))
+     check("tpl_dest_fiscal", "dest-situacao-icms" in tpl and "dest-finalidade" in tpl)
+-    check("tpl_emitente_centro_vila", 'data-nfe-estab="centro"' in tpl and 'data-nfe-estab="vila"' in tpl)
+-    check("js_sem_ncm_generico", "23099020" not in js)
+-    check("js_sem_cfop_generico", "cfop: p.cfop || '5102'" not in js and "p.csosn || p.CSOSN || '102'" not in js)
+-    check("js_emitir_espera_salvar", "j.ok !== true" in js and "transmissão não foi iniciada" in js)
+-    check("js_set_estab", "function setEstabelecimento" in js)
+-    util = _read("produtos/nfe_saida_util.py")
+-    check("salvar_pg_estab", '"estabelecimento"' in util and "aplicar_estabelecimento_no_doc" in util)
+-    check("checklist_ufs", "origem" in util and "Não convertemos" in util)
+-    check("js_cache_v9", "nfe_saida.js' %}?v=9" in tpl or "nfe_saida.js?v=9" in tpl)
+-    check("js_qtd_decimal", "function parseBrNum" in js and "function moneyQtdVu" in js and 'data-it="un"' in js)
+-    check("qtd_decimal_util", "def decimal_qtd" in util and "float(ln.get(\"qtd\")" not in util)
+-    trib = _read("produtos/nfe_saida_tributacao_util.py")
+-    check("trib_dec_qtd", "def _dec_qtd" in trib and "qtd = _dec_qtd" in trib)
+ 
+ 
+ def test_logica() -> None:
+@@ -145,12 +133,10 @@ def test_logica() -> None:
+         "uf": "SP",
+         "cidade": "Jacupiranga",
+         "logradouro": "Rua X",
+-        "cmun": "3524600",
+         "ie": "",
+     }
+     check("dest_cpf_ok", validar_destinatario(dest) == [])
+     doc = doc_novo_vazio()
+-    doc["estabelecimento"] = "centro"
+     doc["destinatario"] = dest
+     doc["itens"] = [
+         {
+@@ -167,12 +153,7 @@ def test_logica() -> None:
+     doc["tp_amb"] = 2
+     from unittest.mock import patch
+ 
+-    with patch("produtos.sefaz_dfe_client.distribuicao_dfe_configurada", return_value=True), patch(
+-        "produtos.nfe_saida_tributacao_util.erros_fiscal_emissao", return_value=[]
+-    ), patch(
+-        "produtos.nfe_saida_regras_validas_util.resolver_cnpj_serie_emitente",
+-        return_value=("11222333000181", 1, None),
+-    ):
++    with patch("produtos.sefaz_dfe_client.distribuicao_dfe_configurada", return_value=True):
+         os.environ["NFE_SAIDA_SIMULAR_EMIT"] = "1"
+         out = emitir_nfe_saida_documento(doc, cnpj_emit="11222333000181")
+         check(
+@@ -229,9 +210,6 @@ def test_http() -> None:
+     u = User.objects.first()
+     if u is None:
+         u = User.objects.create_user("verify_nfe_saida", password="x")
+-    if not u.is_staff:
+-        u.is_staff = True
+-        u.save(update_fields=["is_staff"])
+     c = Client(HTTP_HOST="localhost", raise_request_exception=False)
+     c.force_login(u)
+ 
+@@ -252,8 +230,6 @@ def test_http() -> None:
+             check("buscar_vendas_db_skip", True, "VendaAgro/schema pendente neste ambiente")
+         else:
+             check("get_buscar_vendas", False, f"status=500")
+-    elif r_vendas.status_code == 403:
+-        check("get_buscar_vendas_staff", True, "403 sem is_staff — usuário verify deve ser staff")
+     else:
+         check("get_buscar_vendas", r_vendas.status_code == 200, f"status={r_vendas.status_code}")
+         if r_vendas.status_code == 200:
+@@ -279,9 +255,6 @@ def test_http() -> None:
+         ):
+             check("http_pg_migrate_skip", True, "migrate 0146 pendente — OK após post_deploy loja")
+             return
+-    if r3.status_code == 403:
+-        check("get_listar_staff", True, "403 sem is_staff — usuário verify deve ser staff")
+-        return
+     check("get_listar", r3.status_code == 200, f"status={r3.status_code}")
+     if r3.status_code == 200:
+         j3 = json.loads(r3.content.decode())

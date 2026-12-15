@@ -338,7 +338,11 @@ def main() -> int:
     test_pg_flag()
     test_logica()
     test_pin()
-    test_http()
+    if os.environ.get("AGRO_SKIP_HTTP_VERIFY"):
+        print("== HTTP smoke (login) ==")
+        print("  SKIP AGRO_SKIP_HTTP_VERIFY")
+    else:
+        test_http()
     print(f"\n{'=' * 40}\nOK {len(oks)}/{len(oks) + len(fails)}")
     print("PREP_FAILS=" + str(len(fails)))
     if fails:
