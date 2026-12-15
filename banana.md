@@ -1746,13 +1746,23 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 | **Volta** | `git push origin 27d31010:producao` · `docs/ROLLBACK-CHECKLIST-1012-rel-fornecedor.md` |
 | **Smoke** | `/healthz` 200 · mais vendidos 200 com filtro · vendas por fornecedor 200 · grupo 200 · hub com as duas |
 
-### 🟢 CHECKLIST ÚNICO — **15/12** · LOTE **NCM + FOTOS + PDV-INATIVO** · pronto para produção
+### 🔴 CHECKLIST ÚNICO — **15/12** · LOTE **NCM + FOTOS + PDV-INATIVO** · cutover **falhou no Render** (loja ainda **v27.26.167**)
 
 | # | Pacote | Status | Migrate | Prova (PC local) |
 | - | ------ | ------ | ------- | ---------------- |
-| 1 | **NCM-SISTEMICO** — entrada só sugere, pendências, planilha, anti-genérico | 🟢 **pronto para produção** | **NÃO** (só código) | `produtos.tests_entrada_nf_fiscal_xml` (**6** casos) |
-| 2 | **FOTOS-LOTE-SIMPLIFICADO** — pasta/ZIP + escolha manual (default) | 🟢 **pronto para produção** | **0166+0167** no build Render | `produtos.tests_fotos_lote` (**23**) + regressão |
-| 3 | **PDV sem inativo** — busca não lista cadastro inativo | 🟢 **pronto para produção** | **NÃO** | `produtos.tests_pdv_catalogo_inativo` (**3**) |
+| 1 | **NCM-SISTEMICO** | 🔴 **bloqueado** (build) | **NÃO** aplicou | testes OK no PREP |
+| 2 | **FOTOS-LOTE-SIMPLIFICADO** | 🔴 **bloqueado** (build) | **0166+0167** não rodou | testes OK no PREP |
+| 3 | **PDV sem inativo** | 🔴 **bloqueado** (build) | **NÃO** aplicou | testes OK no PREP |
+
+**15/12 ~15:05 (Brasília):** `./scripts/cutover_loja_checklist_1512_ncm_fotos_pdv.sh --exec` → **PUSH_OK** `producao` **`3ccbb379`** · **VERSION 27.26.184**. Render **Sistvale — Produção** `dep-dcgo2sh42hec739ag9d0` → **`build_failed`** (~30 s). Erro: `ModuleNotFoundError: produtos.vendas_lojas_dashboard_acesso_util` (import em `produtos/views.py` no corte, **arquivo não entrou no patch**). **Live continua** `dep-dcdg0cjm8hqs73d9tik0` · **v27.26.167** @ `f81e0328`. **Migrate 0166/0167:** não executou.
+
+**Ação técnica pendente:** incluir `produtos/vendas_lojas_dashboard_acesso_util.py` (e deps) no patch ou retirar import do hunk · novo PREP · cutover de novo. **Opcional agora:** reverter git `producao` → `f81e0328` (force push — só com senha). `docs/ROLLBACK-CHECKLIST-1512-ncm-fotos-pdv.md`.
+
+| Campo | Valor |
+| ----- | ----- |
+| **Git producao (remoto)** | **`3ccbb379`** (quebrado; ≠ Live) |
+| **Live Render** | **`f81e0328`** · **v27.26.167** |
+| **Volta** | `git push origin f81e0328:producao` |
 
 **Base loja hoje:** **v27.26.167** @ `f81e0328096d55683135ff68bf0833f2d29d2491` · **não** merge `teste` (diff completo ≈ catálogo 0164/0165 e centenas de arquivos fora).
 

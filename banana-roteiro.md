@@ -4,9 +4,11 @@
 
 **Renan:** anexe `@banana-roteiro` (ou só descreva a tarefa — a rule Cursor já puxa este arquivo).
 
-**Loja (10/12):** relatórios por fornecedor no ar · **v27.26.167** @ `f81e0328`. Sem migrate. Render `dep-dcdg0cjm8hqs73d9tik0` **Live**. Volta do lote 15/12: `git push origin f81e0328:producao`.
+**Loja (15/12 — após tentativa de corte):** operacional ainda **v27.26.167** @ `f81e0328` · Render `dep-dcdg0cjm8hqs73d9tik0` **Live** (build `dep-dcgo2sh42hec739ag9d0` do corte **falhou**). Git `producao` ficou em **`3ccbb379`** (quebrado — ver CHECKPOINT). Volta segura: `git push origin f81e0328:producao` (pode precisar force — só com senha).
 
-**Pronto para produção (15/12):** **CHECKLIST ÚNICO** — **NCM sistêmico** + **Fotos em lote (modo simplificado)** + **PDV sem inativo** · alvo **v27.26.184** @ corte `0336d25a` (patch em `scripts/prep_patch_checklist_1512_ncm_fotos_pdv.patch`). **Não** merge `teste`. Migrate no build: **0166+0167** (fotos); **sem** 0164/0165. Ainda não na loja até pausa + frase + senha.
+**Bloqueado — lote 15/12 NCM+FOTOS+PDV:** cutover **15/12 ~15:05** (Brasília) · push OK · **build Render falhou** (`ModuleNotFoundError: produtos.vendas_lojas_dashboard_acesso_util` no migrate). Corrigir patch no `teste` e **novo PREP/cutover** — não importar planilha NCM na loja até Live.
+
+**Pronto para produção (15/12):** **CHECKLIST ÚNICO** — **NCM sistêmico** + **Fotos em lote (modo simplificado)** + **PDV sem inativo** · alvo **v27.26.184** @ corte `3ccbb379` (patch incompleto). Migrate no build: **0166+0167** — **não aplicou** (build caiu antes).
 
 **Fora do pacote:** catálogo pedidos online · frete 0165 · operação 0164 · GPS catálogo · WhatsApp catálogo · RT-SN · Zap horário · resto do `teste`.
 
