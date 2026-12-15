@@ -17,6 +17,25 @@
   var planilhaArquivo = null;
   var ocupado = false;
   var pedido = 0;
+  var modoSimplificado = true;
+
+  function aplicarModoSimplificado(ativo) {
+    modoSimplificado = !!ativo;
+    document.querySelectorAll('.fotos-lote-fase-seguinte').forEach(function (el) {
+      el.classList.toggle('hidden', modoSimplificado);
+    });
+    var ajudaPlanilha = document.getElementById('fotos-lote-ajuda-planilha');
+    var ajudaManual = document.getElementById('fotos-lote-ajuda-manual');
+    if (ajudaPlanilha) ajudaPlanilha.classList.toggle('hidden', modoSimplificado);
+    if (ajudaManual) ajudaManual.classList.toggle('hidden', !modoSimplificado);
+    if (modoSimplificado) {
+      planilhaArquivo = null;
+      var inpPlan = document.getElementById('fotos-lote-planilha');
+      if (inpPlan) inpPlan.value = '';
+      histEl.classList.add('hidden');
+      histEl.innerHTML = '';
+    }
+  }
 
   function csrf() {
     var meta = document.querySelector('meta[name="csrfmiddlewaretoken"]');
@@ -150,6 +169,7 @@
       categoriaEl.value = data.categoria || atual || '';
       produtos = data.produtos || [];
       contagemEl.textContent = 'Com foto: ' + (data.com_foto || 0) + ' · Sem foto: ' + (data.sem_foto || 0);
+      aplicarModoSimplificado(data.modo_simplificado !== false);
     }).catch(function () { aviso('Não consegui abrir as categorias.'); });
   }
 
@@ -286,7 +306,7 @@
     fd.append('categoria', categoriaEl.value);
     fotos.forEach(function (f) { fd.append('fotos', f, nomeArquivo(f)); });
     if (zip) fd.append('zip', zip, zip.name);
-    if (planilhaArquivo) fd.append('planilha', planilhaArquivo, planilhaArquivo.name);
+    if (!modoSimplificado && planilhaArquivo) fd.append('planilha', planilhaArquivo, planilhaArquivo.name);
     var este = ++pedido;
     fetch('/api/produtos/cadastro/fotos-lote/receber/', {
       method: 'POST', credentials: 'same-origin', headers: { 'X-CSRFToken': csrf() }, body: fd
@@ -426,15 +446,26 @@
     if (ev.key === 'Escape' && !modal.classList.contains('hidden')) fechar();
   });
   categoriaEl.addEventListener('change', function () { limparPrevia(); carregarPainel(categoriaEl.value); });
-  document.getElementById('fotos-lote-baixar').addEventListener('click', function () {
-    if (!categoriaEl.value) { aviso('Escolha a categoria.'); return; }
-    window.location.href = '/api/produtos/cadastro/fotos-lote/planilha/?categoria=' + encodeURIComponent(categoriaEl.value);
-  });
-  document.getElementById('fotos-lote-planilha').addEventListener('change', function () {
-    planilhaArquivo = (this.files || [])[0] || null;
-    limparPrevia();
-    aviso(planilhaArquivo ? 'Planilha pronta. Agora confira.' : 'Planilha retirada.', 'ok');
-  });
+  var btnBaixar = document.getElementById('fotos-lote-baixar');
+  if (btnBaixar) {
+    btnBaixar.addEventListener('click', function () {
+      if (modoSimplificado) return;
+      if (!categoriaEl.value) { aviso('Escolha a categoria.'); return; }
+      window.location.href = '/api/produtos/cadastro/fotos-lote/planilha/?categoria=' + encodeURIComponent(categoriaEl.value);
+    });
+  }
+  var inpPlanilha = document.getElementById('fotos-lote-planilha');
+  if (inpPlanilha) {
+    inpPlanilha.addEventListener('change', function () {
+      if (modoSimplificado) {
+        this.value = '';
+        return;
+      }
+      planilhaArquivo = (this.files || [])[0] || null;
+      limparPrevia();
+      aviso(planilhaArquivo ? 'Planilha pronta. Agora confira.' : 'Planilha retirada.', 'ok');
+    });
+  }
   var buscaEl = document.getElementById('fotos-lote-busca');
   if (buscaEl) {
     buscaEl.addEventListener('input', function () {
@@ -460,5 +491,12 @@
   }
   document.getElementById('fotos-lote-conferir').addEventListener('click', conferir);
   document.getElementById('fotos-lote-gravar').addEventListener('click', gravar);
-  document.getElementById('fotos-lote-historico').addEventListener('click', function () { historico(false); });
+  var btnHist = document.getElementById('fotos-lote-historico');
+  if (btnHist) {
+    btnHist.addEventListener('click', function () {
+      if (modoSimplificado) return;
+      historico(false);
+    });
+  }
+  aplicarModoSimplificado(true);
 })();

@@ -28,7 +28,8 @@ from produtos.fotos_lote_util import (
 from produtos.models import FotoLoteAgro, Produto, ProdutoGestaoOverlayAgro
 from produtos.tests_fotos_lote import _ficha, _jpeg, _produto
 
-FONTE = override_settings(AGRO_FONTE_CATALOGO="agro_pg")
+FONTE = override_settings(AGRO_FONTE_CATALOGO="agro_pg", FOTOS_LOTE_MODO_SIMPLIFICADO=True)
+FONTE_COMPLETO = override_settings(AGRO_FONTE_CATALOGO="agro_pg", FOTOS_LOTE_MODO_SIMPLIFICADO=False)
 
 
 def _pin(client, user, codigo="9001"):
@@ -39,7 +40,7 @@ def _pin(client, user, codigo="9001"):
     session.save()
 
 
-@FONTE
+@FONTE_COMPLETO
 class SugestaoRegressaoTests(TestCase):
     def test_frango_nao_vira_carne_e_grama_nao_e_quilo(self):
         carne = _ficha(id="carne", nome="Max Adulto Carne 15kg", marca="Max", situacao="vazia")
@@ -69,7 +70,7 @@ class SugestaoRegressaoTests(TestCase):
         self.assertFalse(sug["marcado"])
 
 
-@FONTE
+@FONTE_COMPLETO
 class GaleriaRegressaoTests(TestCase):
     def test_nulo_nao_e_vazio(self):
         self.assertEqual(avaliar_galeria({"delivery": None})[0], "ilegivel")
@@ -78,7 +79,7 @@ class GaleriaRegressaoTests(TestCase):
         self.assertEqual(avaliar_galeria({})[0], "vazia")
 
 
-@FONTE
+@FONTE_COMPLETO
 class GravacaoRegressaoTests(TestCase):
     def setUp(self):
         self.user = User.objects.create_user("op", password="op-teste")
@@ -172,7 +173,7 @@ class GravacaoRegressaoTests(TestCase):
         self.assertEqual(prod.nome, "Areia Pipicat 4kg")
 
 
-@FONTE
+@FONTE_COMPLETO
 class ZipPlanilhaRegressaoTests(TestCase):
     def test_zip_absoluto_recusa_e_planilha_alterada_recusa(self):
         with self.assertRaises(FotoLoteErro):
@@ -223,7 +224,7 @@ def _zip_abs() -> bytes:
     return buf.getvalue()
 
 
-@FONTE
+@FONTE_COMPLETO
 class AutorizacaoRegressaoTests(TestCase):
     def test_sem_pin_outro_operador_e_csrf(self):
         dono = User.objects.create_user("dono", password="op-teste")
@@ -265,7 +266,7 @@ class AutorizacaoRegressaoTests(TestCase):
         self.assertFalse(FotoLoteAgro.objects.filter(operador_user_id=outro.id).exists())
 
 
-@FONTE
+@FONTE_COMPLETO
 class Rodada3Tests(TestCase):
     def setUp(self):
         self.user = User.objects.create_user("op3", password="op-teste")
@@ -472,7 +473,7 @@ class Rodada3Tests(TestCase):
         self.assertEqual(ProdutoGestaoOverlayAgro.objects.filter(produto_externo_id__startswith="i").count(), 5)
 
 
-@FONTE
+@FONTE_COMPLETO
 class CacheRegressaoTests(TestCase):
     def test_invalidar_sobe_a_busca_do_pdv(self):
         import produtos.bca_busca_cache_util as cache_mod

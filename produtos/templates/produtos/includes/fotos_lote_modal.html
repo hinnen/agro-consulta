@@ -20,13 +20,17 @@
         <label class="inline-flex items-center justify-center min-h-[2.75rem] px-4 rounded-xl border-2 border-emerald-700 bg-white text-xs font-black uppercase text-emerald-900 cursor-pointer">Mandar ZIP
           <input id="fotos-lote-zip" type="file" accept=".zip,application/zip" class="sr-only" />
         </label>
-        <button type="button" id="fotos-lote-baixar" class="min-h-[2.75rem] px-4 rounded-xl border-2 border-slate-300 bg-white text-xs font-black uppercase text-slate-800">Baixar planilha</button>
-        <label class="inline-flex items-center justify-center min-h-[2.75rem] px-4 rounded-xl border-2 border-slate-300 bg-white text-xs font-black uppercase text-slate-800 cursor-pointer">Subir planilha
-          <input id="fotos-lote-planilha" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="sr-only" />
-        </label>
+        <!-- Próxima etapa: planilha Excel (FOTOS_LOTE_MODO_SIMPLIFICADO=false) -->
+        <span class="fotos-lote-fase-seguinte inline-flex flex-wrap gap-2">
+          <button type="button" id="fotos-lote-baixar" class="min-h-[2.75rem] px-4 rounded-xl border-2 border-slate-300 bg-white text-xs font-black uppercase text-slate-800">Baixar planilha</button>
+          <label class="inline-flex items-center justify-center min-h-[2.75rem] px-4 rounded-xl border-2 border-slate-300 bg-white text-xs font-black uppercase text-slate-800 cursor-pointer">Subir planilha
+            <input id="fotos-lote-planilha" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="sr-only" />
+          </label>
+        </span>
         <button type="button" id="fotos-lote-conferir" class="min-h-[2.75rem] px-5 rounded-xl bg-emerald-600 text-white text-xs font-black uppercase border-2 border-emerald-800">Conferir</button>
       </div>
-      <p class="text-sm font-semibold text-slate-600">A planilha só liga o nome do arquivo ao produto. Não mexe em preço nem estoque. Nada grava antes de você conferir.</p>
+      <p id="fotos-lote-ajuda-planilha" class="fotos-lote-fase-seguinte text-sm font-semibold text-slate-600">A planilha só liga o nome do arquivo ao produto. Não mexe em preço nem estoque. Nada grava antes de você conferir.</p>
+      <p id="fotos-lote-ajuda-manual" class="hidden text-sm font-semibold text-slate-600">Escolha o produto na lista para cada foto. Não mexe em preço nem estoque. Só grava em ficha sem foto, depois da confirmação.</p>
       <label class="text-xs font-black uppercase text-slate-500" for="fotos-lote-busca">Achar produto
         <input id="fotos-lote-busca" type="search" placeholder="Nome, GM ou código de barras" class="mt-1 block w-full min-h-[2.75rem] rounded-xl border-2 border-slate-300 bg-white px-3 text-base font-bold text-slate-900">
       </label>
@@ -41,7 +45,8 @@
       </label>
       <div class="flex flex-wrap gap-2">
         <button type="button" id="fotos-lote-gravar" class="min-h-[3rem] px-5 rounded-xl bg-emerald-600 text-white text-sm font-black uppercase border-2 border-emerald-800">Gravar só quem não tem foto</button>
-        <button type="button" id="fotos-lote-historico" class="min-h-[3rem] px-5 rounded-xl border-2 border-slate-300 bg-white text-sm font-black uppercase text-slate-800">Histórico</button>
+        <!-- Próxima etapa: histórico e desfazer (modo completo) -->
+        <button type="button" id="fotos-lote-historico" class="fotos-lote-fase-seguinte min-h-[3rem] px-5 rounded-xl border-2 border-slate-300 bg-white text-sm font-black uppercase text-slate-800">Histórico</button>
       </div>
     </div>
   </div>

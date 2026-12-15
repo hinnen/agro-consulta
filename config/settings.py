@@ -345,6 +345,8 @@ AGRO_CLIENTES_SYNC_ERP_HABILITADO = config(
 )
 
 # Desvinculação ERP — default legacy (produção inalterada). Staging: ver .env.example
+# Central de Fotos em lote — True = só cadastro manual (34 rações); desliga planilha, sugestão automática e desfazer. Próxima etapa: false.
+FOTOS_LOTE_MODO_SIMPLIFICADO = config('FOTOS_LOTE_MODO_SIMPLIFICADO', default=True, cast=bool)
 AGRO_FONTE_CATALOGO = (config('AGRO_FONTE_CATALOGO', default='legacy') or 'legacy').strip().lower()
 AGRO_FONTE_ESTOQUE = (config('AGRO_FONTE_ESTOQUE', default='legacy') or 'legacy').strip().lower()
 # Cadastro rápido PDV — Bluesoft Cosmos (GTIN BR). Token gratuito em cosmos.bluesoft.com.br/api

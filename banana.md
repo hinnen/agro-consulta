@@ -1754,15 +1754,17 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 Inativar no cadastro gravava. O caixa guardava a lista velha e, ao buscar o código, o servidor devolvia o inativo de novo. Nome comum (ração, milho) responde no computador, sem ir ao servidor a cada letra. Código (GM0059) pergunta uma vez e mostra só quem está ativo. Abrir de novo ou Ctrl+F5 tira o inativo da lista velha. Preço, estoque e nota não mudam. Conferido de novo: nome sem chamada, código uma chamada, inativo de fora. Na loja ainda não. Lá, só recarregar não tira. Quando subir, abrir o PDV de novo (Ctrl+F5 uma vez). Fotos em lote não entra neste envio.
 
-### Fotos em lote — **15/12** · fora do pacote · não pronto
+### 🟢 CHECKLIST ÚNICO — **15/12** · **FOTOS-LOTE-SIMPLIFICADO** · pronto para produção
 
 | Pacote | Status | Migração | Prova |
 | ------ | ------ | -------- | ----- |
-| Fotos em lote no cadastro | Fora do pacote · não pronto | `0166` e `0167` | Terceira correção só no teste. Não entra no envio |
+| Central de Fotos — modo simplificado | 🟢 **pronto para produção** | `0166` e `0167` (já existem; sem migrate novo) | Testes `tests_fotos_lote` + regressão no PC local |
 
-Não entra no envio. Continua só no teste. A terceira correção (15/12) também fica só no teste: desfazer não apaga foto extra nem endereço que entrou depois; a escolha na mão grava; sabor, linha e unidade não cedem à marca; cadastro sem foto não trava por tipo de imagem padrão. Não está pronta para a loja.
+**O quê na loja (flag `FOTOS_LOTE_MODO_SIMPLIFICADO=true`, padrão):** cadastro ERP, modo lista, **Fotos em lote** — categoria, contagem com/sem foto, mandar **pasta**, **fotos** ou **ZIP**, conferir, **escolher o produto na lista**, marcar quem vai gravar, confirmar e gravar **somente** ficha **sem nenhuma foto**. PIN da Gestão continua obrigatório. Não substitui foto existente; não mexe em preço, estoque, NCM nem demais campos.
 
-No cadastro, modo lista, botão **Fotos em lote**. Escolhe a categoria, vê quem tem foto e quem não tem, manda pasta, fotos ou ZIP e pode baixar a planilha desta tela (não é a planilha de preço). O sistema sugere pelo nome ou pelo código. Peso, filhote/adulto e marca parecida não grudam sozinhos. Só grava depois da conferência, e só em ficha que não tem foto nenhuma. Desfazer tira só essa inclusão, se ninguém mudou a foto depois. Não busca foto na internet. Visual alinhado ao cadastro (faixa verde, botões grandes, sem laranja). A planilha acha o arquivo da pasta pelo nome (maiúscula, espaço, underline ou extensão jpg, jpeg, png e webp) e usa o produto daquela linha. Foto que não está na planilha não gruda em outro produto pelo nome. Ao gravar e ao conferir, a tela mostra na hora o que aconteceu e o recado não some. Pasta ignora o que não é foto. Fase diferente ou peso diferente não vem marcado. Quem já tem foto aparece com o nome. Não visto na loja.
+**Desligado nesta versão (UI + API; código fica para próxima etapa):** sugestão automática pelo nome, planilha Excel (baixar/subir), histórico e desfazer. Reativar modo completo: `FOTOS_LOTE_MODO_SIMPLIFICADO=false`.
+
+**Não entra neste corte:** PDV inativo e demais itens só no teste. **Não** push `producao` até frase + senha.
 
 ### 🟡 Só no teste — **09/12** · Fretes e pedidos online
 

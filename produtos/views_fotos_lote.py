@@ -11,6 +11,7 @@ from django.views.decorators.http import require_GET, require_POST
 from produtos.fotos_lote_util import (
     FotoLoteErro,
     catalogo_postgres_ligado,
+    fotos_lote_modo_simplificado,
     criar_lote,
     desfazer_lote,
     escolher_produto,
@@ -27,6 +28,14 @@ from produtos.fotos_lote_util import (
 
 def _erro(exc: FotoLoteErro) -> JsonResponse:
     return JsonResponse({"ok": False, "erro": exc.mensagem}, status=exc.status)
+
+
+_MSG_FASE_SEGUINTE = "Desligado nesta versão. Próxima etapa do Central de Fotos."
+
+
+def _exigir_modo_completo() -> None:
+    if fotos_lote_modo_simplificado():
+        raise FotoLoteErro(_MSG_FASE_SEGUINTE, 403)
 
 
 def _operador_ativo(request):
@@ -99,6 +108,7 @@ def api_fotos_lote_painel(request):
 @require_GET
 def api_fotos_lote_planilha(request):
     try:
+        _exigir_modo_completo()
         ctx = _contexto(request)
         blob = gerar_planilha(request.GET.get("categoria") or "", empresa_id=ctx["empresa_id"])
     except FotoLoteErro as exc:
@@ -126,6 +136,7 @@ def api_fotos_lote_receber(request):
         mapa = None
         plan = request.FILES.get("planilha")
         if plan is not None:
+            _exigir_modo_completo()
             mapa = ler_planilha(ler_upload(plan))
         ignorados_extra = 0
         zip_arq = request.FILES.get("zip")
@@ -197,6 +208,7 @@ def api_fotos_lote_gravar(request, lote_id: int):
 @require_GET
 def api_fotos_lote_historico(request):
     try:
+        _exigir_modo_completo()
         ctx = _contexto(request)
         return JsonResponse(
             historico(operador_user_id=ctx["operador_user_id"], empresa_id=ctx["empresa_id"])
@@ -209,6 +221,7 @@ def api_fotos_lote_historico(request):
 @require_POST
 def api_fotos_lote_desfazer(request, lote_id: int):
     try:
+        _exigir_modo_completo()
         ctx = _contexto(request)
         return JsonResponse(
             desfazer_lote(

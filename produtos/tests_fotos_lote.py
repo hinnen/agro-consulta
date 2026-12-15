@@ -31,7 +31,8 @@ from produtos.fotos_lote_util import (
 from produtos.fotos_produto_util import versao_galeria
 from produtos.models import FotoLoteItemAgro, Produto, ProdutoGestaoOverlayAgro
 
-FONTE = override_settings(AGRO_FONTE_CATALOGO="agro_pg")
+FONTE = override_settings(AGRO_FONTE_CATALOGO="agro_pg", FOTOS_LOTE_MODO_SIMPLIFICADO=True)
+FONTE_COMPLETO = override_settings(AGRO_FONTE_CATALOGO="agro_pg", FOTOS_LOTE_MODO_SIMPLIFICADO=False)
 
 
 def _jpeg(cor=(20, 140, 60)) -> bytes:
@@ -100,7 +101,7 @@ def _produto(pid: str, nome: str, *, categoria="Racoes", marca="", codigo="", pr
     )
 
 
-@FONTE
+@FONTE_COMPLETO
 class SugestaoTests(TestCase):
     def test_peso_fase_e_marca_parecida_nao_grudam(self):
         dezoito = _ficha(id="a", nome="Racao Max 18kg")
@@ -145,7 +146,7 @@ class SugestaoTests(TestCase):
         self.assertEqual(sug["produto_id"], "u")
 
 
-@FONTE
+@FONTE_COMPLETO
 class ImagemTests(TestCase):
     def test_rejeita_svg_gif_e_animada(self):
         with self.assertRaises(Exception):
@@ -202,7 +203,7 @@ class ImagemTests(TestCase):
         self.assertEqual(avaliar_galeria("nao")[0], "ilegivel")
 
 
-@FONTE
+@FONTE_COMPLETO
 class PlanilhaTests(TestCase):
     def test_assinatura_e_id_texto(self):
         pid = "12345678901234567890"
@@ -229,7 +230,7 @@ class PlanilhaTests(TestCase):
         self.assertIn("não é a de fotos", str(ctx.exception))
 
 
-@FONTE
+@FONTE_COMPLETO
 class GravacaoTests(TestCase):
     def setUp(self):
         self.user = User.objects.create_user("caixa", password="caixa-teste")
@@ -491,7 +492,7 @@ class GravacaoTests(TestCase):
         self.assertContains(pagina, 'id="cadastro-btn-fotos-lote"')
         self.assertContains(pagina, 'id="fotos-lote-modal"')
         self.assertContains(pagina, 'id="fotos-lote-resultado"')
-        self.assertContains(pagina, "fotos_lote.js?v=6")
+        self.assertContains(pagina, "fotos_lote.js?v=7")
         detalhe = self.client.get("/produtos/cadastro-erp/produto/u1/")
         self.assertNotContains(detalhe, "cadastro-btn-fotos-lote")
 
@@ -552,6 +553,43 @@ class GravacaoTests(TestCase):
 
 
 @FONTE
+class ModoSimplificadoTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user("simp", password="caixa-teste")
+
+    def test_nao_sugere_automatico(self):
+        _produto("u1", "Areia Pipicat 4kg", marca="Pipicat")
+        lote = criar_lote(categoria="Racoes", pares=[("pipicat areia 4kg.jpg", _jpeg())], mapa_planilha=None, usuario=self.user)
+        self.assertEqual(lote["itens"][0]["status"], "revisar")
+        self.assertEqual(lote["itens"][0]["produto_id"], "")
+        self.assertIn("lista", lote["itens"][0]["motivo"].casefold())
+
+    def test_planilha_barrada_no_lote(self):
+        _produto("u1", "Areia Pipicat 4kg", marca="Pipicat")
+        with self.assertRaises(Exception) as ctx:
+            criar_lote(
+                categoria="Racoes",
+                pares=[("foto.jpg", _jpeg())],
+                mapa_planilha={"foto.jpg": "u1"},
+                usuario=self.user,
+            )
+        self.assertIn("Planilha", str(ctx.exception))
+
+    def test_gravar_manual_so_sem_foto(self):
+        prod = _produto("u1", "Areia Pipicat 4kg", marca="Pipicat", preco="19.90")
+        lote = criar_lote(categoria="Racoes", pares=[("pipicat areia 4kg.jpg", _jpeg())], mapa_planilha=None, usuario=self.user)
+        res = gravar_lote(
+            lote_id=lote["lote_id"],
+            chave="k-simp",
+            escolhas=[{"id": lote["itens"][0]["id"], "produto_id": "u1"}],
+            usuario=self.user,
+        )
+        self.assertEqual(res["gravados"], 1)
+        prod.refresh_from_db()
+        self.assertEqual(str(prod.preco_venda), "19.90")
+
+
+@FONTE_COMPLETO
 class ConcorrenciaTests(TransactionTestCase):
     def setUp(self):
         self.user = User.objects.create_user("caixa2", password="caixa-teste")

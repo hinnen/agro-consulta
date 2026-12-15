@@ -86,6 +86,22 @@ def catalogo_postgres_ligado() -> bool:
     return bool(agro_catalogo_usa_postgres())
 
 
+def fotos_lote_modo_simplificado() -> bool:
+    """Versão segura para loja: pasta/ZIP + escolha manual; sem planilha, sugestão nem desfazer."""
+    from django.conf import settings
+
+    return bool(getattr(settings, "FOTOS_LOTE_MODO_SIMPLIFICADO", True))
+
+
+def _item_escolha_manual() -> dict:
+    return {
+        "produto_id": "",
+        "status": "revisar",
+        "motivo": "Escolha o produto na lista.",
+        "confianca": "",
+    }
+
+
 def _exigir_postgres() -> None:
     if not catalogo_postgres_ligado():
         raise FotoLoteErro(
@@ -959,6 +975,7 @@ def painel(categoria: str = "", empresa_id: int | None = None) -> dict:
     return {
         "ok": True,
         "ligado": True,
+        "modo_simplificado": fotos_lote_modo_simplificado(),
         "categorias": listar_categorias(),
         "categoria": cat,
         "com_foto": sum(1 for p in produtos if p["situacao"] == "tem"),
@@ -1266,6 +1283,11 @@ def criar_lote(*, categoria: str, pares: list[tuple[str, bytes]], mapa_planilha:
     cat = str(categoria or "").strip()
     if not cat:
         raise FotoLoteErro("Escolha a categoria.")
+    simples = fotos_lote_modo_simplificado()
+    if simples and mapa_planilha:
+        raise FotoLoteErro(
+            "Planilha desligada nesta versão. Use pasta, fotos ou ZIP e escolha o produto na lista."
+        )
     entradas = montar_entradas(pares)
     ignorados = int(getattr(entradas, "ignorados", 0) or 0) + int(ignorados_extra or 0)
     produtos = _produtos_categoria(cat, empresa_id=empresa_id)
@@ -1326,7 +1348,9 @@ def criar_lote(*, categoria: str, pares: list[tuple[str, bytes]], mapa_planilha:
                 )
                 continue
             pid_plan = ligacao.get(idx) or ""
-            if pid_plan:
+            if simples:
+                sug = _item_escolha_manual()
+            elif pid_plan:
                 sug = _sugerir_planilha(pid_plan, por_id)
                 conflito = _motivo_conflito(entrada["nome"], por_id.get(pid_plan) or {})
                 if sug.get("status") == "sugerido" and conflito:
@@ -1352,32 +1376,34 @@ def criar_lote(*, categoria: str, pares: list[tuple[str, bytes]], mapa_planilha:
                 miniatura_b64=entrada["miniatura"],
                 confirmacao=_confirmacao_de(prod_conf if sug.get("produto_id") else prod_conf, entrada, cat),
             )
-        for arq in mapa:
-            if arq in achados:
-                continue
-            FotoLoteItemAgro.objects.create(
-                lote=lote,
-                nome_arquivo=str(arq)[:180],
-                status="revisar",
-                motivo="Arquivo não veio",
-            )
+        if not simples:
+            for arq in mapa:
+                if arq in achados:
+                    continue
+                FotoLoteItemAgro.objects.create(
+                    lote=lote,
+                    nome_arquivo=str(arq)[:180],
+                    status="revisar",
+                    motivo="Arquivo não veio",
+                )
         FotoLoteEventoAgro.objects.create(
             lote=lote,
             tipo="recebeu",
-            detalhe={"n": lote.itens.count(), "categoria": cat},
+            detalhe={"n": lote.itens.count(), "categoria": cat, "modo_simplificado": simples},
             usuario=lote.usuario,
         )
-        from collections import Counter
+        if not simples:
+            from collections import Counter
 
-        contagem = Counter(
-            pid for pid in lote.itens.filter(status="sugerido").values_list("produto_externo_id", flat=True) if pid
-        )
-        iguais = [pid for pid, n in contagem.items() if n > 1]
-        if iguais:
-            lote.itens.filter(produto_externo_id__in=iguais, status="sugerido").update(
-                status="revisar",
-                motivo="Duas fotos para o mesmo produto. Escolha uma.",
+            contagem = Counter(
+                pid for pid in lote.itens.filter(status="sugerido").values_list("produto_externo_id", flat=True) if pid
             )
+            iguais = [pid for pid, n in contagem.items() if n > 1]
+            if iguais:
+                lote.itens.filter(produto_externo_id__in=iguais, status="sugerido").update(
+                    status="revisar",
+                    motivo="Duas fotos para o mesmo produto. Escolha uma.",
+                )
     itens = [_item_publico(it) for it in lote.itens.order_by("id")]
     return {
         "ok": True,
