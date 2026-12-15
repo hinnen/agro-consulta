@@ -1771,6 +1771,7 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 | - | ------ | ------ | ------- | ----- |
 | 1 | **NFC-E-AUTO-DINHEIRO** | 🟢 pronto para envio | **NÃO** | `verify_nfce_auto_dinheiro_path` · `PREP_CHECKPOINT_OK` (corte isolado) |
 | 2 | **NFCE-MANUAL-LISTA** | 🟢 pronto para envio | **NÃO** | `NfcePodeEmitirManualTests` 3/3 · `verify_nfe_saida_path` (`lista_sem_nfe55`) |
+| 3 | **FOTOS-LOTE-GESTAO** | 🟢 pronto para envio | **NÃO** | Central fotos: PIN Gestão sem duplicar · categorias no painel · `GestaoAuthPainelTests` 3/3 |
 
 **Base loja:** `producao` @ **`6c9bc7c3`** (v27.26.184). **Corte conjunto:** **`a5e1191d`** · v **27.26.195** (`teste`). **Deploy:** push corte + senha · Render **`NFC_E_AUTO_DINHEIRO=false`** (interruptor off). **Volta:** `docs/ROLLBACK-NFCE-AUTO-DINHEIRO.md` (código). Cupom dinheiro automático = flag `true` depois.
 
