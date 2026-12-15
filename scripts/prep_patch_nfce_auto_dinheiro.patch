@@ -1,0 +1,133 @@
+diff --git a/.env.example b/.env.example
+index a87cfb77..9af9fa16 100644
+--- a/.env.example
++++ b/.env.example
+@@ -112,6 +112,7 @@ MP_POINT_VILA_TERMINAL_ID=
+ # manual (padrão) = PIX/cartões automático · demais formas = checkbox no PDV
+ # auto = emite NFC-e em toda venda
+ # NFC_E_MODO=manual
++# NFC_E_AUTO_DINHEIRO=false  # true = Dinheiro entra na lista automática (PIX/cartões iguais)
+ # Tributos aproximados (Lei 12.741) — opcional: token IBPT (deolhonoimposto.com.br)
+ # NFC_E_IBPT_TOKEN=
+ # NFC_E_IBPT_CNPJ=48900774000103
+diff --git a/docs/NFCE-PRODUCAO.md b/docs/NFCE-PRODUCAO.md
+index 52ccc3cf..cc8ba109 100644
+--- a/docs/NFCE-PRODUCAO.md
++++ b/docs/NFCE-PRODUCAO.md
+@@ -21,6 +21,8 @@ Com `NFC_E_MODO=manual` (padrão):
+ | Cartão de crédito parcelado | **Automática** |
+ | Dinheiro, Fiado, Vale crédito, Cashback, Outro… | **Opcional** — checkbox no PDV |
+ 
++Com **`NFC_E_AUTO_DINHEIRO=true`** no Render (modo `manual` mantido): **Dinheiro** passa a **automático** como PIX/cartões; Fiado, vale, cashback e outro continuam opcionais. Padrão **`false`** (desligado).
++
+ - **`auto`**: emite NFC-e em **toda** venda (ignora regra acima).
+ - Venda mista (ex.: PIX + Dinheiro) → NFC-e **automática** (há forma automática).
+ 
+diff --git a/produtos/nfce_config_util.py b/produtos/nfce_config_util.py
+index ec891d2b..a42185bc 100644
+--- a/produtos/nfce_config_util.py
++++ b/produtos/nfce_config_util.py
+@@ -34,8 +34,21 @@ NFCE_MAQUINAS_SEM_EMISSAO_AUTO: frozenset[str] = frozenset(
+ )
+ 
+ 
++def nfce_auto_dinheiro_habilitado() -> bool:
++    """Render/.env: NFC_E_AUTO_DINHEIRO=true inclui Dinheiro nas formas com NFC-e automática."""
++    raw = (_cfg("NFC_E_AUTO_DINHEIRO", "false") or "false").strip().lower()
++    return raw in ("1", "true", "sim", "yes", "on")
++
++
++def nfce_formas_pagamento_auto_conjunto() -> frozenset[str]:
++    formas = set(NFCE_FORMAS_PAGAMENTO_AUTO)
++    if nfce_auto_dinheiro_habilitado():
++        formas.add("Dinheiro")
++    return frozenset(formas)
++
++
+ def nfce_formas_pagamento_auto() -> list[str]:
+-    return sorted(NFCE_FORMAS_PAGAMENTO_AUTO)
++    return sorted(nfce_formas_pagamento_auto_conjunto())
+ 
+ 
+ def nfce_maquina_ids_no_payload(data: dict | None) -> list[str]:
+@@ -135,7 +148,7 @@ def _formas_pagamento_no_payload(data: dict) -> list[str]:
+ def nfce_venda_tem_forma_pagamento_auto(data: dict | None) -> bool:
+     if not isinstance(data, dict):
+         return False
+-    auto = NFCE_FORMAS_PAGAMENTO_AUTO
++    auto = nfce_formas_pagamento_auto_conjunto()
+     return any(f in auto for f in _formas_pagamento_no_payload(data))
+ 
+ 
+@@ -359,6 +372,7 @@ def nfce_config_resumo(loja: str | None = "centro") -> dict[str, Any]:
+         "ativo_vila": nfce_configurada(loja="vila", warmup=False),
+         "loja": loja_n,
+         "modo": "auto" if nfce_emissao_automatica() else "por_forma",
++        "auto_dinheiro": nfce_auto_dinheiro_habilitado(),
+         "formas_auto": nfce_formas_pagamento_auto(),
+         "tp_amb": c["tp_amb"],
+         "serie": c["serie"],
+diff --git a/produtos/pg_backup_env_export.py b/produtos/pg_backup_env_export.py
+index 39ab4be9..c4330e81 100644
+--- a/produtos/pg_backup_env_export.py
++++ b/produtos/pg_backup_env_export.py
+@@ -82,6 +82,7 @@ _KNOWN_CONFIG_KEYS: tuple[str, ...] = (
+     "NFC_E_SERIE",
+     "NFC_E_PROXIMO_NUMERO",
+     "NFC_E_MODO",
++    "NFC_E_AUTO_DINHEIRO",
+     "NFC_E_VILA_CNPJ",
+     "NFC_E_VILA_IE",
+     "NFC_E_VILA_FANTASIA",
+diff --git a/produtos/tests_nfce_loja.py b/produtos/tests_nfce_loja.py
+index 295c519a..89083b32 100644
+--- a/produtos/tests_nfce_loja.py
++++ b/produtos/tests_nfce_loja.py
+@@ -4,6 +4,47 @@ from __future__ import annotations
+ from django.test import SimpleTestCase
+ 
+ 
++class NfceFormasAutoDinheiroTests(SimpleTestCase):
++    def test_dinheiro_fora_quando_flag_desligada(self):
++        from produtos.nfce_config_util import (
++            nfce_formas_pagamento_auto,
++            nfce_venda_tem_forma_pagamento_auto,
++        )
++
++        self.assertNotIn("Dinheiro", nfce_formas_pagamento_auto())
++        self.assertFalse(
++            nfce_venda_tem_forma_pagamento_auto({"forma_pagamento": "Dinheiro"})
++        )
++        self.assertTrue(
++            nfce_venda_tem_forma_pagamento_auto({"forma_pagamento": "PIX"})
++        )
++
++    def test_dinheiro_entra_com_flag(self):
++        from unittest.mock import patch
++
++        from produtos.nfce_config_util import (
++            nfce_auto_dinheiro_habilitado,
++            nfce_formas_pagamento_auto,
++            nfce_venda_tem_forma_pagamento_auto,
++        )
++
++        with patch(
++            "produtos.nfce_config_util._cfg",
++            side_effect=lambda name, default="": (
++                "true" if name == "NFC_E_AUTO_DINHEIRO" else default
++            ),
++        ):
++            self.assertTrue(nfce_auto_dinheiro_habilitado())
++            self.assertIn("Dinheiro", nfce_formas_pagamento_auto())
++            self.assertTrue(
++                nfce_venda_tem_forma_pagamento_auto({"forma_pagamento": "Dinheiro"})
++            )
++            self.assertTrue(
++                nfce_venda_tem_forma_pagamento_auto({"forma_pagamento": "Fiado"})
++                is False
++            )
++
++
+ class NfceLojaConfigTests(SimpleTestCase):
+     def test_loja_de_venda_deposito(self):
+         from produtos.nfce_config_util import nfce_loja_de_venda

@@ -1853,13 +1853,13 @@ Reenvio seguro, validações e limite de requisições. Gestão com cobertura po
 
 **Ordem na loja:** 1) import planilha NCM · 2) este comando · 3) amostra com contador (risco **ST**).
 
-### 🟡 só no teste — **15/12** · **NFC-E-AUTO-DINHEIRO** · **v27.26.188** @ `466d2fed`
+### 🟠 pronto pra produção — **15/12** · **NFC-E-AUTO-DINHEIRO** · **v27.26.191** @ `0478055a`
 
 | # | Pacote | Status | Migrate |
 | - | ------ | ------ | ------- |
-| 1 | **NFC-E-AUTO-DINHEIRO** | 🟡 só no teste | **NÃO** |
+| 1 | **NFC-E-AUTO-DINHEIRO** | 🟠 pronto pra produção | **NÃO** |
 
-**O quê:** variável Render **`NFC_E_AUTO_DINHEIRO`** (padrão **`false`**). **`false`:** igual hoje (PIX + cartões automático). **`true`:** **Dinheiro** entra na lista `formas_auto` (PDV + backend); fiado, vale, cashback e outro **inalterados**. Ligar só em produção quando Renan pedir + deploy. Doc: `docs/NFCE-PRODUCAO.md`. Testes: `NfceFormasAutoDinheiroTests`.
+**O quê:** variável Render **`NFC_E_AUTO_DINHEIRO`** (padrão **`false`** / ausente). **Deploy na loja = código só; interruptor OFF.** **`true` depois:** cupom automático em **Dinheiro** (PIX/cartões iguais; fiado/vale/outro iguais). **PREP:** `scripts/prep_checkpoint_nfce_auto_dinheiro.sh` · corte `0478055a` em `6c9bc7c3` · volta `docs/ROLLBACK-NFCE-AUTO-DINHEIRO.md`. Doc: `docs/NFCE-PRODUCAO.md`.
 
 ### 🟡 só no teste — **05/12** · **RT-SN-IBSCBS** · **v27.26.155** @ `77bc7745`
 
