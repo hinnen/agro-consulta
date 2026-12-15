@@ -10,6 +10,8 @@
 
 **Fora do pacote:** catálogo pedidos online · frete 0165 · operação 0164 · GPS catálogo · WhatsApp catálogo · RT-SN · Zap horário · resto do `teste`.
 
+**Só no teste (15/12):** **NFCE-MANUAL-LISTA** — cupom fiscal na lista (dinheiro interno · `pode_emitir_manual`) · sem NF-e 55 na grade · v27.26.193.
+
 **Só no teste (15/12):** **FISCAL-PDF-CSOSN-MASSA** — CSOSN/CFOP/origem em lote pelo PDF contador (`aplicar_fiscal_pdf_em_massa`), **depois** do import NCM. Sem migrate.
 
 **Loja (09/12):** **PLANOGRAMA-EXPOSITOR + QR-ANIV-HTML** no ar · **v27.26.162** @ `27d31010`. Migrate **0163** no build. Render `dep-dccptn7lk1mc73ehca0g` **Live**. Volta: `git push origin 4c081ae5:producao`.

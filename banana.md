@@ -1853,6 +1853,16 @@ Reenvio seguro, validações e limite de requisições. Gestão com cobertura po
 
 **Não mexe:** PDV visual · caixa · estoque · Zap · planilha · `AGRO_RT_SN_MODO` (continua off). Sem migrate.
 
+### 🟡 só no teste — **15/12** · **NFCE-MANUAL-LISTA** · **v27.26.193**
+
+| # | Pacote | Status | Migrate |
+| - | ------ | ------ | ------- |
+| 1 | **NFCE-MANUAL-LISTA** | 🟡 só no teste | **NÃO** |
+
+**O quê:** vendas em dinheiro (cupom **Interno**) voltam a ter **Emitir NFC-e** na lista e no detalhe (`pode_emitir_manual` em `painel_nfce_venda`). **4º botão da lista** = só cupom fiscal (Emitir / Reemitir / Imprimir NFC-e) — **sem** NF-e 55 na grade (NF-e 55 só no detalhe da venda). Fiado não ganha emitir manual na lista.
+
+**Prova:** `produtos.tests_nfce_loja.NfcePodeEmitirManualTests` · `verify_nfe_saida_path` (`lista_sem_nfe55`).
+
 ### 🟡 só no teste — **15/12** · **FISCAL-PDF-CSOSN-MASSA** · após **NCM-SISTEMICO**
 
 | # | Pacote | Status | Migrate |
