@@ -21,6 +21,8 @@ Com `NFC_E_MODO=manual` (padrão):
 | Cartão de crédito parcelado | **Automática** |
 | Dinheiro, Fiado, Vale crédito, Cashback, Outro… | **Opcional** — checkbox no PDV |
 
+Com **`NFC_E_AUTO_DINHEIRO=true`** no Render (modo `manual` mantido): **Dinheiro** passa a **automático** como PIX/cartões; Fiado, vale, cashback e outro continuam opcionais. Padrão **`false`** (desligado).
+
 - **`auto`**: emite NFC-e em **toda** venda (ignora regra acima).
 - Venda mista (ex.: PIX + Dinheiro) → NFC-e **automática** (há forma automática).
 

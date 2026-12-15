@@ -4,6 +4,47 @@ from __future__ import annotations
 from django.test import SimpleTestCase
 
 
+class NfceFormasAutoDinheiroTests(SimpleTestCase):
+    def test_dinheiro_fora_quando_flag_desligada(self):
+        from produtos.nfce_config_util import (
+            nfce_formas_pagamento_auto,
+            nfce_venda_tem_forma_pagamento_auto,
+        )
+
+        self.assertNotIn("Dinheiro", nfce_formas_pagamento_auto())
+        self.assertFalse(
+            nfce_venda_tem_forma_pagamento_auto({"forma_pagamento": "Dinheiro"})
+        )
+        self.assertTrue(
+            nfce_venda_tem_forma_pagamento_auto({"forma_pagamento": "PIX"})
+        )
+
+    def test_dinheiro_entra_com_flag(self):
+        from unittest.mock import patch
+
+        from produtos.nfce_config_util import (
+            nfce_auto_dinheiro_habilitado,
+            nfce_formas_pagamento_auto,
+            nfce_venda_tem_forma_pagamento_auto,
+        )
+
+        with patch(
+            "produtos.nfce_config_util._cfg",
+            side_effect=lambda name, default="": (
+                "true" if name == "NFC_E_AUTO_DINHEIRO" else default
+            ),
+        ):
+            self.assertTrue(nfce_auto_dinheiro_habilitado())
+            self.assertIn("Dinheiro", nfce_formas_pagamento_auto())
+            self.assertTrue(
+                nfce_venda_tem_forma_pagamento_auto({"forma_pagamento": "Dinheiro"})
+            )
+            self.assertTrue(
+                nfce_venda_tem_forma_pagamento_auto({"forma_pagamento": "Fiado"})
+                is False
+            )
+
+
 class NfceLojaConfigTests(SimpleTestCase):
     def test_loja_de_venda_deposito(self):
         from produtos.nfce_config_util import nfce_loja_de_venda

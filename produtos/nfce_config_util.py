@@ -34,8 +34,21 @@ NFCE_MAQUINAS_SEM_EMISSAO_AUTO: frozenset[str] = frozenset(
 )
 
 
+def nfce_auto_dinheiro_habilitado() -> bool:
+    """Render/.env: NFC_E_AUTO_DINHEIRO=true inclui Dinheiro nas formas com NFC-e automática."""
+    raw = (_cfg("NFC_E_AUTO_DINHEIRO", "false") or "false").strip().lower()
+    return raw in ("1", "true", "sim", "yes", "on")
+
+
+def nfce_formas_pagamento_auto_conjunto() -> frozenset[str]:
+    formas = set(NFCE_FORMAS_PAGAMENTO_AUTO)
+    if nfce_auto_dinheiro_habilitado():
+        formas.add("Dinheiro")
+    return frozenset(formas)
+
+
 def nfce_formas_pagamento_auto() -> list[str]:
-    return sorted(NFCE_FORMAS_PAGAMENTO_AUTO)
+    return sorted(nfce_formas_pagamento_auto_conjunto())
 
 
 def nfce_maquina_ids_no_payload(data: dict | None) -> list[str]:
@@ -135,7 +148,7 @@ def _formas_pagamento_no_payload(data: dict) -> list[str]:
 def nfce_venda_tem_forma_pagamento_auto(data: dict | None) -> bool:
     if not isinstance(data, dict):
         return False
-    auto = NFCE_FORMAS_PAGAMENTO_AUTO
+    auto = nfce_formas_pagamento_auto_conjunto()
     return any(f in auto for f in _formas_pagamento_no_payload(data))
 
 
@@ -359,6 +372,7 @@ def nfce_config_resumo(loja: str | None = "centro") -> dict[str, Any]:
         "ativo_vila": nfce_configurada(loja="vila", warmup=False),
         "loja": loja_n,
         "modo": "auto" if nfce_emissao_automatica() else "por_forma",
+        "auto_dinheiro": nfce_auto_dinheiro_habilitado(),
         "formas_auto": nfce_formas_pagamento_auto(),
         "tp_amb": c["tp_amb"],
         "serie": c["serie"],

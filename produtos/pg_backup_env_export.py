@@ -82,6 +82,7 @@ _KNOWN_CONFIG_KEYS: tuple[str, ...] = (
     "NFC_E_SERIE",
     "NFC_E_PROXIMO_NUMERO",
     "NFC_E_MODO",
+    "NFC_E_AUTO_DINHEIRO",
     "NFC_E_VILA_CNPJ",
     "NFC_E_VILA_IE",
     "NFC_E_VILA_FANTASIA",
