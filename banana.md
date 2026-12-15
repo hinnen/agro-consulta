@@ -1750,23 +1750,24 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 | # | Pacote | Status | Migrate | Prova (PC local) |
 | - | ------ | ------ | ------- | ---------------- |
-| 1 | **NCM-SISTEMICO** | 🔴 **bloqueado** (build) | **NÃO** aplicou | testes OK no PREP |
-| 2 | **FOTOS-LOTE-SIMPLIFICADO** | 🔴 **bloqueado** (build) | **0166+0167** não rodou | testes OK no PREP |
-| 3 | **PDV sem inativo** | 🔴 **bloqueado** (build) | **NÃO** aplicou | testes OK no PREP |
+| 1 | **NCM-SISTEMICO** | 🟢 **pronto** (PREP corrigido) | build **0166+0167** | testes OK no PREP |
+| 2 | **FOTOS-LOTE-SIMPLIFICADO** | 🟢 **pronto** (PREP corrigido) | build **0166+0167** | testes OK no PREP |
+| 3 | **PDV sem inativo** | 🟢 **pronto** (PREP corrigido) | **NÃO** (só busca) | testes OK no PREP |
 
-**15/12 ~15:05 (Brasília):** `./scripts/cutover_loja_checklist_1512_ncm_fotos_pdv.sh --exec` → **PUSH_OK** `producao` **`3ccbb379`** · **VERSION 27.26.184**. Render **Sistvale — Produção** `dep-dcgo2sh42hec739ag9d0` → **`build_failed`** (~30 s). Erro: `ModuleNotFoundError: produtos.vendas_lojas_dashboard_acesso_util` (import em `produtos/views.py` no corte, **arquivo não entrou no patch**). **Live continua** `dep-dcdg0cjm8hqs73d9tik0` · **v27.26.167** @ `f81e0328`. **Migrate 0166/0167:** não executou.
+**15/12 ~15:05 (Brasília):** primeiro cutover → **PUSH_OK** `producao` **`3ccbb379`** · **VERSION 27.26.184**. Render `dep-dcgo2sh42hec739ag9d0` → **`build_failed`** · `ModuleNotFoundError: produtos.vendas_lojas_dashboard_acesso_util` (hunk do dashboard em `views.py` sem os `.py`/templates/static no patch).
 
-**Ação técnica pendente:** incluir `produtos/vendas_lojas_dashboard_acesso_util.py` (e deps) no patch ou retirar import do hunk · novo PREP · cutover de novo. **Opcional agora:** reverter git `producao` → `f81e0328` (force push — só com senha). `docs/ROLLBACK-CHECKLIST-1512-ncm-fotos-pdv.md`.
+**15/12 tarde (nuvem):** patch **+5 arquivos** (dashboard mobile) · alvo PREP **`84a1f10d821cb9cdfd61a47436b4f084965649f8`** · **46 arquivos** · `./scripts/prep_checkpoint_checklist_1512_ncm_fotos_pdv.sh` → **`PREP_CHECKPOINT_OK`** · `import produtos.views` OK no tip do corte. **Ainda não** novo push `producao` (precisa frase + senha de novo).
 
 | Campo | Valor |
 | ----- | ----- |
 | **Git producao (remoto)** | **`3ccbb379`** (quebrado; ≠ Live) |
-| **Live Render** | **`f81e0328`** · **v27.26.167** |
-| **Volta** | `git push origin f81e0328:producao` |
+| **Live Render** | **`f81e0328`** · **v27.26.167** (`dep-dcdg0cjm8hqs73d9tik0`) |
+| **Próximo push** | corte **`84a1f10d`** em cima de **`f81e0328`** (substitui `3ccbb379` no remoto — pode precisar force) |
+| **Volta** | `git push origin f81e0328:producao` (só com senha) · `docs/ROLLBACK-CHECKLIST-1512-ncm-fotos-pdv.md` |
 
 **Base loja hoje:** **v27.26.167** @ `f81e0328096d55683135ff68bf0833f2d29d2491` · **não** merge `teste` (diff completo ≈ catálogo 0164/0165 e centenas de arquivos fora).
 
-**Corte isolado (PREP):** commit alvo **`0336d25a9703b989c81e6e6d4ebe3fbaa49ba73c`** · **VERSION 27.26.184** · 41 arquivos · patch `scripts/prep_patch_checklist_1512_ncm_fotos_pdv.patch`. Commits-fonte no `teste` (ordem): `91f3f9e0` → `88595a6d` (fotos/PDV) + `9d55c890` (NCM). **Dry-run:** `./scripts/prep_checkpoint_checklist_1512_ncm_fotos_pdv.sh` → `PREP_CHECKPOINT_OK`.
+**Corte isolado (PREP):** commit alvo **`84a1f10d821cb9cdfd61a47436b4f084965649f8`** · **VERSION 27.26.184** · **46 arquivos** · patch `scripts/prep_patch_checklist_1512_ncm_fotos_pdv.patch` (+ dashboard: `vendas_lojas_dashboard_acesso_util.py`, `vendas_lojas_dashboard_resumo_util.py`, template `vendas_lojas_dashboard.html`, CSS/JS mobile). Commits-fonte no `teste` (ordem): `91f3f9e0` → `88595a6d` (fotos/PDV) + `9d55c890` (NCM). **Dry-run:** `./scripts/prep_checkpoint_checklist_1512_ncm_fotos_pdv.sh` → `PREP_CHECKPOINT_OK`.
 
 **Entra:** NCM pendente no cadastro; nota de compra **sugere** fiscal (não grava direto); fotos em lote modo simplificado (`FOTOS_LOTE_MODO_SIMPLIFICADO=true`); PDV busca sem inativo (nome local, código uma ida ao servidor).
 

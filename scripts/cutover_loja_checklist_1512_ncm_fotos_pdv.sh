@@ -5,7 +5,9 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
-PROD_ESPERADO="f81e0328096d55683135ff68bf0833f2d29d2491"
+PROD_BASE="f81e0328096d55683135ff68bf0833f2d29d2491"
+# Corte quebrado no Render (falta módulo dashboard no patch) — PREP ainda aplica em cima da loja viva.
+PROD_CORTE_QUEBRADO="3ccbb37938e472182cf403233f6d513133735992"
 VER="27.26.184"
 PATCH="$ROOT/scripts/prep_patch_checklist_1512_ncm_fotos_pdv.patch"
 READY_SHA_FILE="$ROOT/scripts/prep_ready_1512_ncm_fotos_pdv.sha"
@@ -18,13 +20,15 @@ export GIT_COMMITTER_EMAIL="cursoragent@cursor.com"
 
 git fetch origin producao
 PROD="$(git rev-parse origin/producao)"
-[[ "$PROD" == "$PROD_ESPERADO" ]] || { echo "FAIL: producao mudou ($PROD)"; exit 2; }
+BASE="$(tr -d '[:space:]' < "$READY_BASE_FILE")"
+[[ "$BASE" == "$PROD_BASE" ]] || { echo "FAIL: base do kit inesperada ($BASE)"; exit 2; }
+[[ "$PROD" == "$PROD_BASE" || "$PROD" == "$PROD_CORTE_QUEBRADO" ]] \
+  || { echo "FAIL: producao inesperada ($PROD) — esperado loja viva ou corte 3ccbb379"; exit 2; }
 [[ -f "$PATCH" && -f "$READY_SHA_FILE" && -f "$READY_BASE_FILE" ]] || { echo "FAIL: kit ausente"; exit 2; }
-[[ "$(tr -d '[:space:]' < "$READY_BASE_FILE")" == "$PROD" ]] || { echo "FAIL: base do kit não é a loja"; exit 2; }
 
 WT="${TMPDIR:-/tmp}/agro-cutover-1512-ncm-fotos-pdv-$$"
 rm -rf "$WT"
-git worktree add --detach "$WT" "$PROD"
+git worktree add --detach "$WT" "$BASE"
 cleanup() { git worktree remove --force "$WT" 2>/dev/null || rm -rf "$WT"; }
 trap cleanup EXIT
 git -C "$WT" apply --check "$PATCH"
@@ -34,31 +38,33 @@ TREE="$(git -C "$WT" write-tree)"
 ESPERADO="$(tr -d '[:space:]' < "$READY_SHA_FILE")"
 if git cat-file -e "${ESPERADO}^{commit}" 2>/dev/null \
   && [[ "$(git rev-parse "${ESPERADO}^{tree}")" == "$TREE" ]] \
-  && [[ "$(git rev-parse "${ESPERADO}^")" == "$PROD" ]]; then
+  && [[ "$(git rev-parse "${ESPERADO}^")" == "$BASE" ]]; then
   NOVO="$ESPERADO"
 else
-  NOVO="$(git commit-tree "$TREE" -p "$PROD" -m "$MSG")"
+  NOVO="$(git commit-tree "$TREE" -p "$BASE" -m "$MSG")"
 fi
 [[ "$(git rev-parse "${NOVO}^{tree}")" == "$TREE" ]] || { echo "FAIL: árvore do corte"; exit 2; }
 trap - EXIT
 cleanup
 
-[[ "$(git rev-parse "${NOVO}^")" == "$PROD" ]]
+[[ "$(git rev-parse "${NOVO}^")" == "$BASE" ]]
 [[ "$(git show "${NOVO}:VERSION" | tr -d '[:space:]')" == "$VER" ]]
 git grep -q "ncm_pendencias" "$NOVO" -- produtos/urls.py
 git grep -q "FOTOS_LOTE_MODO_SIMPLIFICADO" "$NOVO" -- config/settings.py
 git cat-file -e "${NOVO}:produtos/tests_pdv_catalogo_inativo.py"
 
 FORBIDDEN=$(
-  git diff --name-only "$PROD" "$NOVO" | grep -E '0164|0165|catalogo_operacao|views_catalogo_delivery' || true
+  git diff --name-only "$BASE" "$NOVO" | grep -E '0164|0165|catalogo_operacao|views_catalogo_delivery' || true
 )
 [[ -z "$FORBIDDEN" ]] || { echo "FAIL: arquivos proibidos no corte:"; echo "$FORBIDDEN"; exit 2; }
 
-MIGS="$(git diff --name-only "$PROD" "$NOVO" | grep 'produtos/migrations/' | sort)"
+MIGS="$(git diff --name-only "$BASE" "$NOVO" | grep 'produtos/migrations/' | sort)"
 [[ "$MIGS" == "$(printf '%s\n' produtos/migrations/0166_fotos_lote.py produtos/migrations/0167_fotos_lote_auditoria.py)" ]] \
   || { echo "FAIL: migrations inesperadas"; echo "$MIGS"; exit 2; }
 
-echo "OK: corte ${NOVO:0:8} em cima de ${PROD:0:8} VERSION=$VER · migrate build 0166+0167"
+git cat-file -e "${NOVO}:produtos/vendas_lojas_dashboard_acesso_util.py"
+git cat-file -e "${NOVO}:produtos/vendas_lojas_dashboard_resumo_util.py"
+echo "OK: corte ${NOVO:0:8} em cima de ${BASE:0:8} VERSION=$VER · migrate build 0166+0167 · producao_remoto=${PROD:0:8}"
 
 PY="$ROOT/.venv/bin/python"
 [[ -x "$PY" ]] || PY=python3
@@ -88,7 +94,10 @@ django.setup()
 import produtos.ncm_classificacao_util
 import produtos.views_fotos_lote
 import produtos.fotos_lote_util
+import produtos.vendas_lojas_dashboard_acesso_util
+import produtos.vendas_lojas_dashboard_resumo_util
 from produtos.catalogo_agro import queryset_catalogo_ativos
+import produtos.views
 print('IMPORT_OK')
 " ) >> /tmp/cutover-1512-ncm-fotos-pdv-tests.log 2>&1
   grep -q IMPORT_OK /tmp/cutover-1512-ncm-fotos-pdv-tests.log || { tail -20 /tmp/cutover-1512-ncm-fotos-pdv-tests.log; exit 2; }
