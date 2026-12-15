@@ -4,11 +4,9 @@
 
 **Renan:** anexe `@banana-roteiro` (ou só descreva a tarefa — a rule Cursor já puxa este arquivo).
 
-**Loja (15/12 — após tentativa de corte):** operacional ainda **v27.26.167** @ `f81e0328` · Render `dep-dcdg0cjm8hqs73d9tik0` **Live** (build `dep-dcgo2sh42hec739ag9d0` do corte **falhou**). Git `producao` ficou em **`3ccbb379`** (quebrado — ver CHECKPOINT). Volta segura: `git push origin f81e0328:producao` (pode precisar force — só com senha).
+**Loja (15/12):** **LOTE NCM + FOTOS + PDV-INATIVO** no ar · **v27.26.184** @ `6c9bc7c3` · Migrate **0166+0167** no build. Render `dep-dcgoa3flot8c73fern90` **Live** · `srv-d6rhp8ua2pns73aht0eg`. Volta: `git push origin f81e0328:producao` (senha) · `docs/ROLLBACK-CHECKLIST-1512-ncm-fotos-pdv.md`.
 
-**Pronto para produção (15/12):** **CHECKLIST ÚNICO** — **NCM sistêmico** + **Fotos em lote (modo simplificado)** + **PDV sem inativo** · alvo **v27.26.184** @ corte PREP **`84a1f10d`** (patch corrigido — dashboard no pacote). Migrate no build: **0166+0167**. **Live ainda** `f81e0328` · git `producao` quebrado `3ccbb379` até novo cutover com senha.
-
-**Build 15/12 falhou:** primeiro corte `3ccbb379` · `ModuleNotFoundError` dashboard — **corrigido no teste**; não importar planilha NCM na loja até Render **Live**.
+**Pronto para produção (15/12):** *(concluído — ver linha Loja acima)*.
 
 **Fora do pacote:** catálogo pedidos online · frete 0165 · operação 0164 · GPS catálogo · WhatsApp catálogo · RT-SN · Zap horário · resto do `teste`.
 

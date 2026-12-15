@@ -1746,44 +1746,24 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 | **Volta** | `git push origin 27d31010:producao` · `docs/ROLLBACK-CHECKLIST-1012-rel-fornecedor.md` |
 | **Smoke** | `/healthz` 200 · mais vendidos 200 com filtro · vendas por fornecedor 200 · grupo 200 · hub com as duas |
 
-### 🔴 CHECKLIST ÚNICO — **15/12** · LOTE **NCM + FOTOS + PDV-INATIVO** · cutover **falhou no Render** (loja ainda **v27.26.167**)
+### ✅ CHECKLIST ÚNICO — **15/12** · LOTE **NCM + FOTOS + PDV-INATIVO** · ✅ no ar · **v27.26.184** @ `6c9bc7c3`
 
-| # | Pacote | Status | Migrate | Prova (PC local) |
-| - | ------ | ------ | ------- | ---------------- |
-| 1 | **NCM-SISTEMICO** | 🟢 **pronto** (PREP corrigido) | build **0166+0167** | testes OK no PREP |
-| 2 | **FOTOS-LOTE-SIMPLIFICADO** | 🟢 **pronto** (PREP corrigido) | build **0166+0167** | testes OK no PREP |
-| 3 | **PDV sem inativo** | 🟢 **pronto** (PREP corrigido) | **NÃO** (só busca) | testes OK no PREP |
+| # | Pacote | Status | Migrate | Prova |
+| - | ------ | ------ | ------- | ----- |
+| 1 | **NCM-SISTEMICO** | ✅ Live | **0166+0167** | POST_DEPLOY + `/healthz` 200 |
+| 2 | **FOTOS-LOTE-SIMPLIFICADO** | ✅ Live | **0166+0167** | modo pasta/ZIP no cadastro |
+| 3 | **PDV sem inativo** | ✅ Live | **NÃO** | smoke PDV 200 |
 
-**15/12 ~15:05 (Brasília):** primeiro cutover → **PUSH_OK** `producao` **`3ccbb379`** · **VERSION 27.26.184**. Render `dep-dcgo2sh42hec739ag9d0` → **`build_failed`** · `ModuleNotFoundError: produtos.vendas_lojas_dashboard_acesso_util` (hunk do dashboard em `views.py` sem os `.py`/templates/static no patch).
-
-**15/12 tarde (nuvem):** patch **+5 arquivos** (dashboard mobile) · alvo PREP **`84a1f10d821cb9cdfd61a47436b4f084965649f8`** · **46 arquivos** · `./scripts/prep_checkpoint_checklist_1512_ncm_fotos_pdv.sh` → **`PREP_CHECKPOINT_OK`** · `import produtos.views` OK no tip do corte. **Ainda não** novo push `producao` (precisa frase + senha de novo).
+**15/12 ~15:22 (Brasília, nuvem):** após builds falhos (`3ccbb379` dashboard · `77c448e0` import NCM · `cfb34698` migrate **0165** inexistente na loja), patch regenerado (47 arquivos) + **`0166` depende de `0163`** + `nfe_saida_emissao_util` alinhado · cutover **`6c9bc7c3`** · Render `dep-dcgoa3flot8c73fern90` **Live** · `POST_DEPLOY_OK`.
 
 | Campo | Valor |
 | ----- | ----- |
-| **Git producao (remoto)** | **`3ccbb379`** (quebrado; ≠ Live) |
-| **Live Render** | **`f81e0328`** · **v27.26.167** (`dep-dcdg0cjm8hqs73d9tik0`) |
-| **Próximo push** | corte **`84a1f10d`** em cima de **`f81e0328`** (substitui `3ccbb379` no remoto — pode precisar force) |
-| **Volta** | `git push origin f81e0328:producao` (só com senha) · `docs/ROLLBACK-CHECKLIST-1512-ncm-fotos-pdv.md` |
+| **Loja git** | `producao` @ **`6c9bc7c3a5ab78ca205dc36f0b7736c64652acf0`** · VERSION **27.26.184** · base **`f81e0328`** |
+| **Render** | `dep-dcgoa3flot8c73fern90` **Live** · Sistvale Produção `srv-d6rhp8ua2pns73aht0eg` |
+| **Volta** | `git push origin f81e0328:producao` (senha) · `docs/ROLLBACK-CHECKLIST-1512-ncm-fotos-pdv.md` |
+| **Smoke Renan** | **Ctrl+F5 no PDV** · NCM pendente no cadastro · fotos lote pasta/ZIP |
 
-**Base loja hoje:** **v27.26.167** @ `f81e0328096d55683135ff68bf0833f2d29d2491` · **não** merge `teste` (diff completo ≈ catálogo 0164/0165 e centenas de arquivos fora).
-
-**Corte isolado (PREP):** commit alvo **`84a1f10d821cb9cdfd61a47436b4f084965649f8`** · **VERSION 27.26.184** · **46 arquivos** · patch `scripts/prep_patch_checklist_1512_ncm_fotos_pdv.patch` (+ dashboard: `vendas_lojas_dashboard_acesso_util.py`, `vendas_lojas_dashboard_resumo_util.py`, template `vendas_lojas_dashboard.html`, CSS/JS mobile). Commits-fonte no `teste` (ordem): `91f3f9e0` → `88595a6d` (fotos/PDV) + `9d55c890` (NCM). **Dry-run:** `./scripts/prep_checkpoint_checklist_1512_ncm_fotos_pdv.sh` → `PREP_CHECKPOINT_OK`.
-
-**Entra:** NCM pendente no cadastro; nota de compra **sugere** fiscal (não grava direto); fotos em lote modo simplificado (`FOTOS_LOTE_MODO_SIMPLIFICADO=true`); PDV busca sem inativo (nome local, código uma ida ao servidor).
-
-**Não entra:** pedidos online no PDV · frete bairro **0165** · operação catálogo **0164** · GPS/WhatsApp catálogo · RT-SN · Zap horário · qualquer migration além **0166/0167** neste patch.
-
-**Prova nuvem (15/12):** imports no tip do corte OK · suite Django **não** rodou migrate de teste aqui (bloqueio sqlite legado) — **Renan confere no PC** (`6+23+3` casos). **Não** mexe em fluxo de caixa/venda além da busca do PDV e telas citadas.
-
-**Volta:** `git push origin f81e0328096d55683135ff68bf0833f2d29d2491:producao` · `docs/ROLLBACK-CHECKLIST-1512-ncm-fotos-pdv.md`.
-
-**Roteiro loja (passo 3 — só com senha, lojas abertas):**
-
-1. **Pausar vendas** nos dois PDVs (botão Pedir loja / aviso operacional — 2–3 min).
-2. No chat com senha: `./scripts/cutover_loja_checklist_1512_ncm_fotos_pdv.sh --exec <frase> 99738595` (frase + senha na mesma linha).
-3. Aguardar Render **Live** · Shell: `bash scripts/post_deploy_checklist_1512_ncm_fotos_pdv.sh`.
-4. **Smoke:** Ctrl+F5 no PDV (código de produto inativo não aparece) · cadastro abre **NCM pendente** · fotos em lote mostra fluxo pasta/ZIP.
-5. **Despausar** vendas.
+**Kit teste:** `scripts/prep_patch_checklist_1512_ncm_fotos_pdv.patch` · alvo PREP **`6c9bc7c3`** · `prep_ready_1512_ncm_fotos_pdv.sha`.
 
 ### 🟡 Só no teste — **09/12** · Fretes e pedidos online
 

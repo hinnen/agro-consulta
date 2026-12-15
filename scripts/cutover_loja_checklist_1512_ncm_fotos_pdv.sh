@@ -8,6 +8,8 @@ cd "$ROOT"
 PROD_BASE="f81e0328096d55683135ff68bf0833f2d29d2491"
 # Corte quebrado no Render (falta módulo dashboard no patch) — PREP ainda aplica em cima da loja viva.
 PROD_CORTE_QUEBRADO="3ccbb37938e472182cf403233f6d513133735992"
+PROD_CORTE_QUEBRADO_B="77c448e05e1b00358c51fba6d3c860a06e6e8e23"
+PROD_CORTE_QUEBRADO_C="cfb3469801c77f82624579e9f6ac32234e40042d"
 VER="27.26.184"
 PATCH="$ROOT/scripts/prep_patch_checklist_1512_ncm_fotos_pdv.patch"
 READY_SHA_FILE="$ROOT/scripts/prep_ready_1512_ncm_fotos_pdv.sha"
@@ -22,8 +24,8 @@ git fetch origin producao
 PROD="$(git rev-parse origin/producao)"
 BASE="$(tr -d '[:space:]' < "$READY_BASE_FILE")"
 [[ "$BASE" == "$PROD_BASE" ]] || { echo "FAIL: base do kit inesperada ($BASE)"; exit 2; }
-[[ "$PROD" == "$PROD_BASE" || "$PROD" == "$PROD_CORTE_QUEBRADO" ]] \
-  || { echo "FAIL: producao inesperada ($PROD) — esperado loja viva ou corte 3ccbb379"; exit 2; }
+[[ "$PROD" == "$PROD_BASE" || "$PROD" == "$PROD_CORTE_QUEBRADO" || "$PROD" == "$PROD_CORTE_QUEBRADO_B" || "$PROD" == "$PROD_CORTE_QUEBRADO_C" ]] \
+  || { echo "FAIL: producao inesperada ($PROD) — esperado loja viva ou corte quebrado deste lote"; exit 2; }
 [[ -f "$PATCH" && -f "$READY_SHA_FILE" && -f "$READY_BASE_FILE" ]] || { echo "FAIL: kit ausente"; exit 2; }
 
 WT="${TMPDIR:-/tmp}/agro-cutover-1512-ncm-fotos-pdv-$$"
@@ -115,7 +117,12 @@ if [[ "$EXEC" -eq 1 ]]; then
   SENHA=""
   for a in "$@"; do [[ "$a" == "$SENHA_OK" ]] && SENHA="$a"; done
   [[ "$FOTO" -eq 1 && -n "$SENHA" ]] || { echo "FAIL: falta frase + senha na mesma chamada"; exit 3; }
-  git push origin "$NOVO:producao"
+  if [[ "$PROD" == "$PROD_CORTE_QUEBRADO" || "$PROD" == "$PROD_CORTE_QUEBRADO_B" || "$PROD" == "$PROD_CORTE_QUEBRADO_C" ]]; then
+    echo "AVISO: substitui corte quebrado ${PROD:0:8} (build falhou) por ${NOVO:0:8}"
+    git push --force-with-lease=producao:"$PROD" origin "$NOVO:producao"
+  else
+    git push origin "$NOVO:producao"
+  fi
   echo "PUSH_OK $NOVO -> origin/producao"
   echo "Shell Render: bash scripts/post_deploy_checklist_1512_ncm_fotos_pdv.sh"
 else
