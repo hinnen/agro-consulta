@@ -4,12 +4,15 @@ from __future__ import annotations
 from django.test import SimpleTestCase
 
 from produtos.atendimento_whatsapp_audio_texto import (
+    _CAP,
+    _FALHA,
     _MODELO,
     aparelho,
     deve_transcrever,
     juntar_transcricao,
     opcoes_transcricao,
-    texto_em_espera,
+    pode_iniciar,
+    texto_falha,
     transcrever_arquivo,
 )
 
@@ -49,12 +52,25 @@ class AudioTextoTests(SimpleTestCase):
         self.assertIn("Brasil", opcoes["initial_prompt"])
         self.assertEqual(aparelho(), "cpu")
 
-    def test_enquanto_transcreve_mostra_a_espera_e_depois_some(self):
-        self.assertEqual(texto_em_espera("[áudio]"), "Transcrevendo...")
-        self.assertEqual(texto_em_espera("legenda"), "legenda\nTranscrevendo...")
+    def test_marca_de_espera_sai_quando_o_texto_chega(self):
         self.assertEqual(juntar_transcricao("Transcrevendo...", "tem ração no centro"), "tem ração no centro")
         self.assertEqual(juntar_transcricao("legenda\nTranscrevendo...", "tem ração"), "legenda\ntem ração")
         self.assertEqual(juntar_transcricao("Transcrevendo...", ""), "[áudio]")
+
+    def test_falha_fica_visivel_e_o_acerto_substitui(self):
+        self.assertEqual(texto_falha("[áudio]"), _FALHA)
+        self.assertEqual(texto_falha("legenda"), "legenda\n" + _FALHA)
+        self.assertEqual(texto_falha(_FALHA), _FALHA)
+        self.assertEqual(juntar_transcricao(_FALHA, "tem ração"), "tem ração")
+        self.assertEqual(juntar_transcricao("legenda\n" + _FALHA, "tem ração"), "legenda\ntem ração")
+
+    def test_um_por_vez_e_teto_de_quatro(self):
+        self.assertEqual(_CAP, 4)
+        self.assertFalse(pode_iniciar(ocupado=True, conexoes=0))
+        self.assertFalse(pode_iniciar(ocupado=False, conexoes=4))
+        self.assertFalse(pode_iniciar(ocupado=False, conexoes=5))
+        self.assertTrue(pode_iniciar(ocupado=False, conexoes=3))
+        self.assertTrue(pode_iniciar(ocupado=False, conexoes=0))
 
     def test_arquivo_ausente_nao_sai_da_maquina(self):
         self.assertEqual(transcrever_arquivo(""), "")

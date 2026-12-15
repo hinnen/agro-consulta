@@ -1058,6 +1058,19 @@
   vertical-align: -1px;
   animation: wa-giro 0.7s linear infinite;
 }
+.wa-transcrever {
+  display: inline-block;
+  margin: .2rem 0 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #075e54;
+  font-size: .82rem;
+  font-weight: 800;
+  cursor: pointer;
+  text-decoration: underline;
+}
+.wa-transcrever[hidden] { display: none !important; }
 @keyframes wa-giro {
   to { transform: rotate(360deg); }
 }

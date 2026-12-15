@@ -2611,7 +2611,6 @@ def _enfileirar_saida(
             tem_arquivo=True,
         ):
             agendar_transcricao(m.pk)
-            m.refresh_from_db(fields=["texto"])
     ack_lista = 1 if ja_enviado else 0
     if atualizar_preview and (tipo_midia or "").strip().lower() != "reaction":
         prev_txt = m.texto if (tipo_midia or "").strip().lower() == "audio" and (m.texto or "").strip() else texto
@@ -3294,8 +3293,6 @@ def processar_entrada(
             tem_arquivo=True,
         ):
             agendar_transcricao(msg.pk)
-            msg.refresh_from_db(fields=["texto"])
-            t = msg.texto or t
     conv.ultima_preview = _preview(t)
     if buraco:
         era_ultima = not conv.ultima_em or quando >= conv.ultima_em

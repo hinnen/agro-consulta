@@ -22,7 +22,7 @@ RECURSOS_CATALOGO: list[tuple[str, str, str]] = [
     ("feat_lista_espera", "Lista de espera", "Avisar quando produto sem estoque chegar."),
     ("feat_fornecedor_zap", "Folha p/ fornecedor", "Atalho de Compras pelo Zap da loja."),
     ("feat_menu_curto", "Menu curto (1·2·3)", "1 Fiado · 2 Horário · 3 Atendente (além Centro/Vila)."),
-    ("feat_audio_texto", "Áudio → texto", "Ligado: o áudio novo ganha o texto do que foi falado, neste PC. O áudio continua."),
+    ("feat_audio_texto", "Áudio → texto", "Ligado: o áudio novo ganha o texto do que foi falado, neste PC. Sem texto, o botão Transcrever. O áudio continua."),
     ("feat_relatorio_dia", "Relatório do dia", "Resumo: chats, tempo, quem atendeu (PIN)."),
     ("feat_vip_tag", "VIP / alerta no chat", "Marcar cliente (fiado alto, sempre Vila…)."),
     ("feat_ponte_backup", "Ponte backup", "2º PC se o 1º cair (só prepara; sem auto ainda)."),

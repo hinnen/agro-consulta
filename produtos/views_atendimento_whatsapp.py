@@ -360,13 +360,32 @@ def api_atendimento_whatsapp_bot_salvar(request):
     try:
         if data.get("reset"):
             bot = textos_aviso_para_tela(resetar_bot(usuario=autor))
+            _parar_audio_se_desligado(bot)
             return JsonResponse({"ok": True, "bot": bot, "avisos": avisos_bot(bot)})
         payload = data.get("bot") if isinstance(data.get("bot"), dict) else data
         bot = textos_aviso_para_tela(salvar_bot(payload, usuario=autor))
+        _parar_audio_se_desligado(bot)
         return JsonResponse({"ok": True, "bot": bot, "avisos": avisos_bot(bot)})
     except Exception as exc:
         return JsonResponse({"ok": False, "erro": f"Não salvou: {exc}"}, status=500)
 
+
+
+def _parar_audio_se_desligado(bot: dict) -> None:
+    from produtos.atendimento_whatsapp_audio_texto import pedir_parada
+    from produtos.atendimento_whatsapp_recursos import recurso_on
+
+    if not recurso_on(bot, "feat_audio_texto"):
+        pedir_parada()
+
+
+def _id_audio_texto(cfg: dict) -> int:
+    from produtos.atendimento_whatsapp_audio_texto import id_em_curso
+    from produtos.atendimento_whatsapp_recursos import recurso_on
+
+    if not recurso_on(cfg, "feat_audio_texto"):
+        return 0
+    return id_em_curso()
 
 
 @login_required(login_url="/entrar/")
@@ -387,6 +406,7 @@ def api_atendimento_whatsapp_estado(request):
             },
             "recursos": flags_recursos(cfg),
             "respostas_prontas": str(cfg.get("respostas_prontas") or ""),
+            "audio_texto_id": _id_audio_texto(cfg),
         }
     )
 
@@ -419,6 +439,31 @@ def api_atendimento_whatsapp_mensagens(request):
         limit = int(request.GET.get("limit") or 120)
     except (TypeError, ValueError):
         limit = 120
+    ids_raw = (request.GET.get("ids") or "").strip()
+    if ids_raw:
+        from produtos.atendimento_whatsapp_audio_texto import abandonados_entre, id_em_curso
+        from produtos.models import WhatsAppMensagemAgro
+
+        ids = []
+        for parte in ids_raw.split(",")[:8]:
+            try:
+                n = int(parte)
+            except (TypeError, ValueError):
+                continue
+            if n > 0:
+                ids.append(n)
+        rows = []
+        if ids:
+            qs = WhatsAppMensagemAgro.objects.filter(conversa_id=cid, pk__in=ids).order_by("id")
+            rows = [serializar_mensagem(m) for m in qs]
+        return JsonResponse(
+            {
+                "ok": True,
+                "mensagens": rows,
+                "audio_texto_id": id_em_curso(),
+                "abandonados": abandonados_entre(ids),
+            }
+        )
     return JsonResponse(
         {"ok": True, "mensagens": listar_mensagens(conversa_id=cid, after_id=after_id, limit=limit)}
     )
@@ -1513,16 +1558,15 @@ def api_atendimento_whatsapp_recurso_acao(request):
     elif acao == "audio_texto":
         if not recurso_on(cfg, "feat_audio_texto"):
             return JsonResponse({"ok": False, "erro": "Recurso desligado (Bot → Recursos)."}, status=400)
-        from produtos.atendimento_whatsapp_audio_texto import transcrever_mensagem
+        from produtos.atendimento_whatsapp_audio_texto import agendar_transcricao
 
         try:
             mid = int(data.get("mensagem_id") or 0)
         except (TypeError, ValueError):
             mid = 0
-        texto, err_audio = transcrever_mensagem(mid, cid)
-        if err_audio:
-            return JsonResponse({"ok": False, "erro": err_audio}, status=400)
-        return JsonResponse({"ok": True, "texto": texto})
+        if mid <= 0:
+            return JsonResponse({"ok": False, "erro": "Não achei áudio nesta conversa."}, status=400)
+        return JsonResponse({"ok": True, "estado": agendar_transcricao(mid)})
     else:
         return JsonResponse({"ok": False, "erro": "Ação desconhecida."}, status=400)
 

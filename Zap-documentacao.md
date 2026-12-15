@@ -119,7 +119,7 @@ Mensagem nova grava o dia e a hora de envio que vêm no aviso da Z-API. O despej
 
 Quem ainda não escolheu a loja recebe só o menu. Quem já tem loja recebe só a saudação. As duas não saem juntas.
 
-Em Ajustes → Recursos, «Áudio → texto» está desligado. Ligado, a tela parava de mostrar mensagem nova enquanto transcrevia e o banco enchia. 14/12 17:19: desligado de novo e as conexões paradas do banco foram soltas. A conversa não foi apagada.
+Em Ajustes → Recursos, «Áudio → texto» continua desligado. 15/12: a transcrição que cede entrou na loja. A mensagem grava na hora. Um áudio por vez, no processador, em português, sem segurar a tela nem o banco. Se o banco está no teto ou ocupado, desiste e mostra «Não deu pra transcrever. Tenta de novo mais tarde.». Áudio sem texto ganha o botão Transcrever. Desligar no meio para. Não ligar até o Renan virar o interruptor.
 
 ## Cuidado
 

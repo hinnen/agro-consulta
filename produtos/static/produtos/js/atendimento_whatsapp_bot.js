@@ -67,7 +67,7 @@
     ['feat_lista_espera', 'Lista de espera', 'Avisar quando produto sem estoque chegar.'],
     ['feat_fornecedor_zap', 'Folha p/ fornecedor', 'Manda a lista pelo Zap da loja se tiver número e texto.'],
     ['feat_menu_curto', 'Menu curto (F·H·A)', 'F fiado · H horário · A atendente.'],
-    ['feat_audio_texto', 'Áudio → texto', 'Ligado: áudio novo ganha o texto aqui no PC. O áudio continua. Desligado: não transcreve.'],
+    ['feat_audio_texto', 'Áudio → texto', 'Ligado: áudio novo ganha o texto aqui no PC. Sem texto, o botão Transcrever. O áudio continua. Desligado: para e não transcreve.'],
     ['feat_relatorio_dia', 'Relatório do dia', 'Resumo do dia aparece aqui em Ajustes, nesta aba.'],
     ['feat_vip_tag', 'VIP / alerta no chat', 'Marcar cliente (fiado alto, sempre Vila…).'],
     ['feat_ponte_backup', 'Ponte backup', 'Ainda não assume sozinho. O interruptor só fica guardado.'],
@@ -719,6 +719,7 @@
           return;
         }
         preencher(j.bot);
+        if (window.waAudioTextoMudou) window.waAudioTextoMudou(!!(j.bot && j.bot.feat_audio_texto));
         if (j.avisos && j.avisos.length) aviso(false, j.avisos[0]);
         else aviso(true, 'Salvo');
       })
@@ -756,6 +757,7 @@
             return;
           }
           preencher(j.bot);
+          if (window.waAudioTextoMudou) window.waAudioTextoMudou(false);
           aviso(true, 'Padrão');
         })
         .catch(function (err) {
