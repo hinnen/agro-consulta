@@ -1754,6 +1754,16 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 Inativar no cadastro gravava. O caixa guardava a lista velha e, ao buscar o código, o servidor devolvia o inativo de novo. Nome comum (ração, milho) responde no computador, sem ir ao servidor a cada letra. Código (GM0059) pergunta uma vez e mostra só quem está ativo. Abrir de novo ou Ctrl+F5 tira o inativo da lista velha. Preço, estoque e nota não mudam. Conferido de novo: nome sem chamada, código uma chamada, inativo de fora. Na loja ainda não. Lá, só recarregar não tira. Quando subir, abrir o PDV de novo (Ctrl+F5 uma vez). Fotos em lote não entra neste envio.
 
+### 🟢 CHECKLIST ÚNICO — **15/12** · **NCM-SISTEMICO** · pronto para produção
+
+| Pacote | Status | Migração | Prova |
+| ------ | ------ | -------- | ----- |
+| Classificação NCM (anti-genérico, entrada sugere, cupom/nota, planilha, pendências) | 🟢 **pronto para produção** | **Não** | `tests_entrada_nf_fiscal_xml` atualizado · imports OK na nuvem · Renan valida no PC/teste |
+
+**O quê:** nota de compra **não** grava NCM/imposto na ficha — só **sugestão** pendente. Cadastro sem `23099020` padrão; NCM precisa **8 dígitos**. Botão **NCM pendente** no cadastro ERP (lista). Bloqueio na cobrança **desligado** (`NCM_PROVA_BLOQUEIO_COBRANCA` ≠ `1`). Sem import de dados reais neste pacote.
+
+**Não entra neste corte:** fotos simplificado e PDV inativo (pacotes separados). **Não** push `producao` até frase + senha.
+
 ### 🟢 CHECKLIST ÚNICO — **15/12** · **FOTOS-LOTE-SIMPLIFICADO** · pronto para produção
 
 | Pacote | Status | Migração | Prova |

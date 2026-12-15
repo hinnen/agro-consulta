@@ -587,7 +587,7 @@
         </label>
         <label class="block">
           <span class="text-base font-black uppercase text-slate-600 mb-1 block">NCM</span>
-          <input type="text" id="edit-ncm" class="w-full min-h-[50px] px-3 rounded-lg border-2 border-slate-200 text-base font-mono font-bold bg-white focus:border-emerald-500 outline-none" value="23099020" />
+          <input type="text" id="edit-ncm" class="w-full min-h-[50px] px-3 rounded-lg border-2 border-slate-200 text-base font-mono font-bold bg-white focus:border-emerald-500 outline-none" value="" />
         </label>
         <label class="block">
           <span class="text-base font-black uppercase text-slate-600 mb-1 block">Origem Mercadoria</span>
@@ -3501,7 +3501,7 @@
         : 'Editar Produto · <span class="text-emerald-600">SisVale</span>';
     }
     var fiscalPadrao = {
-      ncm: '23099020',
+      ncm: '',
       origem_mercadoria: '0',
       cfop_padrao: '5102',
       csosn: '102',
@@ -3625,7 +3625,7 @@
     setVal('edit-cod-nfe', produto.codigo_nfe || '');
     (function () {
       var pad = {
-        ncm: '23099020',
+        ncm: '',
         origem_mercadoria: '0',
         cfop_padrao: '5102',
         csosn: '102',
@@ -5539,7 +5539,7 @@
       }
     }
     var fiscalPadrao = {
-      ncm: '23099020',
+      ncm: '',
       origem_mercadoria: '0',
       cfop_padrao: '5102',
       csosn: '102',

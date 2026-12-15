@@ -979,7 +979,9 @@ def parse_nfe_xml_bytes(data: bytes) -> dict[str, Any]:
             elif ln == "NCM":
                 from produtos.agro_produto_fiscal_defaults import normalizar_ncm_somente_digitos
 
-                item["ncm"] = normalizar_ncm_somente_digitos(t)[:10]
+                digits_ncm = normalizar_ncm_somente_digitos(t)
+                item["ncm"] = "" if len(digits_ncm) > 32 else digits_ncm
+                item["ncm_excedeu"] = len(digits_ncm) > 32
             elif ln == "CFOP":
                 item["cfop"] = t[:10]
             elif ln == "uCom":
@@ -5536,37 +5538,28 @@ def propagar_fiscal_nf_catalogo_entrada_nota(
     db=None,
     client_m=None,
 ) -> dict[str, Any]:
+    """XML de compra vira só sugestão.
+
+    Não grava NCM na ficha, não altera classificação aprovada e não copia imposto.
+    Preço igual e Mongo desligado não impedem a sugestão. Mongo não é escrito.
     """
-    Na Entrada NF: NCM / CFOP (venda) / CSOSN / origem vindos do XML na linha →
-    ``Produto`` (PG), overlay fiscal e espelho Mongo quando disponível.
-    """
-    from produtos.agro_produto_fiscal_defaults import (
-        cfop_venda_de_cfop_nf_entrada,
-        merge_fiscal_padrao_cadastro_manual_sp_sn,
-        normalizar_ncm_somente_digitos,
-    )
+    from produtos.ncm_classificacao_util import aplicar_sugestao_na_ficha, sugestao_de_xml
     from produtos.catalogo_agro import obter_produto_model
     from produtos.models import ProdutoGestaoOverlayAgro
+    from produtos.agro_produto_fiscal_defaults import normalizar_ncm_somente_digitos
 
-    try:
-        from produtos.views import (
-            _mongo_doc_produto_entrada_resolve as _doc_entrada_ln,
-            _mongo_filtro_id_produto_externo as _filt_entrada_ln,
-        )
-    except Exception:  # pragma: no cover
-        _doc_entrada_ln = None
-        _filt_entrada_ln = None
-
+    _ignorado = (db, client_m)
+    del _ignorado
     out: dict[str, Any] = {
         "ok": True,
         "atualizados_produto": 0,
         "atualizados_overlay": 0,
         "atualizados_mongo": 0,
+        "sugestoes": 0,
         "produto_ids": [],
     }
     if not linhas:
         return out
-    col = getattr(client_m, "col_p", None) if client_m is not None else None
     ids_ok: set[str] = set()
     for ln in linhas:
         if not isinstance(ln, dict):
@@ -5574,112 +5567,48 @@ def propagar_fiscal_nf_catalogo_entrada_nota(
         pid = str(ln.get("produto_id") or "").strip()
         if not pid or pid.lower().startswith("local:"):
             continue
-        ncm = normalizar_ncm_somente_digitos(ln.get("ncm"))
-        cfop_cat = cfop_venda_de_cfop_nf_entrada(ln.get("cfop"))
-        csosn = re.sub(r"\D", "", str(ln.get("csosn") or ""))[:4]
-        origem = re.sub(r"\D", "", str(ln.get("origem") or ""))[:1]
-        nf_fis: dict[str, str] = {}
-        if len(ncm) >= 8:
-            nf_fis["ncm"] = ncm[:14]
-        if cfop_cat:
-            nf_fis["cfop"] = cfop_cat[:7]
-        if csosn:
-            nf_fis["csosn"] = csosn[:7]
-        if origem:
-            nf_fis["origem"] = origem[:4]
-        if not nf_fis:
-            continue
-        p = obter_produto_model(pid)
-        pid64 = ""
-        if p is not None:
-            pid64 = str(p.produto_externo_id or pid).strip()[:64]
-            if nf_fis.get("ncm"):
-                try:
-                    if str(p.ncm or "").strip() != nf_fis["ncm"]:
-                        p.ncm = nf_fis["ncm"][:16]
-                        p.save(update_fields=["ncm"])
-                        out["atualizados_produto"] += 1
-                except Exception as exc:
-                    logger.warning("propagar_fiscal produto %s: %s", pid, exc)
-        else:
-            pid64 = pid[:64]
+        p_mod = obter_produto_model(pid)
+        pid64 = str(getattr(p_mod, "produto_externo_id", "") or pid).strip()[:64]
         if not pid64:
             continue
         try:
-            from produtos.cadastro_alteracao_historico_util import (
-                registrar_diffs_cadastro,
-                snapshot_overlay,
-            )
-
             ov, _created = ProdutoGestaoOverlayAgro.objects.get_or_create(
                 produto_externo_id=pid64,
                 defaults={},
             )
             ex = dict(ov.cadastro_extras) if isinstance(ov.cadastro_extras, dict) else {}
-            fis_prev = dict(ex.get("fiscal") or {}) if isinstance(ex.get("fiscal"), dict) else {}
-            mf = merge_fiscal_padrao_cadastro_manual_sp_sn({**fis_prev, **nf_fis})
-            for k, v in nf_fis.items():
-                mf[k] = v
-            novo_fiscal = {
-                "ncm": mf["ncm"][:14],
-                "cest": str(mf.get("cest") or "").strip()[:10],
-                "cfop": mf["cfop"][:7],
-                "csosn": mf["csosn"][:7],
-                "origem": mf["origem"][:4],
-                "cst_pis_cofins": str(mf.get("cst_pis_cofins") or "")[:8],
-                "cst_ibs_cbs": str(mf.get("cst_ibs_cbs") or "")[:3],
-                "c_class_trib": str(mf.get("c_class_trib") or "")[:6],
-                "c_ativ_sn": str(mf.get("c_ativ_sn") or "")[:2],
+            fis = dict(ex.get("fiscal") or {}) if isinstance(ex.get("fiscal"), dict) else {}
+            ficha = {
+                "ncm_ficha": str(getattr(p_mod, "ncm", "") or ""),
+                "ncm_complemento": str(fis.get("ncm") or ""),
+                "sugestoes": dict(ex.get("ncm_sugestoes") or {}),
             }
-            igual = all(str(fis_prev.get(k) or "").strip() == str(v or "").strip() for k, v in novo_fiscal.items())
-            if not igual:
-                antes = snapshot_overlay(ov)
-                ex["fiscal"] = novo_fiscal
-                ov.cadastro_extras = ex
-                ov.save(update_fields=["cadastro_extras", "atualizado_em"])
-                registrar_diffs_cadastro(
-                    produto_id=pid64,
-                    antes=antes,
-                    depois=snapshot_overlay(ov),
-                    origem="nf",
-                )
-                out["atualizados_overlay"] += 1
+            digits = normalizar_ncm_somente_digitos(ln.get("ncm"))
+            sug = sugestao_de_xml(
+                {
+                    "ncm": "" if len(digits) > 32 else digits,
+                    "ncm_excedeu": len(digits) > 32,
+                    "chave": ln.get("chave") or ln.get("xml_chave") or "",
+                    "n_item": ln.get("n_item") or ln.get("nItem") or "1",
+                    "csosn": ln.get("csosn"),
+                    "cfop": ln.get("cfop"),
+                    "origem": ln.get("origem"),
+                }
+            )
+            nova = aplicar_sugestao_na_ficha(ficha, sug)
+            if nova.get("sugestoes") == ficha.get("sugestoes"):
+                ids_ok.add(pid64)
+                continue
+            ex["ncm_sugestoes"] = nova["sugestoes"]
+            ov.cadastro_extras = ex
+            ov.save(update_fields=["cadastro_extras"])
+            out["sugestoes"] += 1
+            out["atualizados_overlay"] += 1
             ids_ok.add(pid64)
         except Exception as exc:
-            logger.warning("propagar_fiscal overlay %s: %s", pid, exc)
-        if db is not None and col and _filt_entrada_ln:
-            c_prod = str(ln.get("c_prod") or "").strip()
-            ean_d = "".join(ch for ch in str(ln.get("ean") or "") if ch.isdigit())
-            doc_ln = _doc_entrada_ln(db, col, pid, codigo_catalogo=c_prod, ean=ean_d) if _doc_entrada_ln else None
-            id_u = pid
-            if isinstance(doc_ln, dict):
-                id_u = (
-                    str(doc_ln.get("Id") or "").strip()
-                    or str(doc_ln.get("_id") or "").strip()
-                    or pid
-                )
-            set_mongo: dict[str, str] = {}
-            if nf_fis.get("ncm"):
-                set_mongo["NCM"] = nf_fis["ncm"][:16]
-            if nf_fis.get("cfop"):
-                cfp = nf_fis["cfop"][:10]
-                set_mongo["CFOP"] = cfp
-                set_mongo["CfopPadrao"] = cfp
-            if nf_fis.get("csosn"):
-                set_mongo["CSOSN"] = nf_fis["csosn"][:10]
-            if nf_fis.get("origem"):
-                set_mongo["OrigemMercadoria"] = nf_fis["origem"][:8]
-            if set_mongo:
-                try:
-                    filt = _filt_entrada_ln(id_u)
-                    r = db[col].update_one(filt, {"$set": set_mongo})
-                    if r.matched_count:
-                        out["atualizados_mongo"] += 1
-                except Exception as exc:
-                    logger.warning("propagar_fiscal mongo %s: %s", pid, exc)
+            logger.warning("propagar_fiscal sugestao %s: %s", pid, exc)
     out["produto_ids"] = sorted(ids_ok)
     return out
-
 
 def propagar_campos_vazios_nf_catalogo_entrada_nota(linhas: list) -> dict[str, Any]:
     """Nome e unidade da nota só entram no cadastro quando os dois lados estão vazios.

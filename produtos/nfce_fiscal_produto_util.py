@@ -43,6 +43,7 @@ def fiscal_por_produto_id(
 ) -> dict[str, str]:
     pid = str(produto_id_externo or "").strip()
     overlay_fis: dict[str, Any] = {}
+    overlay_ex: dict[str, Any] = {}
     if pid:
         ov = (
             ProdutoGestaoOverlayAgro.objects.filter(produto_externo_id=pid)
@@ -50,7 +51,8 @@ def fiscal_por_produto_id(
             .first()
         )
         if ov and isinstance(ov.cadastro_extras, dict):
-            fis = ov.cadastro_extras.get("fiscal")
+            overlay_ex = ov.cadastro_extras
+            fis = overlay_ex.get("fiscal")
             if isinstance(fis, dict):
                 overlay_fis = fis
     mongo_fis: dict[str, str] = {}
@@ -87,9 +89,25 @@ def fiscal_por_produto_id(
     merged = merge_fiscal_padrao_cadastro_manual_sp_sn(bruto) if aplicar_defaults_sn else bruto
     fonte = merged if aplicar_defaults_sn else bruto
     # Só dígitos no XML — ponto/traço no CFOP/CEST/NCM → SEFAZ 225 (schema).
-    ncm = _so_digitos(fonte.get("ncm"), 8)
-    if aplicar_defaults_sn and not ncm:
-        ncm = "23099020"
+    ncm = ""
+    ficha_ncm = ""
+    if pid:
+        try:
+            from produtos.catalogo_agro import obter_produto_model
+
+            p = obter_produto_model(pid)
+            ficha_ncm = re.sub(r"\D", "", str(getattr(p, "ncm", "") or "")) if p is not None else ""
+        except Exception:
+            ficha_ncm = ""
+    comp = re.sub(r"\D", "", str(overlay_fis.get("ncm") or ""))
+    aprovado = re.sub(r"\D", "", str(overlay_ex.get("ncm_aprovado") or ""))
+    if (
+        len(ficha_ncm) == 8
+        and ficha_ncm == comp
+        and ficha_ncm == aprovado
+        and bool(overlay_ex.get("ncm_comprovacao"))
+    ):
+        ncm = ficha_ncm
     cfop = _so_digitos(fonte.get("cfop"), 4) or ("5102" if aplicar_defaults_sn else "")
     csosn = _so_digitos(fonte.get("csosn"), 3) or ("102" if aplicar_defaults_sn else "")
     origem = _so_digitos(fonte.get("origem"), 1) or "0"

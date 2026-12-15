@@ -1896,6 +1896,11 @@ def api_pdv_cadastro_rapido_criar(request):
         )
 
     ncm_digits = normalizar_ncm_somente_digitos(payload.get("ncm") or "")
+    if ncm_digits and len(ncm_digits) != 8:
+        return JsonResponse(
+            {"ok": False, "erro": "NCM precisa ter 8 dígitos, sem cortar nem completar."},
+            status=400,
+        )
 
     cod_sys = str(payload.get("codigo") or "").strip()
     cod_gm = str(payload.get("codigo_nfe") or payload.get("codigo_gm") or "").strip()
@@ -1955,7 +1960,7 @@ def api_pdv_cadastro_rapido_criar(request):
         ex["preco_custo_overlay"] = float(preco_custo)
     if ncm_digits:
         fiscal = dict(ex.get("fiscal") or {}) if isinstance(ex.get("fiscal"), dict) else {}
-        fiscal["ncm"] = ncm_digits[:14]
+        fiscal["ncm"] = ncm_digits
         ex["fiscal"] = fiscal
     ov.nome = nome[:300]
     if cb:
@@ -3012,15 +3017,22 @@ def _api_produtos_gestao_overlay_salvar_core(request):
             ("c_ativ_sn", 2),
         ):
             if k in f_in:
-                f_prev[k] = str(f_in.get(k) or "").strip()[:mx]
+                bruto = str(f_in.get(k) or "").strip()
+                f_prev[k] = bruto if k == "ncm" else bruto[:mx]
     somente_agro_overlay = bool(
         p_doc is not None and _mongo_primeiro_bool(p_doc, ("CadastroSomenteAgro", "cadastroSomenteAgro"))
     )
     # Completa fiscal vazio com padrão SP/SN (NFC-e). Só grava bloco se veio no payload ou cadastro Agro.
     if ("fiscal" in payload and isinstance(payload.get("fiscal"), dict)) or somente_agro_overlay:
         mf = merge_fiscal_padrao_cadastro_manual_sp_sn(f_prev)
+        ncm_mf = str(mf.get("ncm") or "")
+        if ncm_mf and len(ncm_mf) != 8:
+            return JsonResponse(
+                {"ok": False, "erro": "NCM precisa ter 8 dígitos, sem cortar nem completar."},
+                status=400,
+            )
         ex["fiscal"] = {
-            "ncm": mf["ncm"][:14],
+            "ncm": ncm_mf,
             "cest": mf.get("cest", "").strip()[:10],
             "cfop": mf["cfop"][:7],
             "csosn": mf["csosn"][:7],
@@ -16976,7 +16988,7 @@ def api_entrada_nota_salvar(request):
         col_pessoa=col_pessoa,
     )
     if r.get("ok"):
-        _entrada_nota_propagar_precos_e_invalidar_catalogo(
+        fis = _entrada_nota_propagar_precos_e_invalidar_catalogo(
             client,
             db,
             linhas,
@@ -16984,7 +16996,11 @@ def api_entrada_nota_salvar(request):
             user_pk=int(request.user.pk) if request.user.is_authenticated else None,
             emit_cnpj=str(cab.get("emit_cnpj") or ""),
             fornecedor_nome=str(cab.get("emit_nome") or ""),
-        )
+        ) or {}
+        r["ncm_sugestao"] = {
+            "guardadas": int(fis.get("sugestoes") or 0),
+            "imposto_copiado": False,
+        }
     st = 200 if r.get("ok") else 400
     return JsonResponse(r, status=st)
 
@@ -17193,10 +17209,10 @@ def _entrada_nota_propagar_precos_e_invalidar_catalogo(
     user_pk: int | None = None,
     emit_cnpj: str = "",
     fornecedor_nome: str = "",
-) -> None:
+) -> dict | None:
     """P. venda da grade → Mongo + overlay; vínculo cProd **sempre no Postgres**."""
     if not linhas:
-        return
+        return None
     col_p = "DtoProduto"
     if client is not None:
         col_p = getattr(client, "col_p", None) or "DtoProduto"
@@ -17207,19 +17223,26 @@ def _entrada_nota_propagar_precos_e_invalidar_catalogo(
         )
     except Exception:
         logger.warning("_entrada_nota_propagar: vinculos cProd NF", exc_info=True)
+    fis = {
+        "ok": True,
+        "atualizados_produto": 0,
+        "atualizados_overlay": 0,
+        "atualizados_mongo": 0,
+        "sugestoes": 0,
+        "produto_ids": [],
+    }
     try:
         propagar_fornecedor_nf_catalogo_entrada_nota(linhas, fornecedor_nome)
         propagar_campos_vazios_nf_catalogo_entrada_nota(linhas)
     except Exception:
         logger.warning("_entrada_nota_propagar: fornecedor NF", exc_info=True)
-    if db is None or client is None:
-        return
-    pr = propagar_precos_venda_catalogo_entrada_nota(db, client, linhas, _usuario_label=usuario)
-    fis = {"ok": True, "atualizados_produto": 0, "atualizados_overlay": 0, "produto_ids": []}
     try:
         fis = propagar_fiscal_nf_catalogo_entrada_nota(linhas, db=db, client_m=client)
     except Exception:
-        logger.warning("_entrada_nota_propagar: fiscal NF", exc_info=True)
+        logger.warning("_entrada_nota_propagar: sugestao NCM", exc_info=True)
+    if db is None or client is None:
+        return fis
+    pr = propagar_precos_venda_catalogo_entrada_nota(db, client, linhas, _usuario_label=usuario)
     mudou = (
         (pr.get("atualizados_mongo") or 0) > 0
         or (pr.get("atualizados_overlay") or 0) > 0
@@ -17239,6 +17262,7 @@ def _entrada_nota_propagar_precos_e_invalidar_catalogo(
                 batch.append(s)
         if batch:
             _erp_produto_pendentes_extend_batch(uid, batch)
+    return fis
 
 
 def _entrada_nota_propagar_precos_se_mudou(
@@ -29399,7 +29423,15 @@ def _try_criar_produto_mongo_somente_agro(request, payload: dict) -> tuple[JsonR
 
     fiscal_raw = payload.get("fiscal") if isinstance(payload.get("fiscal"), dict) else {}
     fiscal_m = merge_fiscal_padrao_cadastro_manual_sp_sn(fiscal_raw)
-    ncm = str(fiscal_m.get("ncm") or "").strip()[:16]
+    ncm = str(fiscal_m.get("ncm") or "").strip()
+    if ncm and len(ncm) != 8:
+        return (
+            JsonResponse(
+                {"ok": False, "erro": "NCM precisa ter 8 dígitos, sem cortar nem completar."},
+                status=400,
+            ),
+            None,
+        )
     cest = str(fiscal_m.get("cest") or "").strip()[:12]
     cfop = str(fiscal_m.get("cfop") or "").strip()[:10]
     csosn = str(fiscal_m.get("csosn") or "").strip()[:10]
@@ -31138,6 +31170,11 @@ def api_enviar_pedido_erp(request):
             {"ok": False, "erro": err_pin_op, "precisa_pin": True},
             status=403,
         )
+    from produtos.ncm_cobranca_gate import recusar_cobranca_ncm
+
+    recusa_ncm = recusar_cobranca_ncm(request, data)
+    if recusa_ncm is not None:
+        return recusa_ncm
     from produtos.views_mp_point import mp_point_bloqueio_info, mp_point_rejeitar_venda_erp_sem_maquina
 
     bloqueio_mp = mp_point_bloqueio_info(request)

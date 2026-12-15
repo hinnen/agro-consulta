@@ -33,6 +33,7 @@ from . import views_planos_conta
 from . import views_conta_bancaria_loja
 from . import contagem_ciclica_views
 from . import contagem_ciclica_admin_views
+from . import ncm_pendencias_view
 from . import views_fotos_lote
 from . import views_fotos_produto
 from . import views_etiquetas_solicitacao
@@ -418,6 +419,11 @@ urlpatterns = [
         'produtos/cadastro-erp/',
         views.produtos_cadastro_erp_view,
         name='produtos_cadastro_erp',
+    ),
+    path(
+        'api/produtos/ncm-pendencias/',
+        ncm_pendencias_view.api_ncm_pendencias,
+        name='api_ncm_pendencias',
     ),
     path('produtos/gestao/', views.produtos_gestao_view, name='produtos_gestao'),
     path('produtos/etiquetas/', views.produtos_etiquetas_view, name='produtos_etiquetas'),

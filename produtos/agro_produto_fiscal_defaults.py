@@ -2,8 +2,8 @@
 Padrões fiscais paliativos para produto cadastrado só no Agro (espelho Mongo),
 alinhados a: Simples Nacional, venda ao consumidor final, operação interna em SP.
 
-Não substitui conferência fiscal: o NCM genérico (2309.90.20) serve de preenchimento
-mínimo para ERP antigo emitir NFC; ajuste por produto quando necessário.
+NCM não é preenchido sozinho. Vazio permanece vazio. 23099020 só permanece
+quando já está gravado. Código não é cortado nem completado com zero.
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ from typing import Any
 # CFOP 5102: venda de mercadoria adquirida de terceiros, não contribuinte, mesma UF.
 # (5405 seria cenário com ST específica — não assumimos aqui.)
 _DEFAULTS_SP_SN_CONSUMIDOR: dict[str, str] = {
-    "ncm": "23099020",
+    "ncm": "",
     "cest": "",
     "cfop": "5102",
     "csosn": "102",
@@ -34,9 +34,8 @@ def fiscal_padrao_ui_cadastro() -> dict[str, str]:
 
 
 def normalizar_ncm_somente_digitos(ncm_raw: Any) -> str:
-    """NCM com 8 dígitos (sem pontos/tracos)."""
-    d = re.sub(r"\D", "", str(ncm_raw or ""))
-    return d[:8] if d else ""
+    """Só os dígitos, na ordem. Não corta, não completa e não tira zero à esquerda."""
+    return re.sub(r"\D", "", str(ncm_raw or ""))
 
 
 def cfop_venda_de_cfop_nf_entrada(cfop_raw: Any) -> str:
@@ -65,8 +64,8 @@ def merge_fiscal_padrao_cadastro_manual_sp_sn(fiscal: dict[str, Any] | None) -> 
         raw = fin.get(k)
         usr = str(raw).strip() if raw is not None else ""
         if k == "ncm":
-            digits = normalizar_ncm_somente_digitos(usr)
-            out[k] = digits if digits else defv
+            # Vazio fica vazio. Não inventa 23099020 e não corta o que foi digitado.
+            out[k] = normalizar_ncm_somente_digitos(usr)
         elif k == "cst_pis_cofins":
             digits_cst = re.sub(r"\D", "", usr)
             out[k] = digits_cst[:4] if digits_cst else defv

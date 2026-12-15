@@ -370,8 +370,10 @@ def _montar_xml_nfe_saida(
         _sub(prod, "cProd", cod)
         _sub(prod, "cEAN", "SEM GTIN")
         _sub(prod, "xProd", _sanitizar_texto_xml(str(ln.get("descricao") or "PRODUTO"))[:120])
-        ncm = re.sub(r"\D", "", str(ln.get("ncm") or ""))[:8]
-        _sub(prod, "NCM", ncm.zfill(8))
+        ncm = re.sub(r"\D", "", str(ln.get("ncm") or ""))
+        if len(ncm) != 8:
+            raise FiscalBloqueio("NCM precisa ter 8 dígitos. O sistema não corta nem completa.")
+        _sub(prod, "NCM", ncm)
         cfop = re.sub(r"\D", "", str((item_fis.cfop if item_fis else ln.get("cfop")) or "5102"))[:4]
         _sub(prod, "CFOP", cfop.zfill(4))
         _sub(prod, "uCom", u_com[:6])

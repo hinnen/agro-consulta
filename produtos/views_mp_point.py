@@ -654,6 +654,11 @@ def _api_pdv_mp_point_criar_impl(request):
         return JsonResponse({"ok": False, "erro": "Payload inválido"}, status=400)
 
     erp_payload = _sanear_erp_payload(raw)
+    from produtos.ncm_cobranca_gate import recusar_cobranca_ncm
+
+    recusa_ncm = recusar_cobranca_ncm(request, {**erp_payload, **raw})
+    if recusa_ncm is not None:
+        return recusa_ncm
     conta = _resolver_mp_point_conta(request, raw, erp_payload)
     if not _mp_point_configurado(conta):
         loja = "Vila" if conta == MP_POINT_CONTA_VILA else "Centro"

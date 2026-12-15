@@ -218,7 +218,7 @@
       descricao: p.nome || p.descricao || p.Nome || '',
       qtd: qtd,
       un: p.unidade || p.un || 'UN',
-      ncm: (p.ncm || p.NCM || '23099020').toString().replace(/\D/g, '').slice(0, 8) || '23099020',
+      ncm: (p.ncm || p.NCM || '').toString().replace(/\D/g, ''),
       cfop: p.cfop || '5102',
       csosn: String(p.csosn || p.CSOSN || '102').replace(/\D/g, '').slice(0, 3) || '102',
       origem: String(p.origem || '0').slice(0, 1),
