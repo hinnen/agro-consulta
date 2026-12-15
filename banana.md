@@ -1775,6 +1775,16 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 **Base loja:** `producao` @ **`6c9bc7c3`** (v27.26.184). **Corte conjunto:** **`f01e4566`** · v **27.26.196** (`teste`). **Deploy:** push corte + senha · Render **`NFC_E_AUTO_DINHEIRO=false`** (interruptor off). **Volta:** `docs/ROLLBACK-NFCE-AUTO-DINHEIRO.md` (código). Cupom dinheiro automático = flag `true` depois.
 
+### ✅ Dados loja (Postgres) — **15/12** · planilha contador NCM + CSOSN PDF
+
+| Etapa | Lote | Resultado |
+| ----- | ---- | --------- |
+| Import NCM aprovado | `ncm-contab-20261215` | **3.468** fichas com histórico |
+| Fiscal PDF (só vazio) | `ncm-contab-20261215` | **2.567** fichas · **187+2** ficaram **102** (já tinham CSOSN) |
+| Fiscal PDF **`--forcar`** | `csosn-pdf-forcar-20261215` | **190** gravados (**188→900**, **2→500**) · **0** divergências 102×900/500 na conferência |
+
+**Conferência Drive:** `conferencia-ncm-fiscal-loja-20261215.csv` (atualizar export se quiser snapshot pós-forçar). **Próximo cupom** nesses NCMs deve sair **900/500** (cadastro overlay). **Não** é push Git — só overlay fiscal no banco loja.
+
 **Fora deste pacote (só teste):** FISCAL-PDF-CSOSN-MASSA · import NCM planilha · catálogo/frete/Zap.
 
 ### 🟡 Só no teste — **09/12** · Fretes e pedidos online
