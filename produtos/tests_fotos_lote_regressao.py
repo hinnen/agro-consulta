@@ -7,6 +7,7 @@ import zipfile
 
 from django.contrib.auth.models import User
 from django.test import Client, TestCase, override_settings
+from django.urls import reverse
 from openpyxl import Workbook, load_workbook
 
 from base.models import PerfilUsuario
@@ -222,6 +223,50 @@ def _zip_abs() -> bytes:
         info = zipfile.ZipInfo("/etc/passwd.jpg")
         arquivo.writestr(info, _jpeg())
     return buf.getvalue()
+
+
+@FONTE
+class GestaoAuthPainelTests(TestCase):
+    def setUp(self):
+        self.staff = User.objects.create_user("staff_fl", password="op-teste")
+        self.op = User.objects.create_user(
+            "maria_fl", password="op-teste", first_name="Maria", last_name="Loja"
+        )
+        PerfilUsuario.objects.create(user=self.op, senha_rapida="9999", ativo=True)
+        self.client = Client()
+        self.client.login(username="staff_fl", password="op-teste")
+
+    def test_painel_apos_pin_gestao_api(self):
+        r = self.client.post(
+            reverse("api_login_mobile"),
+            {"pin": "9999", "origem": "gestao", "gestao_nonce": "prova-fl-1"},
+        )
+        self.assertEqual(r.status_code, 200)
+        self.assertTrue(r.json().get("ok"))
+        self.assertTrue(self.client.session.get("gestao_pin_liberado"))
+        self.assertEqual(int(self.client.session.get("pdv_operador_user_id")), self.op.id)
+        r2 = self.client.get("/api/produtos/cadastro/fotos-lote/painel/")
+        self.assertEqual(r2.status_code, 200)
+        body = r2.json()
+        self.assertTrue(body.get("ok"))
+        self.assertIn("categorias", body)
+
+    def test_painel_gestao_liberada_so_nome_na_sessao(self):
+        _produto("rac1", "Ração teste", categoria="Racoes")
+        session = self.client.session
+        session["gestao_pin_liberado"] = True
+        session["pdv_operador_nome"] = "Maria Loja"
+        session.save()
+        r = self.client.get("/api/produtos/cadastro/fotos-lote/painel/?categoria=Racoes")
+        self.assertEqual(r.status_code, 200)
+        body = r.json()
+        self.assertTrue(body.get("ok"))
+        self.assertIn("Racoes", body.get("categorias") or [])
+        self.assertEqual(int(self.client.session.get("pdv_operador_user_id")), self.op.id)
+
+    def test_painel_sem_gestao_pin_recusa(self):
+        r = self.client.get("/api/produtos/cadastro/fotos-lote/painel/")
+        self.assertEqual(r.status_code, 403)
 
 
 @FONTE_COMPLETO

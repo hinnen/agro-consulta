@@ -4,6 +4,47 @@ from __future__ import annotations
 from django.test import SimpleTestCase
 
 
+class NfceFormasAutoDinheiroTests(SimpleTestCase):
+    def test_dinheiro_fora_quando_flag_desligada(self):
+        from produtos.nfce_config_util import (
+            nfce_formas_pagamento_auto,
+            nfce_venda_tem_forma_pagamento_auto,
+        )
+
+        self.assertNotIn("Dinheiro", nfce_formas_pagamento_auto())
+        self.assertFalse(
+            nfce_venda_tem_forma_pagamento_auto({"forma_pagamento": "Dinheiro"})
+        )
+        self.assertTrue(
+            nfce_venda_tem_forma_pagamento_auto({"forma_pagamento": "PIX"})
+        )
+
+    def test_dinheiro_entra_com_flag(self):
+        from unittest.mock import patch
+
+        from produtos.nfce_config_util import (
+            nfce_auto_dinheiro_habilitado,
+            nfce_formas_pagamento_auto,
+            nfce_venda_tem_forma_pagamento_auto,
+        )
+
+        with patch(
+            "produtos.nfce_config_util._cfg",
+            side_effect=lambda name, default="": (
+                "true" if name == "NFC_E_AUTO_DINHEIRO" else default
+            ),
+        ):
+            self.assertTrue(nfce_auto_dinheiro_habilitado())
+            self.assertIn("Dinheiro", nfce_formas_pagamento_auto())
+            self.assertTrue(
+                nfce_venda_tem_forma_pagamento_auto({"forma_pagamento": "Dinheiro"})
+            )
+            self.assertTrue(
+                nfce_venda_tem_forma_pagamento_auto({"forma_pagamento": "Fiado"})
+                is False
+            )
+
+
 class NfceLojaConfigTests(SimpleTestCase):
     def test_loja_de_venda_deposito(self):
         from produtos.nfce_config_util import nfce_loja_de_venda
@@ -91,6 +132,68 @@ class NfceDestDocumentoTests(SimpleTestCase):
         doc, sem = _nfce_opts_payload({"nfce_sem_identificacao": True})
         self.assertEqual(doc, "")
         self.assertTrue(sem)
+
+
+class NfcePodeEmitirManualTests(SimpleTestCase):
+    """Cupom interno (dinheiro sem nfce_solicitada) — botão Emitir na lista."""
+
+    def test_fiado_nao_permite_manual(self):
+        from unittest.mock import patch
+
+        from produtos.nfce_venda_util import venda_nfce_forma_permite_emissao_manual
+
+        with patch(
+            "produtos.fiado_credito_util.venda_local_tem_fiado", return_value=True
+        ):
+            self.assertFalse(venda_nfce_forma_permite_emissao_manual(object()))
+
+    def test_dinheiro_interno_pode_emitir_manual_no_painel(self):
+        from unittest.mock import patch
+
+        from produtos.nfce_venda_util import painel_nfce_venda
+
+        class VendaFake:
+            pk = 9001
+            nfce_solicitada = False
+            nfce = None
+            devolvida_em = None
+            cliente_documento = ""
+            forma_pagamento = "Dinheiro"
+            pagamentos_json = None
+            deposito = "centro"
+
+        cfg = {"ativo": True}
+        with patch("produtos.nfce_venda_util.nfce_configurada", return_value=True):
+            with patch(
+                "produtos.fiado_credito_util.venda_local_tem_fiado", return_value=False
+            ):
+                p = painel_nfce_venda(VendaFake(), _cfg=cfg)
+        self.assertTrue(p["pode_emitir_manual"])
+        self.assertFalse(p["pendente"])
+        self.assertFalse(p["autorizada"])
+
+    def test_pendente_nao_marca_manual(self):
+        from unittest.mock import patch
+
+        from django.utils import timezone
+
+        from produtos.nfce_venda_util import painel_nfce_venda
+
+        class VendaFake:
+            pk = 9002
+            nfce_solicitada = True
+            nfce = None
+            devolvida_em = None
+            cliente_documento = ""
+            forma_pagamento = "PIX"
+            deposito = "centro"
+            criado_em = timezone.now() - timezone.timedelta(hours=1)
+
+        cfg = {"ativo": True}
+        with patch("produtos.nfce_venda_util.nfce_configurada", return_value=True):
+            p = painel_nfce_venda(VendaFake(), _cfg=cfg)
+        self.assertTrue(p["pendente"])
+        self.assertFalse(p["pode_emitir_manual"])
 
 
 class NfceReemitProcessandoTests(SimpleTestCase):

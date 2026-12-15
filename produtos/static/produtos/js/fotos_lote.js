@@ -142,11 +142,22 @@
     });
   }
 
+  function painelModalAberto() {
+    return modal && !modal.classList.contains('hidden');
+  }
+
   function abrir() {
-    modal.classList.remove('hidden');
-    modal.classList.add('flex');
-    categoriaEl.focus();
-    carregarPainel(categoriaEl.value || '');
+    function abrirPainel() {
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      categoriaEl.focus();
+      carregarPainel(categoriaEl.value || '');
+    }
+    if (window.gmSspinGestaoLiberado && !window.gmSspinGestaoLiberado() && window.gmSspinGarantirOperador) {
+      window.gmSspinGarantirOperador(abrirPainel, { titulo: 'PIN da Gestão' });
+      return;
+    }
+    abrirPainel();
   }
 
   function fechar() {
@@ -155,22 +166,47 @@
     abrirBtn.focus();
   }
 
-  function carregarPainel(categoria) {
+  function aplicarPainel(data, categoria) {
+    var atual = categoria;
+    categoriaEl.innerHTML = '<option value="">Escolha a categoria</option>' + (data.categorias || []).map(function (c) {
+      return '<option value="' + escapar(c) + '">' + escapar(c) + '</option>';
+    }).join('');
+    categoriaEl.value = data.categoria || atual || '';
+    produtos = data.produtos || [];
+    contagemEl.textContent = 'Com foto: ' + (data.com_foto || 0) + ' · Sem foto: ' + (data.sem_foto || 0);
+    aplicarModoSimplificado(data.modo_simplificado !== false);
+  }
+
+  function carregarPainel(categoria, tentouPin) {
     var url = '/api/produtos/cadastro/fotos-lote/painel/' + (categoria ? ('?categoria=' + encodeURIComponent(categoria)) : '');
-    fetch(url, { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (data) {
-      if (!data.ok) {
-        aviso(data.erro || 'Fotos em lote está desligado.');
-        return;
-      }
-      var atual = categoriaEl.value;
-      categoriaEl.innerHTML = '<option value="">Escolha a categoria</option>' + (data.categorias || []).map(function (c) {
-        return '<option value="' + escapar(c) + '">' + escapar(c) + '</option>';
-      }).join('');
-      categoriaEl.value = data.categoria || atual || '';
-      produtos = data.produtos || [];
-      contagemEl.textContent = 'Com foto: ' + (data.com_foto || 0) + ' · Sem foto: ' + (data.sem_foto || 0);
-      aplicarModoSimplificado(data.modo_simplificado !== false);
-    }).catch(function () { aviso('Não consegui abrir as categorias.'); });
+    fetch(url, { credentials: 'same-origin' })
+      .then(function (r) {
+        return r.json().then(function (data) {
+          return { status: r.status, data: data };
+        });
+      })
+      .then(function (res) {
+        var data = res.data;
+        if (!data.ok) {
+          var msg = data.erro || 'Fotos em lote está desligado.';
+          if (
+            !tentouPin &&
+            res.status === 403 &&
+            /pin/i.test(msg) &&
+            painelModalAberto() &&
+            window.gmSspinGarantirOperador
+          ) {
+            window.gmSspinGarantirOperador(function () {
+              carregarPainel(categoria, true);
+            }, { titulo: 'PIN da Gestão' });
+            return;
+          }
+          aviso(msg);
+          return;
+        }
+        aplicarPainel(data, categoria);
+      })
+      .catch(function () { aviso('Não consegui abrir as categorias.'); });
   }
 
   function escapar(texto) {
@@ -439,6 +475,11 @@
         }
       }).catch(function () { aviso('Não abri o histórico.'); });
   }
+
+  window.addEventListener('gm-sspin-operador', function () {
+    if (!painelModalAberto()) return;
+    carregarPainel(categoriaEl.value || '');
+  });
 
   abrirBtn.addEventListener('click', abrir);
   document.getElementById('fotos-lote-fechar').addEventListener('click', fechar);

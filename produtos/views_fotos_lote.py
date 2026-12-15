@@ -45,27 +45,72 @@ def _operador_ativo(request):
     return user
 
 
+def _perfil_gestao_por_rotulo(nome: str):
+    """Um único PerfilUsuario ativo com o rótulo do PIN (nome na sessão da Gestão)."""
+    from base.models import PerfilUsuario
+    from produtos.caixa_util import rotulo_usuario_django
+
+    alvo = (nome or "").strip().casefold()
+    if not alvo:
+        return None
+    encontrado = None
+    for perfil in PerfilUsuario.objects.filter(ativo=True).select_related("user").iterator(
+        chunk_size=400
+    ):
+        user = perfil.user
+        if not getattr(user, "is_active", False):
+            continue
+        rotulo = (
+            rotulo_usuario_django(user) or (perfil.codigo_vendedor or "").strip()
+        ).casefold()
+        if rotulo != alvo:
+            continue
+        if encontrado is not None:
+            return None
+        encontrado = perfil
+    return encontrado
+
+
+def _perfil_operador_gestao(request):
+    """Gestão liberada + operador do PIN (id na sessão ou nome, como o resto da Gestão)."""
+    from base.models import PerfilUsuario
+
+    if not request.session.get("gestao_pin_liberado"):
+        raise FotoLoteErro("Identifique-se na Gestão com o PIN.", 403)
+
+    uid = 0
+    try:
+        uid = int(request.session.get("pdv_operador_user_id") or 0)
+    except (TypeError, ValueError):
+        uid = 0
+
+    perfil = None
+    if uid > 0:
+        perfil = (
+            PerfilUsuario.objects.select_related("user", "funcionario")
+            .filter(user_id=uid, ativo=True)
+            .first()
+        )
+        if perfil is None or not getattr(perfil.user, "is_active", False):
+            perfil = None
+
+    if perfil is None:
+        nome = str(request.session.get("pdv_operador_nome") or "").strip()
+        perfil = _perfil_gestao_por_rotulo(nome)
+        if perfil is None:
+            raise FotoLoteErro("Identifique-se na Gestão com o PIN.", 403)
+        request.session["pdv_operador_user_id"] = int(perfil.user_id)
+        request.session.modified = True
+
+    return perfil
+
+
 def _contexto(request) -> dict:
     """Operador da Gestão (PIN + perfil ativo), não só a conta do navegador."""
     user = _operador_ativo(request)
     if user is None:
         raise FotoLoteErro("Entre de novo para usar fotos em lote.", 403)
-    if not request.session.get("gestao_pin_liberado"):
-        raise FotoLoteErro("Identifique-se na Gestão com o PIN.", 403)
-    uid = request.session.get("pdv_operador_user_id")
-    try:
-        uid = int(uid)
-    except (TypeError, ValueError):
-        raise FotoLoteErro("Identifique-se na Gestão com o PIN.", 403)
-    from base.models import PerfilUsuario
-
-    perfil = (
-        PerfilUsuario.objects.select_related("user", "funcionario")
-        .filter(user_id=uid, ativo=True)
-        .first()
-    )
-    if perfil is None or not getattr(perfil.user, "is_active", False):
-        raise FotoLoteErro("Este PIN não pode usar fotos em lote.", 403)
+    perfil = _perfil_operador_gestao(request)
     empresa = None
     func = getattr(perfil, "funcionario", None)
     if func is not None and getattr(func, "empresa_id", None):

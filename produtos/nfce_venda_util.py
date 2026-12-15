@@ -56,6 +56,31 @@ def venda_nfce_pendente(venda: VendaAgro) -> bool:
     return False
 
 
+def venda_nfce_forma_permite_emissao_manual(venda: VendaAgro) -> bool:
+    """Venda com fiado / crédito loja: NFC-e manual na lista não (fluxo de quitação)."""
+    from produtos.fiado_credito_util import venda_local_tem_fiado
+
+    return not venda_local_tem_fiado(venda)
+
+
+def _preencher_pode_emitir_manual(
+    venda: VendaAgro, loja: str, out: dict[str, Any]
+) -> None:
+    if out.get("autorizada") or out.get("processando") or out.get("pendente"):
+        out["pode_emitir_manual"] = False
+        return
+    if venda.devolvida_em:
+        out["pode_emitir_manual"] = False
+        return
+    if not out.get("ativo"):
+        out["pode_emitir_manual"] = False
+        return
+    if not nfce_configurada(loja=loja, warmup=False):
+        out["pode_emitir_manual"] = False
+        return
+    out["pode_emitir_manual"] = venda_nfce_forma_permite_emissao_manual(venda)
+
+
 def _erro_nfce_venda(venda: VendaAgro, nfce: NfceDocumentoAgro | None) -> str:
     if nfce:
         msg = sanitizar_erro_sefaz_exibicao(nfce.mensagem_sefaz or "")
@@ -94,6 +119,7 @@ def painel_nfce_venda(venda: VendaAgro, *, _cfg: dict[str, Any] | None = None) -
         "pode_reemitir": False,
         "pode_cancelar": False,
         "pode_imprimir_fiscal": False,
+        "pode_emitir_manual": False,
         "documento_id": nfce.pk if nfce else None,
     }
     if not ativo:
@@ -128,6 +154,7 @@ def painel_nfce_venda(venda: VendaAgro, *, _cfg: dict[str, Any] | None = None) -
     if nfce and nfce.status == NfceDocumentoAgro.Status.CANCELADA:
         out["status_label"] = "Cancelada"
         out["erro"] = nfce.mensagem_sefaz or "NFC-e cancelada na SEFAZ."
+        _preencher_pode_emitir_manual(venda, loja, out)
         return out
 
     if venda_nfce_processando(venda):
@@ -149,6 +176,7 @@ def painel_nfce_venda(venda: VendaAgro, *, _cfg: dict[str, Any] | None = None) -
 
     if solic:
         out["status_label"] = "Não solicitada"
+    _preencher_pode_emitir_manual(venda, loja, out)
     return out
 
 
