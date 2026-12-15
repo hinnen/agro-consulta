@@ -1765,6 +1765,16 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 **Kit teste:** `scripts/prep_patch_checklist_1512_ncm_fotos_pdv.patch` · alvo PREP **`6c9bc7c3`** · `prep_ready_1512_ncm_fotos_pdv.sha`.
 
+### 🟢 CHECKLIST ÚNICO — **15/12** · **NFC-E-AUTO-DINHEIRO** · pronto para envio à produção
+
+| # | Pacote | Status | Migrate | Prova |
+| - | ------ | ------ | ------- | ----- |
+| 1 | **NFC-E-AUTO-DINHEIRO** | 🟢 pronto para envio | **NÃO** | `PREP_CHECKPOINT_OK` · `verify_nfce_auto_dinheiro_path` |
+
+**Base loja:** `producao` @ **`6c9bc7c3`** (v27.26.184). **Corte:** **`0478055a`** · v **27.26.191**. **PREP:** `scripts/prep_checkpoint_nfce_auto_dinheiro.sh`. **Deploy:** cutover `--exec` + senha · Render **`NFC_E_AUTO_DINHEIRO=false`** · pós: `scripts/post_deploy_checklist_nfce_auto_dinheiro.sh`. **Volta:** `docs/ROLLBACK-NFCE-AUTO-DINHEIRO.md`. Cupom em dinheiro automático = só mudar flag para `true` depois.
+
+**Fora deste pacote (só teste):** FISCAL-PDF-CSOSN-MASSA · import NCM planilha · catálogo/frete/Zap.
+
 ### 🟡 Só no teste — **09/12** · Fretes e pedidos online
 
 Frete por bairro configurado manualmente na Gestão. Botão **Pedidos online** no PDV com fila separada, **Assumir** e **Retomar**. Migração `0165_catalogo_frete_bairro`, dois campos. Pacote aplicado e conferido em cópia isolada da base de produção para o Cursor revisar. Ver `docs/ENTREGA-CURSOR-CATALOGO-PEDIDOS-ONLINE.md`.
@@ -1852,14 +1862,6 @@ Reenvio seguro, validações e limite de requisições. Gestão com cobertura po
 **O quê:** comando `python manage.py aplicar_fiscal_pdf_em_massa` — prévia e `--aplicar` gravam **CSOSN / CFOP / origem** no overlay fiscal conforme PDF contador (900 isento · 500 ST · 102 normal), **sem** mexer no import NCM. Exige NCM aprovado (padrão); pula `23099020`. Testes: `produtos.tests_fiscal_pdf_em_massa`. Instruções: Library `docs/csosn-pdf-em-massa.md`.
 
 **Ordem na loja:** 1) import planilha NCM · 2) este comando · 3) amostra com contador (risco **ST**).
-
-### 🟠 pronto pra produção — **15/12** · **NFC-E-AUTO-DINHEIRO** · **v27.26.191** @ `0478055a`
-
-| # | Pacote | Status | Migrate |
-| - | ------ | ------ | ------- |
-| 1 | **NFC-E-AUTO-DINHEIRO** | 🟠 pronto pra produção | **NÃO** |
-
-**O quê:** variável Render **`NFC_E_AUTO_DINHEIRO`** (padrão **`false`** / ausente). **Deploy na loja = código só; interruptor OFF.** **`true` depois:** cupom automático em **Dinheiro** (PIX/cartões iguais; fiado/vale/outro iguais). **PREP:** `scripts/prep_checkpoint_nfce_auto_dinheiro.sh` · corte `0478055a` em `6c9bc7c3` · volta `docs/ROLLBACK-NFCE-AUTO-DINHEIRO.md`. Doc: `docs/NFCE-PRODUCAO.md`.
 
 ### 🟡 só no teste — **05/12** · **RT-SN-IBSCBS** · **v27.26.155** @ `77bc7745`
 

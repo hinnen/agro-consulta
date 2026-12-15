@@ -6,7 +6,7 @@
 
 **Loja (15/12):** **LOTE NCM + FOTOS + PDV-INATIVO** no ar · **v27.26.184** @ `6c9bc7c3` · Migrate **0166+0167** no build. Render `dep-dcgoa3flot8c73fern90` **Live** · `srv-d6rhp8ua2pns73aht0eg`. Volta: `git push origin f81e0328:producao` (senha) · `docs/ROLLBACK-CHECKLIST-1512-ncm-fotos-pdv.md`.
 
-**Pronto para produção (15/12):** *(concluído — ver linha Loja acima)*.
+**Pronto para envio (15/12):** **NFC-E-AUTO-DINHEIRO** v **27.26.191** @ `0478055a` · interruptor **OFF** (`NFC_E_AUTO_DINHEIRO=false`) · CHECKPOINT banana.
 
 **Fora do pacote:** catálogo pedidos online · frete 0165 · operação 0164 · GPS catálogo · WhatsApp catálogo · RT-SN · Zap horário · resto do `teste`.
 

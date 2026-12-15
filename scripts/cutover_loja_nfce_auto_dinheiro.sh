@@ -64,7 +64,8 @@ if [[ "$EXEC" -eq 1 ]]; then
   [[ "$FOTO" -eq 1 && -n "$SENHA" ]] || { echo "FAIL: falta frase + senha na mesma chamada"; exit 3; }
   git push origin "$NOVO:producao"
   echo "PUSH_OK $NOVO -> origin/producao"
-  echo "Render: conferir NFC_E_AUTO_DINHEIRO ausente ou false · /api/nfce/status/ formas_auto sem Dinheiro"
+  echo "Render: NFC_E_AUTO_DINHEIRO=false · /api/nfce/status/ formas_auto sem Dinheiro"
+  echo "Pós: scripts/post_deploy_checklist_nfce_auto_dinheiro.sh"
   echo "Volta: git push origin ${PROD_BASE}:producao · docs/ROLLBACK-NFCE-AUTO-DINHEIRO.md"
 else
   echo "DRY_OK (sem --exec). A loja não mudou."
