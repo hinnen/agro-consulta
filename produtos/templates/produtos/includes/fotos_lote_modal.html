@@ -1,0 +1,82 @@
+<div id="fotos-lote-modal" class="hidden fixed inset-0 z-[200] items-center justify-center p-3 bg-slate-900/55" role="dialog" aria-modal="true" aria-labelledby="fotos-lote-titulo">
+  <div class="fotos-lote-painel w-[min(96vw,72rem)] max-h-[92dvh] rounded-2xl border-2 border-emerald-600 bg-white shadow-2xl flex flex-col overflow-hidden">
+    <div class="px-5 py-3 border-b border-slate-200 bg-emerald-50 shrink-0 flex items-center gap-3">
+      <h2 id="fotos-lote-titulo" class="text-lg font-black uppercase text-slate-900 flex-1">Fotos em lote</h2>
+      <button type="button" id="fotos-lote-fechar" class="min-h-[2.75rem] px-4 rounded-xl border-2 border-slate-300 bg-white font-black uppercase text-sm text-slate-700">Fechar</button>
+    </div>
+    <div class="px-5 py-3 flex flex-col gap-3 overflow-y-auto min-h-0 flex-1">
+      <p id="fotos-lote-aviso" class="hidden rounded-xl border-2 border-slate-300 bg-slate-100 px-3 py-2 text-sm font-bold text-slate-900"></p>
+      <label class="text-xs font-black uppercase text-slate-500" for="fotos-lote-categoria">Escolha a categoria
+        <select id="fotos-lote-categoria" class="mt-1 block w-full min-h-[2.75rem] rounded-xl border-2 border-slate-300 bg-white px-3 text-base font-bold text-slate-900"></select>
+      </label>
+      <p id="fotos-lote-contagem" class="text-sm font-black text-slate-800">Com foto: — · Sem foto: —</p>
+      <div class="flex flex-wrap gap-2">
+        <label class="inline-flex items-center justify-center min-h-[2.75rem] px-4 rounded-xl border-2 border-emerald-700 bg-white text-xs font-black uppercase text-emerald-900 cursor-pointer">Mandar pasta
+          <input id="fotos-lote-pasta" type="file" webkitdirectory directory multiple class="sr-only" />
+        </label>
+        <label class="inline-flex items-center justify-center min-h-[2.75rem] px-4 rounded-xl border-2 border-emerald-700 bg-white text-xs font-black uppercase text-emerald-900 cursor-pointer">Mandar fotos
+          <input id="fotos-lote-fotos" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" multiple class="sr-only" />
+        </label>
+        <label class="inline-flex items-center justify-center min-h-[2.75rem] px-4 rounded-xl border-2 border-emerald-700 bg-white text-xs font-black uppercase text-emerald-900 cursor-pointer">Mandar ZIP
+          <input id="fotos-lote-zip" type="file" accept=".zip,application/zip" class="sr-only" />
+        </label>
+        <!-- Próxima etapa: planilha Excel (FOTOS_LOTE_MODO_SIMPLIFICADO=false) -->
+        <span class="fotos-lote-fase-seguinte inline-flex flex-wrap gap-2">
+          <button type="button" id="fotos-lote-baixar" class="min-h-[2.75rem] px-4 rounded-xl border-2 border-slate-300 bg-white text-xs font-black uppercase text-slate-800">Baixar planilha</button>
+          <label class="inline-flex items-center justify-center min-h-[2.75rem] px-4 rounded-xl border-2 border-slate-300 bg-white text-xs font-black uppercase text-slate-800 cursor-pointer">Subir planilha
+            <input id="fotos-lote-planilha" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="sr-only" />
+          </label>
+        </span>
+        <button type="button" id="fotos-lote-conferir" class="min-h-[2.75rem] px-5 rounded-xl bg-emerald-600 text-white text-xs font-black uppercase border-2 border-emerald-800">Conferir</button>
+      </div>
+      <p id="fotos-lote-ajuda-planilha" class="fotos-lote-fase-seguinte text-sm font-semibold text-slate-600">A planilha só liga o nome do arquivo ao produto. Não mexe em preço nem estoque. Nada grava antes de você conferir.</p>
+      <p id="fotos-lote-ajuda-manual" class="hidden text-sm font-semibold text-slate-600">Escolha o produto na lista para cada foto. Não mexe em preço nem estoque. Só grava em ficha sem foto, depois da confirmação.</p>
+      <label class="text-xs font-black uppercase text-slate-500" for="fotos-lote-busca">Achar produto
+        <input id="fotos-lote-busca" type="search" placeholder="Nome, GM ou código de barras" class="mt-1 block w-full min-h-[2.75rem] rounded-xl border-2 border-slate-300 bg-white px-3 text-base font-bold text-slate-900">
+      </label>
+      <div id="fotos-lote-lista" class="fotos-lote-lista"></div>
+      <div id="fotos-lote-hist" class="fotos-lote-hist hidden"></div>
+    </div>
+    <div class="px-5 py-3 border-t border-slate-200 bg-slate-50 flex flex-col gap-2 shrink-0">
+      <div id="fotos-lote-resultado" class="hidden" role="status" aria-live="assertive"></div>
+      <label class="flex items-center gap-2 text-sm font-black text-slate-900">
+        <input id="fotos-lote-confirma" type="checkbox" class="h-5 w-5">
+        Conferi a lista. Pode gravar só quem está marcado e sem foto.
+      </label>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" id="fotos-lote-gravar" class="min-h-[3rem] px-5 rounded-xl bg-emerald-600 text-white text-sm font-black uppercase border-2 border-emerald-800">Gravar só quem não tem foto</button>
+        <!-- Próxima etapa: histórico e desfazer (modo completo) -->
+        <button type="button" id="fotos-lote-historico" class="fotos-lote-fase-seguinte min-h-[3rem] px-5 rounded-xl border-2 border-slate-300 bg-white text-sm font-black uppercase text-slate-800">Histórico</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="fotos-lote-zoom" class="hidden fixed inset-0 z-[210] items-center justify-center p-4 bg-slate-900/80" role="dialog">
+  <button type="button" class="absolute top-3 right-3 min-h-[2.75rem] px-4 rounded-xl bg-white font-black" onclick="this.parentElement.classList.add('hidden')">Fechar</button>
+  <img alt="Foto ampliada" class="max-h-[85dvh] max-w-[90vw] bg-white rounded-xl">
+</div>
+<style>
+  .fotos-lote-lista { display: flex; flex-direction: column; gap: 0.4rem; }
+  .fotos-lote-item {
+    display: grid; grid-template-columns: auto 4.5rem minmax(0, 1fr);
+    gap: 0.6rem; align-items: center;
+    border: 2px solid #e2e8f0; border-radius: 0.75rem; padding: 0.45rem 0.6rem;
+    background: #f8fafc;
+  }
+  .fotos-lote-item img {
+    width: 4.5rem; height: 4.5rem; object-fit: cover; border-radius: 0.5rem;
+    background: #e2e8f0; border: 2px solid #cbd5e1;
+  }
+  .fotos-lote-item select {
+    width: 100%; min-height: 2.75rem; border: 2px solid #cbd5e1; border-radius: 0.75rem;
+    font-weight: 800; color: #0f172a; background: #fff; padding: 0 0.6rem;
+  }
+  .fotos-lote-item label { font-weight: 800; font-size: 0.75rem; text-transform: uppercase; color: #064e3b; }
+  .fotos-lote-item input[type="checkbox"] { width: 1.15rem; height: 1.15rem; accent-color: #059669; }
+  .fotos-lote-motivo { font-size: 0.85rem; font-weight: 700; color: #334155; }
+  .fotos-lote-hist { display: flex; flex-direction: column; gap: 0.45rem; border-top: 2px solid #e2e8f0; padding-top: 0.5rem; }
+  .fotos-lote-hist > div { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; font-weight: 700; color: #0f172a; }
+  #fotos-lote-resultado ul { margin: 0.2rem 0 0.35rem 1.1rem; }
+  #fotos-lote-resultado li { margin: 0.1rem 0; }
+  #fotos-lote-gravar:disabled, #fotos-lote-conferir:disabled { cursor: wait; }
+</style>

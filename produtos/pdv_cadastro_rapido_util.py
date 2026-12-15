@@ -162,7 +162,7 @@ def _consultar_ean_cosmos(digits: str, *, timeout: float = 4.0) -> dict[str, Any
             marca = brand.strip()
         if len(nome) < 2:
             return None
-        ncm = _extrair_ncm_de_payload(data)
+        ncm = ""
         return {
             "ok": True,
             "achou": True,
@@ -245,7 +245,7 @@ def consultar_ean_internet(ean: str, *, timeout: float = 4.0) -> dict[str, Any]:
             marca = str(prod.get("brands") or "").strip().split(",")[0].strip()
             if len(nome) < 2:
                 continue
-            ncm = _ncm_so_digitos(prod.get("ncm") or prod.get("code_ncm") or "")
+            ncm = ""
             out.update(
                 {
                     "achou": True,

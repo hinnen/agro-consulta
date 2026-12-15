@@ -314,7 +314,6 @@
             } catch (ePinToast) {}
         }
     }
-    window.showPdvAviso = showPdvAviso;
 
     function showPdvConfirmacao(msg, opts) {
         opts = opts || {};
@@ -1240,6 +1239,14 @@
         return State.resolveProdutoId ? State.resolveProdutoId(produto) : String((produto && produto.id) || '').trim();
     }
 
+    function produtoCatalogoPdvInativo(p) {
+        if (!p || typeof p !== 'object') return false;
+        if (p.inativo === true || p.inativo === 1 || p.inativo === '1' || p.inativo === 'true') return true;
+        if (p.cadastro_inativo === true || p.cadastro_inativo === 1 || p.cadastro_inativo === '1') return true;
+        if (p.ativo_exibicao === false || p.ativo_exibicao === 0 || p.ativo_exibicao === '0') return true;
+        return false;
+    }
+
     function normalizeWizardCatalogProduct(p) {
         if (!p || typeof p !== 'object') return null;
         var id = resolveProdutoId(p);
@@ -1254,11 +1261,29 @@
         var seen = {};
         (arr || []).forEach(function (p) {
             var n = normalizeWizardCatalogProduct(p);
-            if (!n || seen[n.id]) return;
+            /* Inativo do cadastro não entra na busca, nem se a lista velha ainda tiver ele. */
+            if (!n || seen[n.id] || produtoCatalogoPdvInativo(n)) return;
             seen[n.id] = true;
             out.push(n);
         });
         return out;
+    }
+
+    function buscaCodigoServidorCompleta(query, remote) {
+        /* /api/buscar do PDV devolve no máximo 80. Abaixo disso a lista do código está inteira. */
+        return looksLikeSkuCode(query) && Array.isArray(remote) && remote.length < 80;
+    }
+
+    function semInativosForaDoServidor(merged, remote, query, serverOk) {
+        var lista = normalizeWizardCatalogList(merged);
+        if (!serverOk || !buscaCodigoServidorCompleta(query, remote)) return lista;
+        var vivos = {};
+        normalizeWizardCatalogList(remote).forEach(function (p) {
+            vivos[String(p.id)] = true;
+        });
+        return lista.filter(function (p) {
+            return !!vivos[String(p.id)];
+        });
     }
 
     function localSkuCacheSufficient(localList, ql) {
@@ -1824,6 +1849,7 @@
         if (wizardCatalogBootAt && Date.now() - wizardCatalogBootAt < 2500) return;
 
         agroWizardAplicarFilaPatchLocal(true);
+        reconciliarWizardCatalogoInativosSlim();
 
         var now = Date.now();
         if (now - wizardCatalogLastFocusDeltaAt < WIZARD_FOCUS_DELTA_MIN_MS) return;
@@ -1868,7 +1894,7 @@
 
     function fetchWizardCatalogSlim() {
         /* Plano B: catálogo leve PG (nome/GM/EAN) — restaura busca local de barras. */
-        return fetch('/api/pdv/catalogo-slim/', { credentials: 'same-origin' })
+        return fetch('/api/pdv/catalogo-slim/', { credentials: 'same-origin', cache: 'no-store' })
             .then(function (res) {
                 if (!res.ok) throw new Error('slim HTTP ' + res.status);
                 return res.json();
@@ -1881,6 +1907,47 @@
                 }
                 return false;
             });
+    }
+
+    var wizardSlimReconcileP = null;
+    var wizardSlimReconcileAt = 0;
+
+    function reconciliarWizardCatalogoInativosSlim() {
+        /* Lista do navegador dura horas. O catálogo completo está desligado, então
+           só o pacote leve tira quem foi inativado no cadastro. */
+        if (!wizardProductCatalog.length) return Promise.resolve();
+        if (wizardSlimReconcileAt && Date.now() - wizardSlimReconcileAt < WIZARD_FOCUS_DELTA_MIN_MS) {
+            return Promise.resolve();
+        }
+        if (wizardSlimReconcileP) return wizardSlimReconcileP;
+        wizardSlimReconcileP = fetch('/api/pdv/catalogo-slim/', { credentials: 'same-origin', cache: 'no-store' })
+            .then(function (res) {
+                if (!res.ok) return null;
+                return res.json();
+            })
+            .then(function (d) {
+                if (!d || d.slim !== true || !Array.isArray(d.produtos) || !d.produtos.length) return;
+                wizardSlimReconcileAt = Date.now();
+                var vivos = normalizeWizardCatalogList(d.produtos);
+                if (!vivos.length) return;
+                /* Pacote curto demais: não apaga a lista do caixa. */
+                if (wizardProductCatalog.length > 200 && vivos.length * 2 < wizardProductCatalog.length) return;
+                aplicarWizardCatalogRows(vivos, true);
+                salvarWizardCatalogSharedCache({
+                    produtos: wizardProductCatalog,
+                    catalog_version: d.catalog_version || '',
+                    catalog_updated_at: d.catalog_updated_at || '',
+                });
+                var q = dom.productSearch ? String(dom.productSearch.value || '').trim() : '';
+                if (q && typeof runProductSearch === 'function') {
+                    try { runProductSearch(q, 'text'); } catch (eReq) {}
+                }
+            })
+            .catch(function () {})
+            .finally(function () {
+                wizardSlimReconcileP = null;
+            });
+        return wizardSlimReconcileP;
     }
 
     function pdvCatalogBootShow() {
@@ -1912,6 +1979,7 @@
                         agroWizardAplicarFilaPatchLocal(true);
                         var shared = lerWizardCatalogSharedCache();
                         syncWizardCatalogDelta(shared && shared.catalog_version ? shared.catalog_version : '');
+                        reconciliarWizardCatalogoInativosSlim();
                         return Promise.resolve();
                     }
                 }
@@ -1923,6 +1991,7 @@
             aplicarWizardCatalogRows(sharedCache.produtos, true);
             agroWizardAplicarFilaPatchLocal(true);
             syncWizardCatalogDelta(sharedCache.catalog_version || '');
+            reconciliarWizardCatalogoInativosSlim();
             return Promise.resolve();
         }
 
@@ -2067,6 +2136,7 @@
     }
 
     function scoreProduct(p, qRaw, barcodeMode) {
+        if (produtoCatalogoPdvInativo(p)) return 0;
         var q = stripAccents(qRaw.trim()).toLowerCase();
         if (!q) return 0;
         var nome = stripAccents(p.nome || '').toLowerCase();
@@ -3231,8 +3301,7 @@
                     }
                     var oid = criarRes.data.order_id;
                     if (!oid) throw new Error('Resposta sem order_id.');
-                    // Zera forcePaid de espera anterior (vazamento → confirm sem poll).
-                    mpPointWaitControl.reset();
+                    mpPointWaitControl.cancelRequested = false;
                     mpPointWaitControl.orderId = oid;
                     showMpPointWaitBar(
                         criarRes.data.amount != null ? criarRes.data.amount : cur,
@@ -3242,28 +3311,7 @@
                 }).then(function (pack) {
                     var confirmUrl = urls.apiPdvMpPointConfirmarTranche || '';
                     if (!String(confirmUrl).trim()) throw new Error('API confirmar tranche MP indisponível.');
-                    var confirmAttempts = 0;
-                    function confirmarTrancheComRetry(orderId) {
-                        confirmAttempts += 1;
-                        return jsonPost(confirmUrl, { order_id: orderId }).then(function (confRes) {
-                            if (
-                                confRes &&
-                                confRes.status === 409 &&
-                                confRes.data &&
-                                confRes.data.retryable &&
-                                confirmAttempts < 4
-                            ) {
-                                setMpPointWaitStatus(
-                                    'Ainda confirmando na maquininha… (' + confirmAttempts + ')'
-                                );
-                                return pollMpPointUntilPaid(orderId).then(function () {
-                                    return confirmarTrancheComRetry(orderId);
-                                });
-                            }
-                            return confRes;
-                        });
-                    }
-                    return confirmarTrancheComRetry(pack.order_id).then(function (confRes) {
+                    return jsonPost(confirmUrl, { order_id: pack.order_id }).then(function (confRes) {
                         return { pack: pack, confRes: confRes };
                     });
                 }).then(function (result) {
@@ -6035,27 +6083,30 @@
         return dia <= dataLocalHojeLembrete();
     }
 
+    function filtrarEntregasPorOrigem(lista, online) {
+        return (lista || []).filter(function (row) { return !!row.eh_catalogo === online; });
+    }
+
+    var entregasModoOnline = false;
+    var entregasOnlineAposUnlock = false;
+
     function applyEntregasPendentesButton() {
-        var itens = entregasPendentesCache.itens || [];
-        var pagas = entregasPendentesCache.itensPagas || [];
+        var itens = filtrarEntregasPorOrigem(entregasPendentesCache.itens, false);
+        var pagas = filtrarEntregasPorOrigem(entregasPendentesCache.itensPagas, false);
         var nPagarLista = itens.length;
         var nPagasLista = pagas.length;
         var nPagar = itens.filter(entregaEhDoDiaUi).length;
         var nPagas = pagas.filter(entregaEhDoDiaUi).length;
         var n = nPagar + nPagas;
-        entregasPendentesCache.total = nPagarLista + nPagasLista;
+        entregasPendentesCache.total = (entregasPendentesCache.itens || []).length +
+            (entregasPendentesCache.itensPagas || []).length;
         var apiOk = !!String(urls.apiPdvEntregasPendentes || '').trim();
         var discreteTop =
             'pdv-action-btn pdv-wiz-topbar-btn pdv-wiz-topbar-btn--slate relative';
         var alertTop =
             'pdv-action-btn pdv-wiz-topbar-btn pdv-wiz-topbar-btn--slate pdv-wiz-topbar-btn--entregas-pendente relative';
-        var catalogoSemDono = itens.some(function (row) {
-            return row && row.eh_catalogo && row.pode_assumir;
-        });
         var urgHorario = maxUrgenciaEntregasPendentes();
-        if (catalogoSemDono) {
-            alertTop += ' pdv-wiz-topbar-btn--entregas-catalogo';
-        } else if (urgHorario >= 2) {
+        if (urgHorario >= 2) {
             alertTop += ' pdv-wiz-topbar-btn--entregas-urgente';
         } else if (urgHorario === 1) {
             alertTop += ' pdv-wiz-topbar-btn--entregas-hora-proxima';
@@ -6066,10 +6117,8 @@
         if (dom.topbarEntregasBtn) {
             dom.topbarEntregasBtn.hidden = !apiOk;
             dom.topbarEntregasBtn.className =
-                n > 0 || catalogoSemDono || urgHorario > 0 ? alertTop : discreteTop;
-            if (catalogoSemDono) {
-                dom.topbarEntregasBtn.title = 'Catálogo sem loja — Assumir entrega';
-            } else if (urgHorario >= 2) {
+                n > 0 || urgHorario > 0 ? alertTop : discreteTop;
+            if (urgHorario >= 2) {
                 dom.topbarEntregasBtn.title = 'Entrega atrasada no horário — abra Entregas';
             } else if (urgHorario === 1) {
                 dom.topbarEntregasBtn.title = 'Entrega próxima do horário (até 30 min)';
@@ -6092,10 +6141,19 @@
                 dom.topbarEntregasCount.classList.add('hidden');
             }
         }
-        var nPagarEl = document.getElementById('pdv-entregas-tab-pagar-n');
-        var nPagasEl = document.getElementById('pdv-entregas-tab-pagas-n');
-        if (nPagarEl) nPagarEl.textContent = String(nPagarLista);
-        if (nPagasEl) nPagasEl.textContent = String(nPagasLista);
+        var onlineBtn = document.getElementById('pdv-topbar-pedidos-online-btn');
+        var onlineCount = document.getElementById('pdv-topbar-pedidos-online-count');
+        if (onlineBtn && onlineCount) {
+            var novos = filtrarEntregasPorOrigem(entregasPendentesCache.itens, true).filter(function (row) {
+                return row.pode_assumir;
+            }).length;
+            var pendentes = filtrarEntregasPorOrigem(entregasPendentesCache.itens, true).length;
+            onlineBtn.hidden = !apiOk;
+            onlineBtn.classList.toggle('pdv-wiz-topbar-btn--entregas-catalogo', novos > 0);
+            onlineBtn.title = pendentes ? pendentes + ' pedido(s) online a pagar' : 'Pedidos do catálogo';
+            onlineCount.textContent = String(pendentes);
+            onlineCount.classList.toggle('hidden', !pendentes);
+        }
     }
 
     function lojaEntregaLabelUi(loja) {
@@ -6128,6 +6186,9 @@
             badges.push(
                 '<span class="rounded-md bg-violet-600 px-1.5 py-0.5 text-[9px] font-black uppercase whitespace-nowrap text-white">Catálogo</span>'
             );
+            badges.push('<span class="rounded-md bg-slate-600 px-1.5 py-0.5 text-[9px] font-black text-white">' +
+                (row.frete_catalogo == null ? 'Frete a combinar' : row.frete_catalogo === 0
+                    ? 'Frete grátis' : 'Frete ' + escapeHtml(formatMoney(row.frete_catalogo))) + '</span>');
         }
         if (row.pode_assumir) {
             badges.push(
@@ -6405,8 +6466,14 @@
         if (!elPagar && !elPagas) return;
         syncEntregasOverlayAbas();
         applyEntregasPendentesButton();
-        var itensPagar = entregasPendentesCache.itens || [];
-        var itensPagas = entregasPendentesCache.itensPagas || [];
+        var itensPagar = filtrarEntregasPorOrigem(entregasPendentesCache.itens, entregasModoOnline);
+        var itensPagas = filtrarEntregasPorOrigem(entregasPendentesCache.itensPagas, entregasModoOnline);
+        var titulo = document.getElementById('pdv-entregas-titulo');
+        var nPagar = document.getElementById('pdv-entregas-tab-pagar-n');
+        var nPagas = document.getElementById('pdv-entregas-tab-pagas-n');
+        if (titulo) titulo.textContent = entregasModoOnline ? 'Pedidos online' : 'Controle de entregas';
+        if (nPagar) nPagar.textContent = String(itensPagar.length);
+        if (nPagas) nPagas.textContent = String(itensPagas.length);
         if (elPagar) {
             elPagar.innerHTML = itensPagar.length
                 ? itensPagar.map(function (row) { return htmlEntregaPendenteCard(row, false); }).join('')
@@ -6483,8 +6550,8 @@
         var nPagas = document.getElementById('pdv-entregas-outra-pagas-n');
         var elPagar = document.getElementById('pdv-entregas-outra-list-pagar');
         var elPagas = document.getElementById('pdv-entregas-outra-list-pagas');
-        var listaPagar = Array.isArray(itens) ? itens : [];
-        var listaPagas = Array.isArray(pagas) ? pagas : [];
+        var listaPagar = filtrarEntregasPorOrigem(itens, entregasModoOnline);
+        var listaPagas = filtrarEntregasPorOrigem(pagas, entregasModoOnline);
         if (titulo) titulo.textContent = nomeLoja + ' só olhar';
         if (nPagar) nPagar.textContent = String(listaPagar.length);
         if (nPagas) nPagas.textContent = String(listaPagas.length);
@@ -6620,10 +6687,10 @@
         if (checked.length) {
             checked.forEach(addId);
         } else {
-            (entregasPendentesCache.itens || []).forEach(function (r) {
+            filtrarEntregasPorOrigem(entregasPendentesCache.itens, entregasModoOnline).forEach(function (r) {
                 if (r && r.id != null) addId(r.id);
             });
-            (entregasPendentesCache.itensPagas || []).forEach(function (r) {
+            filtrarEntregasPorOrigem(entregasPendentesCache.itensPagas, entregasModoOnline).forEach(function (r) {
                 if (r && r.id != null) addId(r.id);
             });
         }
@@ -6691,9 +6758,10 @@
         /* Com Modo descanso/PIN ativo o body bloqueia pointer-events — não abrir por cima. */
         if (pdvSspinLocked()) {
             entregasPendentesAbrirAposUnlock = true;
+            entregasOnlineAposUnlock = true;
             return;
         }
-        openEntregasPendentesModal();
+        openEntregasPendentesModal(true);
     }
 
     /** Relógio da loja. toISOString() é UTC e o papel saía 3 horas na frente. */
@@ -6762,8 +6830,8 @@
             maps_url_manual: String(row.maps_url_manual || '').trim(),
             itens_json: itensJson,
             total_texto: row.total_texto || '',
-            frete: 0,
-            frete_texto: ''
+            frete: row.eh_catalogo ? Number(row.frete_catalogo || 0) : 0,
+            frete_texto: row.eh_catalogo && row.frete_catalogo > 0 ? formatMoney(row.frete_catalogo) : ''
         };
     }
 
@@ -7005,6 +7073,9 @@
                     if (!found) itens.unshift(ent);
                     entregasPendentesCache.itens = itens;
                 }
+                if (res.data.assumida_agora === false) {
+                    return refreshEntregasPendentesUi(false, true);
+                }
                 showSaleDoneFeedback(
                     'Entrega #' +
                         pk +
@@ -7122,16 +7193,18 @@
         return dlg;
     }
 
-    function openEntregasPendentesModal() {
+    function openEntregasPendentesModal(online) {
         if (entregasPendentesOpening) return;
         if (pdvSspinLocked()) {
             entregasPendentesAbrirAposUnlock = true;
+            entregasOnlineAposUnlock = online === true;
             showSaleDoneFeedback(
                 'Digite o PIN do modo descanso para abrir as entregas pendentes.',
                 'warn'
             );
             return;
         }
+        entregasModoOnline = online === true;
         entregasPendentesOpening = true;
         entregasPendentesAbrirAposUnlock = false;
         ensureEntregasModalNoBody();
@@ -7221,7 +7294,7 @@
                 applyEntregasPendentesButton();
                 maybeAlertNewCatalogoEntregas(entregasPendentesCache.itens);
                 if (
-                    !silent &&
+                    (!silent || entregasModoOnline) &&
                     dom.entregasPendentesModal &&
                     dom.entregasPendentesModal.open
                 ) {
@@ -7248,12 +7321,30 @@
                 if (!snap || typeof snap !== 'object') {
                     throw new Error('Estado da venda não encontrado para retomar.');
                 }
+                if (ent.eh_catalogo) {
+                    if (!ent.pode_retomar || !ent.loja_entrega || ent.loja_entrega !== depositoPdvAtivo()) {
+                        throw new Error('Assuma o pedido nesta loja antes de retomar.');
+                    }
+                    var atual = State.getState();
+                    if (atual.itens.length && String(atual.entrega.pedidoEntregaPendenteId || '') !== String(pk) &&
+                        !window.confirm('Abrir este pedido vai substituir o carrinho atual. Continuar?')) return;
+                    if (ent.frete_catalogo == null) {
+                        var valor = window.prompt('Qual foi o valor de frete combinado com o cliente? Digite 0 para grátis.', '');
+                        if (valor === null) return;
+                        var valorLimpo = valor.trim().replace(',', '.');
+                        if (!/^[0-9]{1,8}(?:\.[0-9]{1,2})?$/.test(valorLimpo)) {
+                            throw new Error('Informe o valor do frete ou digite 0 para grátis.');
+                        }
+                        snap.pagamento.frete = Number(valorLimpo);
+                    }
+                }
                 closeEntregasPendentesModal();
                 closeStartModal();
                 State.hydrateFromEntregaPendente(snap, {
                     id: ent.id,
                     criadoEm: ent.criado_em
                 });
+                if (ent.eh_catalogo) State.setPagamentoField('clientRequestId', 'catalogo-entrega-' + ent.id);
                 showSaleDoneFeedback(
                     'Venda retomada (entrega #' + ent.id + '). Registre o pagamento e confirme a venda.',
                     'info'
@@ -12586,19 +12677,33 @@
         var skuCode = looksLikeSkuCode(query);
         if (catalogReady) {
             var rLocal = filterCatalogLocal(query, mode);
-            if (rLocal.barcodeHit) {
-                productSearchAwaitingServer = false;
-                tryAddProductFromSearch(rLocal.barcodeHit, {
+            /* Só o código igual (bip) entra direto. GM0059 não pode lançar o GM0059-15
+               e deixar a lista anterior na tela. Família segue para a lista e o servidor. */
+            var hitExato = rLocal.barcodeHit && productMatchesQueryExact(rLocal.barcodeHit, query);
+            if (hitExato) {
+                var addedBc = tryAddProductFromSearch(rLocal.barcodeHit, {
                     okMsg: 'Item adicionado pela leitura do código.',
                     query: query,
                     forceServer: true,
                 });
-                return;
+                if (addedBc) {
+                    productSearchAwaitingServer = false;
+                    return;
+                }
+                renderProductResults([rLocal.barcodeHit]);
+            } else if (rLocal.barcodeHit) {
+                rLocal = filterCatalogLocal(query, 'manual');
             }
             localList = normalizeWizardCatalogList(rLocal.list || []);
-            if (mode === 'barcode' && localList.length === 1) {
+            /* Um só na lista e o código é igual: bip lança. Se o caixa está fechado,
+               a lista fica na tela. Prefixo (GM0059 → GM0059-15) não lança sozinho. */
+            if (
+                mode === 'barcode' &&
+                localList.length === 1 &&
+                productMatchesQueryExact(localList[0], query) &&
+                tryAutoAddBarcodeHit(localList[0])
+            ) {
                 productSearchAwaitingServer = false;
-                tryAutoAddBarcodeHit(localList[0]);
                 return;
             }
             if (localList.length >= AUTOCOMPLETE_PAGE_SIZE) {
@@ -12606,7 +12711,15 @@
             }
             if (localList.length) {
                 renderProductResults(localList);
+            } else if (skuCode || mode === 'barcode') {
+                renderProductResults([]);
             }
+        }
+        /* Nome: a lista do caixa já responde. Código (GM, barras) confirma no servidor
+           para tirar inativo e variante que o pacote local ainda guarda. */
+        if (mode !== 'barcode' && !skuCode && localTextCacheSufficient(localList)) {
+            finishLocalProductSearch(localList);
+            return;
         }
         dom.productSearchFeedback.textContent = localList.length
             ? 'Cache local · conferindo servidor…'
@@ -12623,6 +12736,7 @@
                     localList: localList,
                     skuCode: skuCode,
                     mode: mode,
+                    serverOk: true,
                 };
             })
             .catch(function () {
@@ -12632,6 +12746,7 @@
                     localList: localList,
                     skuCode: skuCode,
                     mode: mode,
+                    serverOk: false,
                 };
             })
             .then(function (payload) {
@@ -12640,8 +12755,15 @@
                 productSearchAwaitingServer = false;
                 var remote = payload.remote;
                 // Ordem do cache local; servidor atualiza preço / grupos no mesmo id.
+                // Código (GM…): se o servidor respondeu a lista inteira, o que só está
+                // na lista velha do navegador não aparece — é o inativo.
                 var merged = refinarListaBuscaPdv(
-                    mergeProductsById(payload.localList || [], remote),
+                    semInativosForaDoServidor(
+                        mergeProductsById(payload.localList || [], remote),
+                        remote,
+                        query,
+                        !!payload.serverOk
+                    ),
                     query
                 );
                 // Código de barras: tenta incluir na venda; se falhar (caixa fechado,
@@ -13035,15 +13157,8 @@
             }
             setMpPointWaitStatus('Tempo esgotado — cancelando na maquininha…');
             return jsonPost(abandonUrl, { order_id: orderId }).then(function (abRes) {
-                if (
-                    abRes.data &&
-                    abRes.data.pagamento_efetivado &&
-                    String(mpPointWaitControl.orderId || '') === String(orderId || '')
-                ) {
-                    mpPointWaitControl.forcePaid = true;
-                    return { jaFinalizado: false, order_id: orderId };
-                }
                 if (abRes.data && abRes.data.pagamento_efetivado) {
+                    mpPointWaitControl.forcePaid = true;
                     return { jaFinalizado: false, order_id: orderId };
                 }
                 var extra = '';
@@ -13217,6 +13332,9 @@
         else if (cliente.codigo) payload.cliente_codigo = String(cliente.codigo);
         if (pag && pag.length) payload.pagamentos = pag;
         var idem = String((state.pagamento && state.pagamento.clientRequestId) || '').trim();
+        if (state.entrega && state.entrega.origem === 'catalogo' && state.entrega.pedidoEntregaPendenteId) {
+            idem = 'catalogo-entrega-' + state.entrega.pedidoEntregaPendenteId;
+        }
         if (idem) payload.client_request_id = idem;
         var cx = bootstrap.caixa || {};
         if (cx.id != null && String(cx.id).trim() !== '') {
@@ -14427,17 +14545,9 @@
                 if (!criarRes.ok || !criarRes.data.ok) {
                     throw new Error((criarRes.data && criarRes.data.erro) || 'Falha ao enviar ao terminal MP.');
                 }
-                var oidFiado = criarRes.data.order_id;
-                if (!oidFiado) throw new Error('Resposta sem order_id.');
-                mpPointWaitControl.reset();
-                mpPointWaitControl.orderId = oidFiado;
-                showMpPointWaitBar(
-                    criarRes.data.amount != null ? criarRes.data.amount : null,
-                    'Fiado'
-                );
-                return pollMpPointUntilPaid(oidFiado).then(function () {
+                return pollMpPointUntilPaid(criarRes.data.order_id).then(function () {
                     return postMpPointFinalizar({
-                        order_id: oidFiado,
+                        order_id: criarRes.data.order_id,
                         erp_payload: buildFiadoBaixaPayload(State.getState(), State.getComputed())
                     }).then(function (finRes) {
                         if (!finRes.ok || !finRes.data.ok) {
@@ -14451,7 +14561,6 @@
                 showPdvAviso(err && err.message ? err.message : 'Falha no Mercado Pago.', { tone: 'error' });
             })
             .finally(function () {
-                hideMpPointWaitBar();
                 if (window.gmLoadingBar) window.gmLoadingBar.hide();
                 releaseSaleProcessingLock();
             });
@@ -14801,24 +14910,6 @@
                             return forcarLiberarMpPointComPin(pinRes.pin)
                                 .then(function (lib) {
                                     if (window.gmLoadingBar) window.gmLoadingBar.hide();
-                                    var actionLib = String((lib && lib.action) || '');
-                                    var oidFin =
-                                        String((lib && lib.order_id) || '').trim() ||
-                                        (Array.isArray(lib && lib.order_ids) && lib.order_ids[0]
-                                            ? String(lib.order_ids[0]).trim()
-                                            : '');
-                                    if (actionLib === 'finalize_required' && oidFin) {
-                                        showPdvAviso(
-                                            (lib && lib.mensagem) ||
-                                                'Maquininha já cobrou — registrando no sistema…',
-                                            { tone: 'info', title: 'PIN gerencial' }
-                                        );
-                                        return confirmSaleFinalizarMpPointOrders(withPrint, {
-                                            orderIds: [oidFin],
-                                            omitErpOverride: true,
-                                            skipDraft: true
-                                        });
-                                    }
                                     showPdvAviso(
                                         (lib && lib.mensagem) ||
                                             'Liberado. Confirme a venda de novo.',
@@ -15164,7 +15255,7 @@
                 }
                 var oid = criarRes.data.order_id;
                 if (!oid) throw new Error('Resposta sem order_id.');
-                mpPointWaitControl.reset();
+                mpPointWaitControl.cancelRequested = false;
                 mpPointWaitControl.orderId = oid;
                 var stWait = State.getState();
                 var compWait = State.getComputed();
@@ -18601,6 +18692,10 @@
         if (dom.topbarEntregasBtn) {
             dom.topbarEntregasBtn.addEventListener('click', openEntregasPendentesModal);
         }
+        var pedidosOnlineBtn = document.getElementById('pdv-topbar-pedidos-online-btn');
+        if (pedidosOnlineBtn) {
+            pedidosOnlineBtn.addEventListener('click', function () { openEntregasPendentesModal(true); });
+        }
         if (dom.topbarNovaVendaBtn) {
             dom.topbarNovaVendaBtn.addEventListener('click', solicitarNovaVenda);
         }
@@ -19221,10 +19316,6 @@
                 setMpPointWaitStatus('Cancelando na maquininha…');
                 jsonPost(abandonUrl, { order_id: oid })
                     .then(function (res) {
-                        // Ignora resposta atrasada de outro order_id (vazamento forcePaid).
-                        if (String(mpPointWaitControl.orderId || '') !== String(oid || '')) {
-                            return;
-                        }
                         if (res.data && res.data.pagamento_efetivado) {
                             mpPointWaitControl.forcePaid = true;
                             setMpPointWaitStatus('Pagamento já confirmado na maquininha — finalizando…');
@@ -19913,7 +20004,7 @@
         if (entregasPendentesAbrirAposUnlock) {
             entregasPendentesAbrirAposUnlock = false;
             setTimeout(function () {
-                if (!pdvSspinLocked()) openEntregasPendentesModal();
+                if (!pdvSspinLocked()) openEntregasPendentesModal(entregasOnlineAposUnlock);
             }, 80);
         }
     });

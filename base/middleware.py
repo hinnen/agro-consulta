@@ -15,6 +15,7 @@ Desative rotas com ``AGRO_IDEMPOTENCY_EXEMPT_PREFIXES`` no settings.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import re
@@ -40,6 +41,9 @@ def _idem_enabled() -> bool:
 
 def _idem_exempt_path(path: str) -> bool:
     p = path or ""
+    # O checkout persiste a chave e valida o conteúdo junto com o pedido.
+    if p == "/catalogo/api/pedido/":
+        return True
     for prefix in getattr(settings, "AGRO_IDEMPOTENCY_EXEMPT_PREFIXES", ()):
         if prefix and p.startswith(prefix):
             return True
@@ -176,8 +180,23 @@ class AgroIdempotencyMiddleware:
         rkey = f"agro:mw:idem:v1:{sk}:{request.method}:{path}:{idem_key}"
         lock_key = f"{rkey}:lock"
 
+        corpo_sha = ""
+        if "/fotos-lote/" in path:
+            try:
+                corpo_sha = hashlib.sha256(request.body or b"").hexdigest()
+            except Exception:
+                corpo_sha = ""
         hit = cache.get(rkey)
         if isinstance(hit, dict) and "content" in hit and "status" in hit:
+            if "/fotos-lote/" in path and hit.get("body_sha") and corpo_sha and hit.get("body_sha") != corpo_sha:
+                return HttpResponse(
+                    json.dumps(
+                        {"ok": False, "erro": "Esta confirmação já foi usada com outro conteúdo."},
+                        ensure_ascii=False,
+                    ),
+                    status=409,
+                    content_type="application/json; charset=utf-8",
+                )
             return HttpResponse(
                 hit["content"],
                 status=int(hit["status"]),
@@ -219,6 +238,7 @@ class AgroIdempotencyMiddleware:
                     "status": response.status_code,
                     "content": response.content,
                     "content_type": response.get("Content-Type") or "application/json",
+                    "body_sha": corpo_sha,
                 }
                 cache.set(rkey, payload, timeout=_cache_ttl())
             except Exception:

@@ -68,7 +68,7 @@ class ParseNfeFiscalXmlTests(SimpleTestCase):
 
 
 class PropagarFiscalEntradaNfTests(TestCase):
-    def test_linha_xml_atualiza_overlay_e_produto(self):
+    def test_xml_guarda_sugestao_sem_alterar_ficha(self):
         p = Produto.objects.create(
             produto_externo_id="erp-fiscal-1",
             nome="X",
@@ -82,21 +82,29 @@ class PropagarFiscalEntradaNfTests(TestCase):
                 "cfop": "1102",
                 "csosn": "400",
                 "origem": "2",
+                "chave": "35260911111111000191550010002692631000000010",
+                "n_item": "1",
             }
         ]
         r = propagar_fiscal_nf_catalogo_entrada_nota(linhas)
         self.assertTrue(r.get("ok"))
+        self.assertEqual(r.get("sugestoes"), 1)
         self.assertEqual(r.get("atualizados_overlay"), 1)
+        self.assertEqual(r.get("atualizados_produto"), 0)
+        self.assertEqual(r.get("atualizados_mongo"), 0)
         p.refresh_from_db()
-        self.assertEqual(p.ncm, "30049099")
+        self.assertEqual(p.ncm, "23099020")
         ov = ProdutoGestaoOverlayAgro.objects.get(produto_externo_id="erp-fiscal-1")
-        fis = ov.cadastro_extras.get("fiscal") or {}
-        self.assertEqual(fis.get("ncm"), "30049099")
-        self.assertEqual(fis.get("cfop"), "5102")
-        self.assertEqual(fis.get("csosn"), "400")
-        self.assertEqual(fis.get("origem"), "2")
+        ex = ov.cadastro_extras or {}
+        sugestoes = ex.get("ncm_sugestoes") or {}
+        self.assertTrue(sugestoes)
+        alguma = next(iter(sugestoes.values()))
+        self.assertEqual(alguma.get("ncm"), "30049099")
+        self.assertEqual(alguma.get("status"), "pendente")
+        fis = ex.get("fiscal") or {}
+        self.assertNotEqual(fis.get("ncm"), "30049099")
 
-    def test_mongo_atualizado_quando_db_disponivel(self):
+    def test_mongo_nao_escrito_quando_db_presente(self):
         p = Produto.objects.create(
             produto_externo_id="erp-fiscal-2",
             nome="Y",
@@ -104,25 +112,14 @@ class PropagarFiscalEntradaNfTests(TestCase):
             preco_venda=Decimal("1"),
         )
         mock_col = MagicMock()
-        mock_col.update_one.return_value = MagicMock(matched_count=1)
         mock_db = MagicMock()
         mock_db.__getitem__.return_value = mock_col
         client = MagicMock(col_p="DtoProduto")
-        with patch(
-            "produtos.views._mongo_filtro_id_produto_externo",
-            return_value={"Id": "erp-fiscal-2"},
-        ), patch(
-            "produtos.views._mongo_doc_produto_entrada_resolve",
-            return_value={"Id": "erp-fiscal-2"},
-        ):
-            r = propagar_fiscal_nf_catalogo_entrada_nota(
-                [{"produto_id": str(p.pk), "ncm": "12345678", "cfop": "5405", "csosn": "500"}],
-                db=mock_db,
-                client_m=client,
-            )
-        self.assertEqual(r.get("atualizados_mongo"), 1)
-        args = mock_col.update_one.call_args
-        set_doc = args[0][1]["$set"]
-        self.assertEqual(set_doc["NCM"], "12345678")
-        self.assertEqual(set_doc["CFOP"], "5405")
-        self.assertEqual(set_doc["CSOSN"], "500")
+        r = propagar_fiscal_nf_catalogo_entrada_nota(
+            [{"produto_id": str(p.pk), "ncm": "12345678", "cfop": "5405", "csosn": "500", "chave": "1", "n_item": "1"}],
+            db=mock_db,
+            client_m=client,
+        )
+        self.assertEqual(r.get("atualizados_mongo"), 0)
+        mock_col.update_one.assert_not_called()
+        self.assertEqual(r.get("sugestoes"), 1)

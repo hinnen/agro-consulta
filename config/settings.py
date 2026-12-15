@@ -188,7 +188,6 @@ MIDDLEWARE = [
     # Mongo ERP off: não exibir a palavra «Mongo» em erros/JSON (Entrada NF / PDV / etc.)
     'base.agro_sem_mencao_mongo_middleware.AgroSemMencaoMongoMiddleware',
     'produtos.middleware_gm_lojas_log.GmLojasAppLogMiddleware',
-    'produtos.middleware_pdv_operacao_log.PdvOperacaoLogMiddleware',
 ]
 
 DATA_UPLOAD_MAX_MEMORY_SIZE = config('DATA_UPLOAD_MAX_MEMORY_SIZE', default=10485760, cast=int)  # 10 MB
@@ -204,6 +203,8 @@ AGRO_IDEMPOTENCY_EXEMPT_PREFIXES = tuple(
     ).split(',')
     if p.strip()
 )
+# Só habilitar após confirmar a cadeia de proxies do ambiente.
+AGRO_CATALOGO_PROXY_SALTOS = max(0, config("AGRO_CATALOGO_PROXY_SALTOS", default=0, cast=int))
 AGRO_IDEMPOTENCY_MAX_BODY_PARSE = config('AGRO_IDEMPOTENCY_MAX_BODY_PARSE', default=524288, cast=int)
 AGRO_IDEMPOTENCY_MAX_RESPONSE_BYTES = config('AGRO_IDEMPOTENCY_MAX_RESPONSE_BYTES', default=524288, cast=int)
 AGRO_IDEMPOTENCY_CACHE_TTL = config('AGRO_IDEMPOTENCY_CACHE_TTL', default=86400, cast=int)
@@ -344,6 +345,8 @@ AGRO_CLIENTES_SYNC_ERP_HABILITADO = config(
 )
 
 # Desvinculação ERP — default legacy (produção inalterada). Staging: ver .env.example
+# Central de Fotos em lote — True = só cadastro manual (34 rações); desliga planilha, sugestão automática e desfazer. Próxima etapa: false.
+FOTOS_LOTE_MODO_SIMPLIFICADO = config('FOTOS_LOTE_MODO_SIMPLIFICADO', default=True, cast=bool)
 AGRO_FONTE_CATALOGO = (config('AGRO_FONTE_CATALOGO', default='legacy') or 'legacy').strip().lower()
 AGRO_FONTE_ESTOQUE = (config('AGRO_FONTE_ESTOQUE', default='legacy') or 'legacy').strip().lower()
 # Cadastro rápido PDV — Bluesoft Cosmos (GTIN BR). Token gratuito em cosmos.bluesoft.com.br/api
@@ -584,10 +587,9 @@ VENDA_ERP_FORMA_PAGAMENTO_FIADO = config(
 ).strip() or "Crédito Loja"
 # WhatsApp após impressão de cupom de transferência (Vila Elias). Vazio = usa PDV_ENTREGA_WHATSAPP.
 TRANSFERENCIA_WHATSAPP = config('TRANSFERENCIA_WHATSAPP', default='').strip()
+# Ponte QR (uso próprio, sem API Meta). Mesmo valor no iniciar.bat / .env do PC da ponte.
 AGRO_WA_BRIDGE_TOKEN = (config("AGRO_WA_BRIDGE_TOKEN", default="gm-agro-wa-ponte-local") or "").strip()
 # No PDV (Sistvale): URL do Zap separado. No serviço agro-consulta-wa deixe vazio.
-# Mesma chave no PC do Zap e na loja. Sem ela, o Zap não herda o PIN do PDV e pede de novo.
-AGRO_WA_PIN_HANDOFF_KEY = (config("AGRO_WA_PIN_HANDOFF_KEY", default="") or "").strip()
 if "AGRO_WA_PUBLIC_ORIGIN" in os.environ:
     AGRO_WA_PUBLIC_ORIGIN = (os.environ.get("AGRO_WA_PUBLIC_ORIGIN") or "").strip().rstrip("/")
 else:

@@ -213,11 +213,9 @@ def carregar_emitente_danfe(cnpj: str | None = None, *, doc: dict | None = None)
 def _linha_produto(ln: dict) -> str:
     orig = _esc(str(ln.get("origem") or "0")[:1])
     csosn = _esc(re.sub(r"\D", "", str(ln.get("csosn") or "102"))[:3] or "102")
-    from produtos.nfe_saida_util import normalizar_unidade_nfe, qtd_persistida
-
     qtd = ln.get("qtd", "")
     try:
-        qtd_fmt = qtd_persistida(qtd).replace(".", ",")
+        qtd_fmt = f"{Decimal(str(qtd or 0)).quantize(Decimal('0.0001')):,.4f}".replace(",", "X").replace(".", ",").replace("X", ".")
     except Exception:
         qtd_fmt = _esc(qtd)
     return (
@@ -227,7 +225,7 @@ def _linha_produto(ln: dict) -> str:
         f"<td class='c'>{_esc(ln.get('ncm', ''))}</td>"
         f"<td class='c'>{orig}/{csosn}</td>"
         f"<td class='c'>{_esc(ln.get('cfop', ''))}</td>"
-        f"<td class='c'>{_esc(normalizar_unidade_nfe(ln.get('un')))}</td>"
+        f"<td class='c'>{_esc(ln.get('un', 'UN'))}</td>"
         f"<td class='r'>{qtd_fmt}</td>"
         f"<td class='r'>{_fmt_moeda(ln.get('v_unit'))}</td>"
         f"<td class='r'>{_fmt_moeda(ln.get('v_total'))}</td>"
@@ -532,9 +530,7 @@ def montar_html_danfe(
             paginas.append(itens_raw[i : i + _ITENS_POR_PAGINA])
     n_pag = len(paginas)
 
-    from produtos.nfe_saida_compra_util import inf_cpl_com_compra
-
-    inf_compl = inf_cpl_com_compra(doc, homolog=False)
+    inf_compl = str(doc.get("inf_complementar") or fiscal.get("inf_compl") or "")
     if doc.get("simulado"):
         inf_compl = (inf_compl + " Emissão simulada homologação SisVale.").strip()
 
@@ -726,7 +722,7 @@ def gerar_html_danfe_exemplo() -> str:
                 "qtd": 2,
                 "v_unit": 89.9,
                 "v_total": 179.8,
-                "ncm": "23099020",
+                "ncm": "01234567",
                 "cfop": "5102",
                 "csosn": "102",
                 "un": "UN",
@@ -737,7 +733,7 @@ def gerar_html_danfe_exemplo() -> str:
                 "qtd": 1,
                 "v_unit": 120,
                 "v_total": 120,
-                "ncm": "23099020",
+                "ncm": "01234567",
                 "cfop": "5102",
                 "csosn": "102",
                 "un": "UN",

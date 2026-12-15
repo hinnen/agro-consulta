@@ -202,53 +202,28 @@
     return null;
   }
 
-  function parseBrNum(raw) {
-    var s = String(raw == null ? '' : raw).trim().replace(/\s/g, '');
-    if (!s) return null;
-    if (s.indexOf(',') >= 0) s = s.replace(/\./g, '').replace(',', '.');
-    if (!/^-?\d+(\.\d+)?$/.test(s)) return null;
-    return s;
-  }
-
-  function roundDp(raw, dp) {
-    var s = parseBrNum(raw);
-    if (s == null) return 0;
-    var f = Math.pow(10, dp);
-    return Math.round(Number(s) * f) / f;
-  }
-
-  function moneyQtdVu(qtd, vu) {
-    var q4 = Math.round(roundDp(qtd, 4) * 10000);
-    var v4 = Math.round(roundDp(vu, 4) * 10000);
-    return Math.round(q4 * v4 / 1000000) / 100;
-  }
-
   function linhaProdutoFromApi(p) {
     var preco = parseFloat(p.preco_venda || p.preco || p.valor || p.preco_unitario || 0) || 0;
     var qtd = 1;
-    if (p.qty_sugerida != null) qtd = roundDp(p.qty_sugerida, 4) || 1;
-    if (p.quantidade_sugerida != null) qtd = roundDp(p.quantidade_sugerida, 4) || qtd;
-    var vTotal = moneyQtdVu(qtd, preco);
+    if (p.qty_sugerida != null) qtd = parseFloat(p.qty_sugerida) || 1;
+    if (p.quantidade_sugerida != null) qtd = parseFloat(p.quantidade_sugerida) || qtd;
+    var vTotal = preco * qtd;
     if (p.valor_etiqueta != null && preco > 0) {
-      vTotal = roundDp(p.valor_etiqueta, 2) || vTotal;
-      qtd = preco > 0 ? roundDp(vTotal / preco, 4) : qtd;
+      vTotal = parseFloat(p.valor_etiqueta) || vTotal;
+      qtd = preco > 0 ? vTotal / preco : qtd;
     }
-    var ncm = onlyDigits(p.ncm || p.NCM, 8);
-    var cfop = onlyDigits(p.cfop || p.CFOP, 4);
-    var csosn = onlyDigits(p.csosn || p.CSOSN, 3);
     return {
       produto_id: String(p.id || p.produto_id || p._id || ''),
       codigo: p.codigo || p.codigo_interno || p.sku || '',
       descricao: p.nome || p.descricao || p.Nome || '',
       qtd: qtd,
       un: p.unidade || p.un || 'UN',
-      ncm: ncm.length === 8 ? ncm : '',
-      cfop: cfop.length === 4 ? cfop : '',
-      csosn: csosn.length === 3 ? csosn : '',
-      origem: String(p.origem || '').replace(/\D/g, '').slice(0, 1) || '0',
+      ncm: (p.ncm || p.NCM || '').toString().replace(/\D/g, ''),
+      cfop: p.cfop || '5102',
+      csosn: String(p.csosn || p.CSOSN || '102').replace(/\D/g, '').slice(0, 3) || '102',
+      origem: String(p.origem || '0').slice(0, 1),
       v_unit: preco,
       v_total: Math.round(vTotal * 100) / 100,
-      pendencia_fiscal: (ncm.length !== 8 || cfop.length !== 4 || csosn.length !== 3),
     };
   }
 
@@ -319,11 +294,7 @@
     if (taProduto) taProduto.close();
     renderItens();
     renderRail();
-    if (ln.pendencia_fiscal) {
-      setMsg('Item sem NCM/CFOP/CSOSN cadastrado. Preencha ou valide a regra — não inventamos código.', 'warn');
-    } else {
-      setMsg('Item: ' + ln.descricao, 'ok');
-    }
+    setMsg('Item: ' + ln.descricao, 'ok');
     if (inp) inp.focus();
   }
 
@@ -349,11 +320,8 @@
     setTimeout(function () { el.classList.add('hidden'); }, tone === 'err' ? 12000 : 6000);
   }
 
-  var eventoInFlight = false;
-
   function docTravado() {
-    var st = state.doc && state.doc.status;
-    return st === 'autorizada' || st === 'cancelada';
+    return state.doc && state.doc.status === 'autorizada';
   }
 
   function urlDanfe(docId) {
@@ -400,8 +368,7 @@
   }
 
   function syncEmitArtifatos() {
-    var st = state.doc && state.doc.status;
-    var on = st === 'autorizada' || st === 'cancelada';
+    var on = docTravado();
     var box = $('nfe-emit-artefatos');
     if (box) box.classList.toggle('hidden', !on);
     var rail = $('rail-artefatos');
@@ -409,127 +376,9 @@
     var salvar = $('btn-nfe-salvar');
     if (salvar) salvar.classList.toggle('hidden', on);
     var emit = $('btn-nfe-emitir');
-    if (emit) emit.classList.toggle('hidden', on || st === 'cancelada');
+    if (emit) emit.classList.toggle('hidden', on);
     var pinLbl = $('nfe-pin-emitir');
     if (pinLbl && pinLbl.closest('label')) pinLbl.closest('label').classList.toggle('hidden', on);
-    var evBox = $('nfe-eventos-acoes');
-    if (evBox) evBox.classList.toggle('hidden', !on);
-    var btnCan = $('btn-nfe-cancelar');
-    var btnCce = $('btn-nfe-cce');
-    if (btnCan) btnCan.classList.toggle('hidden', st !== 'autorizada');
-    if (btnCce) btnCce.classList.toggle('hidden', st !== 'autorizada');
-    renderEventosHist();
-  }
-
-  function renderEventosHist() {
-    var el = $('nfe-eventos-hist');
-    if (!el) return;
-    el.innerHTML = '';
-    var rows = (state.doc && (state.doc.eventos_resumo || state.doc.eventos)) || [];
-    rows.forEach(function (e) {
-      if (!e || !e.ok) return;
-      var p = document.createElement('p');
-      var tipo = e.tp_evento === '110111' ? 'Cancelamento' : 'CC-e';
-      var id = state.docId;
-      p.innerHTML = tipo + ' nSeq ' + (e.n_seq || '') + ' · ' + (e.c_stat || '') +
-        ' <button type="button" class="underline" data-ev-xml="' + (e.n_seq || '1') + '" data-ev-tp="' + (e.tp_evento || '') + '">XML</button>' +
-        ' <button type="button" class="underline" data-ev-imp="' + (e.n_seq || '1') + '" data-ev-tp="' + (e.tp_evento || '') + '">Imprimir</button>';
-      el.appendChild(p);
-    });
-    el.querySelectorAll('[data-ev-xml]').forEach(function (b) {
-      b.addEventListener('click', function () {
-        var tp = b.getAttribute('data-ev-tp') === '110111' ? 'cancel' : 'cce';
-        window.open(CFG.urlApi + encodeURIComponent(state.docId) + '/evento.xml?tipo=' + tp + '&n_seq=' + b.getAttribute('data-ev-xml'), '_blank');
-      });
-    });
-    el.querySelectorAll('[data-ev-imp]').forEach(function (b) {
-      b.addEventListener('click', function () {
-        var tp = b.getAttribute('data-ev-tp') === '110111' ? 'cancel' : 'cce';
-        window.open(CFG.urlApi + encodeURIComponent(state.docId) + '/evento-comprovante/?tipo=' + tp + '&n_seq=' + b.getAttribute('data-ev-imp'), '_blank');
-      });
-    });
-  }
-
-  function fecharEventoModal() {
-    var m = $('nfe-evento-modal');
-    if (m) m.classList.add('hidden');
-    eventoInFlight = false;
-    var btn = $('nfe-evento-enviar');
-    if (btn) btn.disabled = false;
-  }
-
-  function abrirEventoModal(kind) {
-    var m = $('nfe-evento-modal');
-    if (!m || !state.docId) return;
-    m.dataset.kind = kind;
-    $('nfe-evento-texto').value = '';
-    $('nfe-evento-pin').value = '';
-    var fp = $('nfe-evento-fora-prazo');
-    if (fp) fp.checked = false;
-    var wrap = $('nfe-evento-fora-prazo-wrap');
-    if (kind === 'cancel') {
-      $('nfe-evento-titulo').textContent = 'Cancelar NF-e';
-      $('nfe-evento-lbl').textContent = 'Motivo (obrigatório)';
-      var faixa = state.doc.faixa_cancelamento || '';
-      if (faixa === 'apos_480h') {
-        $('nfe-evento-aviso').textContent = 'Após 480 horas não há cancelamento comum. Use SIPET/Posto Fiscal, NF-e complementar, devolução ou entrada. Não geramos nota inversa.';
-        wrap.classList.add('hidden');
-        $('nfe-evento-enviar').classList.add('hidden');
-      } else if (faixa === '24_a_480h') {
-        $('nfe-evento-aviso').textContent = 'Fora do prazo de 24 h em SP. Pode haver penalidade. Só confirme se a operação não ocorreu.';
-        wrap.classList.remove('hidden');
-        $('nfe-evento-enviar').classList.remove('hidden');
-      } else {
-        $('nfe-evento-aviso').textContent = 'Cancelamento ordinário (até 24 h). A nota só fica Cancelada depois da SEFAZ. Estoque/venda/financeiro não são desfeitos.';
-        wrap.classList.add('hidden');
-        $('nfe-evento-enviar').classList.remove('hidden');
-      }
-    } else {
-      $('nfe-evento-titulo').textContent = 'Carta de Correção';
-      $('nfe-evento-lbl').textContent = 'Correção (texto consolidado se já houver CC-e)';
-      $('nfe-evento-aviso').textContent = 'A CC-e não cancela a nota, não muda valor, quantidade, imposto, emitente, destinatário nem datas. O XML original não é editado.';
-      wrap.classList.add('hidden');
-      $('nfe-evento-enviar').classList.remove('hidden');
-    }
-    m.classList.remove('hidden');
-  }
-
-  function enviarEventoModal() {
-    if (eventoInFlight || !state.docId) return;
-    var kind = ($('nfe-evento-modal') || {}).dataset.kind;
-    var texto = ($('nfe-evento-texto') || {}).value || '';
-    var pin = ($('nfe-evento-pin') || {}).value || '';
-    var body = { pin: pin };
-    var url;
-    if (kind === 'cancel') {
-      body.motivo = texto;
-      body.confirmar_fora_prazo = !!($('nfe-evento-fora-prazo') || {}).checked;
-      url = CFG.urlApi + encodeURIComponent(state.docId) + '/cancelar/';
-    } else {
-      body.texto = texto;
-      url = CFG.urlApi + encodeURIComponent(state.docId) + '/cce/';
-    }
-    eventoInFlight = true;
-    var btn = $('nfe-evento-enviar');
-    if (btn) btn.disabled = true;
-    fetchJson(url, { method: 'POST', body: JSON.stringify(body) }).then(function (res) {
-      eventoInFlight = false;
-      if (btn) btn.disabled = false;
-      if (res.json.ok) {
-        if (res.json.doc) state.doc = res.json.doc;
-        fecharEventoModal();
-        syncEmitArtifatos();
-        renderRail();
-        setMsg(kind === 'cancel' ? 'Cancelamento registrado na SEFAZ.' : 'Carta de correção registrada.', 'ok');
-        loadLista();
-      } else {
-        setMsg(res.json.erro || 'Falha no evento.', 'err');
-      }
-    }).catch(function () {
-      eventoInFlight = false;
-      if (btn) btn.disabled = false;
-      setMsg('Falha de rede no evento.', 'err');
-    });
   }
 
   function renderRail() {
@@ -577,62 +426,6 @@
       nf.classList.add('hidden');
     }
     syncEmitArtifatos();
-    renderEmitente();
-  }
-
-  function emitenteSnap(loja) {
-    var list = (state.cert && state.cert.emitentes) || [];
-    var i;
-    for (i = 0; i < list.length; i++) {
-      if (list[i] && list[i].estabelecimento === loja) return list[i];
-    }
-    return (state.doc && state.doc.emitente) || {};
-  }
-
-  function renderEmitente() {
-    var loja = (state.doc && state.doc.estabelecimento) || '';
-    ['centro', 'vila'].forEach(function (k) {
-      var b = $('btn-nfe-estab-' + k);
-      if (!b) return;
-      var on = loja === k;
-      b.classList.toggle('nfe-chip-on', on);
-      b.classList.toggle('border-orange-500', on);
-      b.classList.toggle('bg-orange-50', on);
-    });
-    var resumo = $('nfe-emitente-resumo');
-    if (!resumo) return;
-    if (!loja) {
-      resumo.textContent = 'Escolha Centro ou Vila Elias';
-      return;
-    }
-    var snap = emitenteSnap(loja);
-    resumo.textContent = (snap.rotulo || loja) + ' · CNPJ ' + (snap.cnpj_mascarado || '—') + ' · série ' + (snap.serie_exibicao || '—');
-  }
-
-  function setEstabelecimento(loja) {
-    if (!state.doc || docTravado()) return;
-    if (loja !== 'centro' && loja !== 'vila') return;
-    var atual = state.doc.estabelecimento || '';
-    if (atual && atual !== loja && !confirm('Trocar o emitente apaga série e CNPJ da outra loja nesta nota. Continuar?')) {
-      return;
-    }
-    state.doc.estabelecimento = loja;
-    state.doc.fiscal = state.doc.fiscal || {};
-    state.doc.fiscal.estabelecimento = loja;
-    var snap = emitenteSnap(loja);
-    if (snap.serie) {
-      state.doc.fiscal.serie = snap.serie;
-      state.doc.serie = snap.serie;
-    } else if (loja === 'vila') {
-      delete state.doc.fiscal.serie;
-      state.doc.serie = null;
-    }
-    if (snap.cnpj) state.doc.emitente_cnpj = snap.cnpj;
-    state.doc.emitente = snap;
-    state.dirty = true;
-    renderEmitente();
-    renderRail();
-    if (state.step === 5) refreshChecklist();
   }
 
   function bindDestForm() {
@@ -685,18 +478,16 @@
       if (docTravado()) {
         tr.innerHTML =
           '<td class="p-2 font-bold">' + ln.descricao + '</td>' +
-          '<td class="p-2 font-bold">' + (ln.un || 'UN') + '</td>' +
           '<td class="p-2 text-right tabular-nums">' + ln.qtd + '</td>' +
           '<td class="p-2 text-right tabular-nums">' + fmtMoeda(ln.v_total) + '</td>';
       } else {
         tr.innerHTML =
           '<td class="p-1"><input data-it="descricao" data-idx="' + idx + '" class="nfe-in w-full min-h-[44px]" value="' + (ln.descricao || '') + '"></td>' +
-          '<td class="p-1 w-16"><input data-it="un" data-idx="' + idx + '" class="nfe-in w-full min-h-[44px] uppercase" maxlength="6" value="' + (ln.un || 'UN') + '" placeholder="UN"></td>' +
-          '<td class="p-1 w-24"><input data-it="qtd" data-idx="' + idx + '" class="nfe-in w-full min-h-[44px] text-right" inputmode="decimal" value="' + (ln.qtd || '') + '" placeholder="0,645"></td>' +
+          '<td class="p-1 w-20"><input data-it="qtd" data-idx="' + idx + '" class="nfe-in w-full min-h-[44px] text-right" value="' + (ln.qtd || '') + '"></td>' +
           '<td class="p-1 w-24"><input data-it="v_unit" data-idx="' + idx + '" class="nfe-in w-full min-h-[44px] text-right" value="' + (ln.v_unit || '') + '"></td>' +
-          '<td class="p-1 w-28"><input data-it="ncm" data-idx="' + idx + '" class="nfe-in w-full min-h-[44px] font-mono' + (ln.ncm ? '' : ' border-orange-500 bg-orange-50') + '" value="' + (ln.ncm || '') + '" placeholder="NCM pendente" title="' + (ln.ncm ? '' : 'NCM obrigatório — sem preenchimento genérico') + '"></td>' +
-          '<td class="p-1 w-20"><input data-it="cfop" data-idx="' + idx + '" class="nfe-in w-full min-h-[44px] font-mono' + (ln.cfop ? '' : ' border-orange-500 bg-orange-50') + '" value="' + (ln.cfop || '') + '" placeholder="CFOP pendente"></td>' +
-          '<td class="p-1 w-20"><input data-it="csosn" data-idx="' + idx + '" class="nfe-in w-full min-h-[44px] font-mono' + (ln.csosn ? '' : ' border-orange-500 bg-orange-50') + '" value="' + (ln.csosn || '') + '" placeholder="CSOSN pendente"></td>' +
+          '<td class="p-1 w-28"><input data-it="ncm" data-idx="' + idx + '" class="nfe-in w-full min-h-[44px] font-mono" value="' + (ln.ncm || '') + '"></td>' +
+          '<td class="p-1 w-20"><input data-it="cfop" data-idx="' + idx + '" class="nfe-in w-full min-h-[44px] font-mono" value="' + (ln.cfop || '') + '"></td>' +
+          '<td class="p-1 w-20"><input data-it="csosn" data-idx="' + idx + '" class="nfe-in w-full min-h-[44px] font-mono" value="' + (ln.csosn || '') + '"></td>' +
           '<td class="p-1 text-right font-black tabular-nums">' + fmtMoeda(ln.v_total) + '</td>' +
           '<td class="p-1"><button type="button" data-rm="' + idx + '" class="min-h-[40px] px-2 rounded-lg border-2 border-red-300 text-red-800 font-black text-xs">×</button></td>';
       }
@@ -723,23 +514,17 @@
     var idx = parseInt(inp.getAttribute('data-idx'), 10);
     var field = inp.getAttribute('data-it');
     if (!state.doc.itens[idx]) return;
-    if (field === 'un') {
-      state.doc.itens[idx][field] = String(inp.value || 'UN').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6) || 'UN';
-    } else if (field === 'qtd' || field === 'v_unit') {
-      var parsed = parseBrNum(inp.value);
-      state.doc.itens[idx][field] = parsed == null ? inp.value : parsed;
-    } else {
-      state.doc.itens[idx][field] = inp.value;
-    }
+    state.doc.itens[idx][field] = inp.value;
     recalcLinha(state.doc.itens[idx]);
     state.dirty = true;
     renderItens();
     renderRail();
-    if (field === 'cfop' || field === 'ncm' || field === 'csosn') refreshChecklist();
   }
 
   function recalcLinha(ln) {
-    ln.v_total = moneyQtdVu(ln.qtd, ln.v_unit);
+    var q = parseFloat(String(ln.qtd || '0').replace(',', '.')) || 0;
+    var vu = parseFloat(String(ln.v_unit || '0').replace(',', '.')) || 0;
+    ln.v_total = Math.round(q * vu * 100) / 100;
   }
 
   function recalcItens() {
@@ -780,20 +565,11 @@
     if (nat) nat.value = f.natureza || 'VENDA';
     var ic = $('fiscal-inf-compl');
     if (ic) ic.value = state.doc.inf_complementar || f.inf_compl || '';
-    var ped = $('fiscal-x-ped');
-    if (ped) ped.value = f.x_ped || f.pedido || '';
-    var emp = $('fiscal-x-nemp');
-    if (emp) emp.value = f.x_nemp || f.empenho || '';
-    var proc = $('fiscal-x-cont');
-    if (proc) proc.value = f.x_cont || f.processo || '';
   }
 
   function readFiscal() {
     state.doc.fiscal = state.doc.fiscal || {};
     state.doc.fiscal.natureza = ($('fiscal-natureza') || {}).value || 'VENDA';
-    state.doc.fiscal.x_ped = (($('fiscal-x-ped') || {}).value || '').trim();
-    state.doc.fiscal.x_nemp = (($('fiscal-x-nemp') || {}).value || '').trim();
-    state.doc.fiscal.x_cont = (($('fiscal-x-cont') || {}).value || '').trim();
     state.doc.inf_complementar = ($('fiscal-inf-compl') || {}).value || '';
     state.dirty = true;
   }
@@ -830,55 +606,33 @@
     if (btnEmit) btnEmit.classList.toggle('hidden', n !== 6 || docTravado());
   }
 
-  function pintarChecklist(rows) {
-    renderRail();
-    var ul = $('checklist-ul');
-    if (!ul) return;
-    ul.innerHTML = '';
-    (rows || []).forEach(function (row) {
-      var li = document.createElement('li');
-      li.className = 'text-lg font-black ' + (row.ok ? 'text-emerald-800' : 'text-red-800');
-      li.textContent = (row.ok ? '✓ ' : '✗ ') + row.label + (row.det ? ' — ' + row.det : '');
-      ul.appendChild(li);
-    });
-  }
-
   function refreshChecklist() {
-    if (!state.docId) return;
-    function puxar() {
-      fetchJson(CFG.urlApi + encodeURIComponent(state.docId) + '/').then(function (res) {
-        if (res.json.ok && res.json.doc) {
-          state.doc.checklist = res.json.doc.checklist;
-          if (res.json.doc.emitente) state.doc.emitente = res.json.doc.emitente;
-          if (res.json.doc.estabelecimento) state.doc.estabelecimento = res.json.doc.estabelecimento;
-          pintarChecklist(state.doc.checklist);
-          renderEmitente();
+    fetchJson(CFG.urlApi + encodeURIComponent(state.docId) + '/').then(function (res) {
+      if (res.json.ok && res.json.doc) {
+        state.doc.checklist = res.json.doc.checklist;
+        renderRail();
+        var ul = $('checklist-ul');
+        if (ul) {
+          ul.innerHTML = '';
+          (state.doc.checklist || []).forEach(function (row) {
+            var li = document.createElement('li');
+            li.className = 'text-lg font-black ' + (row.ok ? 'text-emerald-800' : 'text-red-800');
+            li.textContent = (row.ok ? '✓ ' : '✗ ') + row.label;
+            ul.appendChild(li);
+          });
         }
-      });
-    }
-    readDestForm();
-    readFiscal();
-    if (state.dirty) {
-      salvarRascunho(true).then(function (j) {
-        if (j && j.ok === false) {
-          setMsg(j.erro || 'Falha ao salvar antes de conferir.', 'err');
-          return;
-        }
-        puxar();
-      });
-    } else {
-      puxar();
-    }
+      }
+    });
   }
 
   function openEditor(id) {
     state.docId = id;
     $('nfe-saida-view-lista').classList.add('hidden');
     $('nfe-saida-view-editor').classList.remove('hidden');
-    return fetchJson(CFG.urlApi + encodeURIComponent(id) + '/').then(function (res) {
+    fetchJson(CFG.urlApi + encodeURIComponent(id) + '/').then(function (res) {
       if (!res.json.ok) {
         setMsg(res.json.erro || 'Erro ao abrir', 'err');
-        return res;
+        return;
       }
       state.doc = res.json.doc;
       state.dirty = false;
@@ -886,14 +640,12 @@
       renderItens();
       renderPagamentos();
       renderFiscal();
-      renderEmitente();
       renderRail();
-      showStep(state.doc.status === 'autorizada' || state.doc.status === 'cancelada' ? 6 : 1);
+      showStep(1);
       $('editor-venda-tag').textContent = state.doc.venda_agro_id ? 'Venda #' + state.doc.venda_agro_id : 'Avulsa';
       if (state.doc.status === 'rejeitada') {
         setMsg(state.doc.x_motivo || 'Rejeitada na última tentativa', 'warn');
       }
-      return res;
     });
   }
 
@@ -907,9 +659,7 @@
   }
 
   function salvarRascunho(silent) {
-    if (!state.docId || !state.doc || docTravado()) {
-      return Promise.resolve({ ok: false, erro: 'Rascunho indisponível.' });
-    }
+    if (!state.docId || !state.doc || docTravado()) return Promise.resolve();
     readDestForm();
     readFiscal();
     return fetchJson(CFG.urlSalvar, {
@@ -934,13 +684,10 @@
           hint.textContent = 'Salvo ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
         }
         if (!silent) setMsg('Rascunho salvo.', 'ok');
-      } else {
-        if (!silent) setMsg(res.json.erro || 'Falha ao salvar', 'err');
+      } else if (!silent) {
+        setMsg(res.json.erro || 'Falha ao salvar', 'err');
       }
       return res.json;
-    }).catch(function () {
-      if (!silent) setMsg('Falha de rede ao salvar.', 'err');
-      return { ok: false, erro: 'Falha de rede ao salvar.' };
     });
   }
 
@@ -963,13 +710,9 @@
           '<div class="text-right font-black tabular-nums">' + fmtMoeda(row.lista_total) + '<div class="text-xs text-slate-500">' + row.lista_numero_serie + '</div></div>' +
           '<div class="flex flex-wrap gap-2 justify-end">' +
           '<button type="button" class="min-h-[44px] px-3 rounded-xl bg-emerald-700 text-white font-black text-xs uppercase" data-open="' + row.id + '">Abrir</button>' +
-          (row.status === 'autorizada' || row.status === 'cancelada'
+          (row.status === 'autorizada'
             ? '<button type="button" class="min-h-[44px] px-3 rounded-xl border-2 border-sky-500 bg-sky-600 text-white font-black text-xs uppercase" data-nfe-danfe="' + row.id + '">DANFE</button>' +
               '<button type="button" class="min-h-[44px] px-3 rounded-xl border-2 border-violet-600 bg-violet-700 text-white font-black text-xs uppercase" data-nfe-xml="' + row.id + '" data-nfe-chave="' + (row.chave || '') + '">XML</button>'
-            : '') +
-          (row.status === 'autorizada'
-            ? '<button type="button" class="min-h-[44px] px-3 rounded-xl border-2 border-rose-500 bg-rose-600 text-white font-black text-xs uppercase" data-nfe-canc="' + row.id + '">Cancelar</button>' +
-              '<button type="button" class="min-h-[44px] px-3 rounded-xl border-2 border-amber-500 bg-amber-500 text-white font-black text-xs uppercase" data-nfe-cce="' + row.id + '">CC-e</button>'
             : '') +
           '</div>';
         box.appendChild(div);
@@ -982,16 +725,6 @@
       box.querySelectorAll('[data-nfe-danfe]').forEach(function (btn) {
         btn.addEventListener('click', function () {
           abrirDanfe(btn.getAttribute('data-nfe-danfe'));
-        });
-      });
-      box.querySelectorAll('[data-nfe-canc]').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          openEditor(btn.getAttribute('data-nfe-canc')).then(function () { abrirEventoModal('cancel'); });
-        });
-      });
-      box.querySelectorAll('[data-nfe-cce]').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          openEditor(btn.getAttribute('data-nfe-cce')).then(function () { abrirEventoModal('cce'); });
         });
       });
       box.querySelectorAll('[data-nfe-xml]').forEach(function (btn) {
@@ -1150,11 +883,7 @@
         }
       });
     }
-    salvarRascunho(true).then(function (j) {
-      if (!j || j.ok !== true) {
-        setMsg((j && j.erro) || 'Não foi possível salvar o rascunho. A transmissão não foi iniciada.', 'err');
-        return;
-      }
+    salvarRascunho(true).then(function () {
       if (pin) tentar(pin);
       else if (window.gmSspinGarantirOperador) {
         window.gmSspinGarantirOperador(function () {
@@ -1221,25 +950,14 @@
       baixarXml();
     });
     $('btn-nfe-emitir') && $('btn-nfe-emitir').addEventListener('click', emitirComPin);
-    $('btn-nfe-cancelar') && $('btn-nfe-cancelar').addEventListener('click', function () { abrirEventoModal('cancel'); });
-    $('btn-nfe-cce') && $('btn-nfe-cce').addEventListener('click', function () { abrirEventoModal('cce'); });
-    $('nfe-evento-fechar') && $('nfe-evento-fechar').addEventListener('click', fecharEventoModal);
-    $('nfe-evento-enviar') && $('nfe-evento-enviar').addEventListener('click', enviarEventoModal);
     $('nfe-lista-busca') && $('nfe-lista-busca').addEventListener('input', function () {
       clearTimeout(window._nfeListaBuscaT);
       window._nfeListaBuscaT = setTimeout(loadLista, 300);
     });
     document.querySelectorAll('.dest-field').forEach(function (el) {
-      el.addEventListener('change', function () { readDestForm(); if (el.id === 'dest-uf') refreshChecklist(); });
+      el.addEventListener('change', function () { readDestForm(); });
       el.addEventListener('input', function () { readDestForm(); });
-      el.addEventListener('blur', function () { readDestForm(); if (el.id === 'dest-uf') refreshChecklist(); });
-    });
-    var indFinal = $('dest-ind-final');
-    if (indFinal) indFinal.addEventListener('change', function () { readDestForm(); });
-    document.querySelectorAll('[data-nfe-estab]').forEach(function (b) {
-      b.addEventListener('click', function () {
-        setEstabelecimento(b.getAttribute('data-nfe-estab'));
-      });
+      el.addEventListener('blur', function () { readDestForm(); });
     });
     $('btn-nfe-add-pag') && $('btn-nfe-add-pag').addEventListener('click', function () {
       state.doc.pagamento = state.doc.pagamento || [];

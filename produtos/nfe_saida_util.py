@@ -4,7 +4,7 @@ from __future__ import annotations
 import logging
 import re
 from datetime import datetime, timezone
-from decimal import Decimal, ROUND_HALF_UP, InvalidOperation
+from decimal import Decimal
 from typing import Any
 
 from bson import ObjectId
@@ -56,109 +56,11 @@ def _digits_doc(raw: Any, max_len: int = 14) -> str:
     return re.sub(r"\D", "", str(raw or ""))[:max_len]
 
 
-_QTD_Q = Decimal("0.0001")
-_MOEDA_Q = Decimal("0.01")
-_QTD_MAX = Decimal("999999999.9999")
-
-
-def parse_decimal_br(val: Any) -> Decimal:
-    """Aceita 0,645 / 0.645 / 4,355. Não usa float."""
-    if val is None or val == "":
-        return Decimal("0")
-    if isinstance(val, Decimal):
-        return val
-    if isinstance(val, bool):
-        raise InvalidOperation
-    if isinstance(val, int):
-        return Decimal(val)
-    if isinstance(val, float):
-        return Decimal(str(val))
-    s = str(val).strip().replace("\u00a0", " ").replace(" ", "")
-    if not s:
-        return Decimal("0")
-    if "," in s:
-        s = s.replace(".", "").replace(",", ".")
-    return Decimal(s)
-
-
-def decimal_qtd(val: Any) -> Decimal:
-    try:
-        return parse_decimal_br(val).quantize(_QTD_Q, rounding=ROUND_HALF_UP)
-    except (InvalidOperation, ValueError, TypeError):
-        return Decimal("0.0000")
-
-
-def decimal_moeda(val: Any) -> Decimal:
-    try:
-        return parse_decimal_br(val).quantize(_MOEDA_Q, rounding=ROUND_HALF_UP)
-    except (InvalidOperation, ValueError, TypeError):
-        return Decimal("0.00")
-
-
 def _decimal(val: Any) -> Decimal:
-    return decimal_moeda(val)
-
-
-def qtd_persistida(val: Any) -> str:
-    q = decimal_qtd(val)
-    s = format(q, "f")
-    if "." in s:
-        s = s.rstrip("0").rstrip(".")
-    return s or "0"
-
-
-def normalizar_unidade_nfe(raw: Any) -> str:
-    """Unidade comercial 1–6 (XSD). Não troca TON por UN."""
-    raw_u = str(raw or "").strip().upper()
-    aliases = {
-        "TONELADA": "TON",
-        "TONELADAS": "TON",
-        "TONELA": "TON",
-        "T": "TON",
-        "TN": "TON",
-        "TO": "TON",
-        "TONEL": "TON",
-        "SAC": "SC",
-        "SACO": "SC",
-        "UNID": "UN",
-        "UND": "UN",
-    }
-    if raw_u in aliases:
-        return aliases[raw_u]
-    u = re.sub(r"[^A-Za-z0-9]", "", raw_u)[:6]
-    u = aliases.get(u, u)
-    return u or "UN"
-
-
-def qtd_tem_mais_de_4_casas(val: Any) -> bool:
     try:
-        d = parse_decimal_br(val)
-    except (InvalidOperation, ValueError, TypeError):
-        return False
-    return int(d.as_tuple().exponent) < -4
-
-
-def normalizar_linha_item_nfe(ln: dict[str, Any]) -> dict[str, Any]:
-    out = dict(ln)
-    qtd = decimal_qtd(ln.get("qtd"))
-    vu = decimal_moeda(ln.get("v_unit"))
-    vt = decimal_moeda(ln.get("v_total"))
-    calc = (qtd * vu).quantize(_MOEDA_Q, rounding=ROUND_HALF_UP)
-    if vt <= 0 and qtd > 0:
-        vt = calc
-    elif qtd > 0 and vu > 0 and abs(vt - calc) > Decimal("0.01"):
-        vt = calc
-    out["qtd"] = qtd_persistida(qtd)
-    out["v_unit"] = str(vu)
-    out["v_total"] = float(vt)
-    out["un"] = normalizar_unidade_nfe(ln.get("un") or ln.get("u_com") or ln.get("unidade"))
-    return out
-
-
-def normalizar_itens_nfe_saida(doc: dict[str, Any]) -> dict[str, Any]:
-    itens = doc.get("itens") if isinstance(doc.get("itens"), list) else []
-    doc["itens"] = [normalizar_linha_item_nfe(ln) if isinstance(ln, dict) else ln for ln in itens]
-    return doc
+        return Decimal(str(val or "0").replace(",", ".")).quantize(Decimal("0.01"))
+    except Exception:
+        return Decimal("0")
 
 
 def nfe_saida_serie_default() -> int:
@@ -170,88 +72,6 @@ def nfe_saida_serie_default() -> int:
 
 def nfe_saida_emitente_uf_default() -> str:
     return (config("NFE_DIST_DFE_UF", default="SP") or "SP").strip().upper()[:2]
-
-
-def uf_emitente_do_doc(doc: dict | None) -> str:
-    """UF do emitente da loja escolhida — não mistura Centro e Vila."""
-    from produtos.nfe_saida_regras_validas_util import estabelecimento_do_doc
-
-    loja = estabelecimento_do_doc(doc or {})
-    if loja:
-        try:
-            from produtos.nfce_config_util import nfce_cfg
-
-            uf = str(nfce_cfg(loja).get("uf") or "").strip().upper()[:2]
-            if len(uf) == 2:
-                return uf
-        except Exception:
-            pass
-    return nfe_saida_emitente_uf_default()
-
-
-def snapshot_emitente_loja(loja: str) -> dict[str, Any]:
-    from produtos.nfe_fiscal_config_util import mascarar_cnpj, parse_estabelecimento, rotulo_estabelecimento
-    from produtos.nfce_config_util import nfce_cfg
-
-    loja_n = parse_estabelecimento(loja)
-    if not loja_n:
-        return {}
-    cfg = nfce_cfg(loja_n)
-    cnpj = re.sub(r"\D", "", str(cfg.get("cnpj") or ""))[:14]
-    serie = None
-    try:
-        from produtos.models import NfeEstabelecimentoFiscal
-
-        row = NfeEstabelecimentoFiscal.objects.filter(estabelecimento=loja_n).first()
-        if row and row.serie_nfe_55:
-            serie = int(row.serie_nfe_55)
-    except Exception:
-        serie = None
-    if serie is None and loja_n == "centro":
-        serie = nfe_saida_serie_default()
-    return {
-        "estabelecimento": loja_n,
-        "rotulo": rotulo_estabelecimento(loja_n),
-        "cnpj": cnpj,
-        "cnpj_mascarado": mascarar_cnpj(cnpj) if len(cnpj) == 14 else "Pendente",
-        "uf": str(cfg.get("uf") or nfe_saida_emitente_uf_default() or "SP").strip().upper()[:2],
-        "serie": serie,
-        "serie_exibicao": str(serie) if serie else "Pendente",
-    }
-
-
-def aplicar_estabelecimento_no_doc(doc: dict[str, Any]) -> dict[str, Any]:
-    """Grava loja, CNPJ e série daquela loja. Não herda série do outro estabelecimento."""
-    from produtos.nfe_fiscal_config_util import parse_estabelecimento
-
-    fiscal = doc.get("fiscal") if isinstance(doc.get("fiscal"), dict) else {}
-    loja = parse_estabelecimento(doc.get("estabelecimento")) or parse_estabelecimento(fiscal.get("estabelecimento"))
-    doc["estabelecimento"] = loja or ""
-    fiscal = dict(fiscal)
-    if not loja:
-        fiscal.pop("estabelecimento", None)
-        doc["fiscal"] = fiscal
-        return doc
-    snap = snapshot_emitente_loja(loja)
-    fiscal["estabelecimento"] = loja
-    if snap.get("serie"):
-        fiscal["serie"] = int(snap["serie"])
-        doc["serie"] = int(snap["serie"])
-    elif loja == "vila":
-        fiscal.pop("serie", None)
-        if doc.get("serie") == nfe_saida_serie_default():
-            doc["serie"] = None
-    if snap.get("cnpj") and len(str(snap["cnpj"])) == 14:
-        doc["emitente_cnpj"] = snap["cnpj"]
-    doc["fiscal"] = fiscal
-    return doc
-
-
-def estabelecimento_sugerido_venda(v) -> str | None:
-    """Só sugere Centro/Vila quando o depósito da venda for inequívoco."""
-    from produtos.nfe_fiscal_config_util import parse_estabelecimento
-
-    return parse_estabelecimento(getattr(v, "deposito", None))
 
 
 def nfe_saida_tp_amb_default() -> int:
@@ -306,9 +126,6 @@ def fiscal_nota_vazio() -> dict[str, Any]:
         "serie": nfe_saida_serie_default(),
         "mod_frete": "9",
         "inf_compl": "",
-        "x_ped": "",
-        "x_nemp": "",
-        "x_cont": "",
     }
 
 
@@ -342,26 +159,19 @@ def _fiscal_produto_buscar(produto_id: str) -> dict[str, str]:
                 out[k] = v
     except Exception:
         pass
-    # NCM do modelo legado só se overlay/Mongo não trouxer classificação corrigida.
-    if not out.get("ncm"):
-        try:
-            from produtos.catalogo_agro import obter_produto_model
-
-            p = obter_produto_model(pid)
-            if p is not None and (p.ncm or "").strip():
-                ncm = normalizar_ncm_somente_digitos(p.ncm)
-                if len(ncm) == 8:
-                    out["ncm"] = ncm
-        except Exception:
-            pass
+    # Não completa com o campo solto da ficha. Sem a tríade aprovada, a nota sai sem NCM.
     return out
 
 
 def _cfop_item_prefill_venda(fis: dict[str, str], *, uf_dest: str, uf_emit: str | None = None) -> str:
-    """Só o CFOP cadastrado no produto. Não inventa 5102/6102."""
-    del uf_dest, uf_emit
+    """CFOP inicial do item: cadastro explícito ou sugestão por UF (nunca 5102 em interestadual sem cadastro)."""
+    ue = (uf_emit or nfe_saida_emitente_uf_default() or "SP").upper()[:2]
+    ud = (uf_dest or ue).upper()[:2]
+    inter = bool(ud and ue and ud != ue)
     cfop_cat = re.sub(r"\D", "", str(fis.get("cfop") or ""))[:4]
-    return cfop_cat if len(cfop_cat) == 4 else ""
+    if len(cfop_cat) == 4:
+        return cfop_cat
+    return cfop_padrao_destino(ud, ue)
 
 
 def _mapear_tpag_forma(forma: str) -> str:
@@ -486,26 +296,26 @@ def itens_de_venda(v) -> list[dict[str, Any]]:
     for it in v.itens.all():
         pid = str(it.produto_id_externo or "").strip()
         fis = _fiscal_produto_buscar(pid)
-        qtd = decimal_qtd(it.quantidade)
-        vu = decimal_moeda(it.valor_unitario)
-        vt = decimal_moeda(it.valor_total)
+        qtd = float(it.quantidade or 0)
+        vu = float(it.valor_unitario or 0)
+        vt = float(it.valor_total or 0)
         if vt <= 0 and qtd > 0:
-            vt = (qtd * vu).quantize(_MOEDA_Q, rounding=ROUND_HALF_UP)
+            vt = round(qtd * vu, 2)
         ncm = normalizar_ncm_somente_digitos(fis.get("ncm"))
         out.append(
             {
                 "produto_id": pid,
                 "codigo": str(it.codigo or "").strip(),
                 "descricao": str(it.descricao or "").strip(),
-                "qtd": qtd_persistida(qtd),
-                "un": normalizar_unidade_nfe(it.unidade),
+                "qtd": qtd,
+                "un": str(it.unidade or "UN").strip()[:12] or "UN",
                 "ncm": ncm if len(ncm) == 8 else "",
                 "cfop": _cfop_item_prefill_venda(fis, uf_dest=uf_dest, uf_emit=uf_emit),
                 "csosn": str(fis.get("csosn") or "").strip() or "",
                 "origem": str(fis.get("origem") or "0").strip()[:1] or "0",
                 "cst_pis_cofins": re.sub(r"\D", "", str(fis.get("cst_pis_cofins") or ""))[:2],
-                "v_unit": str(vu),
-                "v_total": float(vt),
+                "v_unit": vu,
+                "v_total": vt,
             }
         )
     return out
@@ -552,8 +362,6 @@ def doc_novo_vazio(*, usuario: str = "", venda_agro_id: int | None = None) -> di
         "c_stat": None,
         "x_motivo": "",
         "tp_amb": nfe_saida_tp_amb_default(),
-        "estabelecimento": "",
-        "emitente_cnpj": "",
         "destinatario": destinatario_vazio(),
         "itens": [],
         "pagamento": pagamento_vazio(),
@@ -576,11 +384,12 @@ def prefill_de_venda_agro(v, *, usuario: str = "") -> dict[str, Any]:
     doc["itens"] = itens_de_venda(v)
     doc["pagamento"] = pagamentos_de_venda(v)
     doc["venda_total_ref"] = float(_decimal(v.total))
-    sug = estabelecimento_sugerido_venda(v)
-    if sug:
-        doc["estabelecimento"] = sug
-        doc["estabelecimento_sugerido"] = sug
-        aplicar_estabelecimento_no_doc(doc)
+    uf = str(doc["destinatario"].get("uf") or "")[:2]
+    if uf:
+        cf = cfop_padrao_destino(uf)
+        for ln in doc["itens"]:
+            if isinstance(ln, dict) and not str(ln.get("cfop") or "").strip():
+                ln["cfop"] = cf
     if v.deposito:
         doc["fiscal"]["deposito_venda"] = str(v.deposito)
     return doc
@@ -622,36 +431,6 @@ def _serialize_doc(doc: dict) -> dict[str, Any]:
     nnf = out.get("nNF")
     serie = out.get("serie") or nfe_saida_serie_default()
     out["lista_numero_serie"] = f"{nnf or '—'} / {serie}" if nnf else "—"
-    try:
-        from produtos.nfe_saida_evento_util import faixa_cancelamento_sp, nota_ja_cancelada, resumo_eventos
-
-        out["eventos_resumo"] = resumo_eventos(out)
-        out["faixa_cancelamento"] = faixa_cancelamento_sp(out)
-        out["pode_cancelar"] = st == NFE_SAIDA_STATUS_AUTORIZADA and not nota_ja_cancelada(out)
-        out["pode_cce"] = st == NFE_SAIDA_STATUS_AUTORIZADA and not nota_ja_cancelada(out)
-    except Exception:
-        out["eventos_resumo"] = []
-        out["pode_cancelar"] = False
-        out["pode_cce"] = False
-    xml_full = out.get("xml_autorizado")
-    if xml_full:
-        out["xml_autorizado"] = xml_full
-    evs = out.get("eventos")
-    if isinstance(evs, list):
-        slim = []
-        for e in evs:
-            if not isinstance(e, dict):
-                continue
-            slim.append({k: v for k, v in e.items() if k != "xml"})
-        out["eventos"] = slim
-    from produtos.nfe_fiscal_config_util import parse_estabelecimento
-
-    loja = parse_estabelecimento(out.get("estabelecimento"))
-    if not loja:
-        fis = out.get("fiscal") if isinstance(out.get("fiscal"), dict) else {}
-        loja = parse_estabelecimento(fis.get("estabelecimento"))
-    out["estabelecimento"] = loja or ""
-    out["emitente"] = snapshot_emitente_loja(loja) if loja else {}
     return out
 
 
@@ -691,13 +470,9 @@ def salvar_documento_nfe_saida(db, doc_id: str | None, payload: dict, *, usuario
             "venda_total_ref",
             "tp_amb",
             "serie",
-            "estabelecimento",
-            "emitente_cnpj",
         ):
             if key in payload:
                 base[key] = payload[key]
-        aplicar_estabelecimento_no_doc(base)
-        normalizar_itens_nfe_saida(base)
         if usuario:
             base["usuario"] = usuario[:200]
         base["updated_at"] = now
@@ -736,13 +511,9 @@ def salvar_documento_nfe_saida(db, doc_id: str | None, payload: dict, *, usuario
         "venda_total_ref",
         "tp_amb",
         "serie",
-        "estabelecimento",
-        "emitente_cnpj",
     ):
         if key in payload:
             base[key] = payload[key]
-    aplicar_estabelecimento_no_doc(base)
-    normalizar_itens_nfe_saida(base)
     if usuario:
         base["usuario"] = usuario[:200]
     base["updated_at"] = now
@@ -1026,27 +797,11 @@ def validar_itens(itens: list) -> list[str]:
         if not str(ln.get("descricao") or "").strip():
             erros.append(f"Item {i + 1}: descrição.")
         try:
-            parse_decimal_br(ln.get("qtd"))
-        except (InvalidOperation, ValueError, TypeError):
-            erros.append(f"Item {i + 1}: quantidade inválida.")
-            continue
-        if qtd_tem_mais_de_4_casas(ln.get("qtd")):
-            erros.append(f"Item {i + 1}: quantidade com no máximo 4 casas decimais.")
-        q = decimal_qtd(ln.get("qtd"))
+            q = float(ln.get("qtd") or 0)
+        except (TypeError, ValueError):
+            q = 0
         if q <= 0:
             erros.append(f"Item {i + 1}: quantidade.")
-        elif q > _QTD_MAX:
-            erros.append(f"Item {i + 1}: quantidade acima do limite do XML.")
-        vu = decimal_moeda(ln.get("v_unit"))
-        vt = decimal_moeda(ln.get("v_total"))
-        calc = (q * vu).quantize(_MOEDA_Q, rounding=ROUND_HALF_UP)
-        if q > 0 and vu > 0 and vt > 0 and abs(vt - calc) > Decimal("0.01"):
-            erros.append(
-                f"Item {i + 1}: total R$ {vt} não confere com {qtd_persistida(q)} × R$ {vu} (= R$ {calc})."
-            )
-        un = normalizar_unidade_nfe(ln.get("un") or ln.get("u_com") or ln.get("unidade"))
-        if not un:
-            erros.append(f"Item {i + 1}: unidade.")
     return erros
 
 
@@ -1062,32 +817,6 @@ def validar_pagamentos(pagamentos: list, total: Decimal) -> list[str]:
         soma += _decimal(p.get("valor"))
     if abs(soma - total) > Decimal("0.02"):
         erros.append(f"Soma dos pagamentos (R$ {soma}) difere do total (R$ {total}).")
-    return erros
-
-
-def erros_cfop_coerente_uf(doc: dict) -> list[str]:
-    """Incompatibilidade CFOP × UF. Não converte 5xxx↔6xxx."""
-    dest = doc.get("destinatario") if isinstance(doc.get("destinatario"), dict) else {}
-    itens = doc.get("itens") if isinstance(doc.get("itens"), list) else []
-    ue = uf_emitente_do_doc(doc)
-    ud = str(dest.get("uf") or "").strip().upper()[:2]
-    if not ud:
-        return ["Informe a UF do destinatário."]
-    inter = bool(ue and ud and ud != ue)
-    erros: list[str] = []
-    for ln in itens:
-        if not isinstance(ln, dict):
-            continue
-        cf = re.sub(r"\D", "", str(ln.get("cfop") or ""))[:4]
-        if len(cf) != 4:
-            continue
-        if inter and not cf.startswith("6"):
-            erros.append(
-                f"CFOP {cf} é de operação interna; origem {ue} → destino {ud} é interestadual. "
-                "Não convertemos para 6xxx — cadastre e valide a regra."
-            )
-        elif not inter and not cf.startswith("5"):
-            erros.append(f"CFOP {cf} não é interno; origem {ue} → destino {ud} é operação interna.")
     return erros
 
 
@@ -1113,24 +842,19 @@ def checklist_conferencia(doc: dict, *, cert_ok: bool) -> list[dict[str, Any]]:
     )
     er_it = validar_itens(itens)
     row(len(er_it) == 0, "Itens e NCM", "; ".join(er_it)[:200])
-    from produtos.nfe_fiscal_config_util import parse_estabelecimento, rotulo_estabelecimento
-    from produtos.nfe_saida_regras_validas_util import estabelecimento_do_doc
-
-    loja = estabelecimento_do_doc(doc)
-    if loja:
-        row(True, "Estabelecimento emitente", rotulo_estabelecimento(loja))
-    else:
-        row(False, "Estabelecimento emitente", "Escolha Centro ou Vila Elias. Não assumimos Centro.")
-    ue = uf_emitente_do_doc(doc)
-    ud = str(dest.get("uf") or "").strip().upper()[:2]
-    er_cfop = erros_cfop_coerente_uf(doc)
-    if er_cfop:
-        row(False, "CFOP coerente com UF", " ".join(er_cfop)[:280])
-    elif ud:
-        inter = bool(ue and ud and ud != ue)
-        row(True, "CFOP coerente com UF", f"Origem {ue} → destino {ud} ({'interestadual' if inter else 'interna'}).")
-    else:
-        row(False, "CFOP coerente com UF", "Informe a UF do destinatário.")
+    ue = nfe_saida_emitente_uf_default()
+    ud = str(dest.get("uf") or ue)[:2]
+    inter = ud and ue and ud != ue
+    cfop_ok = True
+    for ln in itens:
+        if not isinstance(ln, dict):
+            continue
+        cf = str(ln.get("cfop") or "")
+        if inter and not cf.startswith("6"):
+            cfop_ok = False
+        if not inter and cf and not cf.startswith("5"):
+            cfop_ok = False
+    row(cfop_ok, "CFOP coerente com UF", "Interestadual: 6xxx · interna: 5xxx")
     er_pg = validar_pagamentos(pag, total)
     row(len(er_pg) == 0, "Pagamentos = total", "; ".join(er_pg)[:120])
     row(cert_ok, "Certificado A1 configurado", "")

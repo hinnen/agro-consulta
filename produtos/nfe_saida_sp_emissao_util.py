@@ -29,7 +29,7 @@ from produtos.nfce_sp_emissao_util import (
     _sanitizar_texto_xml,
     _sub,
 )
-from produtos.nfe_saida_util import decimal_moeda, decimal_qtd, nfe_saida_serie_default
+from produtos.nfe_saida_util import nfe_saida_serie_default
 from produtos.sefaz_xml_fiscal_util import tostring_sem_prefixos
 
 logger = logging.getLogger(__name__)
@@ -67,25 +67,19 @@ def _montar_chave_nfe(
     return ch43 + _dv_chave(ch43)
 
 
-def _cfg_emissao_nfe(
-    cnpj_emit: str,
-    tp_amb: int,
-    *,
-    loja: str | None = None,
-    serie_nfe: int | None = None,
-) -> dict[str, Any]:
+def _cfg_emissao_nfe(cnpj_emit: str, tp_amb: int) -> dict[str, Any]:
     from produtos.nfce_config_util import nfce_cfg, nfce_loja_de_cnpj
     from produtos.sefaz_dfe_client import _cfg_dist_dfe
 
     dfe = _cfg_dist_dfe()
     cnpj = re.sub(r"\D", "", cnpj_emit or dfe.get("cnpj") or "")[:14]
-    loja_n = loja or nfce_loja_de_cnpj(cnpj)
-    nfc = nfce_cfg(loja_n)
+    loja = nfce_loja_de_cnpj(cnpj)
+    nfc = nfce_cfg(loja)
     try:
         piso = int(config("NFE_EMISSAO_PROXIMO_NUMERO", default="1") or 1)
     except (TypeError, ValueError):
         piso = 1
-    serie = int(serie_nfe or nfe_saida_serie_default())
+    serie = nfe_saida_serie_default()
     return {
         "cert_path": dfe.get("cert_path") or nfc.get("cert_path") or "",
         "cert_password": dfe.get("cert_password") or nfc.get("cert_password") or "",
@@ -141,16 +135,14 @@ def _proximo_numero_nfe(cfg: dict[str, Any]) -> tuple[int, int]:
 
 
 def _cmun_destino(dest: dict, cfg_emit: dict) -> str:
-    from produtos.nfe_saida_regras_validas_util import cmun_destinatario_ou_erro
-
-    cmun, err = cmun_destinatario_ou_erro(
-        dest,
-        cidade_emit=str(cfg_emit.get("cidade") or ""),
-        cmun_emit=str(cfg_emit.get("cmun") or ""),
-    )
-    if err:
-        return ""
-    return cmun
+    raw = re.sub(r"\D", "", str(dest.get("cmun") or dest.get("cMun") or ""))[:7]
+    if len(raw) == 7:
+        return raw
+    dc = str(dest.get("cidade") or "").strip().lower()
+    ec = str(cfg_emit.get("cidade") or "").strip().lower()
+    if dc and ec and dc == ec:
+        return str(cfg_emit.get("cmun") or "")[:7]
+    return "3524600"
 
 
 def _id_dest(uf_emit: str, uf_dest: str) -> str:
@@ -185,7 +177,7 @@ def _preencher_dest_nfe(
     _sub(ender, "xLgr", _texto_endereco(dest.get("logradouro"), fallback="S/N"))
     _sub(ender, "nro", _texto_endereco(dest.get("numero"), fallback="S/N", max_len=60))
     _sub(ender, "xBairro", _texto_endereco(dest.get("bairro")))
-    _sub(ender, "cMun", _cmun_destino(dest, cfg_emit))
+    _sub(ender, "cMun", _cmun_destino(dest, cfg_emit) or "3524600")
     _sub(ender, "xMun", _texto_endereco(dest.get("cidade"), fallback="MUNICIPIO"))
     _sub(ender, "UF", str(dest.get("uf") or "SP").strip().upper()[:2])
     cep = re.sub(r"\D", "", str(dest.get("cep") or ""))[:8]
@@ -249,25 +241,11 @@ def _montar_xml_nfe_saida(
     pagamentos = doc.get("pagamento") if isinstance(doc.get("pagamento"), list) else []
 
     uf_emit = str(cfg.get("uf") or "SP")[:2]
-    apuracao = apurar_nfe_saida(
-        doc,
-        uf_emit=uf_emit,
-        cnpj_emit=str(cfg.get("cnpj") or ""),
-        data_emissao=dh_emi.date() if hasattr(dh_emi, "date") else None,
-    )
+    apuracao = apurar_nfe_saida(doc, uf_emit=uf_emit)
     if apuracao.bloqueios:
         raise FiscalBloqueio(apuracao.bloqueios[0])
     doc["fiscal_apuracao"] = apuracao_serializada(apuracao)
     dest = {**dest, **apuracao.destinatario}
-    from produtos.nfe_saida_compra_util import (
-        dados_compra_nfe,
-        inf_cpl_com_compra,
-        tem_compra_nfe,
-        unidade_comercial_nfe,
-        x_ped_item,
-    )
-
-    compra_hdr = dados_compra_nfe(doc)
 
     uf_dest = str(dest.get("uf") or uf_emit)[:2]
     dh_txt = dh_emi.strftime("%Y-%m-%dT%H:%M:%S-03:00")
@@ -330,19 +308,61 @@ def _montar_xml_nfe_saida(
 
     _preencher_dest_nfe(inf, dest, cfg, tp_amb=tp_amb)
 
+    from produtos.reforma_tributaria_sn_util import (
+        apurar_rt_sn_itens,
+        anexar_c_ativ_sn_prod,
+        anexar_ibscbs_item_sn,
+        anexar_ibscbstot_sn,
+        validar_estrutura_item_xml,
+    )
+
     total_prod = Decimal("0")
     ap_itens = apuracao.itens
+    rt_payload: list[dict] = []
+    for idx, ln in enumerate(itens, start=1):
+        if not isinstance(ln, dict):
+            continue
+        qtd = Decimal(str(ln.get("qtd") or 0))
+        vu = Decimal(str(ln.get("v_unit") or 0))
+        vt = Decimal(str(ln.get("v_total") or 0)).quantize(Decimal("0.01"))
+        if vt <= 0 and qtd > 0:
+            vt = (qtd * vu).quantize(Decimal("0.01"))
+        rt_payload.append(
+            {
+                "n_item": idx,
+                "v_prod": vt,
+                "v_frete": ln.get("v_frete") or 0,
+                "v_seg": ln.get("v_seg") or 0,
+                "v_outro": ln.get("v_outro") or 0,
+                "v_desc": ln.get("v_desc") or 0,
+                "fiscal": {
+                    "cst_ibs_cbs": ln.get("cst_ibs_cbs"),
+                    "c_class_trib": ln.get("c_class_trib"),
+                    "c_ativ_sn": ln.get("c_ativ_sn"),
+                    "produto_id": ln.get("produto_id"),
+                },
+            }
+        )
+    ap_rt = apurar_rt_sn_itens(rt_payload, dh_emi=dh_emi)
+    if ap_rt:
+        doc["fiscal_rt_sn"] = ap_rt.para_dict()
+        if ap_rt.bloqueios and ap_rt.injeta_xml:
+            raise FiscalBloqueio(ap_rt.bloqueios[0])
+    rt_por_item = {it.n_item: it for it in (ap_rt.itens if ap_rt else [])}
+
     for idx, ln in enumerate(itens, start=1):
         if not isinstance(ln, dict):
             continue
         item_fis = ap_itens[idx - 1] if idx <= len(ap_itens) else None
-        qtd = decimal_qtd(ln.get("qtd"))
-        vu = decimal_moeda(ln.get("v_unit"))
-        vt = decimal_moeda(ln.get("v_total"))
+        qtd = Decimal(str(ln.get("qtd") or 0))
+        vu = Decimal(str(ln.get("v_unit") or 0))
+        vt = Decimal(str(ln.get("v_total") or 0)).quantize(Decimal("0.01"))
         if vt <= 0 and qtd > 0:
-            vt = (qtd * vu).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+            vt = (qtd * vu).quantize(Decimal("0.01"))
         total_prod += vt
-        u_com = unidade_comercial_nfe(ln.get("un") or ln.get("u_com") or ln.get("unidade"))
+        u_com = str(ln.get("un") or "UN").strip().upper() or "UN"
+        if u_com not in ("UN", "KG", "G", "L", "ML", "M", "CM", "PC", "CX", "FD", "PCT", "DZ"):
+            u_com = "UN"
         det = ET.SubElement(inf, f"{{{NS}}}det")
         det.set("nItem", str(idx))
         prod = _sub(det, "prod")
@@ -350,8 +370,10 @@ def _montar_xml_nfe_saida(
         _sub(prod, "cProd", cod)
         _sub(prod, "cEAN", "SEM GTIN")
         _sub(prod, "xProd", _sanitizar_texto_xml(str(ln.get("descricao") or "PRODUTO"))[:120])
-        ncm = re.sub(r"\D", "", str(ln.get("ncm") or ""))[:8]
-        _sub(prod, "NCM", ncm.zfill(8))
+        ncm = re.sub(r"\D", "", str(ln.get("ncm") or ""))
+        if len(ncm) != 8:
+            raise FiscalBloqueio("NCM precisa ter 8 dígitos. O sistema não corta nem completa.")
+        _sub(prod, "NCM", ncm)
         cfop = re.sub(r"\D", "", str((item_fis.cfop if item_fis else ln.get("cfop")) or "5102"))[:4]
         _sub(prod, "CFOP", cfop.zfill(4))
         _sub(prod, "uCom", u_com[:6])
@@ -363,11 +385,9 @@ def _montar_xml_nfe_saida(
         _sub(prod, "qTrib", _q4(qtd))
         _sub(prod, "vUnTrib", _q4(vu))
         _sub(prod, "indTot", "1")
-        ped_item, n_item_ped = x_ped_item(ln, compra_hdr.get("x_ped") or "", idx)
-        if ped_item:
-            _sub(prod, "xPed", ped_item)
-        if n_item_ped:
-            _sub(prod, "nItemPed", n_item_ped)
+        rt_item = rt_por_item.get(idx)
+        if ap_rt and ap_rt.injeta_xml and rt_item:
+            anexar_c_ativ_sn_prod(prod, rt_item.c_ativ_sn)
         imposto = _sub(det, "imposto")
         if item_fis and item_fis.v_tot_trib is not None and item_fis.v_tot_trib > 0:
             _sub(imposto, "vTotTrib", _q2(item_fis.v_tot_trib))
@@ -382,6 +402,11 @@ def _montar_xml_nfe_saida(
             icmssn = _sub(icms, "ICMSSN102")
             _sub(icmssn, "orig", str(ln.get("origem") or "0")[:1])
             _sub(icmssn, "CSOSN", "102")
+        if ap_rt and ap_rt.injeta_xml and rt_item:
+            anexar_ibscbs_item_sn(imposto, rt_item)
+            erros_rt = validar_estrutura_item_xml(imposto)
+            if erros_rt:
+                raise FiscalBloqueio(f"Item {idx}: {erros_rt[0]}")
 
     total_nf = total_prod.quantize(Decimal("0.01"))
     icms_tot = _sub(inf, "total")
@@ -414,6 +439,8 @@ def _montar_xml_nfe_saida(
         tot_tags.append(("vTotTrib", _q2(apuracao.v_tot_trib_nf)))
     for tag, val in tot_tags:
         _sub(icms, tag, val)
+    if ap_rt and ap_rt.injeta_xml:
+        anexar_ibscbstot_sn(icms_tot, ap_rt)
 
     transp = _sub(inf, "transp")
     _sub(transp, "modFrete", mod_frete)
@@ -435,23 +462,19 @@ def _montar_xml_nfe_saida(
     if not pagamentos:
         _montar_det_pag(pag, {"tPag": "01", "vPag": total_nf, "xPag": ""})
 
+    inf_ad = _sub(inf, "infAdic")
+    obs_parts: list[str] = []
+    if doc.get("venda_agro_id"):
+        obs_parts.append(f"Venda Agro #{doc.get('venda_agro_id')}")
     extra = str(doc.get("inf_complementar") or fiscal.get("inf_compl") or "").strip()
-    inf_cpl = inf_cpl_com_compra(doc, extra, homolog=tp_amb == 2)
+    if extra:
+        obs_parts.append(extra)
     if apuracao.ibpt_texto:
-        ibpt = _sanitizar_texto_xml(apuracao.ibpt_texto)[:500]
-        if ibpt and ibpt not in inf_cpl:
-            inf_cpl = _sanitizar_texto_xml(f"{inf_cpl} | {ibpt}" if inf_cpl else ibpt)[:5000]
-    if inf_cpl:
-        inf_ad = _sub(inf, "infAdic")
-        _sub(inf_ad, "infCpl", inf_cpl[:5000])
-    if tem_compra_nfe(compra_hdr):
-        compra_el = _sub(inf, "compra")
-        if compra_hdr.get("x_nemp"):
-            _sub(compra_el, "xNEmp", compra_hdr["x_nemp"])
-        if compra_hdr.get("x_ped"):
-            _sub(compra_el, "xPed", compra_hdr["x_ped"])
-        if compra_hdr.get("x_cont"):
-            _sub(compra_el, "xCont", compra_hdr["x_cont"])
+        obs_parts.append(apuracao.ibpt_texto)
+    if tp_amb == 2:
+        obs_parts.insert(0, "NF-E EMITIDA EM AMBIENTE DE HOMOLOGACAO - SEM VALOR FISCAL")
+    if obs_parts:
+        _sub(inf_ad, "infCpl", _sanitizar_texto_xml(" | ".join(obs_parts))[:5000])
 
     return tostring_sem_prefixos(ET.tostring(nfe, encoding="unicode"))
 
@@ -462,19 +485,7 @@ def emitir_nfe_saida_sefaz(doc: dict, *, cnpj_emit: str) -> dict[str, Any]:
     from produtos.nfe_saida_xml_validate_util import validar_xml_nfe_xsd_obrigatorio
 
     tp_amb = int(doc.get("tp_amb") or 2)
-    from produtos.nfe_saida_regras_validas_util import estabelecimento_do_doc, resolver_cnpj_serie_emitente
-
-    cnpj_ok, serie_ok, err_em = resolver_cnpj_serie_emitente(doc, cnpj_pedido=cnpj_emit)
-    if err_em:
-        return {
-            "ok": False,
-            "status": NFE_SAIDA_STATUS_REJEITADA,
-            "erro": err_em,
-            "c_stat": 999,
-            "x_motivo": err_em,
-        }
-    loja_doc = estabelecimento_do_doc(doc, cnpj_emit=cnpj_ok)
-    cfg = _cfg_emissao_nfe(cnpj_ok, tp_amb, loja=loja_doc, serie_nfe=serie_ok)
+    cfg = _cfg_emissao_nfe(cnpj_emit, tp_amb)
     if not cfg.get("cert_path"):
         return {
             "ok": False,
@@ -498,7 +509,9 @@ def emitir_nfe_saida_sefaz(doc: dict, *, cnpj_emit: str) -> dict[str, Any]:
             "c_stat": 280,
         }
 
-    cfg["serie"] = int(serie_ok or cfg["serie"])
+    fiscal = doc.get("fiscal") if isinstance(doc.get("fiscal"), dict) else {}
+    serie_doc = int(fiscal.get("serie") or doc.get("serie") or cfg["serie"])
+    cfg["serie"] = serie_doc
 
     nnf_doc = doc.get("nNF")
     max_tentativas = 4
@@ -513,7 +526,7 @@ def emitir_nfe_saida_sefaz(doc: dict, *, cnpj_emit: str) -> dict[str, Any]:
             numero = None
         if numero is None:
             _, numero = _proximo_numero_nfe(cfg)
-        serie = int(cfg["serie"])
+        serie = serie_doc
         c_nf = _gerar_c_nf()
         dh_emi = timezone.localtime(timezone.now())
         chave = _montar_chave_nfe(

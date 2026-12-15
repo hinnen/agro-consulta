@@ -118,7 +118,6 @@ from .caixa_util import (
     pagamentos_por_forma_venda,
     registrar_retirada_turno_caixa,
     operador_label_de_pin,
-    usuario_movimento_de_pin_ou_sessao,
     resumo_esperado_por_forma,
     _agregar_resumo_turno_sessao,
     obter_sessao_caixa_aberta_request,
@@ -901,7 +900,12 @@ def _overlay_mapa_por_ids_chunked(ids: list[str]) -> dict[str, ProdutoGestaoOver
 
 
 def _mongo_produtos_por_overlay_codigo_busca(
-    q_raw: str, db, client_m, ja_ids: set[str]
+    q_raw: str,
+    db,
+    client_m,
+    ja_ids: set[str],
+    *,
+    include_inactive: bool = False,
 ) -> list[dict]:
     """Resolve produtos pelo código/barras gravados só no overlay Agro (SQLite) e variações locais.
 
@@ -930,12 +934,26 @@ def _mongo_produtos_por_overlay_codigo_busca(
         ProdutoMarcaVariacaoAgro.objects.filter(qv).values_list("produto_externo_id", flat=True)[:30]
     )
     seen_p: set[str] = set()
-    out: list[dict] = []
+    candidatos: list[str] = []
     for raw_pid in pids + pids_m:
         ps = str(raw_pid or "").strip()
         if not ps or ps in ja_ids or ps in seen_p:
             continue
         seen_p.add(ps)
+        candidatos.append(ps)
+    # «Somente ativos» grava no overlay. Sem este corte, a família GM volta
+    # inteira na busca do código mesmo depois de inativar.
+    if not include_inactive and candidatos:
+        fora = set(
+            ProdutoGestaoOverlayAgro.objects.filter(
+                produto_externo_id__in=[c[:64] for c in candidatos],
+                ativo_exibicao=False,
+            ).values_list("produto_externo_id", flat=True)
+        )
+        if fora:
+            candidatos = [c for c in candidatos if c[:64] not in fora]
+    out: list[dict] = []
+    for ps in candidatos:
         doc = _produto_mongo_por_id_externo(db, client_m, ps) if db is not None and client_m else None
         if doc:
             doc = _enriquecer_doc_mongo_nome_postgres(doc, ps)
@@ -1878,6 +1896,11 @@ def api_pdv_cadastro_rapido_criar(request):
         )
 
     ncm_digits = normalizar_ncm_somente_digitos(payload.get("ncm") or "")
+    if ncm_digits and len(ncm_digits) != 8:
+        return JsonResponse(
+            {"ok": False, "erro": "NCM precisa ter 8 dígitos, sem cortar nem completar."},
+            status=400,
+        )
 
     cod_sys = str(payload.get("codigo") or "").strip()
     cod_gm = str(payload.get("codigo_nfe") or payload.get("codigo_gm") or "").strip()
@@ -1937,7 +1960,7 @@ def api_pdv_cadastro_rapido_criar(request):
         ex["preco_custo_overlay"] = float(preco_custo)
     if ncm_digits:
         fiscal = dict(ex.get("fiscal") or {}) if isinstance(ex.get("fiscal"), dict) else {}
-        fiscal["ncm"] = ncm_digits[:14]
+        fiscal["ncm"] = ncm_digits
         ex["fiscal"] = fiscal
     ov.nome = nome[:300]
     if cb:
@@ -2989,22 +3012,35 @@ def _api_produtos_gestao_overlay_salvar_core(request):
             ("csosn", 7),
             ("origem", 4),
             ("cst_pis_cofins", 8),
+            ("cst_ibs_cbs", 3),
+            ("c_class_trib", 6),
+            ("c_ativ_sn", 2),
         ):
             if k in f_in:
-                f_prev[k] = str(f_in.get(k) or "").strip()[:mx]
+                bruto = str(f_in.get(k) or "").strip()
+                f_prev[k] = bruto if k == "ncm" else bruto[:mx]
     somente_agro_overlay = bool(
         p_doc is not None and _mongo_primeiro_bool(p_doc, ("CadastroSomenteAgro", "cadastroSomenteAgro"))
     )
     # Completa fiscal vazio com padrão SP/SN (NFC-e). Só grava bloco se veio no payload ou cadastro Agro.
     if ("fiscal" in payload and isinstance(payload.get("fiscal"), dict)) or somente_agro_overlay:
         mf = merge_fiscal_padrao_cadastro_manual_sp_sn(f_prev)
+        ncm_mf = str(mf.get("ncm") or "")
+        if ncm_mf and len(ncm_mf) != 8:
+            return JsonResponse(
+                {"ok": False, "erro": "NCM precisa ter 8 dígitos, sem cortar nem completar."},
+                status=400,
+            )
         ex["fiscal"] = {
-            "ncm": mf["ncm"][:14],
+            "ncm": ncm_mf,
             "cest": mf.get("cest", "").strip()[:10],
             "cfop": mf["cfop"][:7],
             "csosn": mf["csosn"][:7],
             "origem": mf["origem"][:4],
             "cst_pis_cofins": mf.get("cst_pis_cofins", "")[:8],
+            "cst_ibs_cbs": mf.get("cst_ibs_cbs", "")[:3],
+            "c_class_trib": mf.get("c_class_trib", "")[:6],
+            "c_ativ_sn": mf.get("c_ativ_sn", "")[:2],
         }
     if "kit" in payload and isinstance(payload.get("kit"), dict):
         k_in = payload["kit"]
@@ -3057,7 +3093,14 @@ def _api_produtos_gestao_overlay_salvar_core(request):
             prev_del = ex.get("delivery") if isinstance(ex.get("delivery"), dict) else {}
             if isinstance(prev_del.get("imagens_extras"), list) and prev_del.get("imagens_extras"):
                 d_del["imagens_extras"] = prev_del["imagens_extras"]
-        if d_del.get("ativo") or any(
+        from produtos.fotos_lote_util import decidir_delivery_modal
+
+        modo_foto, foto_final = decidir_delivery_modal(ov, d_del, raw_del)
+        if modo_foto == "intocado":
+            ex["delivery"] = foto_final
+        elif modo_foto == "protegido":
+            ex["delivery"] = foto_final
+        elif d_del.get("ativo") or any(
             (
                 d_del.get("titulo"),
                 d_del.get("descricao"),
@@ -3387,6 +3430,15 @@ def _api_produtos_gestao_overlay_salvar_core(request):
         cst_f = str(mff.get("cst_pis_cofins") or "").strip()
         if cst_f:
             set_fiscal["CstPisCofins"] = cst_f[:10]
+        cst_ibs = str(mff.get("cst_ibs_cbs") or "").strip()
+        if cst_ibs:
+            set_fiscal["CstIbsCbs"] = cst_ibs[:3]
+        c_class = str(mff.get("c_class_trib") or "").strip()
+        if c_class:
+            set_fiscal["CClassTrib"] = c_class[:6]
+        c_ativ = str(mff.get("c_ativ_sn") or "").strip()
+        if c_ativ:
+            set_fiscal["CAtivSN"] = c_ativ[:2]
         if set_fiscal and mongo_grava:
             try:
                 db[client.col_p].update_one(
@@ -3542,6 +3594,10 @@ def _api_produtos_gestao_overlay_salvar_core(request):
             cache.set(CATALOGO_PDV_CACHE_PREV_ENTRY_KEY, cur_cat, timeout=86400 * 3)
         cache.delete(CATALOGO_PDV_CACHE_ENTRY_KEY)
         hoje_slim = timezone.localdate().isoformat()
+        # Literais v2–v5: provas antigas. v6–v8: o caixa usa a chave nova.
+        cache.delete(f"pdv_catalogo_slim_v8:{hoje_slim}")
+        cache.delete(f"pdv_catalogo_slim_v7:{hoje_slim}")
+        cache.delete(f"pdv_catalogo_slim_v6:{hoje_slim}")
         cache.delete(f"pdv_catalogo_slim_v5:{hoje_slim}")
         cache.delete(f"pdv_catalogo_slim_v4:{hoje_slim}")
         cache.delete(f"pdv_catalogo_slim_v3:{hoje_slim}")
@@ -11790,7 +11846,6 @@ def vendas_lojas_catalogo(request):
     )
 
 
-
 @never_cache
 @require_GET
 @exigir_hub_operador_html
@@ -11809,7 +11864,6 @@ def vendas_lojas_pedido(request):
             "url_pin": reverse("vendas_lojas_pin"),
         },
     )
-
 
 
 def _contexto_ajuste_mobile(request):
@@ -11982,6 +12036,52 @@ def vendas_lojas_resumo(request):
             "hub_url": reverse("vendas_lojas_hub"),
         },
     )
+
+
+from produtos.vendas_lojas_dashboard_acesso_util import (
+    exigir_dashboard_mobile_api,
+    exigir_dashboard_mobile_html,
+    operador_rotulo_dashboard,
+)
+
+
+@never_cache
+@require_GET
+@exigir_dashboard_mobile_html
+def vendas_lojas_dashboard(request):
+    """Dashboard mobile (Etapa 1) — botão separado; staff desktop ou PIN gerência."""
+    return render(
+        request,
+        "produtos/vendas_lojas_dashboard.html",
+        {
+            "operador": operador_rotulo_dashboard(request),
+            "hub_url": reverse("vendas_lojas_hub"),
+            "api_resumo_url": reverse("api_vendas_lojas_dashboard_resumo"),
+        },
+    )
+
+
+@never_cache
+@require_GET
+@exigir_dashboard_mobile_api
+def api_vendas_lojas_dashboard_resumo(request):
+    """GET read-only: faturamento real Centro/Vila por período (PostgreSQL)."""
+    from produtos.vendas_lojas_dashboard_resumo_util import montar_resumo_dashboard
+
+    loja = request.GET.get("loja")
+    inicio = request.GET.get("inicio")
+    fim = request.GET.get("fim")
+    try:
+        payload = montar_resumo_dashboard(loja=loja, inicio=inicio, fim=fim)
+    except ValueError as exc:
+        return JsonResponse({"ok": False, "erro": str(exc)}, status=400)
+    except Exception:
+        logging.getLogger(__name__).exception("api_vendas_lojas_dashboard_resumo")
+        return JsonResponse(
+            {"ok": False, "erro": "Não foi possível carregar o resumo agora."},
+            status=503,
+        )
+    return JsonResponse(payload)
 
 
 def _vendas_lojas_media_bloco(vendido, dia_todo, ate_agora) -> dict:
@@ -13385,15 +13485,11 @@ def api_caixa_movimento(request):
         if rot:
             pref = f"[PIN {rot}] "
             obs = (pref + obs)[:500]
-    # Sempre PIN/sessão PIN — nunca login Chrome (Nathan ≠ Renan no PC).
+    user_mov = request.user if request.user.is_authenticated else None
     if pin:
-        try:
-            from produtos.pdv_transf_loja_util import gravar_operador_sessao_pdv
-
-            gravar_operador_sessao_pdv(request, pin)
-        except Exception:
-            pass
-    user_mov = usuario_movimento_de_pin_ou_sessao(request, pin)
+        u_pin = usuario_django_de_pin(pin)
+        if u_pin is not None:
+            user_mov = u_pin
     mov = MovimentoCaixa.objects.create(
         sessao_caixa=sessao,
         tipo=tipo,
@@ -16892,7 +16988,7 @@ def api_entrada_nota_salvar(request):
         col_pessoa=col_pessoa,
     )
     if r.get("ok"):
-        _entrada_nota_propagar_precos_e_invalidar_catalogo(
+        fis = _entrada_nota_propagar_precos_e_invalidar_catalogo(
             client,
             db,
             linhas,
@@ -16900,7 +16996,11 @@ def api_entrada_nota_salvar(request):
             user_pk=int(request.user.pk) if request.user.is_authenticated else None,
             emit_cnpj=str(cab.get("emit_cnpj") or ""),
             fornecedor_nome=str(cab.get("emit_nome") or ""),
-        )
+        ) or {}
+        r["ncm_sugestao"] = {
+            "guardadas": int(fis.get("sugestoes") or 0),
+            "imposto_copiado": False,
+        }
     st = 200 if r.get("ok") else 400
     return JsonResponse(r, status=st)
 
@@ -17109,10 +17209,10 @@ def _entrada_nota_propagar_precos_e_invalidar_catalogo(
     user_pk: int | None = None,
     emit_cnpj: str = "",
     fornecedor_nome: str = "",
-) -> None:
+) -> dict | None:
     """P. venda da grade → Mongo + overlay; vínculo cProd **sempre no Postgres**."""
     if not linhas:
-        return
+        return None
     col_p = "DtoProduto"
     if client is not None:
         col_p = getattr(client, "col_p", None) or "DtoProduto"
@@ -17123,19 +17223,26 @@ def _entrada_nota_propagar_precos_e_invalidar_catalogo(
         )
     except Exception:
         logger.warning("_entrada_nota_propagar: vinculos cProd NF", exc_info=True)
+    fis = {
+        "ok": True,
+        "atualizados_produto": 0,
+        "atualizados_overlay": 0,
+        "atualizados_mongo": 0,
+        "sugestoes": 0,
+        "produto_ids": [],
+    }
     try:
         propagar_fornecedor_nf_catalogo_entrada_nota(linhas, fornecedor_nome)
         propagar_campos_vazios_nf_catalogo_entrada_nota(linhas)
     except Exception:
         logger.warning("_entrada_nota_propagar: fornecedor NF", exc_info=True)
-    if db is None or client is None:
-        return
-    pr = propagar_precos_venda_catalogo_entrada_nota(db, client, linhas, _usuario_label=usuario)
-    fis = {"ok": True, "atualizados_produto": 0, "atualizados_overlay": 0, "produto_ids": []}
     try:
         fis = propagar_fiscal_nf_catalogo_entrada_nota(linhas, db=db, client_m=client)
     except Exception:
-        logger.warning("_entrada_nota_propagar: fiscal NF", exc_info=True)
+        logger.warning("_entrada_nota_propagar: sugestao NCM", exc_info=True)
+    if db is None or client is None:
+        return fis
+    pr = propagar_precos_venda_catalogo_entrada_nota(db, client, linhas, _usuario_label=usuario)
     mudou = (
         (pr.get("atualizados_mongo") or 0) > 0
         or (pr.get("atualizados_overlay") or 0) > 0
@@ -17155,6 +17262,7 @@ def _entrada_nota_propagar_precos_e_invalidar_catalogo(
                 batch.append(s)
         if batch:
             _erp_produto_pendentes_extend_batch(uid, batch)
+    return fis
 
 
 def _entrada_nota_propagar_precos_se_mudou(
@@ -18501,8 +18609,6 @@ def api_entrada_nota_fornecedores(request):
         }
     )
 
-
-@login_required(login_url="/entrar/")
 
 @login_required(login_url="/entrar/")
 @require_POST
@@ -22100,8 +22206,6 @@ def _anexar_retirada_turno_caixa_saida(
     plano: str,
     motivo: str,
     desc_linha: str,
-    usuario=None,
-    pin: str = "",
 ) -> bool:
     """Registra retirada no turno aberto. Retorna False se o caixa não estiver aberto."""
     try:
@@ -22118,8 +22222,6 @@ def _anexar_retirada_turno_caixa_saida(
             valor=Decimal(str(valor)),
             forma_nome=forma_nome,
             observacao=obs[:500],
-            usuario=usuario,
-            pin=pin,
         )
         if mov:
             out["movimento_caixa_id"] = mov.pk
@@ -22311,19 +22413,6 @@ def api_lancamentos_saida_caixa(request):
     if not banco_nome or not forma_nome:
         return JsonResponse({"ok": False, "erro": "Informe conta/banco e forma de pagamento."}, status=400)
 
-    pin = str(payload.get("pin") or payload.get("pin_operador") or "").strip()
-    ok_pin, usuario, err_pin = operador_label_de_pin(pin)
-    if not ok_pin:
-        return JsonResponse(
-            {"ok": False, "erro": err_pin or "Digite seu PIN (cadastro RH) para registrar a saída."},
-            status=403,
-        )
-    # Sessão completa (nome + user_id + fresco) — nunca só o login Chrome.
-    from produtos.pdv_transf_loja_util import gravar_operador_sessao_pdv
-
-    gravar_operador_sessao_pdv(request, pin)
-    user_pin = usuario_django_de_pin(pin)
-
     if is_deposito:
         bn_up = banco_nome.upper()
         if bn_up.startswith("CAIXA") or bn_up in ("CAIXA 1", "CAIXA1"):
@@ -22342,8 +22431,6 @@ def api_lancamentos_saida_caixa(request):
             valor=Decimal(str(valor)),
             forma_nome=forma_nome,
             observacao=desc_dep,
-            usuario=user_pin,
-            pin=pin,
         )
         if not mov_dep:
             return JsonResponse(
@@ -22367,6 +22454,16 @@ def api_lancamentos_saida_caixa(request):
     # Mongo ERP desligado na loja: db pode ser None. O dispatch abaixo grava
     # TituloFinanceiroAgro (Postgres). Não retornar 503 «Mongo indisponível»
     # (vira «serviço legado» no middleware) — quebra saída Alimentação / planos comuns.
+
+    pin = str(payload.get("pin") or payload.get("pin_operador") or "").strip()
+    ok_pin, usuario, err_pin = operador_label_de_pin(pin)
+    if not ok_pin:
+        return JsonResponse(
+            {"ok": False, "erro": err_pin or "Digite seu PIN (cadastro RH) para registrar a saída."},
+            status=403,
+        )
+    request.session["pdv_operador_nome"] = usuario[:120]
+    request.session.modified = True
 
     if plano_id_req:
         partes = []
@@ -22393,7 +22490,7 @@ def api_lancamentos_saida_caixa(request):
             forma_id=str(payload.get("forma_id") or "").strip() or None,
             banco_nome=banco_nome,
             banco_id=str(payload.get("banco_id") or "").strip() or None,
-            usuario=user_pin,
+            usuario=request.user,
             observacao_desc=desc_linha,
         )
         if alt is not None:
@@ -22417,8 +22514,6 @@ def api_lancamentos_saida_caixa(request):
                     plano=plano,
                     motivo=motivo,
                     desc_linha=desc_linha,
-                    usuario=user_pin,
-                    pin=pin,
                 )
             return JsonResponse(out, status=st)
         return JsonResponse(
@@ -22450,7 +22545,7 @@ def api_lancamentos_saida_caixa(request):
             forma_id=str(payload.get("forma_id") or "").strip() or None,
             banco_nome=banco_nome,
             banco_id=str(payload.get("banco_id") or "").strip() or None,
-            usuario=user_pin,
+            usuario=request.user,
             observacao_desc=desc_linha,
         )
         if alt is not None:
@@ -22475,8 +22570,6 @@ def api_lancamentos_saida_caixa(request):
                     plano=plano,
                     motivo=motivo,
                     desc_linha=desc_linha,
-                    usuario=user_pin,
-                    pin=pin,
                 )
             return JsonResponse(out, status=st)
         return JsonResponse(
@@ -22574,7 +22667,7 @@ def api_lancamentos_saida_caixa(request):
                 data_competencia=dc,
                 empresa_nome=empresa_nome,
                 valor=valor,
-                usuario=user_pin,
+                usuario=request.user,
             )
         except Exception:
             logger.exception("RH: vale automático pós-saída caixa")
@@ -22597,8 +22690,6 @@ def api_lancamentos_saida_caixa(request):
                 plano=plano,
                 motivo=motivo,
                 desc_linha=desc_linha,
-                usuario=user_pin,
-                pin=pin,
             )
         else:
             out["sem_retirada_caixa"] = True
@@ -24279,11 +24370,15 @@ def _merge_produtos_overlay_codigo_consulta(
     prods: list[dict],
     db,
     client_m,
+    *,
+    include_inactive: bool = False,
 ) -> list[dict]:
     """Prefixa achados por código só no overlay Agro — mesmo merge que ``/api/buscar/?q=``."""
     q = str(q or "").strip()
     vistos = {str(p.get("Id") or p["_id"]) for p in (prods or [])}
-    extras = _mongo_produtos_por_overlay_codigo_busca(q, db, client_m, vistos)
+    extras = _mongo_produtos_por_overlay_codigo_busca(
+        q, db, client_m, vistos, include_inactive=include_inactive
+    )
     if extras:
         return list(extras) + list(prods)
     return list(prods)
@@ -24320,7 +24415,9 @@ def motor_busca_consulta_documentos(
         regex_stage3_cap=regex_stage3_cap,
         regex_stage3b_cap=regex_stage3b_cap,
     )
-    return _merge_produtos_overlay_codigo_consulta(q, prods, db, client_m)
+    return _merge_produtos_overlay_codigo_consulta(
+        q, prods, db, client_m, include_inactive=include_inactive
+    )
 
 
 def _buscar_mongo_lite_consulta(
@@ -25468,6 +25565,9 @@ def _merge_fiscal_overlay_sobre_row_cadastro(row: dict, ov: ProdutoGestaoOverlay
         ("csosn", "csosn", 10),
         ("origem", "origem_mercadoria", 8),
         ("cst_pis_cofins", "cst_pis_cofins", 8),
+        ("cst_ibs_cbs", "cst_ibs_cbs", 3),
+        ("c_class_trib", "c_class_trib", 6),
+        ("c_ativ_sn", "c_ativ_sn", 2),
     )
     for json_k, row_k, mx in mapping:
         v = str(fis.get(json_k) or "").strip()
@@ -25965,6 +26065,9 @@ def _montar_produto_cadastro_detalhe(db, client_m, p: dict) -> dict:
         "cst_pis_cofins": _mongo_primeiro_texto(
             p, ("CstPisCofins", "CSTPIS", "PisCofinsCST", "CstPis", "CstCofins")
         ),
+        "cst_ibs_cbs": _mongo_primeiro_texto(p, ("CstIbsCbs", "CSTIBSCBS", "CstIbs")),
+        "c_class_trib": _mongo_primeiro_texto(p, ("CClassTrib", "cClassTrib", "ClassTrib")),
+        "c_ativ_sn": _mongo_primeiro_texto(p, ("CAtivSN", "cAtivSN", "AtivSN")),
         "composicao": _composicao_efetiva_produto_agro(ov_det, p),
         "similares": _resolver_similares_produto_mongo(db, client_m, p),
     }
@@ -26666,6 +26769,9 @@ def api_produtos_cadastro_detalhe(request, produto_id: str):
                 ("csosn", "csosn"),
                 ("origem_mercadoria", "origem"),
                 ("cst_pis_cofins", "cst_pis_cofins"),
+                ("cst_ibs_cbs", "cst_ibs_cbs"),
+                ("c_class_trib", "c_class_trib"),
+                ("c_ativ_sn", "c_ativ_sn"),
             ):
                 if not str(stub.get(row_k) or "").strip():
                     stub[row_k] = pad[pad_k]
@@ -26710,6 +26816,9 @@ def api_produtos_cadastro_detalhe(request, produto_id: str):
             ("csosn", "csosn"),
             ("origem_mercadoria", "origem"),
             ("cst_pis_cofins", "cst_pis_cofins"),
+            ("cst_ibs_cbs", "cst_ibs_cbs"),
+            ("c_class_trib", "c_class_trib"),
+            ("c_ativ_sn", "c_ativ_sn"),
         ):
             if not str(detalhe.get(row_k) or "").strip():
                 detalhe[row_k] = pad[pad_k]
@@ -28473,8 +28582,12 @@ def api_login_mobile(request):
         # Gate de uma abertura: o GET da tela consome e libera a lista.
         request.session["ajuste_mobile_gate"] = True
         request.session["ajuste_mobile_operador"] = (operador or "")[:120]
-        user_pin = usuario_django_de_pin(pin)
-        uid = getattr(user_pin, "pk", None) if user_pin is not None else None
+        perfil = (
+            PerfilUsuario.objects.select_related("user")
+            .filter(senha_rapida=pin, ativo=True)
+            .first()
+        )
+        uid = getattr(getattr(perfil, "user", None), "pk", None) if perfil else None
         if uid:
             request.session["ajuste_mobile_user_id"] = int(uid)
         else:
@@ -28709,15 +28822,12 @@ def api_pdv_registrar_operador(request):
 def api_ajustar_estoque(request):
     pin = request.POST.get("pin")
     perfil_pin = None
-    user_pin_direto = None
-    rotulo_pin_direto = ""
     if pin and pin != "SESSAO":
-        ok_pin_aj, rotulo_pin_direto, err_pin_aj = operador_label_de_pin(pin)
-        if ok_pin_aj:
-            user_pin_direto = usuario_django_de_pin(pin)
-            perfil_pin = user_pin_direto or True
-        elif err_pin_aj:
-            return JsonResponse({"ok": False, "erro": err_pin_aj}, status=403)
+        perfil_pin = (
+            PerfilUsuario.objects.select_related("user")
+            .filter(senha_rapida=pin, ativo=True)
+            .first()
+        )
     from produtos.vendas_lojas_ajuste_sessao_util import (
         sincronizar_ajuste_mobile_desde_hub,
         sessao_ajuste_mobile_ok,
@@ -28748,8 +28858,12 @@ def api_ajustar_estoque(request):
                         or (getattr(user_op, "username", None) or "").strip()
                     )
             elif perfil_pin is not None:
-                user_op = user_pin_direto
-                rotulo = (rotulo_pin_direto or "").strip()
+                user_op = getattr(perfil_pin, "user", None)
+                if user_op is not None:
+                    rotulo = (
+                        (user_op.get_full_name() or "").strip()
+                        or (getattr(user_op, "username", None) or "").strip()
+                    )
             nome_base = str(request.POST.get("nome_produto") or "").strip()
             # Grava nome do operador no texto — nunca o PIN
             if rotulo and rotulo not in nome_base:
@@ -28830,10 +28944,12 @@ def _autorizar_pin_ajuste_request(request) -> tuple[bool, str]:
         if sessao_ajuste:
             return True, ""
         return False, "Sessão de ajuste expirada. Digite o PIN."
-    ok_pin, err_pin = validar_pin_operador(pin)
-    if ok_pin:
+    perfil = (
+        PerfilUsuario.objects.filter(senha_rapida=pin, ativo=True).only("id").first()
+    )
+    if perfil is not None:
         return True, ""
-    return False, err_pin or "PIN incorreto."
+    return False, "PIN incorreto."
 
 
 def _saldo_catalogo_apos_remover_ajuste(pid: str, dep: str, saldo_erp_fallback) -> Decimal:
@@ -29307,7 +29423,15 @@ def _try_criar_produto_mongo_somente_agro(request, payload: dict) -> tuple[JsonR
 
     fiscal_raw = payload.get("fiscal") if isinstance(payload.get("fiscal"), dict) else {}
     fiscal_m = merge_fiscal_padrao_cadastro_manual_sp_sn(fiscal_raw)
-    ncm = str(fiscal_m.get("ncm") or "").strip()[:16]
+    ncm = str(fiscal_m.get("ncm") or "").strip()
+    if ncm and len(ncm) != 8:
+        return (
+            JsonResponse(
+                {"ok": False, "erro": "NCM precisa ter 8 dígitos, sem cortar nem completar."},
+                status=400,
+            ),
+            None,
+        )
     cest = str(fiscal_m.get("cest") or "").strip()[:12]
     cfop = str(fiscal_m.get("cfop") or "").strip()[:10]
     csosn = str(fiscal_m.get("csosn") or "").strip()[:10]
@@ -29405,6 +29529,15 @@ def _try_criar_produto_mongo_somente_agro(request, payload: dict) -> tuple[JsonR
     cst_pc = str(fiscal_m.get("cst_pis_cofins") or "").strip()[:10]
     if cst_pc:
         doc["CstPisCofins"] = cst_pc
+    cst_ibs_doc = str(fiscal_m.get("cst_ibs_cbs") or "").strip()[:3]
+    if cst_ibs_doc:
+        doc["CstIbsCbs"] = cst_ibs_doc
+    c_class_doc = str(fiscal_m.get("c_class_trib") or "").strip()[:6]
+    if c_class_doc:
+        doc["CClassTrib"] = c_class_doc
+    c_ativ_doc = str(fiscal_m.get("c_ativ_sn") or "").strip()[:2]
+    if c_ativ_doc:
+        doc["CAtivSN"] = c_ativ_doc
     if cest:
         doc["CEST"] = cest
 
@@ -31037,6 +31170,11 @@ def api_enviar_pedido_erp(request):
             {"ok": False, "erro": err_pin_op, "precisa_pin": True},
             status=403,
         )
+    from produtos.ncm_cobranca_gate import recusar_cobranca_ncm
+
+    recusa_ncm = recusar_cobranca_ncm(request, data)
+    if recusa_ncm is not None:
+        return recusa_ncm
     from produtos.views_mp_point import mp_point_bloqueio_info, mp_point_rejeitar_venda_erp_sem_maquina
 
     bloqueio_mp = mp_point_bloqueio_info(request)
@@ -32178,8 +32316,10 @@ def api_pdv_catalogo_slim(request):
     from produtos import catalogo_agro as cat_agro
 
     hoje = timezone.localdate().isoformat()
-    # v6: não manda modo=grupos sem precos_grupos (bug #24 milho/lista).
-    ck = f"pdv_catalogo_slim_v7:{hoje}"
+    # v8: não reaproveita pacote de antes de inativar (v7 durava 30 min).
+    from produtos.catalogo_agro import chave_cache_catalogo_slim_pdv
+
+    ck = chave_cache_catalogo_slim_pdv(hoje)
     hit = cache.get(ck)
     if isinstance(hit, dict) and isinstance(hit.get("produtos"), list) and hit["produtos"]:
         return JsonResponse(hit)
@@ -32193,7 +32333,7 @@ def api_pdv_catalogo_slim(request):
         "ok": True,
         "slim": True,
         "produtos": produtos,
-        "catalog_version": f"slim-v5-{hoje}-{len(produtos)}",
+        "catalog_version": f"slim-v8-{hoje}-{len(produtos)}",
         "catalog_updated_at": timezone.now().isoformat(),
     }
     cache.set(ck, body, timeout=1800)
@@ -34537,7 +34677,7 @@ def api_pdv_entrega_pendente_assumir(request, pk):
     username = ""
     if user and getattr(user, "is_authenticated", False):
         username = (user.get_full_name() or "").strip() or user.get_username() or ""
-    ent, erro = assumir_entrega_loja(pk, loja=loja, username=username)
+    ent, erro, assumida_agora = assumir_entrega_loja(pk, loja=loja, username=username)
     if erro and not ent:
         status = 409 if "Já assumida" in erro else 400
         return JsonResponse({"ok": False, "erro": erro}, status=status)
@@ -34545,7 +34685,7 @@ def api_pdv_entrega_pendente_assumir(request, pk):
         return JsonResponse({"ok": False, "erro": "Entrega não encontrada."}, status=404)
     row = serializar_entrega_pendente_pdv(ent)
     row["sessao_caixa_label"] = _sessao_caixa_label_entrega(ent) if ent.sessao_caixa_id else "Sem caixa vinculado"
-    return JsonResponse({"ok": True, "entrega": row, "ja_sua": (ent.loja_entrega or "") == loja})
+    return JsonResponse({"ok": True, "entrega": row, "ja_sua": True, "assumida_agora": assumida_agora})
 
 
 @login_required(login_url="/entrar/")

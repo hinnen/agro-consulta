@@ -28,9 +28,19 @@ def _dec(v: Any) -> Decimal:
 
 
 @lru_cache(maxsize=4096)
+def _aliquotas_sem_inventar_ncm(ncm: str, uf: str = "SP") -> tuple[Decimal, Decimal, Decimal]:
+    """Não troca NCM vazio por 23099020 e não consulta código incompleto."""
+    digits = re.sub(r"\D", "", str(ncm or ""))
+    if len(digits) != 8:
+        return Decimal("0"), Decimal("0"), Decimal("0")
+    return _ibpt_aliquotas_ncm(digits, uf)
+
+
 def _ibpt_aliquotas_ncm(ncm: str, uf: str = "SP") -> tuple[Decimal, Decimal, Decimal]:
     """Percentuais IBPT (nacional, estadual, municipal) por NCM."""
-    ncm8 = re.sub(r"\D", "", ncm)[:8].zfill(8)
+    ncm8 = re.sub(r"\D", "", ncm or "")
+    if len(ncm8) != 8:
+        return Decimal("0"), Decimal("0"), Decimal("0")
     token = _cfg("NFC_E_IBPT_TOKEN")
     cnpj = re.sub(r"\D", "", _cfg("NFC_E_IBPT_CNPJ") or _cfg("NFC_E_CNPJ"))[:14]
     if token and len(cnpj) == 14:
@@ -78,7 +88,7 @@ def ibpt_valor_item(
     if sub <= 0:
         return Decimal("0.00")
     fis = fiscal or fiscal_por_produto_id(str(getattr(item, "produto_id_externo", "") or ""), db=db, col_p=col_p)
-    nac_p, est_p, mun_p = _ibpt_aliquotas_ncm(fis.get("ncm") or "23099020", uf)
+    nac_p, est_p, mun_p = _aliquotas_sem_inventar_ncm(fis.get("ncm") or "", uf)
     fed = (sub * nac_p / Decimal("100")).quantize(Decimal("0.01"), ROUND_HALF_UP)
     est = (sub * est_p / Decimal("100")).quantize(Decimal("0.01"), ROUND_HALF_UP)
     mun = (sub * mun_p / Decimal("100")).quantize(Decimal("0.01"), ROUND_HALF_UP)
@@ -100,7 +110,7 @@ def calcular_ibpt_venda_itens(
             continue
         pid = str(getattr(it, "produto_id_externo", "") or "")
         fis = fiscal_por_produto_id(pid, db=db, col_p=col_p)
-        nac_p, est_p, mun_p = _ibpt_aliquotas_ncm(fis.get("ncm") or "23099020", uf)
+        nac_p, est_p, mun_p = _aliquotas_sem_inventar_ncm(fis.get("ncm") or "", uf)
         fed += (sub * nac_p / Decimal("100")).quantize(Decimal("0.01"), ROUND_HALF_UP)
         est += (sub * est_p / Decimal("100")).quantize(Decimal("0.01"), ROUND_HALF_UP)
         mun += (sub * mun_p / Decimal("100")).quantize(Decimal("0.01"), ROUND_HALF_UP)

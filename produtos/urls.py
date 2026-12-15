@@ -23,17 +23,18 @@ from . import views_repasse_vila
 from . import views_tabela_preco_forma
 from . import views_cliente_cadastro
 from . import views_cliente_cartao
-from . import views_qr_publico
 from . import views_cliente_planilha
 from . import views_link_curto_centro
 from . import views_link_curto_vila
+from . import views_qr_publico
 from . import bug_report_views
 from . import ajuste_codigo_pendente_views
 from . import views_planos_conta
-from . import views_nfe_fiscal_config
 from . import views_conta_bancaria_loja
 from . import contagem_ciclica_views
 from . import contagem_ciclica_admin_views
+from . import ncm_pendencias_view
+from . import views_fotos_lote
 from . import views_fotos_produto
 from . import views_etiquetas_solicitacao
 from . import views_meta_vendas
@@ -418,6 +419,11 @@ urlpatterns = [
         views.produtos_cadastro_erp_view,
         name='produtos_cadastro_erp',
     ),
+    path(
+        'api/produtos/ncm-pendencias/',
+        ncm_pendencias_view.api_ncm_pendencias,
+        name='api_ncm_pendencias',
+    ),
     path('produtos/gestao/', views.produtos_gestao_view, name='produtos_gestao'),
     path('produtos/etiquetas/', views.produtos_etiquetas_view, name='produtos_etiquetas'),
     path(
@@ -780,9 +786,19 @@ urlpatterns = [
     path('vendas/lojas/manifest.webmanifest', views.vendas_lojas_manifest, name='vendas_lojas_manifest'),
     path('vendas/lojas/sw.js', views.vendas_lojas_sw, name='vendas_lojas_sw'),
     path('api/vendas/lojas/extras/', views.api_vendas_lojas_extras, name='api_vendas_lojas_extras'),
+    path(
+        'api/vendas/lojas/dashboard/resumo/',
+        views.api_vendas_lojas_dashboard_resumo,
+        name='api_vendas_lojas_dashboard_resumo',
+    ),
     path('vendas/lojas/pin/', views.vendas_lojas_pin, name='vendas_lojas_pin'),
     path('vendas/lojas/sair/', views.vendas_lojas_logout, name='vendas_lojas_logout'),
     path('vendas/lojas/painel/', views.vendas_lojas_resumo, name='vendas_lojas_resumo'),
+    path(
+        'vendas/lojas/dashboard/',
+        views.vendas_lojas_dashboard,
+        name='vendas_lojas_dashboard',
+    ),
     path('vendas/lojas/ajuste/', views.vendas_lojas_ajuste_mobile, name='vendas_lojas_ajuste_mobile'),
     path(
         'vendas/lojas/zap/',
@@ -1054,11 +1070,6 @@ urlpatterns = [
     # --- APIs ---
     path('api/login-mobile/', views.api_login_mobile, name='api_login_mobile'),
     path('api/pdv/operador/', views.api_pdv_registrar_operador, name='api_pdv_registrar_operador'),
-    path(
-        'api/pdv/operador/zap-entrada/',
-        views_atendimento_whatsapp.api_pdv_zap_entrada,
-        name='api_pdv_zap_entrada',
-    ),
     path('api/pdv/deposito/', views.api_pdv_deposito, name='api_pdv_deposito'),
     path(
         'api/pdv/etiqueta-preco/',
@@ -1231,11 +1242,6 @@ urlpatterns = [
         name='api_atendimento_whatsapp_status_midia',
     ),
     path(
-        'api/atendimento-whatsapp/registrar-origin-publica/',
-        views_atendimento_whatsapp.api_atendimento_whatsapp_registrar_origin_publica,
-        name='api_atendimento_whatsapp_registrar_origin_publica',
-    ),
-    path(
         'api/atendimento-whatsapp/bridge/estado/',
         views_atendimento_whatsapp.api_atendimento_whatsapp_bridge_estado,
         name='api_atendimento_whatsapp_bridge_estado',
@@ -1371,6 +1377,41 @@ urlpatterns = [
     path('api/planograma/expositores', planograma_views.api_planograma_expositores, name='api_planograma_expositores'),
     path('api/planograma/expositores/<int:pk>', planograma_views.api_planograma_expositor, name='api_planograma_expositor'),
     path('api/produtos/cadastro/', views.api_produtos_cadastro, name='api_produtos_cadastro'),
+    path(
+        'api/produtos/cadastro/fotos-lote/painel/',
+        views_fotos_lote.api_fotos_lote_painel,
+        name='api_fotos_lote_painel',
+    ),
+    path(
+        'api/produtos/cadastro/fotos-lote/planilha/',
+        views_fotos_lote.api_fotos_lote_planilha,
+        name='api_fotos_lote_planilha',
+    ),
+    path(
+        'api/produtos/cadastro/fotos-lote/receber/',
+        views_fotos_lote.api_fotos_lote_receber,
+        name='api_fotos_lote_receber',
+    ),
+    path(
+        'api/produtos/cadastro/fotos-lote/historico/',
+        views_fotos_lote.api_fotos_lote_historico,
+        name='api_fotos_lote_historico',
+    ),
+    path(
+        'api/produtos/cadastro/fotos-lote/<int:lote_id>/escolher/',
+        views_fotos_lote.api_fotos_lote_escolher,
+        name='api_fotos_lote_escolher',
+    ),
+    path(
+        'api/produtos/cadastro/fotos-lote/<int:lote_id>/gravar/',
+        views_fotos_lote.api_fotos_lote_gravar,
+        name='api_fotos_lote_gravar',
+    ),
+    path(
+        'api/produtos/cadastro/fotos-lote/<int:lote_id>/desfazer/',
+        views_fotos_lote.api_fotos_lote_desfazer,
+        name='api_fotos_lote_desfazer',
+    ),
     path(
         'api/produtos/cadastro/export-xlsx/',
         views.api_produtos_cadastro_export_xlsx,
@@ -1946,10 +1987,6 @@ urlpatterns = [
     path('api/nfe-saida/<str:doc_id>/danfe/', views_nfe_saida.api_nfe_saida_danfe, name='api_nfe_saida_danfe'),
     path('api/nfe-saida/<str:doc_id>/xml/', views_nfe_saida.api_nfe_saida_xml, name='api_nfe_saida_xml'),
     path('api/nfe-saida/<str:doc_id>/descartar/', views_nfe_saida.api_nfe_saida_descartar, name='api_nfe_saida_descartar'),
-    path('api/nfe-saida/<str:doc_id>/cancelar/', views_nfe_saida.api_nfe_saida_cancelar, name='api_nfe_saida_cancelar'),
-    path('api/nfe-saida/<str:doc_id>/cce/', views_nfe_saida.api_nfe_saida_cce, name='api_nfe_saida_cce'),
-    path('api/nfe-saida/<str:doc_id>/evento.xml', views_nfe_saida.api_nfe_saida_evento_xml, name='api_nfe_saida_evento_xml'),
-    path('api/nfe-saida/<str:doc_id>/evento-comprovante/', views_nfe_saida.api_nfe_saida_evento_comprovante, name='api_nfe_saida_evento_comprovante'),
     path(
         'api/entrada-nota/sefaz-status/',
         views.api_entrada_nota_sefaz_status,
@@ -2086,76 +2123,6 @@ path(
     "configuracao/planos-conta/",
     views_planos_conta.planos_conta_config_view,
     name="planos_conta_config",
-),
-path(
-    "configuracao/fiscal-nfe/",
-    views_nfe_fiscal_config.fiscal_nfe_config_view,
-    name="fiscal_nfe_config",
-),
-path(
-    "api/configuracao/fiscal-nfe/",
-    views_nfe_fiscal_config.api_fiscal_nfe_painel,
-    name="api_fiscal_nfe_painel",
-),
-path(
-    "api/configuracao/fiscal-nfe/empresa/",
-    views_nfe_fiscal_config.api_fiscal_nfe_empresa_salvar,
-    name="api_fiscal_nfe_empresa_salvar",
-),
-path(
-    "api/configuracao/fiscal-nfe/credito/",
-    views_nfe_fiscal_config.api_fiscal_nfe_credito_salvar,
-    name="api_fiscal_nfe_credito_salvar",
-),
-path(
-    "api/configuracao/fiscal-nfe/pis/",
-    views_nfe_fiscal_config.api_fiscal_nfe_pis_salvar,
-    name="api_fiscal_nfe_pis_salvar",
-),
-path(
-    "api/configuracao/fiscal-nfe/ibpt/",
-    views_nfe_fiscal_config.api_fiscal_nfe_ibpt_salvar,
-    name="api_fiscal_nfe_ibpt_salvar",
-),
-path(
-    "api/configuracao/fiscal-nfe/regra/",
-    views_nfe_fiscal_config.api_fiscal_nfe_regra_salvar,
-    name="api_fiscal_nfe_regra_salvar",
-),
-path(
-    "api/configuracao/fiscal-nfe/st/",
-    views_nfe_fiscal_config.api_fiscal_nfe_st_salvar,
-    name="api_fiscal_nfe_st_salvar",
-),
-path(
-    "api/configuracao/fiscal-nfe/questionario/",
-    views_nfe_fiscal_config.api_fiscal_nfe_questionario_salvar,
-    name="api_fiscal_nfe_questionario_salvar",
-),
-path(
-    "api/configuracao/fiscal-nfe/questionario/texto/",
-    views_nfe_fiscal_config.api_fiscal_nfe_questionario_texto,
-    name="api_fiscal_nfe_questionario_texto",
-),
-path(
-    "api/configuracao/fiscal-nfe/validar/",
-    views_nfe_fiscal_config.api_fiscal_nfe_validar,
-    name="api_fiscal_nfe_validar",
-),
-path(
-    "api/configuracao/fiscal-nfe/historico/",
-    views_nfe_fiscal_config.api_fiscal_nfe_historico,
-    name="api_fiscal_nfe_historico",
-),
-path(
-    "api/configuracao/fiscal-nfe/padrao/",
-    views_nfe_fiscal_config.api_fiscal_nfe_padrao_previa,
-    name="api_fiscal_nfe_padrao_previa",
-),
-path(
-    "api/configuracao/fiscal-nfe/padrao/aplicar/",
-    views_nfe_fiscal_config.api_fiscal_nfe_padrao_aplicar,
-    name="api_fiscal_nfe_padrao_aplicar",
 ),
 path(
     "api/configuracao/planos-conta/",

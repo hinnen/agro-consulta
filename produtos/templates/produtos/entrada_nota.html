@@ -11360,7 +11360,11 @@
       const j = await r.json();
       if (j.ok) {
         entradaNfeExtraUltimo = { ...ex };
-        showMsg(jaEditando ? 'Entrada atualizada no Agro.' : 'Nova entrada salva no Agro.', true);
+        var avisoSug = '';
+        if (j.ncm_sugestao && j.ncm_sugestao.guardadas) {
+          avisoSug = ' Sugestão de NCM guardada. Imposto da compra não entrou na ficha.';
+        }
+        showMsg((jaEditando ? 'Entrada atualizada no Agro.' : 'Nova entrada salva no Agro.') + avisoSug, true);
         if (!jaEditando && j.id) setEntradaNfeRascunhoEdit(j.id);
         carregarRascunhos();
       } else {

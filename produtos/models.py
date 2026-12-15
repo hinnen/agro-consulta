@@ -4888,3 +4888,78 @@ class PlanogramaExpositor(models.Model):
             ),
         ]
 
+class FotoLoteAgro(models.Model):
+    """Lote de fotos conferidas no cadastro. Não altera preço, estoque nem nota."""
+
+    class Status(models.TextChoices):
+        RASCUNHO = "rascunho", "Rascunho"
+        GRAVADO = "gravado", "Gravado"
+        PARCIAL = "parcial", "Parcial"
+        DESFEITO = "desfeito", "Desfeito"
+
+    categoria = models.CharField(max_length=200)
+    status = models.CharField(
+        max_length=16, choices=Status.choices, default=Status.RASCUNHO, db_index=True
+    )
+    chave_gravacao = models.CharField(max_length=64, null=True, blank=True, unique=True)
+    conteudo_sha = models.CharField(max_length=64, blank=True, default="")
+    resultado = models.JSONField(default=dict, blank=True)
+    operador_user_id = models.IntegerField(null=True, blank=True, db_index=True)
+    empresa_id = models.IntegerField(null=True, blank=True, db_index=True)
+    expira_em = models.DateTimeField(null=True, blank=True)
+    usuario = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="fotos_lotes",
+    )
+    criado_em = models.DateTimeField(auto_now_add=True)
+    atualizado_em = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-criado_em"]
+        verbose_name = "Lote de fotos do cadastro"
+        verbose_name_plural = "Lotes de fotos do cadastro"
+
+
+class FotoLoteItemAgro(models.Model):
+    lote = models.ForeignKey(FotoLoteAgro, on_delete=models.CASCADE, related_name="itens")
+    nome_arquivo = models.CharField(max_length=180)
+    produto_externo_id = models.CharField(max_length=64, blank=True, default="", db_index=True)
+    status = models.CharField(max_length=16, default="revisar", db_index=True)
+    motivo = models.CharField(max_length=200, blank=True, default="")
+    confianca = models.CharField(max_length=16, blank=True, default="")
+    imagem = models.BinaryField(null=True, blank=True)
+    imagem_sha = models.CharField(max_length=64, blank=True, default="")
+    gravado_sha = models.CharField(max_length=64, blank=True, default="")
+    sha_original = models.CharField(max_length=64, blank=True, default="")
+    produto_pk = models.IntegerField(null=True, blank=True)
+    confirmacao = models.JSONField(default=dict, blank=True)
+    recibo = models.JSONField(default=dict, blank=True)
+    miniatura_b64 = models.TextField(blank=True, default="")
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["lote", "nome_arquivo"], name="fotos_lote_item_arquivo_uniq"
+            ),
+        ]
+
+
+class FotoLoteEventoAgro(models.Model):
+    lote = models.ForeignKey(FotoLoteAgro, on_delete=models.CASCADE, related_name="eventos")
+    tipo = models.CharField(max_length=24, db_index=True)
+    detalhe = models.JSONField(default=dict, blank=True)
+    usuario = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="fotos_lote_eventos",
+    )
+    criado_em = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-criado_em"]
+

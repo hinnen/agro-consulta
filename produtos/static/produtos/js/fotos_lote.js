@@ -1,0 +1,502 @@
+(function () {
+  var modal = document.getElementById('fotos-lote-modal');
+  var abrirBtn = document.getElementById('cadastro-btn-fotos-lote');
+  if (!modal || !abrirBtn) return;
+
+  var categoriaEl = document.getElementById('fotos-lote-categoria');
+  var contagemEl = document.getElementById('fotos-lote-contagem');
+  var avisoEl = document.getElementById('fotos-lote-aviso');
+  var resultadoEl = document.getElementById('fotos-lote-resultado');
+  var gravarBtn = document.getElementById('fotos-lote-gravar');
+  var conferirBtn = document.getElementById('fotos-lote-conferir');
+  var listaEl = document.getElementById('fotos-lote-lista');
+  var histEl = document.getElementById('fotos-lote-hist');
+  var produtos = [];
+  var loteId = null;
+  var chaveGravar = '';
+  var planilhaArquivo = null;
+  var ocupado = false;
+  var pedido = 0;
+  var modoSimplificado = true;
+
+  function aplicarModoSimplificado(ativo) {
+    modoSimplificado = !!ativo;
+    document.querySelectorAll('.fotos-lote-fase-seguinte').forEach(function (el) {
+      el.classList.toggle('hidden', modoSimplificado);
+    });
+    var ajudaPlanilha = document.getElementById('fotos-lote-ajuda-planilha');
+    var ajudaManual = document.getElementById('fotos-lote-ajuda-manual');
+    if (ajudaPlanilha) ajudaPlanilha.classList.toggle('hidden', modoSimplificado);
+    if (ajudaManual) ajudaManual.classList.toggle('hidden', !modoSimplificado);
+    if (modoSimplificado) {
+      planilhaArquivo = null;
+      var inpPlan = document.getElementById('fotos-lote-planilha');
+      if (inpPlan) inpPlan.value = '';
+      histEl.classList.add('hidden');
+      histEl.innerHTML = '';
+    }
+  }
+
+  function csrf() {
+    var meta = document.querySelector('meta[name="csrfmiddlewaretoken"]');
+    if (meta && meta.content) return meta.content;
+    if (window.AgroCadastroErpLista && window.AgroCadastroErpLista.CSRF_TOKEN) {
+      return window.AgroCadastroErpLista.CSRF_TOKEN;
+    }
+    return '';
+  }
+
+  function aviso(texto, tipo) {
+    if (!texto) return;
+    mostrarResultado(tipo || 'erro', '<p>' + escapar(texto) + '</p>');
+  }
+
+  function nomeArquivo(f) {
+    var bruto = (f && (f.webkitRelativePath || f.name)) || '';
+    var partes = String(bruto).split(/[/\\]/);
+    return partes[partes.length - 1] || (f && f.name) || 'foto';
+  }
+
+  function resumoConferencia(data) {
+    var itens = data.itens || [];
+    var prontas = 0;
+    var ja = 0;
+    var nao = 0;
+    var mao = 0;
+    var bloqueado = 0;
+    itens.forEach(function (item) {
+      if (item.motivo === 'Arquivo não veio') nao += 1;
+      else if (item.status === 'ja_tem') ja += 1;
+      else if (item.status === 'bloqueado') bloqueado += 1;
+      else if (item.status === 'sugerido' && item.produto_id) prontas += 1;
+      else mao += 1;
+    });
+    var partes = ['<p>Conferi ' + itens.length + (itens.length === 1 ? ' item.' : ' itens.') + '</p><ul>'];
+    if (prontas) partes.push('<li>' + prontas + (prontas === 1 ? ' pronta' : ' prontas') + ' para gravar.</li>');
+    if (ja) partes.push('<li>' + ja + (ja === 1 ? ' já tem foto e fica de fora.' : ' já têm foto e ficam de fora.') + '</li>');
+    if (nao) partes.push('<li>' + nao + ' da planilha não acharam o arquivo.</li>');
+    if (mao) partes.push('<li>' + mao + ' para conferir na mão.</li>');
+    if (bloqueado) partes.push('<li>' + bloqueado + ' não deu para ler.</li>');
+    if (data.ignorados) partes.push('<li>' + data.ignorados + ' arquivos não são JPG, PNG ou WEBP.</li>');
+    partes.push('</ul>');
+    return {
+      tipo: (ja || nao || mao || bloqueado || data.ignorados) ? 'parcial' : 'ok',
+      html: partes.join('')
+    };
+  }
+
+  function mostrarResultado(tipo, html) {
+    var estilo = {
+      espera: 'rounded-xl border-2 border-slate-400 bg-slate-100 px-3 py-2 text-sm font-bold text-slate-900',
+      ok: 'rounded-xl border-2 border-emerald-700 bg-emerald-50 px-3 py-2 text-sm font-bold text-slate-900',
+      parcial: 'rounded-xl border-2 border-orange-600 bg-orange-50 px-3 py-2 text-sm font-bold text-slate-900',
+      erro: 'rounded-xl border-2 border-orange-700 bg-orange-100 px-3 py-2 text-sm font-bold text-slate-900'
+    };
+    resultadoEl.className = estilo[tipo] || estilo.erro;
+    resultadoEl.innerHTML = html;
+    resultadoEl.classList.remove('hidden');
+  }
+
+  function nomeDoProduto(pid, vindo) {
+    if (vindo) return String(vindo);
+    var achou = produtos.filter(function (p) { return String(p.id) === String(pid || ''); })[0];
+    return achou ? achou.nome : '';
+  }
+
+  function textoGravacao(data) {
+    var gravados = data.itens_gravados || [];
+    var pulados = data.itens_pulados || [];
+    var partes = [];
+    if (data.repetido) partes.push('<p>Já estava gravado.</p>');
+    if (gravados.length) {
+      partes.push('<p>Gravou ' + gravados.length + (gravados.length === 1 ? ' foto.' : ' fotos.') + '</p><ul>');
+      gravados.forEach(function (item) {
+        var nome = nomeDoProduto(item.produto_id, item.produto);
+        var texto = nome ? (nome + ' — ' + (item.arquivo || '')) : (item.arquivo || 'Foto');
+        partes.push('<li>' + escapar(texto) + '</li>');
+      });
+      partes.push('</ul>');
+    } else if (!data.repetido) {
+      partes.push('<p>Não gravei nenhuma foto.</p>');
+    }
+    if (pulados.length) {
+      partes.push('<p>Ficou de fora:</p><ul>');
+      pulados.forEach(function (item) {
+        var texto = item.arquivo || nomeDoProduto(item.produto_id, item.produto) || 'Foto';
+        if (item.motivo) texto += ' — ' + item.motivo;
+        partes.push('<li>' + escapar(texto) + '</li>');
+      });
+      partes.push('</ul>');
+    }
+    return partes.join('');
+  }
+
+  function marcarLinhas(lista, texto) {
+    (lista || []).forEach(function (item) {
+      var linha = listaEl.querySelector('.fotos-lote-item[data-id="' + String(item.id) + '"]');
+      if (!linha) return;
+      var mot = linha.querySelector('.fotos-lote-motivo');
+      if (mot) mot.textContent = texto || item.motivo || '';
+      var chk = linha.querySelector('input');
+      if (chk) { chk.checked = false; chk.disabled = true; }
+    });
+  }
+
+  function abrir() {
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    categoriaEl.focus();
+    carregarPainel(categoriaEl.value || '');
+  }
+
+  function fechar() {
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+    abrirBtn.focus();
+  }
+
+  function carregarPainel(categoria) {
+    var url = '/api/produtos/cadastro/fotos-lote/painel/' + (categoria ? ('?categoria=' + encodeURIComponent(categoria)) : '');
+    fetch(url, { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (data) {
+      if (!data.ok) {
+        aviso(data.erro || 'Fotos em lote está desligado.');
+        return;
+      }
+      var atual = categoriaEl.value;
+      categoriaEl.innerHTML = '<option value="">Escolha a categoria</option>' + (data.categorias || []).map(function (c) {
+        return '<option value="' + escapar(c) + '">' + escapar(c) + '</option>';
+      }).join('');
+      categoriaEl.value = data.categoria || atual || '';
+      produtos = data.produtos || [];
+      contagemEl.textContent = 'Com foto: ' + (data.com_foto || 0) + ' · Sem foto: ' + (data.sem_foto || 0);
+      aplicarModoSimplificado(data.modo_simplificado !== false);
+    }).catch(function () { aviso('Não consegui abrir as categorias.'); });
+  }
+
+  function escapar(texto) {
+    return String(texto || '').replace(/[&<>"']/g, function (ch) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch];
+    });
+  }
+
+  function termoBusca() {
+    var campo = document.getElementById('fotos-lote-busca');
+    return campo ? String(campo.value || '').toLowerCase().trim() : '';
+  }
+
+  function produtoVisivel(p) {
+    var termo = termoBusca();
+    if (!termo) return true;
+    var texto = [p.nome, p.marca, p.codigo, p.codigo_barras].join(' ').toLowerCase();
+    return texto.indexOf(termo) >= 0;
+  }
+
+  function opcoes(selecionado) {
+    var html = '<option value="">Conferir na mão</option>';
+    produtos.forEach(function (p) {
+      if (p.tem_foto && String(p.id) !== String(selecionado || '')) return;
+      if (!produtoVisivel(p) && String(p.id) !== String(selecionado || '')) return;
+      html += '<option value="' + escapar(p.id) + '"' + (String(p.id) === String(selecionado || '') ? ' selected' : '') + '>' + escapar(p.nome) + (p.marca ? ' · ' + escapar(p.marca) : '') + (p.codigo ? ' · ' + escapar(p.codigo) : '') + '</option>';
+    });
+    return html;
+  }
+
+  function limparPrevia() {
+    pedido += 1;
+    loteId = null;
+    chaveGravar = '';
+    listaEl.innerHTML = '';
+    gravarBtn.disabled = true;
+    var confirma = document.getElementById('fotos-lote-confirma');
+    if (confirma) confirma.checked = false;
+  }
+
+  function detalheItem(item) {
+    var partes = [];
+    if (item.produto_nome) partes.push(item.produto_nome);
+    if (item.marca) partes.push(item.marca);
+    if (item.codigo) partes.push('GM ' + item.codigo);
+    if (item.ean) partes.push('EAN ' + item.ean);
+    if (item.peso) partes.push(item.peso);
+    if (item.unidade) partes.push(item.unidade);
+    if (item.categoria) partes.push(item.categoria);
+    if (item.situacao_galeria) partes.push(item.situacao_galeria);
+    return partes.join(' · ');
+  }
+
+  function mostrarItens(itens) {
+    listaEl.innerHTML = '';
+    (itens || []).forEach(function (item) {
+      var linha = document.createElement('div');
+      linha.className = 'fotos-lote-item';
+      linha.dataset.id = String(item.id);
+      linha.dataset.status = item.status || '';
+      linha.innerHTML =
+        '<label><input type="checkbox"' + (item.produto_id ? '' : ' disabled') + '> Vai gravar</label>' +
+        (item.miniatura ? '<img alt="Miniatura" src="' + item.miniatura + '">' : '<img alt="" src="">') +
+        '<div><strong>' + escapar(item.arquivo) + '</strong><div class="fotos-lote-motivo">' + escapar(item.motivo || '') + '</div>' +
+        '<div class="fotos-lote-detalhe">' + escapar(detalheItem(item)) + '</div>' +
+        '<select>' + opcoes(item.produto_id) + '</select></div>';
+      var sel = linha.querySelector('select');
+      var chk = linha.querySelector('input');
+      var img = linha.querySelector('img');
+      sel.addEventListener('change', function () {
+        chk.checked = false;
+        chk.disabled = true;
+        chaveGravar = '';
+        gravarBtn.disabled = true;
+        var confirma = document.getElementById('fotos-lote-confirma');
+        if (confirma) confirma.checked = false;
+        if (!sel.value || !loteId) return;
+        fetch('/api/produtos/cadastro/fotos-lote/' + loteId + '/escolher/', {
+          method: 'POST', credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf() },
+          body: JSON.stringify({ item_id: Number(linha.dataset.id), produto_id: sel.value })
+        }).then(function (r) { return r.json(); }).then(function (data) {
+          if (!data || data.ok === false) {
+            sel.value = '';
+            aviso((data && data.erro) || 'Não consegui escolher esse produto.');
+            return;
+          }
+          chk.disabled = false;
+          var det = linha.querySelector('.fotos-lote-detalhe');
+          if (det && data.item) det.textContent = detalheItem(data.item);
+        }).catch(function () {
+          sel.value = '';
+          aviso('Não consegui escolher esse produto.');
+        });
+      });
+      chk.addEventListener('change', function () {
+        chaveGravar = '';
+        gravarBtn.disabled = true;
+      });
+      if (img && img.src) {
+        img.addEventListener('click', function () {
+          var aberto = document.getElementById('fotos-lote-zoom');
+          if (!aberto) return;
+          aberto.querySelector('img').src = img.src;
+          aberto.classList.remove('hidden');
+        });
+      }
+      listaEl.appendChild(linha);
+    });
+    gravarBtn.disabled = true;
+  }
+
+  function arquivosEscolhidos() {
+    var fotos = [];
+    Array.prototype.forEach.call(document.getElementById('fotos-lote-pasta').files || [], function (f) { fotos.push(f); });
+    Array.prototype.forEach.call(document.getElementById('fotos-lote-fotos').files || [], function (f) { fotos.push(f); });
+    return fotos;
+  }
+
+  function conferir() {
+    if (ocupado) return;
+    if (!categoriaEl.value) { aviso('Escolha a categoria.'); return; }
+    var fotos = arquivosEscolhidos();
+    var zip = (document.getElementById('fotos-lote-zip').files || [])[0];
+    if (!fotos.length && !zip) { aviso('Mande a pasta, as fotos ou o ZIP.'); return; }
+    ocupado = true;
+    var rotulo = conferirBtn.textContent;
+    conferirBtn.disabled = true;
+    conferirBtn.textContent = 'Conferindo…';
+    gravarBtn.disabled = true;
+    aviso('Conferindo…', 'espera');
+    var fd = new FormData();
+    fd.append('categoria', categoriaEl.value);
+    fotos.forEach(function (f) { fd.append('fotos', f, nomeArquivo(f)); });
+    if (zip) fd.append('zip', zip, zip.name);
+    if (!modoSimplificado && planilhaArquivo) fd.append('planilha', planilhaArquivo, planilhaArquivo.name);
+    var este = ++pedido;
+    fetch('/api/produtos/cadastro/fotos-lote/receber/', {
+      method: 'POST', credentials: 'same-origin', headers: { 'X-CSRFToken': csrf() }, body: fd
+    }).then(function (r) { return r.text(); }).then(function (txt) {
+      if (este !== pedido) return;
+      var data = null;
+      try { data = JSON.parse(txt); } catch (e) { data = null; }
+      if (!data || data.ok === false) {
+        aviso((data && data.erro) || 'Não conferi.');
+        return;
+      }
+      loteId = data.lote_id;
+      chaveGravar = '';
+      mostrarItens(data.itens || []);
+      var resumo = resumoConferencia(data);
+      mostrarResultado(resumo.tipo, resumo.html);
+    }).catch(function () { aviso('Não conferi. A ligação falhou.'); })
+      .then(function () {
+        ocupado = false;
+        conferirBtn.disabled = false;
+        conferirBtn.textContent = rotulo;
+        gravarBtn.disabled = true;
+      });
+  }
+
+  function gravar() {
+    if (ocupado || gravarBtn.disabled) return;
+    var confirma = document.getElementById('fotos-lote-confirma');
+    if (!confirma || !confirma.checked) {
+      mostrarResultado('erro', '<p>Confira a lista e marque a confirmação final.</p>');
+      return;
+    }
+    if (!loteId) { mostrarResultado('erro', '<p>Confira as fotos antes de gravar.</p>'); return; }
+    var itens = [];
+    listaEl.querySelectorAll('.fotos-lote-item').forEach(function (linha) {
+      var chk = linha.querySelector('input');
+      var sel = linha.querySelector('select');
+      if (!chk || !chk.checked || !sel || !sel.value) return;
+      itens.push({ id: Number(linha.dataset.id), produto_id: sel.value });
+    });
+    if (!itens.length) { mostrarResultado('erro', '<p>Marque quem vai receber a foto.</p>'); return; }
+    if (!chaveGravar) chaveGravar = String(Date.now()) + '-' + Math.random().toString(16).slice(2);
+    ocupado = true;
+    var rotulo = gravarBtn.textContent;
+    conferirBtn.disabled = true;
+    gravarBtn.disabled = true;
+    gravarBtn.setAttribute('aria-busy', 'true');
+    gravarBtn.textContent = 'Gravando…';
+    mostrarResultado('espera', '<p>Gravando…</p>');
+    fetch('/api/produtos/cadastro/fotos-lote/' + loteId + '/gravar/', {
+      method: 'POST', credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf() },
+      body: JSON.stringify({ chave: chaveGravar, itens: itens })
+    }).then(function (r) { return r.text(); }).then(function (txt) {
+      var data = null;
+      try { data = JSON.parse(txt); } catch (e) { data = null; }
+      if (!data || data.ok === false) {
+        mostrarResultado('erro', '<p>Não gravei. ' + escapar((data && data.erro) || 'Tente de novo.') + '</p>');
+        return;
+      }
+      var pulados = data.itens_pulados || [];
+      mostrarResultado((data.gravados && !pulados.length) ? 'ok' : 'parcial', textoGravacao(data));
+      marcarLinhas(data.itens_gravados, 'Gravou');
+      marcarLinhas(pulados, '');
+      carregarPainel(categoriaEl.value);
+    }).catch(function () {
+      mostrarResultado('erro', '<p>Não gravei. A ligação falhou. Atualize a página antes de gravar de novo.</p>');
+    }).then(function () {
+      ocupado = false;
+      conferirBtn.disabled = false;
+      gravarBtn.disabled = false;
+      gravarBtn.removeAttribute('aria-busy');
+      gravarBtn.textContent = rotulo;
+    });
+  }
+
+  function historico(silencioso) {
+    if (!silencioso) aviso('Abrindo o histórico…', 'espera');
+    fetch('/api/produtos/cadastro/fotos-lote/historico/', { credentials: 'same-origin' })
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        if (!data.ok) { aviso(data.erro || 'Não abri o histórico.'); return; }
+        histEl.classList.remove('hidden');
+        histEl.innerHTML = '';
+        var rotuloStatus = { gravado: 'Gravado', parcial: 'Gravou uma parte', desfeito: 'Desfeito', recebeu: 'Conferido' };
+        (data.lotes || []).forEach(function (lote) {
+          var linha = document.createElement('div');
+          linha.innerHTML = '<strong>' + escapar(lote.categoria) + '</strong> · ' + escapar(rotuloStatus[lote.status] || lote.status) + ' · ' + (lote.gravados || 0);
+          if (lote.status === 'gravado' || lote.status === 'parcial') {
+            var sim = document.createElement('button');
+            sim.type = 'button';
+            sim.className = 'min-h-[2.75rem] px-4 rounded-xl bg-slate-700 text-white text-xs font-black uppercase';
+            sim.textContent = 'Desfazer só a inclusão';
+            var nao = document.createElement('button');
+            nao.type = 'button';
+            nao.className = 'min-h-[2.75rem] px-4 rounded-xl border-2 border-slate-300 bg-white text-xs font-black uppercase text-slate-800';
+            nao.textContent = 'Não';
+            nao.hidden = true;
+            sim.addEventListener('click', function () {
+              if (nao.hidden) {
+                nao.hidden = false;
+                sim.textContent = 'Sim, desfazer';
+                sim.className = 'min-h-[2.75rem] px-4 rounded-xl bg-emerald-600 text-white text-xs font-black uppercase border-2 border-emerald-800';
+                return;
+              }
+              if (ocupado) return;
+              ocupado = true;
+              sim.disabled = true;
+              fetch('/api/produtos/cadastro/fotos-lote/' + lote.id + '/desfazer/', {
+                method: 'POST', credentials: 'same-origin', headers: { 'X-CSRFToken': csrf() }
+              }).then(function (r) { return r.json(); }).then(function (res) {
+                if (!res.ok) aviso(res.erro || 'Não desfez.');
+                else if (res.repetido) aviso('Já estava desfeito.', 'ok');
+                else aviso('Desfez ' + (res.desfeitos || 0) + '. Manteve ' + (res.mantidos || 0) + '.', res.mantidos ? 'parcial' : 'ok');
+                historico(true);
+              }).catch(function () { aviso('Não desfez. A ligação falhou.'); })
+                .then(function () { ocupado = false; sim.disabled = false; });
+            });
+            linha.appendChild(sim);
+            linha.appendChild(nao);
+            nao.addEventListener('click', function () { nao.hidden = true; sim.textContent = 'Desfazer só a inclusão'; });
+          }
+          histEl.appendChild(linha);
+        });
+        if (!(data.lotes || []).length) {
+          histEl.textContent = 'Nenhum lote ainda.';
+          if (!silencioso) aviso('Nenhum lote ainda.', 'ok');
+        } else if (!silencioso) {
+          aviso('Histórico aberto.', 'ok');
+        }
+      }).catch(function () { aviso('Não abri o histórico.'); });
+  }
+
+  abrirBtn.addEventListener('click', abrir);
+  document.getElementById('fotos-lote-fechar').addEventListener('click', fechar);
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape' && !modal.classList.contains('hidden')) fechar();
+  });
+  categoriaEl.addEventListener('change', function () { limparPrevia(); carregarPainel(categoriaEl.value); });
+  var btnBaixar = document.getElementById('fotos-lote-baixar');
+  if (btnBaixar) {
+    btnBaixar.addEventListener('click', function () {
+      if (modoSimplificado) return;
+      if (!categoriaEl.value) { aviso('Escolha a categoria.'); return; }
+      window.location.href = '/api/produtos/cadastro/fotos-lote/planilha/?categoria=' + encodeURIComponent(categoriaEl.value);
+    });
+  }
+  var inpPlanilha = document.getElementById('fotos-lote-planilha');
+  if (inpPlanilha) {
+    inpPlanilha.addEventListener('change', function () {
+      if (modoSimplificado) {
+        this.value = '';
+        return;
+      }
+      planilhaArquivo = (this.files || [])[0] || null;
+      limparPrevia();
+      aviso(planilhaArquivo ? 'Planilha pronta. Agora confira.' : 'Planilha retirada.', 'ok');
+    });
+  }
+  var buscaEl = document.getElementById('fotos-lote-busca');
+  if (buscaEl) {
+    buscaEl.addEventListener('input', function () {
+      if (listaEl.querySelector('.fotos-lote-item')) {
+        listaEl.querySelectorAll('.fotos-lote-item select').forEach(function (sel) {
+          var atual = sel.value;
+          sel.innerHTML = opcoes(atual);
+          sel.value = atual;
+        });
+      }
+    });
+  }
+  ['fotos-lote-pasta', 'fotos-lote-fotos', 'fotos-lote-zip'].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('change', function () { limparPrevia(); });
+  });
+  var confirmaEl = document.getElementById('fotos-lote-confirma');
+  if (confirmaEl) {
+    confirmaEl.addEventListener('change', function () {
+      gravarBtn.disabled = !confirmaEl.checked || !loteId;
+    });
+  }
+  document.getElementById('fotos-lote-conferir').addEventListener('click', conferir);
+  document.getElementById('fotos-lote-gravar').addEventListener('click', gravar);
+  var btnHist = document.getElementById('fotos-lote-historico');
+  if (btnHist) {
+    btnHist.addEventListener('click', function () {
+      if (modoSimplificado) return;
+      historico(false);
+    });
+  }
+  aplicarModoSimplificado(true);
+})();
