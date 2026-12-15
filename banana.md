@@ -585,7 +585,7 @@ Mesma raiz `48900774` → **mesmo certificado A1 + mesmo CSC**. Cupom segue o **
 
 **Modal cadastro — marca/categoria (08/07):** «Salvar no Agro» grava online (Postgres + overlay). Botão **+** só preenche o campo — **não** substitui salvar. Ao reabrir, detalhe da API prevalece sobre linha da lista (fix bug que «apagava» marca/cat).
 
-**Aba Fiscal — reforma Simples (`RT-SN-CAD-FISCAL` · 05/12b · só no teste):** Código IBS/CBS · Classificação tributária · Atividade Simples. Padrão comércio automático; overlay `cadastro_extras.fiscal`. **Próximo:** Excel / carga em massa (mesmas chaves).
+**Aba Fiscal — reforma Simples (`RT-SN-CAD-FISCAL` · 05/12b · só no teste):** Código IBS/CBS · Classificação tributária · Atividade Simples. Padrão comércio automático; overlay `cadastro_extras.fiscal`. **CSOSN em massa (PDF contador):** comando `aplicar_fiscal_pdf_em_massa` — depois do import NCM · doc Library `csosn-pdf-em-massa.md`.
 
 **Validade / lotes na aba 8 (29/08 · `CAD-VAL-ESPELHO`):** mesma fonte da tela Validade (`EstoqueLote`). Se só existia data no resumo (`cadastro_extras`), ao abrir o produto (ou o relatório) cria o lote. Salvar na Validade sempre grava lote (não só extras). NF com etapa 4 também atualiza o resumo.
 
@@ -1842,6 +1842,16 @@ Reenvio seguro, validações e limite de requisições. Gestão com cobertura po
 **Próximo (não nesta entrega):** carga em massa / Excel com as **mesmas chaves** (`cst_ibs_cbs`, `c_class_trib`, `c_ativ_sn`).
 
 **Não mexe:** PDV visual · caixa · estoque · Zap · planilha · `AGRO_RT_SN_MODO` (continua off). Sem migrate.
+
+### 🟡 só no teste — **15/12** · **FISCAL-PDF-CSOSN-MASSA** · após **NCM-SISTEMICO**
+
+| # | Pacote | Status | Migrate |
+| - | ------ | ------ | ------- |
+| 1 | **FISCAL-PDF-CSOSN-MASSA** | 🟡 só no teste | **NÃO** |
+
+**O quê:** comando `python manage.py aplicar_fiscal_pdf_em_massa` — prévia e `--aplicar` gravam **CSOSN / CFOP / origem** no overlay fiscal conforme PDF contador (900 isento · 500 ST · 102 normal), **sem** mexer no import NCM. Exige NCM aprovado (padrão); pula `23099020`. Testes: `produtos.tests_fiscal_pdf_em_massa`. Instruções: Library `docs/csosn-pdf-em-massa.md`.
+
+**Ordem na loja:** 1) import planilha NCM · 2) este comando · 3) amostra com contador (risco **ST**).
 
 ### 🟡 só no teste — **05/12** · **RT-SN-IBSCBS** · **v27.26.155** @ `77bc7745`
 
