@@ -98,6 +98,8 @@
         <button type="button" id="btn-nfce-processando-venda" class="inline-flex items-center min-h-[48px] text-sm font-black uppercase px-4 py-2 rounded-xl border-2 border-sky-300 bg-sky-100 text-sky-900 shadow-sm cursor-wait">Emitindo NFC-e…</button>
         {% elif nfce_painel.ativo and nfce_painel.pendente and not v.devolvida %}
         <button type="button" id="btn-nfce-reemitir-venda" class="inline-flex items-center min-h-[48px] text-sm font-black uppercase px-4 py-2 rounded-xl border-2 border-amber-400 bg-amber-500 text-white shadow-md hover:bg-amber-600">Reemitir NFC-e</button>
+        {% elif nfce_painel.ativo and nfce_painel.pode_emitir_manual and not v.devolvida %}
+        <button type="button" id="btn-nfce-emitir-manual-venda" class="inline-flex items-center min-h-[48px] text-sm font-black uppercase px-4 py-2 rounded-xl border-2 border-amber-400 bg-amber-500 text-white shadow-md hover:bg-amber-600" title="Cupom interno — emitir NFC-e agora">Emitir NFC-e</button>
         {% endif %}
         {% if nfe_saida_painel.tem_autorizada and nfe_saida_painel.doc_id %}
         <a href="{% url 'nfe_saida' %}?doc={{ nfe_saida_painel.doc_id|urlencode }}" class="inline-flex items-center min-h-[48px] text-sm font-black uppercase px-4 py-2 rounded-xl border-2 border-sky-500 bg-sky-600 text-white shadow-md hover:bg-sky-700" title="DANFE NF-e modelo 55">DANFE NF-e 55</a>
@@ -1005,6 +1007,8 @@
   if (btnErro) btnErro.addEventListener('click', abrirModal);
   var btnReHeader = document.getElementById('btn-nfce-reemitir-venda');
   if (btnReHeader) btnReHeader.addEventListener('click', abrirModal);
+  var btnEmitManual = document.getElementById('btn-nfce-emitir-manual-venda');
+  if (btnEmitManual) btnEmitManual.addEventListener('click', abrirModal);
   var btnFechar = document.getElementById('nfce-detalhe-fechar');
   if (btnFechar) btnFechar.addEventListener('click', fecharModal);
   if (modal) {

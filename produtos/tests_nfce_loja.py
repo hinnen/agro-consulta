@@ -134,6 +134,68 @@ class NfceDestDocumentoTests(SimpleTestCase):
         self.assertTrue(sem)
 
 
+class NfcePodeEmitirManualTests(SimpleTestCase):
+    """Cupom interno (dinheiro sem nfce_solicitada) — botão Emitir na lista."""
+
+    def test_fiado_nao_permite_manual(self):
+        from unittest.mock import patch
+
+        from produtos.nfce_venda_util import venda_nfce_forma_permite_emissao_manual
+
+        with patch(
+            "produtos.fiado_credito_util.venda_local_tem_fiado", return_value=True
+        ):
+            self.assertFalse(venda_nfce_forma_permite_emissao_manual(object()))
+
+    def test_dinheiro_interno_pode_emitir_manual_no_painel(self):
+        from unittest.mock import patch
+
+        from produtos.nfce_venda_util import painel_nfce_venda
+
+        class VendaFake:
+            pk = 9001
+            nfce_solicitada = False
+            nfce = None
+            devolvida_em = None
+            cliente_documento = ""
+            forma_pagamento = "Dinheiro"
+            pagamentos_json = None
+            deposito = "centro"
+
+        cfg = {"ativo": True}
+        with patch("produtos.nfce_venda_util.nfce_configurada", return_value=True):
+            with patch(
+                "produtos.fiado_credito_util.venda_local_tem_fiado", return_value=False
+            ):
+                p = painel_nfce_venda(VendaFake(), _cfg=cfg)
+        self.assertTrue(p["pode_emitir_manual"])
+        self.assertFalse(p["pendente"])
+        self.assertFalse(p["autorizada"])
+
+    def test_pendente_nao_marca_manual(self):
+        from unittest.mock import patch
+
+        from django.utils import timezone
+
+        from produtos.nfce_venda_util import painel_nfce_venda
+
+        class VendaFake:
+            pk = 9002
+            nfce_solicitada = True
+            nfce = None
+            devolvida_em = None
+            cliente_documento = ""
+            forma_pagamento = "PIX"
+            deposito = "centro"
+            criado_em = timezone.now() - timezone.timedelta(hours=1)
+
+        cfg = {"ativo": True}
+        with patch("produtos.nfce_venda_util.nfce_configurada", return_value=True):
+            p = painel_nfce_venda(VendaFake(), _cfg=cfg)
+        self.assertTrue(p["pendente"])
+        self.assertFalse(p["pode_emitir_manual"])
+
+
 class NfceReemitProcessandoTests(SimpleTestCase):
     """NFCE-REEMIT — processando só com lock (não trava eternamente)."""
 
