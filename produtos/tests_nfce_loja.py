@@ -149,6 +149,44 @@ class NfcePodeEmitirManualTests(SimpleTestCase):
         ):
             self.assertFalse(venda_nfce_forma_permite_emissao_manual(object()))
 
+    def test_compra_vale_credito_nao_permite_manual(self):
+        from unittest.mock import MagicMock, patch
+
+        from produtos.nfce_venda_util import painel_nfce_venda, venda_nfce_forma_permite_emissao_manual
+
+        item = MagicMock(produto_id_externo="vale-credito")
+        venda = MagicMock()
+        venda.itens.all.return_value = [item]
+        with patch(
+            "produtos.fiado_credito_util.venda_local_tem_fiado", return_value=False
+        ):
+            self.assertFalse(venda_nfce_forma_permite_emissao_manual(venda))
+
+        class VendaFake:
+            pk = 9010
+            nfce_solicitada = False
+            nfce = None
+            devolvida_em = None
+            cliente_documento = ""
+            forma_pagamento = "Dinheiro"
+            pagamentos_json = None
+            deposito = "centro"
+
+            @property
+            def itens(self):
+                return self
+
+            def all(self):
+                return [item]
+
+        cfg = {"ativo": True}
+        with patch("produtos.nfce_venda_util.nfce_configurada", return_value=True):
+            with patch(
+                "produtos.fiado_credito_util.venda_local_tem_fiado", return_value=False
+            ):
+                p = painel_nfce_venda(VendaFake(), _cfg=cfg)
+        self.assertFalse(p["pode_emitir_manual"])
+
     def test_dinheiro_interno_pode_emitir_manual_no_painel(self):
         from unittest.mock import patch
 

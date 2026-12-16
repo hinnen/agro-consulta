@@ -57,10 +57,15 @@ def venda_nfce_pendente(venda: VendaAgro) -> bool:
 
 
 def venda_nfce_forma_permite_emissao_manual(venda: VendaAgro) -> bool:
-    """Venda com fiado / crédito loja: NFC-e manual na lista não (fluxo de quitação)."""
+    """Fiado, vale crédito e cobrança fiado PDV: sem NFC-e manual na lista."""
+    from produtos.cliente_operacoes_util import venda_agro_tem_item_servico_pdv
     from produtos.fiado_credito_util import venda_local_tem_fiado
 
-    return not venda_local_tem_fiado(venda)
+    if venda_local_tem_fiado(venda):
+        return False
+    if venda_agro_tem_item_servico_pdv(venda):
+        return False
+    return True
 
 
 _MSG_CUPOM_MANUAL = (
@@ -103,6 +108,13 @@ def _preencher_pode_emitir_manual(
 
 
 def _erro_nfce_venda(venda: VendaAgro, nfce: NfceDocumentoAgro | None) -> str:
+    from produtos.cliente_operacoes_util import (
+        mensagem_nfce_nao_aplica_item_servico_pdv,
+        venda_agro_tem_item_servico_pdv,
+    )
+
+    if venda_agro_tem_item_servico_pdv(venda):
+        return mensagem_nfce_nao_aplica_item_servico_pdv()
     if nfce:
         msg = sanitizar_erro_sefaz_exibicao(nfce.mensagem_sefaz or "")
         if msg:
@@ -197,7 +209,11 @@ def painel_nfce_venda(venda: VendaAgro, *, _cfg: dict[str, Any] | None = None) -
         out["erro"] = _erro_nfce_venda(venda, nfce) or (
             "Cupom fiscal pendente — corrija o cadastro ou aguarde e use Reemitir."
         )
-        out["pode_reemitir"] = not venda.devolvida_em and nfce_configurada(loja=loja, warmup=False)
+        out["pode_reemitir"] = (
+            not venda.devolvida_em
+            and nfce_configurada(loja=loja, warmup=False)
+            and venda_nfce_forma_permite_emissao_manual(venda)
+        )
         if not out["status_label"]:
             out["status_label"] = "Pendente"
         return _sincronizar_emitir_painel(venda, loja, out)

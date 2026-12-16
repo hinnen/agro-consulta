@@ -146,6 +146,12 @@
     return modal && !modal.classList.contains('hidden');
   }
 
+  function limparGestaoLocalSeExistir() {
+    if (typeof window.gmSspinLimparGestaoLocal === 'function') {
+      try { window.gmSspinLimparGestaoLocal(); } catch (eClr) {}
+    }
+  }
+
   function abrir() {
     function abrirPainel() {
       modal.classList.remove('hidden');
@@ -153,7 +159,8 @@
       categoriaEl.focus();
       carregarPainel(categoriaEl.value || '');
     }
-    if (window.gmSspinGestaoLiberado && !window.gmSspinGestaoLiberado() && window.gmSspinGarantirOperador) {
+    /* Sempre valida no servidor — sessionStorage «gestao ok» sozinho não libera o painel. */
+    if (window.gmSspinGarantirOperador) {
       window.gmSspinGarantirOperador(abrirPainel, { titulo: 'PIN da Gestão' });
       return;
     }
@@ -196,10 +203,14 @@
             painelModalAberto() &&
             window.gmSspinGarantirOperador
           ) {
+            limparGestaoLocalSeExistir();
             window.gmSspinGarantirOperador(function () {
               carregarPainel(categoria, true);
             }, { titulo: 'PIN da Gestão' });
             return;
+          }
+          if (res.status === 403 && /pin/i.test(msg)) {
+            limparGestaoLocalSeExistir();
           }
           aviso(msg);
           return;

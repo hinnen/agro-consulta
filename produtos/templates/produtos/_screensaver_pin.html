@@ -344,6 +344,10 @@
     return gestaoOkLocal();
   };
 
+  window.gmSspinLimparGestaoLocal = function () {
+    limparGestaoOk();
+  };
+
   window.gmSspinMarcarGestaoOk = function (nonce) {
     marcarGestaoOk(nonce);
   };
@@ -930,6 +934,17 @@
   window.gmSspinGarantirOperador = function (onSuccess, opts) {
     opts = opts || {};
     if (typeof onSuccess !== 'function') return;
+    if (gestaoMode) {
+      sincronizarGestaoServidor(function (ok, nomeSrv) {
+        if (ok && nomeSrv) {
+          try { onSuccess(nomeSrv); } catch (eOkS) {}
+          return;
+        }
+        if (gestaoOkLocal()) limparGestaoOk();
+        continuarGarantirOperador(onSuccess, opts);
+      });
+      return;
+    }
     if (gestaoOkLocal()) {
       var nomeGestao = '';
       try { nomeGestao = (localStorage.getItem(LS_OPERADOR) || '').trim(); } catch (eGg) {}
@@ -937,16 +952,6 @@
         try { onSuccess(nomeGestao); } catch (eOkG) {}
         return;
       }
-    }
-    if (gestaoMode) {
-      sincronizarGestaoServidor(function (ok, nomeSrv) {
-        if (ok && nomeSrv) {
-          try { onSuccess(nomeSrv); } catch (eOkS) {}
-          return;
-        }
-        continuarGarantirOperador(onSuccess, opts);
-      });
-      return;
     }
     continuarGarantirOperador(onSuccess, opts);
   };
@@ -1001,6 +1006,17 @@
     fetch(urlGet, { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
       .then(function (r) { return r.json(); })
       .then(function (data) {
+        if (gestaoMode) {
+          if (data && data.ok && data.gestao_pin_liberado && (data.gestao_operador || '').trim()) {
+            var nomeG = String(data.gestao_operador).trim();
+            setOperador(nomeG);
+            marcarGestaoOk(data.gestao_nonce || '');
+            finish(nomeG);
+            return;
+          }
+          pedirPin();
+          return;
+        }
         if (data && data.ok && data.fresco && data.operador) {
           var bodyRen = { renovar: true };
           if (maxFrescoS > 0) bodyRen.ttl_s = maxFrescoS;

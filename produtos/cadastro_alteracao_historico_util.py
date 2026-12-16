@@ -320,6 +320,45 @@ def inferir_origem_payload(payload: dict | None) -> str:
     return ProdutoCadastroAlteracaoAgro.Origem.GESTAO
 
 
+def _payload_e_origem_pdv(payload: dict | None, origem: str = "") -> bool:
+    p = payload if isinstance(payload, dict) else {}
+    origem_eff = (origem or inferir_origem_payload(p) or "").strip().lower()
+    return bool(
+        origem_eff == ProdutoCadastroAlteracaoAgro.Origem.PDV
+        or p.get("pdv_edicao_rapida")
+        or p.get("origem_pdv")
+    )
+
+
+def usuario_auditoria_cadastro_request(
+    request, payload: dict | None = None, origem: str = ""
+) -> object | None:
+    """
+    Usuário gravado na aba 10 (histórico de alterações).
+
+    Origem PDV: operador do PIN fresco na sessão — **não** o login do Chrome.
+    Demais origens: ``request.user`` autenticado.
+    """
+    if request is None:
+        return None
+    p = payload if isinstance(payload, dict) else {}
+    if _payload_e_origem_pdv(p, origem):
+        pin = str(p.get("pin") or p.get("pin_operador") or "").strip()
+        try:
+            from produtos.pdv_transf_loja_util import resolver_operador_pdv
+
+            ok, _label, user, _err = resolver_operador_pdv(request, pin)
+            if ok and user is not None and getattr(user, "is_authenticated", False):
+                return user
+        except Exception:
+            pass
+        return None
+    user = getattr(request, "user", None)
+    if user is not None and getattr(user, "is_authenticated", False):
+        return user
+    return None
+
+
 def registrar_diffs_cadastro(
     *,
     produto_id: str,
