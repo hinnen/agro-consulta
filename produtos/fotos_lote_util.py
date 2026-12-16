@@ -1004,23 +1004,100 @@ def variantes_busca_catalogo(termo: str) -> list[str]:
     return ordem
 
 
-def buscar_produtos_catalogo(termo: str, *, limit: int = 80) -> list[dict]:
-    """Busca no catálogo ativo (nome, GM, EAN) — não limita à categoria do lote."""
+def _row_fotos_lote_de_doc_motor(doc: dict) -> dict:
+    """Formata documento do motor unificado para o JSON do ``fotos_lote.js``."""
+    from produtos.mongo_index_codigos import INDEX_CODIGOS_CAMPO
+
+    pid = str(doc.get("Id") or doc.get("_id") or doc.get("id") or "").strip()
+    codigo_nfe = str(
+        doc.get("CodigoNFe") or doc.get("codigo_nfe") or doc.get("codigo_gm") or ""
+    ).strip()
+    codigo = str(doc.get("Codigo") or doc.get("codigo") or codigo_nfe).strip()
+    ix = doc.get(INDEX_CODIGOS_CAMPO) or doc.get("index_codigos") or []
+    nome = str(doc.get("Nome") or doc.get("nome") or "").strip()
+    marca = str(doc.get("Marca") or doc.get("marca") or "").strip()
+    barras = str(
+        doc.get("CodigoBarras") or doc.get("codigo_barras") or doc.get("EAN_NFe") or ""
+    ).strip()
+    busca = str(doc.get("BuscaTexto") or doc.get("busca_texto") or "").strip()
+    if not busca:
+        busca = " ".join(x for x in (nome, marca, codigo, codigo_nfe, barras) if x)
+    return {
+        "id": pid,
+        "nome": nome,
+        "marca": marca,
+        "codigo": codigo,
+        "codigo_nfe": codigo_nfe or codigo,
+        "codigo_gm": codigo_nfe or codigo,
+        "codigo_barras": barras,
+        "categoria": str(
+            doc.get("NomeCategoria") or doc.get("Categoria") or doc.get("categoria") or ""
+        ).strip(),
+        "busca_texto": busca,
+        "index_codigos": list(ix) if isinstance(ix, list) else [],
+    }
+
+
+def _enriquecer_rows_fotos_lote_postgres(rows: list[dict]) -> list[dict]:
+    """``busca_texto`` / índices completos vêm do overlay PG — igual Gestão / cadastro."""
     from produtos import catalogo_agro as cat_agro
+    from produtos.agro_fonte_config import agro_catalogo_usa_postgres
+    from produtos.cadastro_busca_codigo_util import qs_produtos_catalogo_por_ids_externos
+
+    if not rows or not agro_catalogo_usa_postgres():
+        return rows
+    ids = [str(r.get("id") or "").strip() for r in rows]
+    ids = [x for x in ids if x]
+    if not ids:
+        return rows
+    qs = cat_agro.queryset_catalogo_ativos()
+    chunk = list(qs_produtos_catalogo_por_ids_externos(qs, ids))
+    if not chunk:
+        return rows
+    by_id = {str(r.get("id") or "").strip(): r for r in cat_agro._rows_de_produtos(chunk)}
+    out: list[dict] = []
+    for row in rows:
+        pid = str(row.get("id") or "").strip()
+        out.append(by_id.get(pid, row))
+    return out
+
+
+def buscar_produtos_catalogo(termo: str, *, limit: int = 80) -> list[dict]:
+    """Mesmo motor da Gestão / ``api_buscar`` (cadastro) — substring, tokens, GM/EAN."""
+    from produtos.busca_filtro_pdv_util import ordenar_rows_api_estilo_pdv
+    from produtos.motor_busca_unificado_util import buscar_documentos_unificado
+    from produtos.views import obter_conexao_mongo
 
     lim = max(1, min(int(limit or 80), 300))
+    client, db = obter_conexao_mongo()
     achados: list[dict] = []
     vistos: set[str] = set()
     for consulta in variantes_busca_catalogo(termo):
-        for row in cat_agro.buscar(consulta, limit=lim):
-            pid = str(row.get("id") or row.get("Id") or "").strip()
+        docs = buscar_documentos_unificado(
+            consulta,
+            db,
+            client,
+            limit=lim,
+            contexto_cadastro=True,
+        )
+        for doc in docs:
+            row = _row_fotos_lote_de_doc_motor(doc)
+            pid = str(row.get("id") or "").strip()
             if not pid or pid in vistos:
                 continue
             vistos.add(pid)
             achados.append(row)
             if len(achados) >= lim:
-                return achados
-    return achados
+                break
+        if len(achados) >= lim:
+            break
+    if not achados:
+        return []
+    achados = _enriquecer_rows_fotos_lote_postgres(achados)
+    bruto = str(termo or "").strip()
+    if bruto:
+        achados = ordenar_rows_api_estilo_pdv(achados, bruto)
+    return achados[:lim]
 
 
 def listar_categorias() -> list[str]:

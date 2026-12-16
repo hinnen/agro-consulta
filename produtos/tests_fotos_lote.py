@@ -514,7 +514,7 @@ class GravacaoTests(TestCase):
         self.assertContains(pagina, 'id="cadastro-btn-fotos-lote"')
         self.assertContains(pagina, 'id="fotos-lote-modal"')
         self.assertContains(pagina, 'id="fotos-lote-resultado"')
-        self.assertContains(pagina, "fotos_lote.js?v=14")
+        self.assertContains(pagina, "fotos_lote.js?v=15")
         fonte_js = Path("produtos/static/produtos/js/fotos_lote.js").read_text(encoding="utf-8")
         self.assertIn("/api/produtos/cadastro/fotos-lote/buscar/?q=", fonte_js)
         self.assertIn("&limit=300", fonte_js)
@@ -535,6 +535,9 @@ class GravacaoTests(TestCase):
         self.assertNotContains(detalhe, "cadastro-btn-fotos-lote")
 
     def test_variantes_busca_catalogo_e_api_fotos_lote_buscar(self):
+        fonte_util = Path("produtos/fotos_lote_util.py").read_text(encoding="utf-8")
+        self.assertIn("buscar_documentos_unificado", fonte_util)
+        self.assertIn("contexto_cadastro=True", fonte_util)
         variantes = variantes_busca_catalogo("billydog")
         self.assertIn("billy dog", variantes)
         produto = _produto(
@@ -543,9 +546,17 @@ class GravacaoTests(TestCase):
             marca="Billy Dog",
             codigo="GM7777",
         )
+        produto_meio = _produto(
+            "foto-busca-tes",
+            "Ração Teste Controle Adulto 3kg",
+            marca="Marca teste",
+            codigo="GM8888",
+        )
         with override_settings(AGRO_FONTE_CATALOGO="agro_pg"):
             ids = {r["id"] for r in buscar_produtos_catalogo("billy", limit=40)}
             self.assertIn(produto.produto_externo_id, ids)
+            ids_tes = {r["id"] for r in buscar_produtos_catalogo("cont", limit=40)}
+            self.assertIn(produto_meio.produto_externo_id, ids_tes)
             PerfilUsuario.objects.get_or_create(
                 user=self.user,
                 defaults={"codigo_vendedor": "fl-billy", "senha_rapida": "x", "ativo": True},

@@ -1737,8 +1737,9 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 | Fotos em lote — `gm0066`, `billydog`, vínculo em duas linhas | **FOTOS-LOTE-BUSCA-CATEGORIA** | merge **0168** no PC | **27.26.218** |
 | Fotos em lote — Conferir sobe pasta/foto (antes da busca) | **FOTOS-LOTE-MIGRATE-MERGE** | **SIM** `0168` | **27.26.218** |
 | Fotos em lote — categorias vazias (PC legacy / Ctrl+F5) | **FOTOS-LOTE-PAINEL-LEITURA** | **NÃO** | **27.26.222** |
+| Fotos em lote — busca parcial no meio do nome (`billy`, `cont`) | **FOTOS-LOTE-BUSCA-MOTOR** | **NÃO** | **27.26.223** |
 
-**Tip `teste`:** após pull · VERSION **27.26.222** · painel lista com `AGRO_FONTE_CATALOGO=legacy` · JS `fotos_lote.js?v=14`. **Produção:** não enviado (loja **v27.26.212** @ `fc2fcea9`).
+**Tip `teste`:** após pull · VERSION **27.26.223** · busca fotos-lote = motor cadastro (`contexto_cadastro`) · JS `fotos_lote.js?v=15`. **Produção:** não enviado (loja **v27.26.212** @ `fc2fcea9`).
 
 ### 🟡 Só no teste — Sugestão #39: pagamento de entrega em outro dia · 16/12
 
@@ -1786,6 +1787,17 @@ O Plus Code já existe em `ClienteAgro.plus_code` e `PedidoEntrega.plus_code`, e
 **Causa:** `validar_imagem` barrava `<?xml` nos primeiros 400 bytes — comum em metadado PNG — e a busca da tela ainda podia falhar em nome curto ou depender do `/api/buscar/` com Mongo.
 **Prova:** `ImagemTests` PNG com metadado XML · `test_variantes_busca_catalogo_e_api_fotos_lote_buscar` · busca `gm0066`/`billydog` (**5/5** OK, migrations off).
 **Conferir no PC:** Ctrl+F5 → Cadastro → Fotos em lote → Conferir com PNG do ChatGPT (miniatura visível) → buscar `billy`, `gm0050` e EAN na linha da foto.
+**Produção:** não enviado.
+
+### 🟡 Só no teste — Fotos em lote: busca parcial no nome · 16/12
+
+| Pacote | Status | Migrate | O quê |
+| ------ | ------ | ------- | ----- |
+| **FOTOS-LOTE-BUSCA-MOTOR** | 🟡 Só no teste · VERSION **27.26.223** | **NÃO** | API `/api/produtos/cadastro/fotos-lote/buscar/` usa `motor_busca_unificado_util` com `contexto_cadastro=True` (mesmo comportamento da Gestão/PDV: substring, tokens, acentos, GM/EAN). Variante `billydog`→`billy dog` no servidor; JS `v=15` deixa de refinar no navegador o que o motor já filtrou. |
+
+**Causa:** `catalogo_agro.buscar` sozinho + filtro JS `refinarResultadosBusca` não equivaliam ao motor da gestão; termo no meio do nome (ex. `billy`) podia zerar na tela.
+**Prova:** `test_variantes_busca_catalogo_e_api_fotos_lote_buscar` (`billy`, `cont`, `billydog`, GM) · `test_busca_canonica_por_gm_e_vinculo_manual_na_foto` — **2/2** OK (migrations off).
+**Conferir no PC:** `git pull origin teste` → Ctrl+F5 (`fotos_lote.js?v=15`) → Fotos em lote → buscar palavra do meio do nome na linha da foto.
 **Produção:** não enviado.
 
 ### 🟡 Só no teste — Fotos em lote: Conferir não subia foto/pasta · 16/12

@@ -310,17 +310,9 @@
     });
   }
 
-  function refinarResultadosBusca(rows, query) {
-    if (!rows || !rows.length || /\s/.test(query) || query.length < 4) return rows || [];
-    var filtrado = rows.filter(function (row) {
-      return produtoBateBuscaCompacta(row, query);
-    });
-    return filtrado.length ? filtrado : rows;
-  }
-
   function buscarNoMotorComPalavrasCompactadas(query, controller) {
     return buscarNoMotor(query, controller).then(function (data) {
-      return refinarResultadosBusca(data.produtos || [], query);
+      return data.produtos || [];
     });
   }
 
