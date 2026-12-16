@@ -149,24 +149,55 @@ def aplicar_entrada_pin_zap(request, token: str) -> str:
 
 
 def _autor_wa(request, data: dict | None = None) -> str:
-    """Quem assina a mensagem: só PIN fresco deste Zap (ou o PIN digitado agora)."""
+    """Quem assina a mensagem: PIN fresco na loja; no ensaio basta login Django."""
+    from produtos.atendimento_whatsapp_util import modo_ensaio_whatsapp, sincronizar_operador_ensaio
     from produtos.pdv_transf_loja_util import resolver_operador_pdv
 
     data = data if isinstance(data, dict) else {}
     pin = str(data.get("pin") or data.get("pin_operador") or "").strip()
-    ok, label, _user, _err = resolver_operador_pdv(request, pin)
+    if pin:
+        ok, label, _user, _err = resolver_operador_pdv(request, pin)
+        if ok and label:
+            return label[:120]
+    if modo_ensaio_whatsapp(request):
+        rot = sincronizar_operador_ensaio(request)
+        if rot:
+            return rot
+    ok, label, _user, _err = resolver_operador_pdv(request, "")
     if ok and label:
         return label[:120]
     return (getattr(request, "agro_wa_sistapp_operador", "") or "")[:120]
 
 
+def login_required_zap_api(view_func):
+    """APIs Zap: 401 JSON (evita redirect HTML /entrar/ que o fetchJson chama de «sessão expirada»)."""
+    from functools import wraps
+
+    @wraps(view_func)
+    def wrapper(request, *args, **kwargs):
+        if not getattr(request, "user", None) or not request.user.is_authenticated:
+            return JsonResponse(
+                {"ok": False, "erro": "Faça login em /entrar/.", "precisa_login": True},
+                status=401,
+            )
+        return view_func(request, *args, **kwargs)
+
+    return wrapper
+
+
 @login_required(login_url="/entrar/")
+@ensure_csrf_cookie
 def atendimento_whatsapp_view(request):
     aplicar_entrada_pin_zap(request, request.GET.get("entrada") or "")
-    return render(request, "produtos/atendimento_whatsapp.html")
+    from produtos.atendimento_whatsapp_util import modo_ensaio_whatsapp, sincronizar_operador_ensaio
+
+    ensaio = modo_ensaio_whatsapp(request)
+    op_ensaio = sincronizar_operador_ensaio(request) if ensaio else ""
+    ctx = {"zap_ensaio_pc": ensaio, "operador_ensaio": op_ensaio}
+    return render(request, "produtos/atendimento_whatsapp.html", ctx)
 
 
-@login_required(login_url="/entrar/")
+@login_required_zap_api
 def api_pdv_zap_entrada(request):
     if request.method != "POST":
         return JsonResponse({"ok": False, "erro": "Use POST."}, status=405)
@@ -343,14 +374,14 @@ def atendimento_whatsapp_bot_view(request):
     return render(request, "produtos/atendimento_whatsapp_bot.html", {})
 
 
-@login_required(login_url="/entrar/")
+@login_required_zap_api
 @require_GET
 def api_atendimento_whatsapp_bot_get(request):
     bot = textos_aviso_para_tela(carregar_bot())
     return JsonResponse({"ok": True, "bot": bot, "padrao": BOT_DEFAULT, "avisos": avisos_bot(bot)})
 
 
-@login_required(login_url="/entrar/")
+@login_required_zap_api
 @require_POST
 def api_atendimento_whatsapp_bot_salvar(request):
     data = _json_body(request)
@@ -388,7 +419,7 @@ def _id_audio_texto(cfg: dict) -> int:
     return id_em_curso()
 
 
-@login_required(login_url="/entrar/")
+@login_required_zap_api
 @require_GET
 def api_atendimento_whatsapp_estado(request):
     from produtos.atendimento_whatsapp_bot_config import carregar_bot_leve, cfg_flag
@@ -411,7 +442,7 @@ def api_atendimento_whatsapp_estado(request):
     )
 
 
-@login_required(login_url="/entrar/")
+@login_required_zap_api
 @require_GET
 def api_atendimento_whatsapp_conversas(request):
     loja = (request.GET.get("loja") or "").strip().lower()
@@ -422,7 +453,7 @@ def api_atendimento_whatsapp_conversas(request):
     return JsonResponse({"ok": True, "conversas": listar_conversas(loja=loja, limit=limit)})
 
 
-@login_required(login_url="/entrar/")
+@login_required_zap_api
 @require_GET
 def api_atendimento_whatsapp_mensagens(request):
     try:
@@ -469,14 +500,24 @@ def api_atendimento_whatsapp_mensagens(request):
     )
 
 
-@login_required(login_url="/entrar/")
+@login_required_zap_api
 @require_POST
+@ensure_csrf_cookie
 def api_atendimento_whatsapp_enviar(request):
     data = _json_body(request)
     if data is None:
         return JsonResponse({"ok": False, "erro": "JSON inválido."}, status=400)
+    from produtos.atendimento_whatsapp_util import modo_ensaio_whatsapp, sincronizar_operador_ensaio
+
+    if modo_ensaio_whatsapp(request):
+        sincronizar_operador_ensaio(request)
     autor = _autor_wa(request, data)
     if not autor:
+        if modo_ensaio_whatsapp(request):
+            return JsonResponse(
+                {"ok": False, "erro": "Faça login no ensaio (127.0.0.1:8011) antes de enviar."},
+                status=403,
+            )
         return JsonResponse(
             {"ok": False, "erro": "Digite o PIN para atender.", "precisa_pin": True},
             status=403,
@@ -506,7 +547,7 @@ def api_atendimento_whatsapp_enviar(request):
     return JsonResponse({"ok": True, "mensagem": serializar_mensagem(m)})
 
 
-@login_required(login_url="/entrar/")
+@login_required_zap_api
 @require_POST
 def api_atendimento_whatsapp_favoritar_figurinha(request):
     data = _json_body(request)
@@ -518,13 +559,13 @@ def api_atendimento_whatsapp_favoritar_figurinha(request):
     return JsonResponse({"ok": True, "aviso": msg, "figurinhas": listar_figurinhas()})
 
 
-@login_required(login_url="/entrar/")
+@login_required_zap_api
 @require_GET
 def api_atendimento_whatsapp_figurinhas(request):
     return JsonResponse({"ok": True, "figurinhas": listar_figurinhas()})
 
 
-@login_required(login_url="/entrar/")
+@login_required_zap_api
 @require_GET
 def api_atendimento_whatsapp_figurinha(request, pk: int):
     from produtos.models import WhatsAppFigurinhaAgro
@@ -535,7 +576,7 @@ def api_atendimento_whatsapp_figurinha(request, pk: int):
     return _arquivo_midia_response(fig)
 
 
-@login_required(login_url="/entrar/")
+@login_required_zap_api
 @require_POST
 def api_atendimento_whatsapp_reagir(request):
     data = _json_body(request)
@@ -552,7 +593,7 @@ def api_atendimento_whatsapp_reagir(request):
     return JsonResponse({"ok": True, "mensagem": serializar_mensagem(alvo)})
 
 
-@login_required(login_url="/entrar/")
+@login_required_zap_api
 @require_POST
 def api_atendimento_whatsapp_marcar_lida(request):
     data = _json_body(request) or {}
@@ -566,7 +607,7 @@ def api_atendimento_whatsapp_marcar_lida(request):
     return JsonResponse({"ok": True})
 
 
-@login_required(login_url="/entrar/")
+@login_required_zap_api
 @require_POST
 def api_atendimento_whatsapp_definir_loja(request):
     data = _json_body(request)
@@ -582,7 +623,7 @@ def api_atendimento_whatsapp_definir_loja(request):
     return JsonResponse({"ok": True, "conversa": serializar_conversa(conv)})
 
 
-@login_required(login_url="/entrar/")
+@login_required_zap_api
 @require_POST
 def api_atendimento_whatsapp_transferir(request):
     data = _json_body(request)
@@ -607,7 +648,7 @@ def api_atendimento_whatsapp_transferir(request):
     return JsonResponse({"ok": True, "conversa": serializar_conversa(conv)})
 
 
-@login_required(login_url="/entrar/")
+@login_required_zap_api
 @require_POST
 def api_atendimento_whatsapp_recado(request):
     data = _json_body(request)
@@ -624,7 +665,7 @@ def api_atendimento_whatsapp_recado(request):
     return JsonResponse({"ok": True, "mensagem": serializar_mensagem(m)})
 
 
-@login_required(login_url="/entrar/")
+@login_required_zap_api
 @require_POST
 def api_atendimento_whatsapp_recado_ciente(request):
     data = _json_body(request) or {}
@@ -639,14 +680,14 @@ def api_atendimento_whatsapp_recado_ciente(request):
     return JsonResponse({"ok": True, "mensagem": serializar_mensagem(m)})
 
 
-@login_required(login_url="/entrar/")
+@login_required_zap_api
 @require_GET
 def api_atendimento_whatsapp_contatos(request):
     q = (request.GET.get("q") or "").strip()
     return JsonResponse({"ok": True, "contatos": buscar_contatos_envio(q)})
 
 
-@login_required(login_url="/entrar/")
+@login_required_zap_api
 @require_GET
 def api_atendimento_whatsapp_ficha(request):
     try:
@@ -659,7 +700,7 @@ def api_atendimento_whatsapp_ficha(request):
     return JsonResponse({"ok": True, "ficha": ficha})
 
 
-@login_required(login_url="/entrar/")
+@login_required_zap_api
 @require_POST
 def api_atendimento_whatsapp_agenda_vcf(request):
     f = request.FILES.get("arquivo") or request.FILES.get("file") or request.FILES.get("vcf")
@@ -693,7 +734,7 @@ def api_atendimento_whatsapp_agenda_vcf(request):
     )
 
 
-@login_required(login_url="/entrar/")
+@login_required_zap_api
 @require_POST
 def api_atendimento_whatsapp_abrir(request):
     data = _json_body(request)
@@ -709,7 +750,7 @@ def api_atendimento_whatsapp_abrir(request):
     return JsonResponse({"ok": True, "conversa": serializar_conversa(conv)})
 
 
-@login_required(login_url="/entrar/")
+@login_required_zap_api
 @require_POST
 def api_atendimento_whatsapp_novo(request):
     data = _json_body(request)
@@ -735,7 +776,7 @@ def api_atendimento_whatsapp_novo(request):
     )
 
 
-@login_required(login_url="/entrar/")
+@login_required_zap_api
 @require_POST
 def api_atendimento_whatsapp_agenda_zap(request):
     _p, err = pedir_agenda_zap()
@@ -744,7 +785,7 @@ def api_atendimento_whatsapp_agenda_zap(request):
     return JsonResponse({"ok": True})
 
 
-@login_required(login_url="/entrar/")
+@login_required_zap_api
 @require_POST
 def api_atendimento_whatsapp_historico(request):
     data = _json_body(request) or {}
@@ -758,7 +799,7 @@ def api_atendimento_whatsapp_historico(request):
     return JsonResponse({"ok": True})
 
 
-@login_required(login_url="/entrar/")
+@login_required_zap_api
 @require_POST
 def api_atendimento_whatsapp_excluir(request):
     data = _json_body(request) or {}
@@ -772,7 +813,7 @@ def api_atendimento_whatsapp_excluir(request):
     return JsonResponse({"ok": True})
 
 
-@login_required(login_url="/entrar/")
+@login_required_zap_api
 @require_POST
 def api_atendimento_whatsapp_lote(request):
     data = _json_body(request) or {}
@@ -785,14 +826,14 @@ def api_atendimento_whatsapp_lote(request):
     return JsonResponse({"ok": True, "feitos": n})
 
 
-@login_required(login_url="/entrar/")
+@login_required_zap_api
 @require_POST
 def api_atendimento_whatsapp_excluir_todas(request):
     n = excluir_todas_conversas()
     return JsonResponse({"ok": True, "apagadas": n})
 
 
-@login_required(login_url="/entrar/")
+@login_required_zap_api
 @require_POST
 def api_atendimento_whatsapp_apagar_mensagem(request):
     data = _json_body(request) or {}
@@ -806,7 +847,7 @@ def api_atendimento_whatsapp_apagar_mensagem(request):
     return JsonResponse({"ok": True})
 
 
-@login_required(login_url="/entrar/")
+@login_required_zap_api
 @require_POST
 def api_atendimento_whatsapp_concluir(request):
     data = _json_body(request) or {}
@@ -821,7 +862,7 @@ def api_atendimento_whatsapp_concluir(request):
     return JsonResponse({"ok": True})
 
 
-@login_required(login_url="/entrar/")
+@login_required_zap_api
 @require_POST
 def api_atendimento_whatsapp_reabrir(request):
     data = _json_body(request) or {}
@@ -835,7 +876,7 @@ def api_atendimento_whatsapp_reabrir(request):
     return JsonResponse({"ok": True})
 
 
-@login_required(login_url="/entrar/")
+@login_required_zap_api
 @require_POST
 def api_atendimento_whatsapp_pairing(request):
     data = _json_body(request) or {}
@@ -845,7 +886,7 @@ def api_atendimento_whatsapp_pairing(request):
     return JsonResponse({"ok": True})
 
 
-@login_required(login_url="/entrar/")
+@login_required_zap_api
 @require_POST
 def api_atendimento_whatsapp_trocar(request):
     _p, err = pedir_trocar_whatsapp()
@@ -915,7 +956,7 @@ def _arquivo_midia_response(m) -> FileResponse:
     return FileResponse(fh, content_type=ctype)
 
 
-@login_required(login_url="/entrar/")
+@login_required_zap_api
 @require_GET
 def api_atendimento_whatsapp_midia(request, pk: int):
     try:
@@ -925,7 +966,7 @@ def api_atendimento_whatsapp_midia(request, pk: int):
     return _arquivo_midia_response(m)
 
 
-@login_required(login_url="/entrar/")
+@login_required_zap_api
 @require_GET
 def api_atendimento_whatsapp_foto(request, pk: int):
     try:
@@ -991,13 +1032,13 @@ def api_atendimento_whatsapp_bridge_lids(request):
     return JsonResponse({"ok": True, "n": n})
 
 
-@login_required(login_url="/entrar/")
+@login_required_zap_api
 @require_GET
 def api_atendimento_whatsapp_status(request):
     return JsonResponse({"ok": True, "autores": listar_status()})
 
 
-@login_required(login_url="/entrar/")
+@login_required_zap_api
 @require_GET
 def api_atendimento_whatsapp_status_midia(request, pk: int):
     try:
@@ -1139,14 +1180,14 @@ def _drenar_fila(limite: int = 20) -> int:
     return n
 
 
-@login_required(login_url="/entrar/")
+@login_required_zap_api
 @require_POST
 def api_atendimento_whatsapp_fila_puxar(request):
     """A tela puxa o que o receptor guardou enquanto o Django estava fora."""
     return JsonResponse({"ok": True, "n": _drenar_fila()})
 
 
-@login_required(login_url="/entrar/")
+@login_required_zap_api
 @require_GET
 def api_atendimento_whatsapp_resumo_lojas(request):
     from produtos.atendimento_whatsapp_resumo import resumo_lojas
@@ -1412,7 +1453,7 @@ def api_atendimento_whatsapp_bridge_orcamento(request):
     return JsonResponse({"ok": True, "conversa_id": cid})
 
 
-@login_required(login_url="/entrar/")
+@login_required_zap_api
 @require_GET
 def api_atendimento_whatsapp_recursos(request):
     """Flags públicas pro PDV/chat (tudo off até Renan ligar no Bot)."""
@@ -1431,10 +1472,12 @@ def api_atendimento_whatsapp_recursos(request):
     return JsonResponse(out)
 
 
-@login_required(login_url="/entrar/")
+@login_required_zap_api
 @require_POST
+@ensure_csrf_cookie
 def api_atendimento_whatsapp_recurso_acao(request):
     """Ações dos recursos — recusam se a flag estiver off."""
+    from produtos.atendimento_whatsapp_util import modo_ensaio_whatsapp, sincronizar_operador_ensaio
     from produtos.atendimento_whatsapp_recursos import (
         acao_enviar_chave_pix,
         acao_comprovante_venda,
@@ -1448,6 +1491,8 @@ def api_atendimento_whatsapp_recurso_acao(request):
     from produtos.atendimento_whatsapp_bot_config import carregar_bot
 
     data = _json_body(request) or {}
+    if modo_ensaio_whatsapp(request):
+        sincronizar_operador_ensaio(request)
     acao = str(data.get("acao") or "").strip().lower()
     autor = _autor_wa(request, data)
     cfg = carregar_bot()
@@ -1580,7 +1625,7 @@ def api_atendimento_whatsapp_recurso_acao(request):
     return JsonResponse({"ok": True})
 
 
-@login_required(login_url="/entrar/")
+@login_required_zap_api
 @require_GET
 def api_atendimento_whatsapp_resumo_lojas(request):
     from produtos.atendimento_whatsapp_resumo import resumo_lojas

@@ -574,6 +574,7 @@
        Não limpar async aqui — corrida apagaria o PIN novo. */
     setOperador('');
     try { sessionStorage.removeItem(SS_PIN_SESSION); } catch (ePinSess) {}
+    try { sessionStorage.removeItem('gm_sspin_pin_wa'); } catch (ePinWaClr) {}
     limparGestaoOk();
     locked = true;
     root.classList.remove('opacity-0', 'pointer-events-none', 'hidden', 'invisible');
@@ -655,6 +656,13 @@
           }
           setOperador(op);
           savePinSession(pin, op);
+          try { sessionStorage.setItem('gm_sspin_pin_wa', pin); } catch (ePinWa) {}
+          fetch(API_OPERADOR, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf() },
+            body: JSON.stringify({ pin: pin })
+          }).catch(function () {});
           if (gestaoMode && res.data.gestao_nonce) gestaoNonceAtual = String(res.data.gestao_nonce);
           if (input) input.value = '';
           closeLock();

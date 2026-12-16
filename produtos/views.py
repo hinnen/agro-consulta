@@ -28110,7 +28110,14 @@ def api_login_mobile(request):
     if operador:
         from produtos.pdv_transf_loja_util import gravar_operador_sessao_pdv
 
-        gravar_operador_sessao_pdv(request, pin)
+        ok_grav, label_grav, _ug, err_grav = gravar_operador_sessao_pdv(request, pin)
+        if not ok_grav:
+            return JsonResponse(
+                {"ok": False, "erro": err_grav or "PIN n??o gravou na sess??o."},
+                status=403,
+            )
+        if label_grav:
+            operador = label_grav
     if origem == "gestao":
         nonce = str(request.POST.get("gestao_nonce") or "").strip()[:40]
         if nonce:
@@ -28222,6 +28229,10 @@ def api_pdv_registrar_operador(request):
     )
 
     if request.method == "GET":
+        from produtos.atendimento_whatsapp_util import modo_ensaio_whatsapp, sincronizar_operador_ensaio
+
+        if modo_ensaio_whatsapp(request) and getattr(request.user, "is_authenticated", False):
+            sincronizar_operador_ensaio(request)
         ttl_q = request.GET.get("ttl_s")
         ttl_s = None
         if ttl_q is not None and str(ttl_q).strip() != "":

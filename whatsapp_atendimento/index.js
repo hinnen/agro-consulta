@@ -2170,6 +2170,32 @@ function tipoPixKey(chave) {
   return "EVP";
 }
 
+/** Ensaio/local: payment_info via relayMessage ganha wa_id mas ack fica em 1 e não chega no celular. */
+function pixEntregaSoTexto() {
+  const alvo = String(process.env.AGRO_WA_ALVO || "").trim().toLowerCase();
+  if (alvo === "local") return true;
+  return String(process.env.AGRO_WA_PIX_SO_TEXTO || "").trim() === "1";
+}
+
+async function enviarPixEntregaTexto(jidOrList, intro, chave) {
+  const destinos = Array.isArray(jidOrList)
+    ? jidOrList.filter(Boolean)
+    : [jidOrList].filter(Boolean);
+  const corpoIntro = String(intro || "").trim() || "Chave Pix";
+  const code = String(chave || "").trim().replace(/\u200b/g, "");
+  if (!destinos.length) throw new Error("sem destino jid");
+  let sent = null;
+  for (const jid of destinos) {
+    if (corpoIntro) {
+      sent = await enviarComRetry(jid, { text: corpoIntro });
+      console.log("pix texto intro ok ->", jid, (sent && sent.key && sent.key.id) || "");
+    }
+    sent = await enviarComRetry(jid, { text: code || corpoIntro });
+    console.log("pix texto chave ok ->", jid, (sent && sent.key && sent.key.id) || "");
+  }
+  return sent;
+}
+
 async function relayInteractivePix(jid, interactiveMessage) {
   const userJid = sock && sock.user && sock.user.id ? sock.user.id : "";
   const waMessage = generateWAMessageFromContent(jid, { interactiveMessage }, { userJid });
@@ -2240,10 +2266,13 @@ async function enviarPixComBotao(jidOrList, intro, chave) {
         nativeFlowMessage: nativeFlowMessage([paymentBtn]),
       });
       console.log("pix payment_info ->", jid, tipoPixKey(code));
-      return await relayInteractivePix(jid, interactiveMessage);
+      const relayed = await relayInteractivePix(jid, interactiveMessage);
+      const rid = relayed && relayed.key && relayed.key.id;
+      console.log("pix payment_info relay wa_id=", rid || "");
+      return relayed;
     } catch (e1) {
       lastErr = e1;
-      console.error("pix payment_info:", e1.message || e1);
+      console.error("pix payment_info falhou:", e1.message || e1);
     }
     try {
       const copyBtn = {
@@ -2259,14 +2288,16 @@ async function enviarPixComBotao(jidOrList, intro, chave) {
         nativeFlowMessage: nativeFlowMessage([copyBtn]),
       });
       console.log("pix cta_copy ->", jid);
-      return await relayInteractiveCopy(jid, interactiveMessage);
+      const relayed = await relayInteractiveCopy(jid, interactiveMessage);
+      console.log("pix cta_copy relay wa_id=", (relayed && relayed.key && relayed.key.id) || "");
+      return relayed;
     } catch (e2) {
       lastErr = e2;
-      console.error("pix cta_copy:", e2.message || e2);
+      console.error("pix cta_copy falhou:", e2.message || e2);
     }
     try {
-      console.warn("pix fallback texto ->", jid);
-      return await enviarComRetry(jid, { text: corpo + "\n\n" + code });
+      console.warn("pix fallback texto (2 msgs) ->", jid);
+      return await enviarPixEntregaTexto(jid, corpo, code);
     } catch (e3) {
       lastErr = e3;
     }
@@ -2395,9 +2426,22 @@ async function puxarSaida() {
             intro = "Chave Pix";
           }
           const dest = destinosEnvio(item);
-          console.log("enviando pix_copy ->", dest.join("|"), "chave_len=", chave.length);
-          const sent = await enviarPixComBotao(dest, intro, chave);
+          let sent;
+          if (pixEntregaSoTexto()) {
+            console.log(
+              "enviando pix_copy (texto entrega) ->",
+              dest.join("|"),
+              "chave_len=",
+              chave.length
+            );
+            sent = await enviarPixEntregaTexto(dest, intro, chave);
+          } else {
+            console.log("enviando pix_copy (interativo) ->", dest.join("|"), "chave_len=", chave.length);
+            sent = await enviarPixComBotao(dest, intro, chave);
+          }
+          if (sent) guardarMsgCache(sent);
           const waId = sent && sent.key && sent.key.id;
+          console.log("Enviado ok:", item.id, "pix_copy ->", dest.join("|"), waId || "");
           await post("/api/atendimento-whatsapp/bridge/saida-ok/", {
             ids: [item.id],
             wa_id: waId || "",

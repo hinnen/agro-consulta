@@ -1,6 +1,7 @@
 """Solicitação de transferência entre lojas no PDV (Centro ↔ Vila)."""
 from __future__ import annotations
 
+import os
 import time
 from datetime import datetime, timedelta
 from decimal import Decimal, InvalidOperation
@@ -172,6 +173,14 @@ def expirar_operador_pdv_fresco(request) -> None:
         pass
 
 
+def _ttl_operador_fresco_pdv(ttl_s: int | None) -> int:
+    if ttl_s is not None:
+        return int(ttl_s)
+    if os.environ.get("AGRO_WA_TESTE") == "1":
+        return 8 * 3600
+    return PDV_OPERADOR_FRESCO_TTL_S
+
+
 def operador_pdv_restante_fresco_s(
     request, ttl_s: int | None = None
 ) -> int:
@@ -184,7 +193,7 @@ def operador_pdv_restante_fresco_s(
     longo = _restante_sistapp_s(request)
     if longo > 0:
         return longo
-    ttl = int(ttl_s if ttl_s is not None else PDV_OPERADOR_FRESCO_TTL_S)
+    ttl = _ttl_operador_fresco_pdv(ttl_s)
     if ttl <= 0:
         return 0
     try:

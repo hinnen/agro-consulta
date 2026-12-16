@@ -302,6 +302,56 @@ def zapi_ativo() -> bool:
     return bool(url and canal and secret and token)
 
 
+def ensaio_whatsapp_local() -> bool:
+    return os.environ.get("AGRO_WA_TESTE") == "1"
+
+
+def modo_ensaio_whatsapp(request=None) -> bool:
+    """Ensaio Zap (8011 / AGRO_WA_TESTE) — sem regras de PIN da loja."""
+    if ensaio_whatsapp_local():
+        return True
+    if request is not None:
+        try:
+            if ":8011" in (request.get_host() or ""):
+                return True
+        except Exception:
+            pass
+    return False
+
+
+def sincronizar_operador_ensaio(request) -> str:
+    """Marca operador + TTL fresco a partir do login Django (só ensaio)."""
+    if not modo_ensaio_whatsapp(request):
+        return ""
+    user = getattr(request, "user", None)
+    if user is None or not getattr(user, "is_authenticated", False):
+        return ""
+    from produtos.caixa_util import rotulo_usuario_django
+    from produtos.pdv_transf_loja_util import marcar_operador_pdv_fresco
+
+    rot = (rotulo_usuario_django(user) or "").strip()
+    if not rot:
+        return ""
+    sess = request.session
+    if not str(sess.get("pdv_operador_nome") or "").strip():
+        sess["pdv_operador_nome"] = rot[:120]
+        try:
+            sess["pdv_operador_user_id"] = int(user.pk)
+        except (TypeError, ValueError, AttributeError):
+            sess.pop("pdv_operador_user_id", None)
+    marcar_operador_pdv_fresco(request)
+    try:
+        sess.modified = True
+    except Exception:
+        pass
+    return rot[:120]
+
+
+def zapi_modo_servico() -> bool:
+    """Z-API Omni na loja; no ensaio local a ponte Baileys manda e mostra status."""
+    return zapi_ativo() and not ensaio_whatsapp_local()
+
+
 def _zapi_post(caminho: str, payload: dict) -> dict:
     url, _canal, secret, _numero, _token = zapi_cfg()
     req = urllib.request.Request(
@@ -1361,7 +1411,7 @@ def enviar_pix_copy_atendente(
     if not texto:
         return False, "Não foi possível montar a chave Pix."
     intro, chave = _partir_texto_pix_copy(texto) if PIX_COPY_SEP in texto else (texto, "")
-    if zapi_ativo() and chave:
+    if zapi_modo_servico() and chave:
         fone = str(conv.telefone or "").strip()
         if fone:
             try:
@@ -2196,7 +2246,7 @@ def evo_tela() -> dict:
 
 def serializar_ponte(estado: WhatsAppPonteEstadoAgro | None = None) -> dict:
     estado = estado or obter_ponte()
-    if zapi_ativo():
+    if zapi_modo_servico():
         return zapi_tela()
     if evo_ativo():
         return evo_tela()
@@ -2859,7 +2909,7 @@ def _enfileirar_saida(
         conversa.save(update_fields=["aguardando_loja"])
     if not ja_enviado:
         tipo_fila = (tipo_midia or "").strip().lower()
-        if zapi_ativo() and tipo_fila != "pix_copy":
+        if zapi_modo_servico() and tipo_fila != "pix_copy":
             _agendar_envio_zapi(m)
         elif evo_ativo():
             _agendar_envio_evolution(m)
@@ -4769,7 +4819,7 @@ def listar_saida_pendente(limit: int = 20) -> list[dict]:
             .filter(pendente_envio=True, apagada=False)
             .filter(Q(liberar_envio_em__isnull=True) | Q(liberar_envio_em__lte=agora))
         )
-        if zapi_ativo():
+        if zapi_modo_servico():
             qs = qs.filter(tipo_midia__iexact="pix_copy")
         qs = qs.order_by("id")[:lim]
         rows = list(qs)

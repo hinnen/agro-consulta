@@ -369,14 +369,22 @@
             return {
               ok: false,
               erro:
-                r.status === 403
-                  ? 'Sessão/CSRF — dê F5 e entre de novo.'
-                  : r.redirected || (r.url && r.url.indexOf('/entrar') >= 0)
-                    ? 'Sessão expirada — dê F5 e entre de novo.'
+                r.status === 401
+                  ? 'Faça login em /entrar/.'
+                  : r.status === 403
+                    ? 'Sessão/CSRF — dê F5 e entre de novo.'
                     : 'Falha de rede (' + r.status + ')',
+              precisa_login: r.status === 401,
             };
           })
           .then(function (j) {
+            if (r.status === 401) {
+              return {
+                ok: false,
+                erro: (j && j.erro) || 'Faça login em /entrar/.',
+                precisa_login: !!(j && j.precisa_login) || true,
+              };
+            }
             if (r.status === 403 && (!j || !j.ok)) {
               return {
                 ok: false,
@@ -1331,13 +1339,33 @@
     });
   }
 
-  function postRecurso(body) {
+  function corpoRecursoWa(body) {
+    var b = Object.assign({}, body || {});
+    try {
+      var pinWa = sessionStorage.getItem('gm_sspin_pin_wa') || '';
+      if (pinWa && !b.pin && !b.pin_operador) b.pin = pinWa;
+    } catch (ePinWa) {}
+    var opEnvio = nomeOperadorPin();
+    if (opEnvio && !b.operador_nome) b.operador_nome = opEnvio;
+    return b;
+  }
+
+  function postRecurso(body, opt) {
+    var o = opt || {};
+    var tok = csrf();
+    if (!tok) {
+      var msgSemTok = 'Sessão sem token — Ctrl+F5 e entre de novo.';
+      if (!o.silent) window.alert(msgSemTok);
+      return Promise.resolve({ ok: false, erro: msgSemTok, precisa_csrf: true });
+    }
+    var payload = corpoRecursoWa(body);
     return fetchJson('/api/atendimento-whatsapp/recurso-acao/', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf() },
-      body: JSON.stringify(body || {}),
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': tok },
+      body: JSON.stringify(payload),
+      timeoutMs: typeof o.timeoutMs === 'number' ? o.timeoutMs : 15000,
     }).then(function (j) {
-      if (!j || !j.ok) window.alert((j && j.erro) || 'Não fez.');
+      if ((!j || !j.ok) && !o.silent) window.alert((j && j.erro) || 'Não fez.');
       return j;
     });
   }
@@ -1797,7 +1825,12 @@
     }
     return fetchJson('/api/atendimento-whatsapp/conversas/?loja=' + encodeURIComponent(qLoja)).then(
       function (j) {
-        if (!j || !j.ok) return;
+        if (!j || !j.ok) {
+          if (j && j.precisa_login) {
+            avisarEnvio(j.erro || 'Sessão expirou — entre de novo em /entrar/.');
+          }
+          return;
+        }
         var rowsLista = j.conversas || [];
         cacheListas[qLoja] = rowsLista;
         gravarListaGuardada(qLoja, rowsLista);
@@ -3621,7 +3654,7 @@
       }
       var cid = convId;
       pixBtn.disabled = true;
-      postRecurso({ acao: 'pix', conversa_id: cid }).then(function (j) {
+      postRecurso({ acao: 'pix', conversa_id: cid }, { silent: true }).then(function (j) {
         if (!j || !j.ok) {
           waAlert((j && j.erro) || 'Não enviou a chave Pix.', 'Chave Pix');
           return;
