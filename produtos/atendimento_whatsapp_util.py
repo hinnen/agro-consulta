@@ -467,9 +467,16 @@ def enviar_botao_pix_zapi(phone: str, chave: str, *, titulo_botao: str = "Copiar
     data = json.loads(raw) if raw else {}
     if not isinstance(data, dict):
         data = {}
-    message_id = str(data.get("messageId") or data.get("id") or "")[:80]
-    if not message_id:
-        return {"ok": False, "usou": True, "erro": "Z-API não devolveu id."}
+    message_id = str(
+        data.get("messageId")
+        or data.get("id")
+        or data.get("message_id")
+        or data.get("zaapId")
+        or ""
+    )[:80]
+    if data.get("error") or data.get("errors"):
+        det = str(data.get("error") or data.get("errors"))[:180]
+        return {"ok": False, "usou": True, "erro": det or "Z-API recusou Pix."}
     return {"ok": True, "usou": True, "message_id": message_id}
 
 
@@ -1082,13 +1089,7 @@ def _enviar_zapi_mensagem(m: WhatsAppMensagemAgro) -> str:
         corpo = _corpo_audio_zapi(m, destino_envio)
         caminho = "send-audio"
     elif tipo == "pix_copy":
-        _intro, chave = _partir_texto_pix_copy(m.texto or "")
-        if not str(chave or "").strip():
-            raise RuntimeError("Pix sem chave.")
-        out = enviar_botao_pix_zapi(destino_envio, chave)
-        if not out.get("ok"):
-            raise RuntimeError(str(out.get("erro") or "Pix Z-API falhou"))
-        return str(out.get("message_id") or "")
+        return _enviar_pix_zapi_loja(m.conversa, m.texto or "")
     else:
         corpo = {"phone": destino_envio, "message": m.texto or ""}
         caminho = "send-text"
@@ -1359,6 +1360,24 @@ def _zapi_destino_lid(conversa: WhatsAppConversaAgro) -> str:
     return destino_envio
 
 
+def _enviar_pix_zapi_loja(conversa: WhatsAppConversaAgro, texto_pix: str) -> str:
+    """Loja Z-API: 2× send-text (intro formatada + chave sozinha). Sem send-button-pix."""
+    intro, chave = _partir_texto_pix_copy(texto_pix)
+    if not chave:
+        raise RuntimeError("Pix sem chave.")
+    if not _zapi_destino_lid(conversa):
+        raise RuntimeError("destino sem @lid")
+    if intro:
+        mid_intro = _zapi_enviar_texto_conversa(conversa, intro)
+        if not mid_intro:
+            raise RuntimeError("Z-API não enviou o texto da chave Pix.")
+    chave_sozinha = _chave_pix_anti_link(chave)
+    wa_id = _zapi_enviar_texto_conversa(conversa, chave_sozinha)
+    if not wa_id:
+        raise RuntimeError("Z-API não enviou a chave Pix.")
+    return wa_id[:80]
+
+
 def _zapi_enviar_texto_conversa(conversa: WhatsAppConversaAgro, mensagem: str) -> str:
     _url, canal, secret, _numero, token = zapi_cfg()
     destino_envio = _zapi_destino_lid(conversa)
@@ -1411,13 +1430,31 @@ def enviar_pix_copy_atendente(
         if m.pendente_envio:
             return True, ""
         return False, "Não enfileirou a mensagem Pix."
-    _enfileirar_saida(
+    via_zapi = zapi_modo_servico()
+    m = _enfileirar_saida(
         conv,
         texto[:TEXTO_MAX],
         direcao=WhatsAppMensagemAgro.DIRECAO_OUT,
         autor=autor or "Loja",
         tipo_midia="pix_copy",
+        agendar_zapi=not via_zapi,
     )
+    if not via_zapi:
+        return True, ""
+    try:
+        wa_id = _enviar_pix_zapi_loja(conv, texto)
+    except Exception as exc:
+        err = str(exc)[:180]
+        WhatsAppMensagemAgro.objects.filter(pk=m.pk, pendente_envio=True).update(
+            pendente_envio=False,
+            erro_envio=err,
+            liberar_envio_em=None,
+        )
+        conv.refresh_from_db(fields=["extras"])
+        _bump_msg_rev(conv)
+        return False, err
+    marcar_enviadas([m.pk], wa_id=wa_id, ack=0)
+    _bump_msg_rev(conv)
     return True, ""
 
 
@@ -2801,6 +2838,7 @@ def _enfileirar_saida(
     teto_midia: int = MAX_SAIDA_MIDIA_BYTES,
     ja_enviado: bool = False,
     wa_id: str = "",
+    agendar_zapi: bool | None = None,
 ) -> WhatsAppMensagemAgro:
     agora = timezone.now()
     liberar = None
@@ -2882,8 +2920,9 @@ def _enfileirar_saida(
         conversa.aguardando_loja = False
         conversa.save(update_fields=["aguardando_loja"])
     if not ja_enviado:
-        tipo_fila = (tipo_midia or "").strip().lower()
-        if zapi_modo_servico():
+        if agendar_zapi is None:
+            agendar_zapi = True
+        if agendar_zapi and zapi_modo_servico():
             _agendar_envio_zapi(m)
         elif evo_ativo():
             _agendar_envio_evolution(m)

@@ -1553,3 +1553,33 @@ class PixZapiModoServicoTests(SimpleTestCase):
         from produtos.atendimento_whatsapp_util import listar_saida_pendente
 
         self.assertEqual(listar_saida_pendente(limit=5), [])
+
+    @patch("produtos.atendimento_whatsapp_util._zapi_enviar_texto_conversa")
+    @patch("produtos.atendimento_whatsapp_util._zapi_destino_lid", return_value="5511999999999@lid")
+    def test_pix_zapi_loja_dois_send_text(self, _lid, mock_txt):
+        from produtos.atendimento_whatsapp_util import PIX_COPY_SEP, _enviar_pix_zapi_loja
+
+        from produtos.models import WhatsAppConversaAgro
+
+        mock_txt.side_effect = ["intro-id", "chave-id"]
+        conv = WhatsAppConversaAgro(telefone="5511999999999")
+        texto = f"Chave Pix da loja{PIX_COPY_SEP}12345678901"
+        wid = _enviar_pix_zapi_loja(conv, texto)
+        self.assertEqual(wid, "chave-id")
+        self.assertEqual(mock_txt.call_count, 2)
+        self.assertEqual(mock_txt.call_args_list[0][0][1], "Chave Pix da loja")
+        chave_msg = mock_txt.call_args_list[1][0][1]
+        self.assertIn("12345", chave_msg)
+        self.assertIn("678901", chave_msg)
+
+    @patch("produtos.atendimento_whatsapp_util._zapi_enviar_texto_conversa", return_value="x")
+    @patch("produtos.atendimento_whatsapp_util._zapi_destino_lid", return_value="x@lid")
+    @patch("produtos.atendimento_whatsapp_util.enviar_botao_pix_zapi")
+    def test_pix_zapi_loja_nao_chama_botao_pix(self, mock_btn, *_rest):
+        from produtos.atendimento_whatsapp_util import PIX_COPY_SEP, _enviar_pix_zapi_loja
+
+        from produtos.models import WhatsAppConversaAgro
+
+        conv = WhatsAppConversaAgro(telefone="5511888888888")
+        _enviar_pix_zapi_loja(conv, f"intro{PIX_COPY_SEP}evp-key")
+        mock_btn.assert_not_called()

@@ -2,7 +2,7 @@
 
 - **UI:** botão **Enviar chave Pix** e **Outras opções** (disabled), PC + celular (`_wa_skin`, templates).
 - **Backend:** `POST /api/atendimento-whatsapp/recurso-acao/` com `acao=pix` → `enviar_pix_copy_atendente`.
-- **Z-API ativa (`zapi_modo_servico`):** só **`send-button-pix`** (`@lid`); sem `send-text` separado; ponte não poll saída.
+- **Z-API ativa (`zapi_modo_servico`):** **2× `send-text`** (intro + chave); sem `send-button-pix` (instância não META); ponte não poll saída.
 - **Ponte Baileys (se voltar a usar):** fila `pix_copy` → `payment_info` → `cta_copy` → fallback **2 textos**; logs `pix payment_info` / `Enviado ok`.
 - **API estável:** `login_required_zap_api` (401 JSON em vez de redirect HTML), CSRF no template + `postRecurso` com token/PIN na sessão.
 - **Correções gerais:** `fetchJson` com `credentials: same-origin`, toast em `precisa_login`; PIN no `sessionStorage` para POSTs Zap.

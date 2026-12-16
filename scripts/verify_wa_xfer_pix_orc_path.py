@@ -88,15 +88,16 @@ def test_arquivos() -> None:
     check("util_enfileirar_pix", "def enfileirar_pix_com_botao" in util)
     check("util_pix_copy_tipo", 'tipo_midia="pix_copy"' in util.split("def enfileirar_pix_com_botao")[1][:900])
     check("util_zapi_pix_btn", "def enviar_botao_pix_zapi" in util)
-    zapi_pix = util.split('elif tipo == "pix_copy":', 1)[1].split("else:", 1)[0]
     check(
-        "util_zapi_pix_so_botao",
-        "send-button-pix" in zapi_pix or "enviar_botao_pix_zapi" in zapi_pix,
+        "util_zapi_pix_dois_textos",
+        "def _enviar_pix_zapi_loja" in util
+        and "2× send-text" in util.split("def _enviar_pix_zapi_loja", 1)[1][:420],
     )
     check(
-        "util_zapi_pix_sem_intro_texto",
-        "send-text" not in zapi_pix,
-        "Pix loja: sem send-text separado",
+        "util_zapi_pix_sem_botao_loja",
+        "enviar_botao_pix_zapi" not in util.split("def _enviar_pix_zapi_loja", 1)[1].split(
+            "def _zapi_enviar_texto_conversa", 1
+        )[0],
     )
     check(
         "util_zapi_ponte_vazia",

@@ -13,15 +13,15 @@
 
 **Arquivos críticos:** `produtos/atendimento_whatsapp_util.py` (Pix Z-API), JS/templates Zap, `whatsapp_atendimento/index.js` (reinício ponte obrigatório).
 
-## Pix loja (fix Z-API)
+## Pix loja (Z-API)
 
-- **Antes:** `send-text` (intro) + `send-button-pix` falhava + `pix_copy` ia para Baileys (2ª bolha, 428).  
-- **Agora:** só **`send-button-pix`** via fila Z-API (`@lid`); ponte **não** recebe saída com Z-API ativa.
+- **Instância PC2:** middleware **não** `META_WHATSAPP` → **`send-button-pix` não usar**.  
+- **Agora:** **2× `send-text`** (`@lid`): intro formatada + chave sozinha (2ª msg). Uma bolha no painel (`pix_copy` no DB); ponte **não** recebe saída com Z-API ativa.
 
 ## Pós-deploy
 
 - Ctrl+F5 no Zap PC/celular.  
-- Teste: **Enviar chave Pix** → cliente vê botão **Copiar** (1 mensagem no painel, sem pendente na ponte).
+- Teste: **Enviar chave Pix** → cliente recebe **2 textos** (instrução + chave); painel sem «não saiu» / pendente na ponte.
 
 ## Links
 
