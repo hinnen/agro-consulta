@@ -4,7 +4,7 @@
 
 **Renan:** anexe `@banana-roteiro` (ou só descreva a tarefa — a rule Cursor já puxa este arquivo).
 
-**🟢 Pronto para envio (15/12):** hotfix **NFCE-CSOSN-SCHEMA225** · alvo **v27.26.200** em cima da loja **v27.26.196** @ `c61e4f3b` · sem migrate · `./scripts/cutover_loja_checklist_1512_nfce_csosn_schema225.sh --exec` + frase + senha.
+**🟠 Pronto para produção (15/12 · passo 2):** hotfix **NFCE-CSOSN-SCHEMA225** · corte **`096c003e`** · **v27.26.200** sobre loja **v27.26.196** @ `c61e4f3b` · sem migrate · na senha: `./scripts/cutover_loja_checklist_1512_nfce_csosn_schema225.sh --exec` + frase + senha.
 
 **Loja (15/12):** **PACOTE NFC + fotos Gestão** no ar · **v27.26.196** @ `c61e4f3b` · sem migrate novo. Render `dep-dcgsukou01pc738lc590` **Live** · `srv-d6rhp8ua2pns73aht0eg`. Volta: `git push origin 6c9bc7c3:producao` (senha) · `docs/ROLLBACK-CHECKLIST-1512-pacote-nfc-fotos.md`. Base anterior: **v27.26.184** @ `6c9bc7c3` (NCM+fotos+PDV inativo · migrate **0166+0167**).
 

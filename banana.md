@@ -1784,19 +1784,20 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 **Kit:** `scripts/prep_patch_checklist_1512_pacote_nfc_fotos.patch` · `prep_ready_1512_pacote_nfc_fotos.sha`. Cupom dinheiro automático = `NFC_E_AUTO_DINHEIRO=true` só quando a loja quiser ligar.
 
-### 🟢 CHECKLIST ÚNICO — **15/12** · hotfix **NFCE-CSOSN-SCHEMA225** · pronto para envio à produção
+### 🟠 CHECKLIST ÚNICO — **15/12** · hotfix **NFCE-CSOSN-SCHEMA225** · **pronto para produção** (passo 2)
 
 | Pacote | Status | Migrate | O quê |
 | ------ | ------ | ------- | ----- |
-| **NFCE-CSOSN-SCHEMA225** | 🟢 Pronto | **NÃO** | Cupom monta grupo ICMS certo (CSOSN 102/400/202…); CSOSN **500/900** barram antes da SEFAZ com mensagem clara (evita **225** pós-PDF contador). |
+| **NFCE-CSOSN-SCHEMA225** | 🟠 Pronto p/ loja (aguarda senha) | **NÃO** | Grupo ICMS do cupom bate com CSOSN (102/400/202…); **500/900** param antes da SEFAZ com aviso (evita **225** após PDF contador). |
 
 | Campo | Valor |
 | ----- | ----- |
 | **Base loja** | **v27.26.196** @ `c61e4f3b` |
-| **Alvo** | **v27.26.200** · branch `teste` |
-| **Kit** | `prep_patch_checklist_1512_nfce_csosn_schema225.patch` · `cutover_loja_checklist_1512_nfce_csosn_schema225.sh` |
+| **Corte PREP** | **`096c003e`** · VERSION **27.26.200** · **sem migrate** |
+| **Prova** | `PREP_CHECKPOINT_OK` · dry-run `DRY_OK` · `verify_nfce_auto_dinheiro` **5/5** · `tests_nfce_loja` **21/21** |
+| **Kit** | `prep_patch_checklist_1512_nfce_csosn_schema225.patch` · `prep_ready_1512_nfce_csosn_schema225.sha` · `cutover_loja_checklist_1512_nfce_csosn_schema225.sh` |
 | **Volta** | `git push origin c61e4f3b:producao` (senha) · `docs/ROLLBACK-CHECKLIST-1512-nfce-csosn-schema225.md` |
-| **Smoke** | Ctrl+F5 **Vendas** · reemitir venda com erro 225 ou mensagem de CSOSN · cupom autorizado se itens em **102** |
+| **Smoke pós-build** | Ctrl+F5 **Vendas** · reemitir cupom que deu 225 · mensagem clara em CSOSN **500/900** |
 
 **Causa loja:** import CSOSN do contador (188×900, 2×500) + cupom sempre mandava `ICMSSN102` com número errado → SEFAZ **225**. Venda e caixa **não** mudam.
 
@@ -1810,7 +1811,7 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 **Conferência Drive:** `conferencia-ncm-fiscal-loja-20261215.csv` (atualizar export se quiser snapshot pós-forçar). **Próximo cupom** nesses NCMs deve sair **900/500** (cadastro overlay). **Não** é push Git — só overlay fiscal no banco loja.
 
-**Fora deste pacote (só teste):** FISCAL-PDF-CSOSN-MASSA · import NCM planilha · catálogo/frete/Zap.
+**Não entra neste corte:** merge `teste` · migrate PG · FISCAL-PDF-CSOSN-MASSA · catálogo/frete/Zap · resto do checklist só-teste.
 
 ### 🟡 Só no teste — **09/12** · Fretes e pedidos online
 
