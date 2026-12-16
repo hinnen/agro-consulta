@@ -1784,20 +1784,19 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 **Kit:** `scripts/prep_patch_checklist_1512_pacote_nfc_fotos.patch` · `prep_ready_1512_pacote_nfc_fotos.sha`. Cupom dinheiro automático = `NFC_E_AUTO_DINHEIRO=true` só quando a loja quiser ligar.
 
-### 🟠 CHECKLIST ÚNICO — **15/12** · hotfix **NFCE-CSOSN-SCHEMA225** · **pronto para produção** (passo 2)
+### ✅ CHECKLIST ÚNICO — **15/12** · hotfix **NFCE-CSOSN-SCHEMA225** · ✅ no ar · **v27.26.200** @ `096c003e`
 
 | Pacote | Status | Migrate | O quê |
 | ------ | ------ | ------- | ----- |
-| **NFCE-CSOSN-SCHEMA225** | 🟠 Pronto p/ loja (aguarda senha) | **NÃO** | Grupo ICMS do cupom bate com CSOSN (102/400/202…); **500/900** param antes da SEFAZ com aviso (evita **225** após PDF contador). |
+| **NFCE-CSOSN-SCHEMA225** | ✅ Live | **NÃO** | Grupo ICMS do cupom bate com CSOSN (102/400/202…); **500/900** param antes da SEFAZ com aviso (evita **225** pós-PDF contador). |
 
 | Campo | Valor |
 | ----- | ----- |
-| **Base loja** | **v27.26.196** @ `c61e4f3b` |
-| **Corte PREP** | **`096c003e`** · VERSION **27.26.200** · **sem migrate** |
-| **Prova** | `PREP_CHECKPOINT_OK` · dry-run `DRY_OK` · `verify_nfce_auto_dinheiro` **5/5** · `tests_nfce_loja` **21/21** |
-| **Kit** | `prep_patch_checklist_1512_nfce_csosn_schema225.patch` · `prep_ready_1512_nfce_csosn_schema225.sha` · `cutover_loja_checklist_1512_nfce_csosn_schema225.sh` |
+| **Loja git** | `producao` @ **`096c003e215fbf88b46f132ce142e5b9d79f4033`** · VERSION **27.26.200** · base **`c61e4f3b`** (v27.26.196) |
+| **Render** | `dep-dch50fon74is73b11e4g` **Live** · ~1 min build (16/12 ~05:49 Brasília) · `srv-d6rhp8ua2pns73aht0eg` |
+| **Prova nuvem** | cutover `--exec` PUSH_OK · `/healthz` ok · `tests_nfce_loja` **21/21** |
 | **Volta** | `git push origin c61e4f3b:producao` (senha) · `docs/ROLLBACK-CHECKLIST-1512-nfce-csosn-schema225.md` |
-| **Smoke pós-build** | Ctrl+F5 **Vendas** · reemitir cupom que deu 225 · mensagem clara em CSOSN **500/900** |
+| **Smoke Renan** | Ctrl+F5 **Vendas** · **reemitir venda #15154** (ou outra com erro 225) · cupom **102** segue autorizando |
 
 **Causa loja:** import CSOSN do contador (188×900, 2×500) + cupom sempre mandava `ICMSSN102` com número errado → SEFAZ **225**. Venda e caixa **não** mudam.
 

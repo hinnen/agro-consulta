@@ -65,14 +65,19 @@ def main() -> int:
         elif prod == base_loja:
             ok("producao na base antes do pacote 1512 (corte ainda nao subiu)")
         else:
-            solo_base_f = ROOT / "scripts/prep_ready_nfce_auto_dinheiro.base"
-            solo = solo_base_f.read_text().strip() if solo_base_f.is_file() else ""
-            if solo and prod == solo:
-                ok("producao alinhada ao PREP solo NFC-E-AUTO-DINHEIRO")
+            csosn_sha_f = ROOT / "scripts/prep_ready_1512_nfce_csosn_schema225.sha"
+            csosn = csosn_sha_f.read_text().strip() if csosn_sha_f.is_file() else ""
+            if csosn and prod == csosn:
+                ok("producao no hotfix NFCE-CSOSN-SCHEMA225 1512")
             else:
-                raise AssertionError(
-                    f"producao={prod[:8]} esperado pacote {alvo[:8]} ou base {base_loja[:8]}"
-                )
+                solo_base_f = ROOT / "scripts/prep_ready_nfce_auto_dinheiro.base"
+                solo = solo_base_f.read_text().strip() if solo_base_f.is_file() else ""
+                if solo and prod == solo:
+                    ok("producao alinhada ao PREP solo NFC-E-AUTO-DINHEIRO")
+                else:
+                    raise AssertionError(
+                        f"producao={prod[:8]} esperado pacote {alvo[:8]} ou base {base_loja[:8]}"
+                    )
     else:
         base = (ROOT / "scripts/prep_ready_nfce_auto_dinheiro.base").read_text().strip()
         assert prod == base, f"producao={prod[:8]} base={base[:8]}"
