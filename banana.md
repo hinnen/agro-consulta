@@ -1738,7 +1738,7 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 | Fotos em lote — Conferir sobe pasta/foto (antes da busca) | **FOTOS-LOTE-MIGRATE-MERGE** | **SIM** `0168` | **27.26.218** |
 | Fotos em lote — categorias vazias após abrir o modal | **FOTOS-LOTE-PAINEL-LEITURA** | **NÃO** | **27.26.221** |
 
-**Tip `teste`:** após push deste fix · VERSION **27.26.221** · #39 **27.26.220** · prévia/busca **27.26.219** · painel leitura **27.26.221**. **Produção:** não enviado (loja **v27.26.212** @ `fc2fcea9`).
+**Tip `teste`:** `74371cc6` · VERSION **27.26.221** · **FOTOS-LOTE-PAINEL-LEITURA** · #39 **27.26.220** · prévia/busca **27.26.219**. **Produção:** não enviado (loja **v27.26.212** @ `fc2fcea9`).
 
 ### 🟡 Só no teste — Sugestão #39: pagamento de entrega em outro dia · 16/12
 
