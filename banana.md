@@ -1729,36 +1729,26 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 📦 CHECKLIST ÚNICO — PACOTE PRONTO · 16/12 · **🟢 pronto para envio à produção · aguarda senha**
+### ✅ CHECKLIST ÚNICO — **16/12** · **PACOTE NCM + holerite 13º** · ✅ **Live v27.26.234** @ `f676789a`
 
 | # | Pacote (palavras de loja) | Migrate | Status |
 | - | ------------------------- | ------- | ------ |
-| 1 | **NCM no cadastro / cupom** — ao **Salvar**, comprova NCM de 8 dígitos; **duplicar** herda comprovação se NCM igual ao pai (**GM4420** / reemitir ex. venda **#15190**) | **NÃO** | **aguarda senha** |
-| 2 | **Holerite do 13º** — na ficha **13º**: imprimir **1ª / 2ª / única** ou **ano inteiro** (duas vias = folha mensal) | **NÃO** | **aguarda senha** |
+| 1 | **NCM no cadastro / cupom** — ao **Salvar**, comprova NCM de 8 dígitos; **duplicar** herda comprovação se NCM igual ao pai (**GM4420** / reemitir ex. venda **#15190**) | **NÃO** | ✅ Live |
+| 2 | **Holerite do 13º** — na ficha **13º**: imprimir **1ª / 2ª / única** ou **ano inteiro** (duas vias = folha mensal) | **NÃO** | ✅ Live |
 | 3 | **Cupom Dinheiro automático** — já **Live** **v27.26.230** (`NFC_E_AUTO_DINHEIRO=true`); este corte **não** mexe na flag | **NÃO** | ✅ Live (fora do diff) |
 
 | Campo | Valor |
 | ----- | ----- |
-| **`teste` git** | VERSION **27.26.235** · kit PREP **`84da3385`** · código NCM **`3d3fbba5`** · holerite **`168ae12d`** |
-| **Loja hoje** | **v27.26.230** @ `cb96a2cd877a63cc17fa723564c92ecd6f723fd9` |
-| **PREP concluído** | **SHA `2fd8c6ff53d14416cc9588fa0ea20c1de1c5e885`** · VERSION loja **27.26.234** · base `cb96a2cd` |
-| **Volta (1 linha)** | `git push origin cb96a2cd877a63cc17fa723564c92ecd6f723fd9:producao` (senha) · doc `docs/ROLLBACK-CHECKLIST-1612-pacote-ncm-holerite.md` |
-| **Migrate** | **NÃO** |
-| **Kit** | `prep_patch_checklist_1612_pacote_ncm_holerite.patch` · `cutover_loja_checklist_1612_pacote_ncm_holerite.sh` · `prep_checkpoint_checklist_1612_pacote_ncm_holerite.sh` |
-| **Runbook** | `docs/DEPLOY-PREP-1612-pacote-ncm-holerite.md` |
-| **Hotfix só NCM (alternativa)** | `cutover_loja_checklist_1612_ncm_dup_cadastro.sh` · **v27.26.231** · runbook `docs/DEPLOY-PREP-1612-ncm-dup-cadastro.md` |
+| **`producao` git** | **`f676789a2559e7fa53e905eaa14426b8896cb242`** · VERSION **27.26.234** · pai `cb96a2cd` |
+| **Render** | `dep-dchf0jjncjis739lmfgg` **Live** ~**17:11 BRT** 16/12 · build ~**1 min** · migrate **nenhuma nova** |
+| **Volta (1 linha)** | `git push origin cb96a2cd877a63cc17fa723564c92ecd6f723fd9:producao` (senha) · `docs/ROLLBACK-CHECKLIST-1612-pacote-ncm-holerite.md` |
+| **Cutover** | `./scripts/cutover_loja_checklist_1612_pacote_ncm_holerite.sh --exec` (nuvem 16/12 · frase Renan) |
 
-**Conferência `teste` vs `producao`:** diff total do branch é enorme (catálogo, fotos, Zap…) — **não** é o que sobe. Corte isolado = **11 arquivos** (NCM + RH); **sem** `pdv_wizard`, `caixa_util`, checkout, migrations novas.
+**Prova deploy (nuvem):** `TEST_NCM_DJANGO_OK` **4/4** · `VERIFY_NFCE_DINHEIRO_OK` · `TEST_RH_HOLERITE_CLOUD_SKIP` (holerite — rodar `rh.tests.test_decimo_holerite` no **PC**) · `/healthz` **200** · badge **`27.26.234`** no `/consulta/`.
 
-**Prova PREP (nuvem 16/12):** `PREP_CHECKPOINT_OK` · `TEST_NCM_DJANGO_OK` **4/4** · `VERIFY_NFCE_DINHEIRO_OK` · holerite: `TEST_RH_HOLERITE_CLOUD_SKIP` (`produtos.0039` / `NfceNumeracaoAgro` no DB de teste) — **`rh.tests.test_decimo_holerite` no PC local** antes da senha se quiser prova cheia.
+**Nota SHA:** kit PREP documentava `2fd8c6ff`; o push loja gravou **`f676789a`** (mesma árvore **11 arquivos** NCM+RH, `commit-tree` no cutover).
 
-**Dry-run (sem loja):** `git fetch origin producao` → `./scripts/cutover_loja_checklist_1612_pacote_ncm_holerite.sh` → esperar `DRY_OK` + `OK: corte 2fd8c6ff…`
-
-**Smoke pós-deploy (Renan):** Ctrl+F5 · `/healthz` · badge **v27.26.234** · **NCM** cadastro/duplicar/**GM4420** · **RH** ficha 13º holerite parcela + ano · venda PDV **Dinheiro+F9** rápida · **downtime ~1 min** (Render restart).
-
-**Na senha:** `./scripts/cutover_loja_checklist_1612_pacote_ncm_holerite.sh --exec "pode subir o pacote NCM + holerite 13º" 99738595`
-
-**Frase modelo:** *«Pausa feita. Pode subir o pacote NCM + holerite 13º»* + senha (topo deste arquivo).
+**Smoke Renan:** **Ctrl+F5** · **NCM** cadastro/duplicar/**GM4420** · **RH** ficha **13º** → holerite parcela + ano · PDV **Dinheiro+F9** rápida.
 
 ### ✅ CHECKLIST ÚNICO — **16/12** · **PACOTE unificado** · ✅ **Live v27.26.230** @ `cb96a2cd`
 
@@ -1788,14 +1778,8 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 | Pacote | Migrate | Nota |
 | ------ | ------- | ---- |
 | **FISCAL-PDF-CSOSN-MASSA** | **NÃO** | 15/12 |
-| **RH-HOLERITE-DECIMO** | **NÃO** | No **pacote pronto** acima (item 2) · não subiu na loja |
+| **RH-HOLERITE-DECIMO** | **NÃO** | ✅ no pacote **v27.26.234** (item 2 acima) |
 | Catálogo / frete / Zap | **0164–0165** etc. | ver roteiro «Fora do pacote» |
-
-### 🟢 Pronto para envio — Holerite do 13º · 16/12 (no pacote único acima)
-
-| Pacote | Status | Migrate | O quê |
-| ------ | ------ | ------- | ----- |
-| **RH-HOLERITE-DECIMO** | 🟢 **Pronto · aguarda senha** (com NCM no mesmo pacote) | **NÃO** | Ficha **13º**: **IMPRIMIR HOLERITE · 1ª / 2ª / ÚNICA** e **· ANO (tudo)** · `@gestao_rh_required` · 404 se parcela de outro funcionário ou ano vazio |
 
 ### ✅ Live — Cupom NFC-e automático em **Dinheiro** · 16/12
 
