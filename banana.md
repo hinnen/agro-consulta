@@ -1794,21 +1794,21 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 | ----- | ----- |
 | **Volta** | `git push origin c61e4f3b:producao` (senha) · `docs/ROLLBACK-CHECKLIST-1512-nfce-csosn-schema225.md` |
 
-### 🟢 CHECKLIST ÚNICO — **16/12** · **NFCE-CSOSN-900-EMIT** + **NFCE-REEMIT-UX** · pronto para produção
+### ✅ CHECKLIST ÚNICO — **16/12** · **NFCE-CSOSN-900-EMIT** + **NFCE-REEMIT-UX** · ✅ no ar · **v27.26.202** @ `5e125e74`
 
 | Pacote | Status | Migrate | O quê |
 | ------ | ------ | ------- | ----- |
-| **NFCE-CSOSN-900-EMIT** | 🟢 Pronto | **NÃO** | Cupom **900/500** com **ICMSSN900/500** (motor NF-e 55); valida cadastro ST se faltar campo. |
-| **NFCE-REEMIT-UX** | 🟢 Pronto (no lote) | **NÃO** | Reemitir com cupom «em emissão»: botão cinza **avisa** ao clicar · painel fiscal atualiza no modal. |
+| **NFCE-CSOSN-900-EMIT** | ✅ Live | **NÃO** | Cupom **900/500** com **ICMSSN900/500** (motor NF-e 55); valida cadastro ST se faltar campo. |
+| **NFCE-REEMIT-UX** | ✅ Live (no lote) | **NÃO** | Reemitir com cupom «em emissão»: botão cinza **avisa** ao clicar · painel fiscal atualiza no modal. |
+
+**16/12 ~06:17 (Brasília, nuvem):** cutover `./scripts/cutover_loja_checklist_1512_nfce_csosn_900_emit.sh --exec` · `096c003e` → **`5e125e74`** · Render `dep-dch5dk3l550s73a4itp0` **Live** · `/healthz` **200** · `TEST_DJANGO_OK` + `VERIFY_OK 5` no cutover.
 
 | Campo | Valor |
 | ----- | ----- |
-| **Loja hoje** | `producao` @ **`096c003e`** · **v27.26.200** |
-| **Alvo corte** | **`56eacfeb`** · **v27.26.202** · base **`096c003e`** |
-| **Prova** | `PREP_CHECKPOINT_OK` · `verify_nfce_auto_dinheiro_path` **VERIFY_OK 5** · `tests_nfce_loja` **24/24** |
-| **Comando loja** | `./scripts/cutover_loja_checklist_1512_nfce_csosn_900_emit.sh --exec` + frase + senha |
+| **Loja git** | `producao` @ **`5e125e7474d1389076f18bedc40f00ed8f07d3e8`** · VERSION **27.26.202** · base **`096c003e`** (v27.26.200) |
+| **Render** | `dep-dch5dk3l550s73a4itp0` **Live** · Sistvale Produção `srv-d6rhp8ua2pns73aht0eg` |
 | **Volta** | `git push origin 096c003e:producao` (senha) · `docs/ROLLBACK-CHECKLIST-1512-nfce-csosn-900-emit.md` |
-| **Smoke** | Ctrl+F5 **Vendas** · reemitir venda com CSOSN **900** (ex. pós-contador) · testar **#15146** (lock → aviso no botão) |
+| **Smoke Renan** | **Ctrl+F5** **Vendas** · reemitir **#15154** · **#15153** · **#15143** · **#15146** (CSOSN 900/500; lock → aviso no botão) |
 
 **Kit:** `prep_patch_checklist_1512_nfce_csosn_900_emit.patch` · `prep_ready_1512_nfce_csosn_900_emit.sha`. **Não mexe:** PDV, caixa, finalizar venda, Point.
 
