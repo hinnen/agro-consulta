@@ -1737,7 +1737,7 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 | Fotos em lote — `gm0066`, `billydog`, vínculo em duas linhas | **FOTOS-LOTE-BUSCA-CATEGORIA** | merge **0168** no PC | **27.26.218** |
 | Fotos em lote — Conferir sobe pasta/foto (antes da busca) | **FOTOS-LOTE-MIGRATE-MERGE** | **SIM** `0168` | **27.26.218** |
 
-**Tip `teste`:** VERSION **27.26.220** · #39 rótulos **RECEBIDO HOJE/ONTEM — CONTARÁ NO CAIXA** no overlay fechar · fotos prévia/busca **27.26.219** · merge `0168` no PC local. **Produção:** não enviado (loja **v27.26.212** @ `fc2fcea9`).
+**Tip `teste`:** `03344623` · VERSION **27.26.220** · #39 rótulos **RECEBIDO HOJE/ONTEM — CONTARÁ NO CAIXA** no overlay fechar · fotos prévia/busca **27.26.219** · merge `0168` no PC local. **Produção:** não enviado (loja **v27.26.212** @ `fc2fcea9`).
 
 ### 🟡 Só no teste — Sugestão #39: pagamento de entrega em outro dia · 16/12
 
