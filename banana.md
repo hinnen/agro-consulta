@@ -1727,19 +1727,24 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 🟡 CHECKLIST — **16/12** · **FOTOS-LOTE-GESTAO-AUTH** · só no teste · 🟢 **pronto para produção**
+### ✅ CHECKLIST ÚNICO — **16/12** · **FOTOS-LOTE-GESTAO-AUTH** · 🟢 **pronto para produção** (aguarda senha)
 
-| Pacote | Status teste | Migrate | O quê |
-| ------ | ------------ | ------- | ----- |
-| **FOTOS-LOTE-GESTAO-AUTH** | 🟡 **só no teste** | **NÃO** | Central Fotos em lote: sem 2º PIN com operador da Gestão; categorias (Rações etc.) carregam; nome do PIN vence `pdv_operador_user_id` antigo. |
+| Pacote | Status | Migrate | O quê |
+| ------ | ------ | ------- | ----- |
+| **FOTOS-LOTE-GESTAO-AUTH** | 🟢 **pronto para produção** | **NÃO** | Central Fotos em lote: sem 2º PIN com operador da Gestão; categorias (Rações etc.) carregam; nome do PIN vence `pdv_operador_user_id` antigo. |
+
+**16/12 (Brasília, passo 2):** `PREP_CHECKPOINT_OK` · `producao` confirmada @ **`2a5f3b65`** (v27.26.203) · patch aplica · dry-run cutover OK · **sem migrate** · testes Django no cutover = **TEST_SKIP** na nuvem (conferir `GestaoAuthPainelTests` no PC).
 
 | Campo | Valor |
 | ----- | ----- |
-| **Teste** | `teste` @ **`ef7392e7`** · VERSION **27.26.205** |
-| **Prep loja** | `./scripts/prep_checkpoint_checklist_1612_fotos_lote_gestao_auth.sh` · corte **`b889d7b6`** em cima **`2a5f3b65`** (v27.26.203) |
+| **Teste (código)** | `teste` @ **`ef7392e7`** · VERSION **27.26.205** |
+| **Loja hoje** | `producao` @ **`2a5f3b65`** · VERSION **27.26.203** |
+| **Corte loja (árvore)** | patch → **`a33eeb45`** · alvo PREP ref **`b889d7b6`** (commit final no `--exec` via `commit-tree`) |
+| **Prep** | `./scripts/prep_checkpoint_checklist_1612_fotos_lote_gestao_auth.sh` |
 | **Cutover** | `./scripts/cutover_loja_checklist_1612_fotos_lote_gestao_auth.sh --exec «frase» 99738595` |
-| **Volta** | `git push origin 2a5f3b65:producao` · `docs/ROLLBACK-CHECKLIST-1612-fotos-lote-gestao-auth.md` |
+| **Volta** | `git push origin 2a5f3b65:producao` (senha) · `docs/ROLLBACK-CHECKLIST-1612-fotos-lote-gestao-auth.md` |
 | **Smoke Renan** | Ctrl+F5 Gestão → PIN descanso → cadastro **Fotos em lote** → categorias aparecem sem pedir PIN de novo |
+| **Não sobe** | merge `teste` · NFC/catálogo/Zap · resto só-teste |
 
 ### ✅ CHECKLIST ÚNICO — **16/12** · **NFCE-REEMIT-DINHEIRO-CFOP386** · ✅ no ar · **v27.26.203** @ `2a5f3b65`
 
