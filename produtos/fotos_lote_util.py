@@ -867,24 +867,37 @@ def _algum_id_com_foto(ids: set[str], overlays: dict, pid_atual: str, travar: bo
     return False
 
 
-def _produtos_categoria(categoria: str, empresa_id: int | None = None) -> list[dict]:
+def _produtos_categoria(
+    categoria: str,
+    empresa_id: int | None = None,
+    *,
+    produto_ids: set[str] | None = None,
+) -> list[dict]:
     from produtos.cadastro_overlay_orfao_util import eh_id_overlay_sintetico_validade
     from produtos.catalogo_agro import queryset_catalogo_ativos
     from produtos.models import Produto, ProdutoGestaoOverlayAgro
 
     cat = str(categoria or "").strip()
-    if not cat:
+    if not cat and produto_ids is None:
         return []
-    ids = set(
-        queryset_catalogo_ativos()
-        .filter(categoria__iexact=cat)
-        .values_list("produto_externo_id", flat=True)
-    )
-    ids |= set(
-        ProdutoGestaoOverlayAgro.objects.filter(categoria__iexact=cat).values_list(
-            "produto_externo_id", flat=True
+    if produto_ids is None:
+        ids = set(
+            queryset_catalogo_ativos()
+            .filter(categoria__iexact=cat)
+            .values_list("produto_externo_id", flat=True)
         )
-    )
+        ids |= set(
+            ProdutoGestaoOverlayAgro.objects.filter(categoria__iexact=cat).values_list(
+                "produto_externo_id", flat=True
+            )
+        )
+    else:
+        solicitados = {str(x or "").strip() for x in produto_ids if str(x or "").strip()}
+        ids = set(
+            queryset_catalogo_ativos()
+            .filter(produto_externo_id__in=solicitados)
+            .values_list("produto_externo_id", flat=True)
+        )
     ids = {str(x or "").strip() for x in ids if str(x or "").strip()}
     if not ids:
         return []
@@ -911,8 +924,6 @@ def _produtos_categoria(categoria: str, empresa_id: int | None = None) -> list[d
         else:
             situacao_irma = ""
         cat_ef = (ov.categoria or "").strip() if ov and (ov.categoria or "").strip() else (prod.categoria or "").strip()
-        if cat_ef.casefold() != cat.casefold():
-            continue
         nome = (ov.nome or "").strip() if ov and (ov.nome or "").strip() else (prod.nome or "").strip()
         marca = (ov.marca or "").strip() if ov and (ov.marca or "").strip() else (prod.marca or "").strip()
         codigo = (
@@ -933,6 +944,8 @@ def _produtos_categoria(categoria: str, empresa_id: int | None = None) -> list[d
             situacao, motivo = avaliar_galeria(extras if ov else {})
         if situacao == "vazia" and situacao_irma == "tem":
             situacao, motivo = "tem", "Já tem foto em outro código deste produto"
+        if cat and cat_ef.casefold() != cat.casefold():
+            continue
         saida.append(
             {
                 "id": pid,
@@ -946,6 +959,7 @@ def _produtos_categoria(categoria: str, empresa_id: int | None = None) -> list[d
                 "codigo_barras": barras,
                 "peso": peso,
                 "unidade": (ov.unidade or "").strip() if ov and (ov.unidade or "").strip() else (prod.unidade or ""),
+                "categoria": cat_ef,
                 "situacao": situacao,
                 "motivo_foto": motivo,
             }
@@ -1649,10 +1663,17 @@ def escolher_produto(*, lote_id: int, item_id: int, produto_id: str, usuario, op
         item = lote.itens.select_for_update().filter(pk=item_id).first()
         if item is None or not item.imagem or item.status in {"bloqueado", "duplicata", "gravado"}:
             raise FotoLoteErro("Esta foto não pode trocar de produto.")
-        produtos = {p["id"]: p for p in _produtos_categoria(lote.categoria, empresa_id=lote.empresa_id or empresa_id)}
+        produtos = {
+            p["id"]: p
+            for p in _produtos_categoria(
+                "",
+                empresa_id=lote.empresa_id or empresa_id,
+                produto_ids={pid},
+            )
+        }
         prod = produtos.get(pid)
         if prod is None:
-            raise FotoLoteErro("Esse produto não está nesta categoria.")
+            raise FotoLoteErro("Esse produto não está no catálogo ativo desta loja.")
         if prod.get("situacao") != "vazia":
             raise FotoLoteErro("Esse produto já tem foto.")
         if lote.empresa_id not in (None, "") and prod.get("empresa_id") not in (None, "", lote.empresa_id):
@@ -1666,7 +1687,7 @@ def escolher_produto(*, lote_id: int, item_id: int, produto_id: str, usuario, op
             "sha": item.imagem_sha,
             "sha_original": item.sha_original,
             "mime": (item.confirmacao or {}).get("mime") if isinstance(item.confirmacao, dict) else "",
-        }, lote.categoria)
+        }, str(prod.get("categoria") or lote.categoria))
         item.save()
         if lote.chave_gravacao and not (lote.resultado or {}).get("fechado"):
             lote.chave_gravacao = None
@@ -1761,7 +1782,18 @@ def gravar_lote(*, lote_id: int, chave: str, escolhas: list[dict], usuario, oper
             res["processando_em"] = timezone.now().isoformat()
             lote.resultado = res
             lote.save(update_fields=["resultado", "atualizado_em"])
-    produtos = {p["id"]: p for p in _produtos_categoria(lote.categoria, empresa_id=lote.empresa_id)}
+    produtos = {
+        p["id"]: p
+        for p in _produtos_categoria(
+            "",
+            empresa_id=lote.empresa_id,
+            produto_ids={
+                str(e.get("produto_id") or "").strip()
+                for e in escolhas_ok
+                if str(e.get("produto_id") or "").strip()
+            },
+        )
+    }
     gravados = []
     pulados = []
     vistos_pid: set[str] = set()
@@ -1838,7 +1870,7 @@ def gravar_lote(*, lote_id: int, chave: str, escolhas: list[dict], usuario, oper
                         "id": item.id,
                         "arquivo": item.nome_arquivo,
                         "produto": "",
-                        "motivo": "Não está nesta categoria",
+                        "motivo": "Produto não está no catálogo ativo desta loja",
                     })
                     continue
                 mime = "image/jpeg"

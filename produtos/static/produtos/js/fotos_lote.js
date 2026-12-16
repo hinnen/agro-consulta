@@ -242,8 +242,71 @@
 
   function rotuloProduto(p) {
     if (!p) return '';
-    return [p.nome, p.marca, p.codigo ? 'GM ' + p.codigo : '', p.codigo_barras ? 'EAN ' + p.codigo_barras : '']
+    var codigoGm = p.codigo_nfe || p.codigo_gm || p.codigo;
+    return [p.nome, p.marca, codigoGm ? 'GM ' + codigoGm : '', p.codigo_barras ? 'EAN ' + p.codigo_barras : '', p.categoria ? 'Categoria ' + p.categoria : '']
       .filter(Boolean).join(' · ');
+  }
+
+  function normalizarBuscaCompacta(texto) {
+    return String(texto || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, '');
+  }
+
+  function variantesBuscaCompacta(query) {
+    var compacto = normalizarBuscaCompacta(query);
+    if (!/^[a-z]{6,}$/.test(compacto)) return [];
+    var cortes = [Math.round(compacto.length * 0.6), Math.round(compacto.length * 0.4)];
+    var vistos = Object.create(null);
+    return cortes.map(function (corte) {
+      return compacto.slice(0, corte) + ' ' + compacto.slice(corte);
+    }).filter(function (variante, index) {
+      var corte = cortes[index];
+      if (corte < 3 || compacto.length - corte < 2 || vistos[variante]) return false;
+      vistos[variante] = true;
+      return true;
+    });
+  }
+
+  function produtoBateBuscaCompacta(row, query) {
+    var campos = [
+      row && row.nome, row && row.marca, row && row.codigo,
+      row && row.codigo_nfe, row && row.codigo_barras, row && row.busca_texto
+    ];
+    if (row && Array.isArray(row.index_codigos)) campos = campos.concat(row.index_codigos);
+    return normalizarBuscaCompacta(campos.join(' ')).indexOf(normalizarBuscaCompacta(query)) >= 0;
+  }
+
+  function buscarNoMotor(query, controller) {
+    return fetch('/api/buscar/?q=' + encodeURIComponent(query) + '&limit=300&contexto=cadastro&incluir_saldo=0', {
+      credentials: 'same-origin',
+      signal: controller ? controller.signal : undefined
+    }).then(function (r) {
+      return r.json().then(function (data) {
+        if (!r.ok || (data && data.erro)) throw new Error((data && data.erro) || 'Falha na busca.');
+        return data;
+      });
+    });
+  }
+
+  function buscarNoMotorComPalavrasCompactadas(query, controller) {
+    return buscarNoMotor(query, controller).then(function (data) {
+      var rows = data.produtos || [];
+      if (rows.length) return rows;
+      var variantes = variantesBuscaCompacta(query);
+      function tentarVariante(pos) {
+        if (pos >= variantes.length) return Promise.resolve([]);
+        return buscarNoMotor(variantes[pos], controller).then(function (alternativa) {
+          var exatos = (alternativa.produtos || []).filter(function (row) {
+            return produtoBateBuscaCompacta(row, query);
+          });
+          return exatos.length ? exatos : tentarVariante(pos + 1);
+        });
+      }
+      return tentarVariante(0);
+    });
   }
 
   function mostrarResultadosBusca(linha, rows) {
@@ -251,22 +314,25 @@
     var status = linha.querySelector('.fotos-lote-busca-status');
     var atual = String(linha.dataset.produtoId || '');
     var ids = Object.create(null);
+    var produtosBusca = Object.create(null);
     var html = '<option value="">Escolha um resultado</option>';
     var total = 0;
     (rows || []).forEach(function (row) {
       var id = String(row && (row.id || row.Id || row._id) || '').trim();
       var p = produtoDaCategoria(id);
-      if (!p || (p.tem_foto && id !== atual) || ids[id]) return;
+      if (!id || (p && p.tem_foto && id !== atual) || ids[id]) return;
       ids[id] = true;
-      html += '<option value="' + escapar(id) + '">' + escapar(rotuloProduto(p)) + '</option>';
+      produtosBusca[id] = row;
+      html += '<option value="' + escapar(id) + '">' + escapar(rotuloProduto(row)) + '</option>';
       total += 1;
     });
+    seletor._fotosLoteProdutos = produtosBusca;
     seletor.innerHTML = html;
     seletor.value = '';
     seletor.hidden = total === 0;
     status.textContent = total
-      ? total + (total === 1 ? ' produto encontrado.' : ' produtos encontrados.') + ' Use Tab e as setas para escolher.'
-      : 'Nenhum produto sem foto encontrado nesta categoria.';
+      ? total + (total === 1 ? ' produto encontrado no catálogo.' : ' produtos encontrados no catálogo.') + ' A categoria do lote não limita a busca. Use Tab e as setas para escolher.'
+      : 'Nenhum produto encontrado no catálogo. A categoria do lote não limita a busca.';
   }
 
   function buscarProdutosDaLinha(linha) {
@@ -288,17 +354,9 @@
     buscaTimers[id] = setTimeout(function () {
       var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
       linha._fotosBuscaController = controller;
-      fetch('/api/buscar/?q=' + encodeURIComponent(query) + '&limit=300&contexto=cadastro&incluir_saldo=0', {
-        credentials: 'same-origin',
-        signal: controller ? controller.signal : undefined
-      }).then(function (r) {
-        return r.json().then(function (data) {
-          if (!r.ok || (data && data.erro)) throw new Error((data && data.erro) || 'Falha na busca.');
-          return data;
-        });
-      }).then(function (data) {
+      buscarNoMotorComPalavrasCompactadas(query, controller).then(function (rows) {
         if (linha.dataset.buscaSeq !== seq) return;
-        mostrarResultadosBusca(linha, data.produtos || []);
+        mostrarResultadosBusca(linha, rows);
       }).catch(function (err) {
         if (err && err.name === 'AbortError') return;
         if (linha.dataset.buscaSeq !== seq) return;
@@ -310,7 +368,7 @@
     }, 220);
   }
 
-  function vincularProduto(linha, produtoId, seletor) {
+  function vincularProduto(linha, produtoId, seletor, produtoBusca) {
     if (!produtoId || !loteId) return;
     var chk = linha.querySelector('input[type="checkbox"]');
     var detalhe = linha.querySelector('.fotos-lote-detalhe');
@@ -333,7 +391,7 @@
       linha.dataset.produtoId = String(item.produto_id || produtoId);
       chk.disabled = false;
       if (detalhe) detalhe.textContent = detalheItem(item);
-      if (vinculado) vinculado.textContent = 'Vinculado: ' + (item.produto_nome || rotuloProduto(produtoDaCategoria(produtoId)));
+      if (vinculado) vinculado.textContent = 'Vinculado: ' + (item.produto_nome || rotuloProduto(produtoBusca) || rotuloProduto(produtoDaCategoria(produtoId)));
       var buscaStatus = linha.querySelector('.fotos-lote-busca-status');
       if (buscaStatus) buscaStatus.textContent = 'Produto vinculado a esta foto.';
       seletor.value = String(item.produto_id || produtoId);
@@ -393,7 +451,7 @@
         '<p class="fotos-lote-busca-status" aria-live="polite">Busque por nome, GM, EAN ou código.</p>' +
         '<label class="sr-only" for="' + escapar(resultadosId) + '">Resultados da busca para ' + escapar(item.arquivo) + '</label>' +
         '<select id="' + escapar(resultadosId) + '" class="fotos-lote-resultados" hidden><option value="">Escolha um resultado</option></select>' +
-        '<details class="fotos-lote-manual"><summary>Lista manual completa</summary>' +
+        '<details class="fotos-lote-manual"><summary>Lista manual desta categoria</summary>' +
         '<label class="sr-only" for="' + escapar(manualId) + '">Escolher manualmente para ' + escapar(item.arquivo) + '</label>' +
         '<select id="' + escapar(manualId) + '" class="fotos-lote-manual-selecao"></select></details></div>';
       var chk = linha.querySelector('input');
@@ -413,7 +471,11 @@
       campoBusca.addEventListener('input', function () {
         buscarProdutosDaLinha(linha);
       });
-      resultados.addEventListener('change', function () { vincularProduto(linha, resultados.value, resultados); });
+      resultados.addEventListener('change', function () {
+        var id = String(resultados.value || '');
+        var produtoBusca = resultados._fotosLoteProdutos && resultados._fotosLoteProdutos[id];
+        vincularProduto(linha, id, resultados, produtoBusca);
+      });
       manual.addEventListener('change', function () { vincularProduto(linha, manual.value, manual); });
       chk.addEventListener('change', function () {
         chaveGravar = '';

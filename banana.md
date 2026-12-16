@@ -1739,6 +1739,17 @@ O Plus Code já existe em `ClienteAgro.plus_code` e `PedidoEntrega.plus_code`, e
 **Conferir no PC:** Ctrl+F5 · `/pdv/?agro_dual=1&agro_app_role=pdv` · imprimir via do entregador com cliente sem Plus Code e com Plus Code; primeiro mostra o aviso, segundo não. Repetir na reimpressão em Entregas se necessário.
 **Produção:** não enviado.
 
+### 🟡 Só no teste — Correção da busca em Fotos em lote · 16/12
+
+| Pacote | Status | Migrate | O quê |
+| ------ | ------ | ------- | ----- |
+| **FOTOS-LOTE-BUSCA-CATEGORIA** | 🟡 Só no teste · VERSION **27.26.216** | **NÃO** | Fotos exibe candidatos de `/api/buscar/` mesmo fora da categoria do lote; a categoria aparece no resultado. Ao não achar `billydog`, tenta consultas separadas pelo mesmo motor (`billy dog`). Vínculo e gravação validam os IDs escolhidos no catálogo ativo da loja sem restringir pela categoria; não altera a rotina que grava a imagem, preço ou estoque. Busca da Gestão intacta. |
+
+**Causa:** a resposta global já trazia os produtos, mas Fotos descartava tudo que não estava na lista local da categoria escolhida. O vínculo e a gravação também recusavam produto de outra categoria. O motor canônico não encontra `billydog` junto; a consulta `billy dog` retorna Billy Dog.
+**Prova:** testes focados de tela, consultas `gm0066` / `billydog` e vínculo/gravação entre categorias passaram (**3/3**) com migrations desativadas no banco temporário. Busca GM inclui o candidato de Ferragens e variantes de Rações; a busca separada mostra Billy Dog com categoria e código. A suíte também acusa `ModoSimplificadoTests.test_gravar_manual_so_sem_foto` (`gravados=0`, esperado `1`); transcript confirma a mesma falha na base anterior `30c2d269`, antes da busca, portanto não é regressão desta correção. Nenhuma alteração na Gestão.
+**Conferir no PC:** Ctrl+F5 → Cadastro → Fotos em lote → categoria **Rações** → buscar `gm0066` e `billydog`; conferir Ferragens/Rações e Billy Dog; vincular produtos a linhas diferentes. Fechar sem marcar a confirmação final para não gravar fotos durante a prova.
+**Produção:** não enviado. Esta correção fica somente em `teste`.
+
 ### ✅ CHECKLIST ÚNICO — Busca em Fotos em lote · ✅ no ar · v27.26.212
 
 | Pacote | Status | Migrate | O quê |
