@@ -1739,7 +1739,7 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 | Campo | Valor |
 | ----- | ----- |
-| **`teste` git** | VERSION **27.26.235+** (kit PREP) · código NCM **`3d3fbba5`** · holerite **`168ae12d`** + testes **`9b1580c7`** |
+| **`teste` git** | VERSION **27.26.235** · kit PREP **`84da3385`** · código NCM **`3d3fbba5`** · holerite **`168ae12d`** |
 | **Loja hoje** | **v27.26.230** @ `cb96a2cd877a63cc17fa723564c92ecd6f723fd9` |
 | **PREP concluído** | **SHA `2fd8c6ff53d14416cc9588fa0ea20c1de1c5e885`** · VERSION loja **27.26.234** · base `cb96a2cd` |
 | **Volta (1 linha)** | `git push origin cb96a2cd877a63cc17fa723564c92ecd6f723fd9:producao` (senha) · doc `docs/ROLLBACK-CHECKLIST-1612-pacote-ncm-holerite.md` |
