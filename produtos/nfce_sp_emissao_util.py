@@ -625,9 +625,7 @@ def _montar_xml_nfce(
         if v_tot_trib_item > 0:
             _sub(imposto, "vTotTrib", _q2(v_tot_trib_item))
         icms = _sub(imposto, "ICMS")
-        icmssn = _sub(icms, "ICMSSN102")
-        _sub(icmssn, "orig", fis["origem"])
-        _sub(icmssn, "CSOSN", fis["csosn"])
+        _anexar_icms_sn_item_nfce(icms, fis)
         pis = _sub(imposto, "PIS")
         pisnt = _sub(pis, "PISNT")
         _sub(pisnt, "CST", "07")
@@ -929,17 +927,48 @@ def _parse_retorno_autorizacao(soap_text: str, *, xml_nfe_assinado: str = "") ->
     return out
 
 
+def _csosn_nfce_digitos(fis: dict[str, str]) -> str:
+    return re.sub(r"\D", "", str(fis.get("csosn") or ""))[:3].zfill(3)
+
+
+def _anexar_icms_sn_item_nfce(icms: ET.Element, fis: dict[str, str]) -> None:
+    """Grupo XML ICMS-SN conforme CSOSN (evita SEFAZ 225 por ICMSSN102 + CSOSN 500/900/202)."""
+    from produtos.nfe_saida_tributacao_util import _grupo_xml_icms_csosn
+
+    cs = _csosn_nfce_digitos(fis)
+    grupo = _grupo_xml_icms_csosn(cs) or "ICMSSN102"
+    icmssn = _sub(icms, grupo)
+    origem = re.sub(r"\D", "", str(fis.get("origem") or "0"))[:1] or "0"
+    _sub(icmssn, "orig", origem)
+    _sub(icmssn, "CSOSN", cs)
+
+
+_CSOSN_NFCE_EXIGE_CADASTRO_SIMPLES = frozenset({"101", "201", "500", "900"})
+
+
 def _validar_fiscal_itens_nfce(itens: list, fiscal_rows: list[dict[str, str]]) -> str | None:
+    from produtos.nfe_saida_tributacao_util import _grupo_xml_icms_csosn
+
     for idx, item in enumerate(itens, start=1):
         fis = fiscal_rows[idx - 1] if idx - 1 < len(fiscal_rows) else {}
+        nome = (item.descricao or f"Item {idx}")[:50]
         ncm = re.sub(r"\D", "", str(fis.get("ncm") or ""))
         if len(ncm) != 8:
-            nome = (item.descricao or f"Item {idx}")[:50]
             return f"Produto «{nome}» com NCM inválido ({ncm or 'vazio'}). Ajuste no cadastro/gestão."
         cfop = re.sub(r"\D", "", str(fis.get("cfop") or ""))
         if len(cfop) != 4:
-            nome = (item.descricao or f"Item {idx}")[:50]
             return f"Produto «{nome}» com CFOP inválido ({cfop or 'vazio'})."
+        cs = _csosn_nfce_digitos(fis)
+        if cs in _CSOSN_NFCE_EXIGE_CADASTRO_SIMPLES:
+            return (
+                f"Produto «{nome}» com CSOSN {cs} — cupom NFC-e precisa de 102, 103, 300 ou 400 "
+                f"(ou 202/203 com grupo certo). Ajuste no cadastro fiscal ou fale com o contador."
+            )
+        if not _grupo_xml_icms_csosn(cs):
+            return (
+                f"Produto «{nome}» com CSOSN {cs} não suportado no cupom. "
+                "Use CSOSN 102 no cadastro fiscal."
+            )
     return None
 
 
