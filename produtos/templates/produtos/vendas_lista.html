@@ -452,9 +452,12 @@
               if (chk) chk.checked = !!p.consumidor_sem_identificacao;
               var btnRe = document.getElementById('modal-nfce-reemitir');
               if (btnRe) {
-                var bloqueado = !p.pode_reemitir || !!p.autorizada || !!p.processando;
+                var podeEmitir = !!(p.pode_reemitir || p.pode_emitir_manual);
+                var bloqueado = !podeEmitir || !!p.autorizada || !!p.processando;
                 btnRe.disabled = bloqueado;
-                btnRe.textContent = p.processando ? 'Aguarde emissão…' : 'Reemitir NFC-e';
+                btnRe.textContent = p.processando
+                  ? 'Aguarde emissão…'
+                  : (p.pode_emitir_manual && !p.pendente ? 'Emitir NFC-e' : 'Reemitir NFC-e');
                 btnRe.title = bloqueado
                   ? (p.erro || 'Reemissão indisponível — atualize a página (F5) e tente de novo.')
                   : '';

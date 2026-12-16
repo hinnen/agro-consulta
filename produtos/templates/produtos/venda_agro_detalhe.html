@@ -1006,9 +1006,12 @@
           elErro.textContent = p.erro || 'Sem detalhe registrado.';
         }
         if (btnReModal) {
-          var bloqueado = !p.pode_reemitir || !!p.autorizada || !!p.processando;
+          var podeEmitir = !!(p.pode_reemitir || p.pode_emitir_manual);
+          var bloqueado = !podeEmitir || !!p.autorizada || !!p.processando;
           btnReModal.disabled = bloqueado;
-          btnReModal.textContent = p.processando ? 'Aguarde emissão…' : 'Reemitir NFC-e';
+          btnReModal.textContent = p.processando
+            ? 'Aguarde emissão…'
+            : (p.pode_emitir_manual && !p.pendente ? 'Emitir NFC-e' : 'Reemitir NFC-e');
           btnReModal.title = bloqueado
             ? (p.erro || 'Aguarde 1 minuto, atualize (F5) e tente de novo.')
             : '';
