@@ -1727,6 +1727,15 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### 🟡 SÓ NO TESTE — Fotos em lote: busca por produto · 16/12
+
+| Pacote | Status | Migrate | O quê |
+| ------ | ------ | ------- | ----- |
+| **FOTOS-LOTE-BUSCA-CANONICA** | 🟡 Só no teste | **NÃO** | Cada foto tem busca própria pelo `/api/buscar/` canônico da Gestão/PDV (nome, GM, EAN/código), com resultado por categoria, lista manual recolhida e vínculo preservado ao buscar outra foto. Não altera gravação, estoque nem preço. |
+
+**Código teste:** `3875fc32` · VERSION do código **27.26.211** · VERSION atual **27.26.212** (registro). **Prova:** três testes focados OK com migrações desativadas no banco temporário; suíte padrão bloqueada pelo conflito existente entre `0165_catalogo_frete_bairro` e `0167_fotos_lote_auditoria`.
+**Conferir no PC:** Ctrl+F5 → Cadastro → **Fotos em lote** → categoria → enviar fotos → buscar produto em uma linha e selecionar; buscar outra linha e confirmar que o primeiro vínculo continua.
+
 ### ✅ CHECKLIST ÚNICO — **16/12** · **LOTE FOTOS-AUTH2 + PDV-HIST + NFC-e vale** · ✅ no ar · **v27.26.208** @ `cc38a1c1`
 
 | # | Pacote | Status | Migrate | O quê |

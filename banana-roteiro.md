@@ -22,7 +22,7 @@
 
 **Fora deste pacote:** merge `teste` · catálogo/frete/Zap · FISCAL-PDF-CSOSN-MASSA · resto do checklist só-teste.
 
-**Só no teste (16/12):** (vazio — **PDV-HIST-QUEM** subiu no lote **v27.26.208**.)
+**Só no teste (16/12):** **FOTOS-LOTE-BUSCA-CANONICA** — Fotos em lote busca por nome, GM, EAN/código pelo motor da Gestão/PDV; vínculo individual por foto e lista manual recolhida. Código **v27.26.211** @ `3875fc32`; VERSION atual **27.26.212** (registro). **PDV-HIST-QUEM** subiu no lote **v27.26.208**.
 
 **Só no teste (15/12):** **FISCAL-PDF-CSOSN-MASSA** — CSOSN/CFOP/origem em lote pelo PDF contador (`aplicar_fiscal_pdf_em_massa`), **depois** do import NCM. Sem migrate.
 
