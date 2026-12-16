@@ -1727,23 +1727,21 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### ✅ CHECKLIST ÚNICO — **16/12** · **FOTOS-LOTE-GESTAO-AUTH** · 🟢 **pronto para produção** (aguarda senha)
+### ✅ CHECKLIST ÚNICO — **16/12** · **FOTOS-LOTE-GESTAO-AUTH** · ✅ no ar · **v27.26.205** @ `9cd033bf`
 
 | Pacote | Status | Migrate | O quê |
 | ------ | ------ | ------- | ----- |
-| **FOTOS-LOTE-GESTAO-AUTH** | 🟢 **pronto para produção** | **NÃO** | Central Fotos em lote: sem 2º PIN com operador da Gestão; categorias (Rações etc.) carregam; nome do PIN vence `pdv_operador_user_id` antigo. |
+| **FOTOS-LOTE-GESTAO-AUTH** | ✅ **Live** | **NÃO** | Central Fotos em lote: sem 2º PIN com operador da Gestão; categorias (Rações etc.) carregam; nome do PIN vence `pdv_operador_user_id` antigo. |
 
-**16/12 (Brasília, passo 2):** `PREP_CHECKPOINT_OK` · `producao` confirmada @ **`2a5f3b65`** (v27.26.203) · patch aplica · dry-run cutover OK · **sem migrate** · testes Django no cutover = **TEST_SKIP** na nuvem (conferir `GestaoAuthPainelTests` no PC).
+**16/12 ~08:00 (Brasília, nuvem):** cutover `./scripts/cutover_loja_checklist_1612_fotos_lote_gestao_auth.sh --exec` · `2a5f3b65` → **`9cd033bf`** · Render `dep-dch6togn74is73b3qka0` **Live** · `/healthz` **200** (`www.sistvale.com.br`) · `TEST_SKIP` no cutover (nuvem); **sem migrate**.
 
 | Campo | Valor |
 | ----- | ----- |
-| **Teste (código)** | `teste` @ **`ef7392e7`** · VERSION **27.26.205** |
-| **Loja hoje** | `producao` @ **`2a5f3b65`** · VERSION **27.26.203** |
-| **Corte loja (árvore)** | patch → **`a33eeb45`** · alvo PREP ref **`b889d7b6`** (commit final no `--exec` via `commit-tree`) |
-| **Prep** | `./scripts/prep_checkpoint_checklist_1612_fotos_lote_gestao_auth.sh` |
-| **Cutover** | `./scripts/cutover_loja_checklist_1612_fotos_lote_gestao_auth.sh --exec «frase» 99738595` |
+| **Loja git** | `producao` @ **`9cd033bf68de467040e68854a35bf34439af6475`** · VERSION **27.26.205** · base **`2a5f3b65`** (v27.26.203) |
+| **Render** | `dep-dch6togn74is73b3qka0` **Live** · Sistvale Produção `srv-d6rhp8ua2pns73aht0eg` |
 | **Volta** | `git push origin 2a5f3b65:producao` (senha) · `docs/ROLLBACK-CHECKLIST-1612-fotos-lote-gestao-auth.md` |
-| **Smoke Renan** | Ctrl+F5 Gestão → PIN descanso → cadastro **Fotos em lote** → categorias aparecem sem pedir PIN de novo |
+| **Smoke Renan** | **Ctrl+F5** Gestão → PIN descanso → cadastro **Fotos em lote** → categorias aparecem sem pedir PIN de novo |
+| **Smoke nuvem** | healthz ok · PDV `/consulta/` **200** · API painel fotos-lote **302** (login) · `gestao_pin_liberado` no commit loja |
 | **Não sobe** | merge `teste` · NFC/catálogo/Zap · resto só-teste |
 
 ### ✅ CHECKLIST ÚNICO — **16/12** · **NFCE-REEMIT-DINHEIRO-CFOP386** · ✅ no ar · **v27.26.203** @ `2a5f3b65`
