@@ -1,0 +1,233 @@
+diff --git a/VERSION b/VERSION
+index 49a01d75..3290d218 100644
+--- a/VERSION
++++ b/VERSION
+@@ -1 +1 @@
+-27.26.230
++27.26.231
+diff --git a/produtos/ncm_cadastro_sync_util.py b/produtos/ncm_cadastro_sync_util.py
+new file mode 100644
+index 00000000..c32081c5
+--- /dev/null
++++ b/produtos/ncm_cadastro_sync_util.py
+@@ -0,0 +1,41 @@
++"""Alinha ficha NCM + comprovação ao gravar fiscal no cadastro (cupom NFC-e)."""
++from __future__ import annotations
++
++from typing import Any
++
++from produtos.agro_produto_fiscal_defaults import normalizar_ncm_somente_digitos
++
++
++def sincronizar_ncm_comprovacao_cadastro(
++    ex: dict[str, Any],
++    *,
++    ncm_fiscal: str,
++    ficha_ncm_atual: str = "",
++) -> str | None:
++    """
++    Quando o operador grava NCM fiscal de 8 dígitos no modal de cadastro, espelha
++    ``ncm_aprovado`` / ``ncm_comprovacao`` e indica o valor para ``Produto.ncm``.
++
++    Não substitui ficha já comprovada com outro código (import NCM / contador).
++    """
++    ncm = normalizar_ncm_somente_digitos(ncm_fiscal)
++    if len(ncm) != 8:
++        return None
++    ficha = normalizar_ncm_somente_digitos(ficha_ncm_atual)
++    aprovado = normalizar_ncm_somente_digitos(ex.get("ncm_aprovado"))
++    if (
++        ficha
++        and len(ficha) == 8
++        and ficha != ncm
++        and bool(ex.get("ncm_comprovacao"))
++        and aprovado == ficha
++    ):
++        return None
++    ex["ncm_aprovado"] = ncm
++    ex["ncm_comprovacao"] = True
++    fis = ex.get("fiscal")
++    if isinstance(fis, dict):
++        fis = dict(fis)
++        fis["ncm"] = ncm
++        ex["fiscal"] = fis
++    return ncm
+\ No newline at end of file
+diff --git a/produtos/templates/produtos/_modal_editar_produto_cadastro_erp.inc.html b/produtos/templates/produtos/_modal_editar_produto_cadastro_erp.inc.html
+index c9907e90..322e61aa 100644
+--- a/produtos/templates/produtos/_modal_editar_produto_cadastro_erp.inc.html
++++ b/produtos/templates/produtos/_modal_editar_produto_cadastro_erp.inc.html
+@@ -3534,7 +3534,10 @@
+       composicao: Array.isArray(produto.composicao) ? produto.composicao.slice() : [],
+       custo_medio_variacoes: produto.custo_medio_variacoes,
+       custo_kit_composicao: produto.custo_kit_composicao,
+-      cadastro_somente_agro: !!produto.cadastro_somente_agro
++      cadastro_somente_agro: !!produto.cadastro_somente_agro,
++      cadastro_extras: (produto.cadastro_extras && typeof produto.cadastro_extras === 'object')
++        ? produto.cadastro_extras
++        : {}
+     };
+     modalEdit._gmCodigoManual = false;
+     modalEdit._ultimoGmAuto = String(produto.codigo_nfe || (produto.codigo ? ('GM' + String(produto.codigo).trim()) : ''));
+@@ -5354,6 +5357,15 @@
+         ? window.agroCadastroObterPrecosGruposPayload()
+         : null
+     };
++    (function carryNcmComprovacaoDuplicata() {
++      var cePai = (modalEdit._snapshot && modalEdit._snapshot.cadastro_extras) || {};
++      var ncmSnap = String(snap.ncm || '').replace(/\D/g, '');
++      var ncmPai = String(cePai.ncm_aprovado || '').replace(/\D/g, '');
++      if (ncmSnap.length === 8 && ncmPai === ncmSnap && cePai.ncm_comprovacao) {
++        snap.ncm_comprovacao_carry = true;
++        snap.ncm_aprovado_carry = ncmPai;
++      }
++    })();
+     return snap;
+   }
+ 
+@@ -5433,8 +5445,12 @@
+       composicao: [],
+       custo_medio_variacoes: null,
+       custo_kit_composicao: null,
+-      cadastro_somente_agro: true
++      cadastro_somente_agro: true,
++      cadastro_extras: (snap.ncm_aprovado_carry && snap.ncm_comprovacao_carry)
++        ? { ncm_aprovado: snap.ncm_aprovado_carry, ncm_comprovacao: true }
++        : {}
+     };
++    modalEdit._ncmDuplicataCarry = !!(snap.ncm_comprovacao_carry && snap.ncm_aprovado_carry);
+ 
+     var del = snap.delivery || {};
+     setChk('edit-delivery-ativo', !!del.ativo);
+diff --git a/produtos/tests_ncm_cadastro_sync.py b/produtos/tests_ncm_cadastro_sync.py
+new file mode 100644
+index 00000000..71d3a73b
+--- /dev/null
++++ b/produtos/tests_ncm_cadastro_sync.py
+@@ -0,0 +1,71 @@
++"""NCM comprovação no cadastro e leitura NFC-e."""
++from __future__ import annotations
++
++from decimal import Decimal
++from unittest.mock import patch
++
++from django.test import SimpleTestCase, TestCase
++
++from produtos.ncm_cadastro_sync_util import sincronizar_ncm_comprovacao_cadastro
++from produtos.nfce_fiscal_produto_util import fiscal_por_produto_id
++from produtos.models import Produto, ProdutoGestaoOverlayAgro
++
++
++class SincronizarNcmComprovacaoCadastroTests(SimpleTestCase):
++    def test_aprova_ncm_fiscal_vazio_na_ficha(self):
++        ex = {"fiscal": {"ncm": "25084090"}}
++        out = sincronizar_ncm_comprovacao_cadastro(ex, ncm_fiscal="25084090", ficha_ncm_atual="")
++        self.assertEqual(out, "25084090")
++        self.assertTrue(ex["ncm_comprovacao"])
++        self.assertEqual(ex["ncm_aprovado"], "25084090")
++
++    def test_nao_troca_ncm_ja_comprovado_diferente(self):
++        ex = {
++            "fiscal": {"ncm": "23099020"},
++            "ncm_aprovado": "25084090",
++            "ncm_comprovacao": True,
++        }
++        out = sincronizar_ncm_comprovacao_cadastro(
++            ex, ncm_fiscal="23099020", ficha_ncm_atual="25084090"
++        )
++        self.assertIsNone(out)
++        self.assertEqual(ex["ncm_aprovado"], "25084090")
++
++
++class FiscalPorProdutoNcmComprovacaoTests(TestCase):
++    def test_sem_comprovacao_ncm_vazio_no_cupom(self):
++        pid = "erp-ncm-sem-comp"
++        p = Produto.objects.create(
++            produto_externo_id=pid,
++            nome="Areia teste",
++            ncm="",
++            preco_venda=Decimal("1"),
++        )
++        ProdutoGestaoOverlayAgro.objects.create(
++            produto_externo_id=pid,
++            cadastro_extras={
++                "fiscal": {"ncm": "25084090", "csosn": "102", "cfop": "5102", "origem": "0"},
++            },
++        )
++        fis = fiscal_por_produto_id(pid)
++        self.assertEqual(fis.get("ncm"), "")
++
++    def test_com_ficha_e_comprovacao_libera_ncm(self):
++        pid = "erp-ncm-comp-ok"
++        p = Produto.objects.create(
++            produto_externo_id=pid,
++            nome="Areia ok",
++            ncm="25084090",
++            preco_venda=Decimal("1"),
++        )
++        ProdutoGestaoOverlayAgro.objects.create(
++            produto_externo_id=pid,
++            cadastro_extras={
++                "fiscal": {"ncm": "25084090", "csosn": "102", "cfop": "5102", "origem": "0"},
++                "ncm_aprovado": "25084090",
++                "ncm_comprovacao": True,
++            },
++        )
++        with patch("produtos.catalogo_agro.obter_produto_model", return_value=p):
++            fis = fiscal_por_produto_id(pid)
++        self.assertEqual(fis.get("ncm"), "25084090")
+\ No newline at end of file
+diff --git a/produtos/views.py b/produtos/views.py
+index b48fedb2..da5eade3 100644
+--- a/produtos/views.py
++++ b/produtos/views.py
+@@ -2996,6 +2996,7 @@ def _api_produtos_gestao_overlay_salvar_core(request):
+             )
+ 
+     ex: dict = {}
++    ncm_ficha_gravar: str | None = None
+     if isinstance(getattr(ov, "cadastro_extras", None), dict):
+         ex = dict(ov.cadastro_extras)
+     if legado_cb_promovido and cb_salvar:
+@@ -3046,6 +3047,28 @@ def _api_produtos_gestao_overlay_salvar_core(request):
+             "c_class_trib": mf.get("c_class_trib", "")[:6],
+             "c_ativ_sn": mf.get("c_ativ_sn", "")[:2],
+         }
++    if (
++        not pdv_rapida
++        and ex.get("fiscal")
++        and isinstance(ex.get("fiscal"), dict)
++        and (
++            ("fiscal" in payload and isinstance(payload.get("fiscal"), dict))
++            or somente_agro_overlay
++        )
++    ):
++        from produtos.catalogo_agro import obter_produto_model
++        from produtos.ncm_cadastro_sync_util import sincronizar_ncm_comprovacao_cadastro
++
++        p_ncm_ref = ""
++        if pid and pid.lower() not in ("__novo__", "novo", "_novo"):
++            p_ref = obter_produto_model(pid)
++            if p_ref is not None:
++                p_ncm_ref = str(p_ref.ncm or "")
++        ncm_ficha_gravar = sincronizar_ncm_comprovacao_cadastro(
++            ex,
++            ncm_fiscal=str(ex["fiscal"].get("ncm") or ""),
++            ficha_ncm_atual=p_ncm_ref,
++        )
+     if "kit" in payload and isinstance(payload.get("kit"), dict):
+         k_in = payload["kit"]
+         k_prev = dict(ex.get("kit") or {}) if isinstance(ex.get("kit"), dict) else {}
+@@ -3642,6 +3665,12 @@ def _api_produtos_gestao_overlay_salvar_core(request):
+             )
+         else:
+             p_mod = cat_agro.obter_produto_model(pid)
++        if ncm_ficha_gravar:
++            from produtos.models import Produto
++
++            Produto.objects.filter(produto_externo_id=pid[:64]).update(ncm=ncm_ficha_gravar[:16])
++            if p_mod is not None:
++                p_mod.ncm = ncm_ficha_gravar[:16]
+         if p_mod is None:
+             row = {"id": pid, "tem_overlay": True, "fonte": "agro_pg"}
+         else:

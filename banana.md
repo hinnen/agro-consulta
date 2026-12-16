@@ -1729,6 +1729,29 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### 📦 CHECKLIST ÚNICO — PACOTE PRONTO · 16/12 · **🟢 pronto para envio à produção · aguarda senha**
+
+| # | Pacote (palavras de loja) | Migrate | Status |
+| - | ------------------------- | ------- | ------ |
+| 1 | **NCM no cadastro / cupom** — ao **Salvar**, comprova NCM de 8 dígitos; **duplicar** herda comprovação se NCM igual ao pai (**GM4420** / reemitir ex. venda **#15190**) | **NÃO** | **aguarda senha** |
+| 2 | **Cupom Dinheiro automático** — já **Live** no **v27.26.230** (`NFC_E_AUTO_DINHEIRO=true`); este corte **não** mexe na flag | **NÃO** | ✅ Live (fora do diff) |
+
+| Campo | Valor |
+| ----- | ----- |
+| **`teste` git** | VERSION **27.26.231** · fix **`3d3fbba5`** · docs **`2015471e`** |
+| **Loja hoje** | **v27.26.230** @ `cb96a2cd877a63cc17fa723564c92ecd6f723fd9` |
+| **Corte isolado (PREP)** | **`c66006cbfb3cb36820897b7fd2f6f948a1f61aa7`** · VERSION **27.26.231** · pai `cb96a2cd` |
+| **Volta** | `git push origin cb96a2cd877a63cc17fa723564c92ecd6f723fd9:producao` · `docs/ROLLBACK-CHECKLIST-1612-ncm-dup-cadastro.md` |
+| **Migrate** | **NÃO** |
+| **Kit** | `prep_patch_checklist_1612_ncm_dup_cadastro.patch` · `cutover_loja_checklist_1612_ncm_dup_cadastro.sh` · `prep_checkpoint_checklist_1612_ncm_dup_cadastro.sh` (**PREP_CHECKPOINT_OK** nuvem 16/12) |
+| **Runbook** | `docs/DEPLOY-PREP-1612-ncm-dup-cadastro.md` |
+
+**Prova nuvem (prep):** `verify_nfce_auto_dinheiro_path.py` **VERIFY_OK 5** · `SincronizarNcmComprovacaoCadastroTests` + `NfceFormasAutoDinheiroTests` **4/4** · cutover **DRY_OK** + **PREP_CHECKPOINT_OK**. TestCase overlay PG (2 testes) — conferir no PC se migrate 0039 local OK.
+
+**Depois da loja (Renan):** Ctrl+F5 · cadastro produto **novo** com NCM manual → **Salvar** → cupom teste · **duplicar** pai com NCM comprovado → filho herda · **GM4420:** abrir cadastro → **Salvar** (ou SQL opcional no runbook) → **reemitir** cupom da venda que falhou.
+
+**Frase modelo:** *«Pausa feita. Pode subir o hotfix NCM cadastro duplicado»* + senha (topo deste arquivo).
+
 ### ✅ CHECKLIST ÚNICO — **16/12** · **PACOTE unificado** · ✅ **Live v27.26.230** @ `cb96a2cd`
 
 | # | Pacote (palavras de loja) | Migrate | Status |
@@ -1758,12 +1781,6 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 | ------ | ------- | ---- |
 | **FISCAL-PDF-CSOSN-MASSA** | **NÃO** | 15/12 |
 | Catálogo / frete / Zap | **0164–0165** etc. | ver roteiro «Fora do pacote» |
-
-### 🟡 Só no teste — NFC-e NCM após duplicar cadastro · 16/12
-
-| Pacote | Migrate | O quê |
-| ------ | ------- | ----- |
-| **NFCE-NCM-DUP-CADASTRO** | **NÃO** | Cupom só usa NCM se `Produto.ncm` + overlay `ncm_comprovacao`/`ncm_aprovado` batem com fiscal (`fiscal_por_produto_id`). Duplicar copiava só `fiscal.ncm` na tela — GM4420 falhou reemitir venda **#15190**. Fix: ao **Salvar** cadastro com NCM 8 dígitos, grava comprovação + ficha PG; duplicar herda comprovação do pai se NCM igual. **Loja:** GM4420 — SQL pontual ou abrir cadastro e Salvar de novo **depois** do deploy. |
 
 ### ✅ Live — Cupom NFC-e automático em **Dinheiro** · 16/12
 
