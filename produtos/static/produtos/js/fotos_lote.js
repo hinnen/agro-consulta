@@ -321,29 +321,118 @@
     return p ? !!p.tem_foto : false;
   }
 
+  function valorSeletorBusca(el, novo) {
+    if (novo !== undefined) {
+      el._fotosLoteValor = String(novo || '');
+      if (el.tagName === 'SELECT') el.value = el._fotosLoteValor;
+      return el._fotosLoteValor;
+    }
+    if (el._fotosLoteValor != null) return String(el._fotosLoteValor);
+    return String(el.value || '');
+  }
+
+  function seletorBuscaDesabilitado(el, flag) {
+    if (flag !== undefined) {
+      el._fotosLoteDisabled = !!flag;
+      if ('disabled' in el) el.disabled = el._fotosLoteDisabled;
+      return el._fotosLoteDisabled;
+    }
+    return !!(el._fotosLoteDisabled || el.disabled);
+  }
+
+  function formatPrecoFotos(row) {
+    var v = row.preco_venda != null ? row.preco_venda : (row.preco_padrao != null ? row.preco_padrao : row.preco);
+    if (v == null || v === '') return '—';
+    var n = Number(v);
+    if (!isFinite(n)) return '—';
+    return 'R$ ' + n.toFixed(2).replace('.', ',');
+  }
+
+  function fotosAcHeaderHtml() {
+    return (
+      '<div class="pdv-ac-head" aria-hidden="true">' +
+      '<span>Produto</span><span>Marca</span><span>Preço</span><span>GM</span>' +
+      '</div>'
+    );
+  }
+
+  function fotosAcRowHtml(entry, index, selected) {
+    var row = entry.row;
+    var id = String(entry.id || '');
+    return (
+      '<button type="button" class="pdv-ac-row' + (selected ? ' pdv-ac-row-selected' : '') + '"' +
+      ' role="option" aria-selected="' + (selected ? 'true' : 'false') + '"' +
+      ' data-fotos-ac-index="' + index + '" data-fotos-ac-id="' + escapar(id) + '">' +
+      '<span class="pdv-ac-nome">' + escapar(row.nome || '') + '</span>' +
+      '<span class="pdv-ac-marca">' + escapar(row.marca || '') + '</span>' +
+      '<span class="pdv-ac-preco"><span class="pdv-ac-preco-box">' + escapar(formatPrecoFotos(row)) + '</span></span>' +
+      '<span class="pdv-ac-gm">' + escapar(row.codigo_nfe || row.codigo_gm || row.codigo || '—') + '</span>' +
+      '</button>'
+    );
+  }
+
+  function renderFotosAcPainel(linha) {
+    var ac = linha.querySelector('.fotos-lote-resultados');
+    var campo = linha.querySelector('.fotos-lote-busca');
+    var lista = linha._fotosAcLista || [];
+    if (!ac) return;
+    if (!lista.length) {
+      ac.classList.add('hidden');
+      ac.innerHTML = '';
+      if (campo) campo.setAttribute('aria-expanded', 'false');
+      linha._fotosAcIndex = -1;
+      return;
+    }
+    var idx = linha._fotosAcIndex;
+    if (idx == null || idx < 0 || idx >= lista.length) idx = 0;
+    linha._fotosAcIndex = idx;
+    var rowsHtml = lista.map(function (entry, i) {
+      return fotosAcRowHtml(entry, i, i === idx);
+    }).join('');
+    ac.innerHTML = '<div class="pdv-ac-scroll">' + fotosAcHeaderHtml() + rowsHtml + '</div>';
+    ac.classList.remove('hidden');
+    if (campo) campo.setAttribute('aria-expanded', 'true');
+    var sel = ac.querySelector('[data-fotos-ac-index="' + idx + '"]');
+    if (sel && sel.scrollIntoView) sel.scrollIntoView({ block: 'nearest' });
+  }
+
+  function escolherAcLinha(linha, index) {
+    var lista = linha._fotosAcLista || [];
+    if (!lista.length) return;
+    var i = Math.max(0, Math.min(Number(index) || 0, lista.length - 1));
+    var entry = lista[i];
+    var ac = linha.querySelector('.fotos-lote-resultados');
+    valorSeletorBusca(ac, entry.id);
+    vincularProduto(linha, entry.id, ac, entry.row);
+    if (ac) ac.classList.add('hidden');
+    var campo = linha.querySelector('.fotos-lote-busca');
+    if (campo) campo.setAttribute('aria-expanded', 'false');
+  }
+
   function mostrarResultadosBusca(linha, rows) {
     var seletor = linha.querySelector('.fotos-lote-resultados');
     var status = linha.querySelector('.fotos-lote-busca-status');
     var atual = String(linha.dataset.produtoId || '');
     var ids = Object.create(null);
     var produtosBusca = Object.create(null);
-    var html = '<option value="">Escolha um resultado</option>';
+    var lista = [];
     var total = 0;
     (rows || []).forEach(function (row) {
       var id = String(row && (row.id || row.Id || row._id) || '').trim();
-      var p = produtoDaCategoria(id);
       if (!id || (produtoTemFotoNaCategoria(id) && id !== atual) || ids[id]) return;
       ids[id] = true;
       produtosBusca[id] = row;
-      html += '<option value="' + escapar(id) + '">' + escapar(rotuloProduto(row)) + '</option>';
+      lista.push({ id: id, row: row });
       total += 1;
     });
     seletor._fotosLoteProdutos = produtosBusca;
-    seletor.innerHTML = html;
-    seletor.value = '';
-    seletor.hidden = total === 0;
+    linha._fotosAcLista = lista;
+    linha._fotosAcIndex = lista.length ? 0 : -1;
+    valorSeletorBusca(seletor, '');
+    renderFotosAcPainel(linha);
     status.textContent = total
-      ? total + (total === 1 ? ' produto encontrado no catálogo.' : ' produtos encontrados no catálogo.') + ' A categoria do lote não limita a busca. Use Tab e as setas para escolher.'
+      ? total + (total === 1 ? ' produto encontrado no catálogo.' : ' produtos encontrados no catálogo.') +
+        ' A categoria do lote não limita a busca. Setas e Enter para escolher; clique na linha.'
       : 'Nenhum produto encontrado no catálogo. A categoria do lote não limita a busca.';
   }
 
@@ -357,7 +446,13 @@
     var seq = linha.dataset.buscaSeq;
     clearTimeout(buscaTimers[id]);
     if (linha._fotosBuscaController) linha._fotosBuscaController.abort();
-    seletor.hidden = true;
+    linha._fotosAcLista = [];
+    linha._fotosAcIndex = -1;
+    if (seletor) {
+      seletor.classList.add('hidden');
+      seletor.innerHTML = '';
+    }
+    if (campo) campo.setAttribute('aria-expanded', 'false');
     if (!query || query.length < 2 || (/^\d+$/.test(query) && query.length < 4)) {
       status.textContent = query ? 'Digite 2 letras ou 4 números para buscar.' : 'Busque por nome, GM, EAN ou código.';
       return;
@@ -372,7 +467,7 @@
       }).catch(function (err) {
         if (err && err.name === 'AbortError') return;
         if (linha.dataset.buscaSeq !== seq) return;
-        seletor.hidden = true;
+        seletor.classList.add('hidden');
         status.textContent = 'Busca indisponível. Use a lista manual logo abaixo.';
         var listaManual = linha.querySelector('.fotos-lote-manual');
         if (listaManual) listaManual.open = true;
@@ -388,7 +483,7 @@
     var anterior = String(linha.dataset.produtoId || '');
     chk.checked = false;
     chk.disabled = true;
-    seletor.disabled = true;
+    seletorBuscaDesabilitado(seletor, true);
     chaveGravar = '';
     gravarBtn.disabled = true;
     var confirma = document.getElementById('fotos-lote-confirma');
@@ -406,15 +501,21 @@
       if (vinculado) vinculado.textContent = 'Vinculado: ' + (item.produto_nome || rotuloProduto(produtoBusca) || rotuloProduto(produtoDaCategoria(produtoId)));
       var buscaStatus = linha.querySelector('.fotos-lote-busca-status');
       if (buscaStatus) buscaStatus.textContent = 'Produto vinculado a esta foto.';
-      seletor.value = String(item.produto_id || produtoId);
+      valorSeletorBusca(seletor, String(item.produto_id || produtoId));
       var manual = linha.querySelector('.fotos-lote-manual-selecao');
       if (manual && manual.dataset.carregada) manual.value = String(item.produto_id || produtoId);
     }).catch(function (err) {
-      if (seletor) seletor.value = (seletor.classList.contains('fotos-lote-manual-selecao') && anterior) ? anterior : '';
+      if (seletor) {
+        if (seletor.classList.contains('fotos-lote-manual-selecao')) {
+          seletor.value = anterior || '';
+        } else {
+          valorSeletorBusca(seletor, anterior || '');
+        }
+      }
       chk.disabled = !anterior;
       aviso((err && err.message) || 'Não consegui escolher esse produto.');
     }).then(function () {
-      seletor.disabled = false;
+      seletorBuscaDesabilitado(seletor, false);
     });
   }
 
@@ -461,10 +562,13 @@
         '<div class="fotos-lote-detalhe">' + escapar(detalheItem(item)) + '</div>' +
         '<div class="fotos-lote-vinculado" aria-live="polite">' + (item.produto_id ? 'Vinculado: ' + escapar(nomeDoProduto(item.produto_id, item.produto_nome)) : 'Sem produto vinculado.') + '</div>' +
         '<label class="sr-only" for="' + escapar(buscaId) + '">Buscar produto para ' + escapar(item.arquivo) + '</label>' +
-        '<input id="' + escapar(buscaId) + '" class="fotos-lote-busca" type="search" autocomplete="off" placeholder="Nome, GM, EAN ou código" aria-controls="' + escapar(resultadosId) + '">' +
+        '<div class="fotos-lote-busca-wrap">' +
+        '<input id="' + escapar(buscaId) + '" class="fotos-lote-busca" type="search" autocomplete="off" placeholder="Nome, GM, EAN ou código"' +
+        ' aria-controls="' + escapar(resultadosId) + '" aria-expanded="false" aria-autocomplete="list">' +
+        '<div id="' + escapar(resultadosId) + '" class="fotos-lote-resultados fotos-lote-ac-panel hidden" role="listbox"' +
+        ' aria-label="Resultados da busca para ' + escapar(item.arquivo) + '"></div>' +
+        '</div>' +
         '<p class="fotos-lote-busca-status" aria-live="polite">Busque por nome, GM, EAN ou código.</p>' +
-        '<label class="sr-only" for="' + escapar(resultadosId) + '">Resultados da busca para ' + escapar(item.arquivo) + '</label>' +
-        '<select id="' + escapar(resultadosId) + '" class="fotos-lote-resultados" hidden><option value="">Escolha um resultado</option></select>' +
         '<details class="fotos-lote-manual"><summary>Lista manual desta categoria</summary>' +
         '<label class="sr-only" for="' + escapar(manualId) + '">Escolher manualmente para ' + escapar(item.arquivo) + '</label>' +
         '<select id="' + escapar(manualId) + '" class="fotos-lote-manual-selecao"></select></details></div>';
@@ -485,10 +589,37 @@
       campoBusca.addEventListener('input', function () {
         buscarProdutosDaLinha(linha);
       });
-      resultados.addEventListener('change', function () {
-        var id = String(resultados.value || '');
-        var produtoBusca = resultados._fotosLoteProdutos && resultados._fotosLoteProdutos[id];
-        vincularProduto(linha, id, resultados, produtoBusca);
+      campoBusca.addEventListener('keydown', function (ev) {
+        var lista = linha._fotosAcLista || [];
+        if (ev.key === 'Escape') {
+          if (resultados && !resultados.classList.contains('hidden')) {
+            ev.preventDefault();
+            resultados.classList.add('hidden');
+            campoBusca.setAttribute('aria-expanded', 'false');
+          }
+          return;
+        }
+        if (!lista.length || resultados.classList.contains('hidden')) return;
+        if (ev.key === 'ArrowDown') {
+          ev.preventDefault();
+          linha._fotosAcIndex = Math.min((linha._fotosAcIndex || 0) + 1, lista.length - 1);
+          renderFotosAcPainel(linha);
+        } else if (ev.key === 'ArrowUp') {
+          ev.preventDefault();
+          linha._fotosAcIndex = Math.max((linha._fotosAcIndex || 0) - 1, 0);
+          renderFotosAcPainel(linha);
+        } else if (ev.key === 'Enter') {
+          ev.preventDefault();
+          escolherAcLinha(linha, linha._fotosAcIndex || 0);
+        }
+      });
+      resultados.addEventListener('click', function (ev) {
+        if (seletorBuscaDesabilitado(resultados)) return;
+        var btn = ev.target.closest('[data-fotos-ac-index]');
+        if (!btn) return;
+        var idx = parseInt(btn.getAttribute('data-fotos-ac-index'), 10);
+        if (!isFinite(idx)) return;
+        escolherAcLinha(linha, idx);
       });
       manual.addEventListener('change', function () { vincularProduto(linha, manual.value, manual); });
       chk.addEventListener('change', function () {
