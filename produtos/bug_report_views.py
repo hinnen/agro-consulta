@@ -6,6 +6,7 @@ import json
 import logging
 
 from django.contrib.auth.decorators import login_required
+from django.db import router
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.views.decorators.cache import never_cache
@@ -80,11 +81,20 @@ def api_bug_report_criar(request):
             tela=tela,
         )
 
-    report = BugReportAgro.objects.create(
+    report_db = router.db_for_write(BugReportAgro) or "default"
+    usuario = request.user if request.user.is_authenticated else None
+    if usuario is not None:
+        usuario_db = getattr(getattr(usuario, "_state", None), "db", None) or "default"
+        if usuario_db != report_db:
+            # A sessão do Zap pode autenticar no banco local, mas o relato é
+            # compartilhado com a Gestão. Não crie FK entre bancos distintos.
+            usuario = None
+
+    report = BugReportAgro.objects.using(report_db).create(
         o_que_aconteceu=aconteceu[:8000],
         o_que_esperava=esperava[:4000],
         usuario_nome=usuario_nome,
-        usuario=request.user if request.user.is_authenticated else None,
+        usuario=usuario,
         device_id=device_id,
         dispositivo_nome=dispositivo_nome or ponto_rotulo,
         ponto_caixa=ponto_rotulo or ponto,

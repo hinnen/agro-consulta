@@ -763,6 +763,7 @@ Env opcional: `AGRO_NOVO_PRODUTO_COD_MIN` (piso da sequÃªncia; padrÃ£o **401
 - **Agenda + barra (`WA-AGENDA-LID` · 02/09):** busca pelo nome no Zap/cadastro (não a agenda inteira do celular). Eco do próprio envio não duplica. Áudio vira ogg com ffmpeg-static. Gravando: some o botão verde; envia no microfone vermelho. **Import .vcf** fica em **Bot → Geral** (`WA-VCF-BOT` · 03/09). Lista/topo: só nome se salvo; clique → ficha com telefone (`WA-FICHA-NOME`).
 - **Chat duplicado LID (`WA-LID-UM` · 02/09):** `@lid` e telefone viram **um** chat; fiado usa o número real. Envio ao cliente usa o `@lid`. Foto/áudio vão pelo arquivo, não pela palavra `[imagem]`. Migrate **`0116`**.
 - **Entrada instável (`WA-MSG-LID` · 01/09):** mensagem offline (`append`) era descartada; Zap novo manda `@lid` e a ponte recusava — por isso só caía depois de mandar da loja. Ponte aceita LID + append recente; mapa LID↔telefone fica no PC (`lid_map.json`); Postgres **não** apaga chat ao reiniciar o `.bat`; LID junta no mesmo fio do telefone. Aba Centro/Vila/Fila é lembrada. Salvar bot (ausência) não trava em «Processando».
+- **Joaninha / relato de bug (correcao em ensaio, sem reload):** `BugReportAgro` vai para o banco `loja` quando `AGRO_LOJA_DATABASE_URL` esta configurado, o mesmo consultado por Gestao → Bugs Reportados. Tabela existente; sem migracao. Nao grava vinculo de usuario entre bancos.
 
 ### 4.15 DesvinculaÃ§Ã£o ERP (Mongo espelho â†’ Postgres SisVale)
 
@@ -1295,6 +1296,16 @@ Rotas: `backup-completo.xlsx` Â· `backup-abertos.zip` Â· `congelamento-statu
 ---
 
 ## CHECKPOINT DE ATUALIZAÇÃO
+
+### Zap — Joaninha em Bugs Reportados · ensaio · 16/12/2026
+
+| | |
+| --- | --- |
+| **Causa corrigida** | O Zap gravava `BugReportAgro` no banco local `default`, enquanto Gestao lia o banco compartilhado `loja`. Router agora encaminha leitura e gravacao para `loja` quando configurado. |
+| **Seguranca** | Sem recuperar o relato antigo. Nenhum banco externo, PC2, loja ou producao acessado. Django ativo nao foi reiniciado. |
+| **Prova isolada** | `scripts/verify_bug_report_routing.py` · **8/8** com dois SQLite temporarios; POST aceito, relato no banco da Gestao e exibido na lista. |
+| **Commit / PR** | `3ae4bb2c` · PR [#503](https://github.com/hinnen/agro-consulta/pull/503) · branch `cursor/bug-report-central-db-6fa2`. |
+| **Pendente** | Reload/reinicio do Django de ensaio necessario para ativar; coordenar uma unica reinicializacao. |
 
 ### Zap loja — avisos no celular + gaveta fecha · 29/11/2026
 
