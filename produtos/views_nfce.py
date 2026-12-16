@@ -471,10 +471,24 @@ def api_venda_agro_nfce_emitir(request, pk):
     v = get_object_or_404(VendaAgro.objects.prefetch_related("itens"), pk=pk)
     if v.devolvida_em:
         return JsonResponse({"ok": False, "erro": "Venda devolvida — não é possível emitir NFC-e."}, status=400)
+    from produtos.nfce_venda_util import painel_nfce_venda
+
+    from produtos.cliente_operacoes_util import (
+        mensagem_nfce_nao_aplica_item_servico_pdv,
+        venda_agro_tem_item_servico_pdv,
+    )
+
+    if venda_agro_tem_item_servico_pdv(v):
+        return JsonResponse(
+            {
+                "ok": False,
+                "erro": mensagem_nfce_nao_aplica_item_servico_pdv(),
+                "nfce_painel": painel_nfce_venda(v),
+            },
+            status=400,
+        )
     from django.core.cache import cache
     from django.utils import timezone
-
-    from produtos.nfce_venda_util import painel_nfce_venda
 
     cpf, sem_id = _nfce_opts_payload(body)
     digits_in = re.sub(r"\D", "", str(body.get("nfce_cpf") or body.get("cliente_documento") or ""))

@@ -1066,6 +1066,23 @@ def emitir_nfce_para_venda(
         }
 
     itens = list(venda.itens.all().order_by("pk"))
+    from produtos.cliente_operacoes_util import (
+        mensagem_nfce_nao_aplica_item_servico_pdv,
+        venda_agro_tem_item_servico_pdv,
+    )
+
+    if venda_agro_tem_item_servico_pdv(venda):
+        from produtos.nfce_venda_util import registrar_nfce_erro_venda
+
+        err_vale = mensagem_nfce_nao_aplica_item_servico_pdv()
+        doc = registrar_nfce_erro_venda(
+            venda,
+            err_vale,
+            cpf_dest=cpf,
+            sem_identificacao=sem_identificacao,
+            tp_amb=tp_amb,
+        )
+        return {"ok": False, "erro": err_vale, "documento_id": doc.pk}
     if not itens:
         from produtos.nfce_venda_util import registrar_nfce_erro_venda
 

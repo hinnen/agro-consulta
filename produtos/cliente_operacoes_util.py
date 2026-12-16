@@ -20,6 +20,27 @@ from produtos.models import (
 PID_VALE_CREDITO = "vale-credito"
 PID_FIADO_COBRANCA = "fiado-cobranca"
 
+MSG_NFCE_NAO_APLICA_ITEM_SERVICO_PDV = (
+    "Esta venda é recarga de vale crédito ou quitação de fiado no PDV — não é venda de "
+    "mercadoria com cadastro fiscal. O cupom NFC-e não se aplica; use o comprovante da venda. "
+    "Se o contador exigir nota para antecipação, alinhe o procedimento fora deste fluxo."
+)
+
+
+def mensagem_nfce_nao_aplica_item_servico_pdv() -> str:
+    return MSG_NFCE_NAO_APLICA_ITEM_SERVICO_PDV
+
+
+def venda_agro_tem_item_servico_pdv(venda) -> bool:
+    """Linhas virtuais do PDV (vale crédito, cobrança fiado) — sem NCM no cadastro."""
+    itens = getattr(venda, "itens", None)
+    if itens is None:
+        return False
+    for it in itens.all() if hasattr(itens, "all") else itens:
+        if item_id_e_servico_pdv(str(getattr(it, "produto_id_externo", "") or "")):
+            return True
+    return False
+
 
 def _dec(v) -> Decimal:
     try:
