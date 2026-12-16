@@ -4,7 +4,7 @@
 
 **Renan:** anexe `@banana-roteiro` (ou só descreva a tarefa — a rule Cursor já puxa este arquivo).
 
-**Só no teste (16/12):** **NFCE-REEMIT-DINHEIRO-CFOP386** — reemit/emitir cupom em dinheiro sem auto · CFOP coerente com CSOSN (386) · **v27.26.203** · sem migrate.
+**Pronto loja (16/12 · aguarda senha):** **NFCE-REEMIT-DINHEIRO-CFOP386** · alvo **`2911cdea`** · **v27.26.203** · base **`5e125e74`** · sem migrate. Cutover: `scripts/cutover_loja_checklist_1512_nfce_reemit_dinheiro_cfop386.sh`. Volta: `git push origin 5e125e74:producao` · `docs/ROLLBACK-CHECKLIST-1512-nfce-reemit-dinheiro-cfop386.md`.
 
 **Loja (16/12):** **NFCE-CSOSN-900-EMIT** + **NFCE-REEMIT-UX** no ar · **v27.26.202** @ `5e125e74` · base **`096c003e`** · sem migrate. Render `dep-dch5dk3l550s73a4itp0` **Live** · `srv-d6rhp8ua2pns73aht0eg`. Volta: `git push origin 096c003e:producao` (senha) · `docs/ROLLBACK-CHECKLIST-1512-nfce-csosn-900-emit.md`.
 

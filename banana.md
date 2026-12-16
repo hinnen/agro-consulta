@@ -1727,16 +1727,22 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 🟡 Só no teste — **16/12** · **NFCE-REEMIT-DINHEIRO-CFOP386** · **v27.26.203**
+### 🟢 CHECKLIST ÚNICO — **16/12** · **NFCE-REEMIT-DINHEIRO-CFOP386** · pronto para produção · **v27.26.203**
 
 | Pacote | Status | Migrate | O quê |
 | ------ | ------ | ------- | ----- |
-| **NFCE-REEMIT-DINHEIRO-CFOP386** | 🟡 só no teste | **NÃO** | Dinheiro sem auto: **Emitir/Reemitir** destrava no modal · texto legível no painel · motor ajusta **CFOP×CSOSN** (evita SEFAZ **386**, ex. item CSOSN 900 com CFOP 5405 → 5102). |
+| **NFCE-REEMIT-DINHEIRO-CFOP386** | 🟢 **pronto para envio** | **NÃO** | Dinheiro sem auto: **Emitir/Reemitir** no modal · painel legível · motor **CFOP×CSOSN** (evita SEFAZ **386**, ex. CSOSN 900 + CFOP 5405 → 5102). |
 
 | Campo | Valor |
 | ----- | ----- |
-| **Prova** | `produtos.tests_nfce_loja` **27/27** OK |
-| **Smoke Renan** | **Ctrl+F5** **Vendas** · **#15147** dinheiro: Emitir NFC-e → CPF ou sem ID → autoriza · **#15143** reemitir sem rejeição **386** (item 4) |
+| **Base loja** | **v27.26.202** @ `5e125e74` |
+| **Alvo corte** | **`2911cdea`** · VERSION **27.26.203** |
+| **Volta** | `git push origin 5e125e74:producao` (senha) · `docs/ROLLBACK-CHECKLIST-1512-nfce-reemit-dinheiro-cfop386.md` |
+| **Na senha** | `./scripts/cutover_loja_checklist_1512_nfce_reemit_dinheiro_cfop386.sh --exec «frase» 99738595` |
+| **Prova PREP** | `prep_checkpoint` **PREP_CHECKPOINT_OK** · `produtos.tests_nfce_loja` **27/27** |
+| **Smoke Renan** | **Ctrl+F5** **Vendas** · **#15147** dinheiro emitir · **#15143** reemitir sem **386** (item 4) |
+| **Kit** | `prep_patch` · `prep_ready` · `prep_checkpoint` · `cutover_loja_checklist_1512_nfce_reemit_dinheiro_cfop386.sh` |
+| **Não sobe** | merge `teste` · catálogo/frete/Zap · FISCAL-PDF-CSOSN-MASSA · resto só-teste |
 
 ### ✅ CHECKLIST ÚNICO — **10/12** · Relatórios por fornecedor · ✅ no ar · **v27.26.167** @ `f81e0328`
 

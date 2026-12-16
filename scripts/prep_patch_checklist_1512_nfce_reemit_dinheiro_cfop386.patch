@@ -1,0 +1,281 @@
+diff --git a/VERSION b/VERSION
+index 638e9544..00787f0a 100644
+--- a/VERSION
++++ b/VERSION
+@@ -1 +1 @@
+-27.26.202
++27.26.203
+\ No newline at end of file
+diff --git a/produtos/nfce_sp_emissao_util.py b/produtos/nfce_sp_emissao_util.py
+index fd231e67..20518833 100644
+--- a/produtos/nfce_sp_emissao_util.py
++++ b/produtos/nfce_sp_emissao_util.py
+@@ -1083,6 +1083,12 @@ def emitir_nfce_para_venda(
+     fiscal_rows = [
+         fiscal_por_produto_id(str(it.produto_id_externo or ""), db=db, col_p=col_p) for it in itens
+     ]
++    uf_emit = str(cfg.get("uf") or "SP").upper()[:2]
++    from produtos.nfe_saida_tributacao_util import resolver_cfop_nfce_consumidor_final
++
++    for row in fiscal_rows:
++        if isinstance(row, dict):
++            row["cfop"] = resolver_cfop_nfce_consumidor_final(row, uf_emit=uf_emit)
+     err_fis = _validar_fiscal_itens_nfce(itens, fiscal_rows)
+     if err_fis:
+         from produtos.nfce_venda_util import registrar_nfce_erro_venda
+diff --git a/produtos/nfce_venda_util.py b/produtos/nfce_venda_util.py
+index 98aa1e45..f0cbdf66 100644
+--- a/produtos/nfce_venda_util.py
++++ b/produtos/nfce_venda_util.py
+@@ -63,6 +63,27 @@ def venda_nfce_forma_permite_emissao_manual(venda: VendaAgro) -> bool:
+     return not venda_local_tem_fiado(venda)
+ 
+ 
++_MSG_CUPOM_MANUAL = (
++    "Cupom fiscal não foi emitido nesta venda (ex.: dinheiro sem emissão automática). "
++    "Informe CPF/CNPJ ou marque sem identificação e clique em Emitir."
++)
++
++
++def _sincronizar_emitir_painel(venda: VendaAgro, loja: str, out: dict[str, Any]) -> dict[str, Any]:
++    """Reemitir na lista usa o mesmo botão que emitir cupom manual (dinheiro etc.)."""
++    if out.get("autorizada") or out.get("processando"):
++        return out
++    if not out.get("pode_reemitir"):
++        _preencher_pode_emitir_manual(venda, loja, out)
++    if out.get("pode_emitir_manual"):
++        out["pode_reemitir"] = True
++        if not (out.get("erro") or "").strip():
++            out["erro"] = _MSG_CUPOM_MANUAL
++        if out.get("status_label") in ("", "Não solicitada"):
++            out["status_label"] = "Sem cupom"
++    return out
++
++
+ def _preencher_pode_emitir_manual(
+     venda: VendaAgro, loja: str, out: dict[str, Any]
+ ) -> None:
+@@ -155,15 +176,18 @@ def painel_nfce_venda(venda: VendaAgro, *, _cfg: dict[str, Any] | None = None) -
+         out["status_label"] = "Cancelada"
+         out["erro"] = nfce.mensagem_sefaz or "NFC-e cancelada na SEFAZ."
+         _preencher_pode_emitir_manual(venda, loja, out)
+-        return out
++        return _sincronizar_emitir_painel(venda, loja, out)
+ 
+     if venda_nfce_processando(venda):
+         out["processando"] = True
+         out["status_label"] = "Emitindo"
+         msg = (nfce.mensagem_sefaz if nfce else "") or ""
+-        out["erro"] = msg if msg.startswith("Em emissão") else "Em emissão na SEFAZ — aguarde…"
+-        if not msg.startswith("Em emissão"):
+-            out["erro"] += " Atualize (F5) em até 1 minuto; se continuar, feche e abra de novo."
++        if msg.startswith("Tentativa "):
++            out["erro"] = msg + " Aguarde até 20s e atualize (F5)."
++        elif msg.startswith("Em emissão"):
++            out["erro"] = msg
++        else:
++            out["erro"] = "Em emissão na SEFAZ — aguarde… Atualize (F5) em até 1 minuto; se continuar, feche e abra de novo."
+         out["pode_reemitir"] = False
+         out["pode_imprimir_fiscal"] = False
+         return out
+@@ -176,12 +200,12 @@ def painel_nfce_venda(venda: VendaAgro, *, _cfg: dict[str, Any] | None = None) -
+         out["pode_reemitir"] = not venda.devolvida_em and nfce_configurada(loja=loja, warmup=False)
+         if not out["status_label"]:
+             out["status_label"] = "Pendente"
+-        return out
++        return _sincronizar_emitir_painel(venda, loja, out)
+ 
+     if solic:
+         out["status_label"] = "Não solicitada"
+     _preencher_pode_emitir_manual(venda, loja, out)
+-    return out
++    return _sincronizar_emitir_painel(venda, loja, out)
+ 
+ 
+ def registrar_nfce_erro_venda(
+diff --git a/produtos/nfe_saida_tributacao_util.py b/produtos/nfe_saida_tributacao_util.py
+index 8a6276ef..32fbf70f 100644
+--- a/produtos/nfe_saida_tributacao_util.py
++++ b/produtos/nfe_saida_tributacao_util.py
+@@ -191,6 +191,44 @@ def sugerir_cfop_item(
+     return base
+ 
+ 
++_CFOP_ST_VENDA = frozenset({"5403", "5405", "6403", "6405"})
++
++
++def resolver_cfop_nfce_consumidor_final(
++    fis: dict[str, str],
++    *,
++    uf_emit: str = "SP",
++    uf_dest: str | None = None,
++) -> str:
++    """
++    CFOP para NFC-e consumidor final (SP), alinhado ao motor NF-e 55.
++    Evita par CSOSN/CFOP que a SEFAZ rejeita (ex.: cStat 386).
++    """
++    ue = (uf_emit or "SP").upper()[:2]
++    ud = (uf_dest or ue).upper()[:2]
++    inter = bool(ud and ue and ud != ue)
++    cs = _digits(fis.get("csosn"), 3) or "102"
++    cfop_raw = _digits(fis.get("cfop"), 4)
++
++    if cs == "500":
++        pref = "6403" if inter else "5405"
++        if cfop_raw in _CFOP_ST_VENDA and cfop_coerente_operacao(cfop_raw, inter=inter):
++            return cfop_raw
++        return pref
++
++    cfop_linha = cfop_raw
++    if cfop_linha in _CFOP_ST_VENDA:
++        cfop_linha = ""
++    return sugerir_cfop_item(
++        uf_emit=ue,
++        uf_dest=ud,
++        ind_final=1,
++        cfop_linha=cfop_linha,
++        cfop_catalogo=cfop_linha,
++        mercadoria_st=False,
++    )
++
++
+ def _fiscal_linha_enriquecida(ln: dict, *, db=None, col_p: str | None = None) -> dict[str, str]:
+     """Mescla linha com cadastro explícito. Não aplica 102/49/NCM genérico."""
+     base = {
+diff --git a/produtos/templates/produtos/venda_agro_detalhe.html b/produtos/templates/produtos/venda_agro_detalhe.html
+index 0cd33533..3c3bf93b 100644
+--- a/produtos/templates/produtos/venda_agro_detalhe.html
++++ b/produtos/templates/produtos/venda_agro_detalhe.html
+@@ -1006,9 +1006,12 @@
+           elErro.textContent = p.erro || 'Sem detalhe registrado.';
+         }
+         if (btnReModal) {
+-          var bloqueado = !p.pode_reemitir || !!p.autorizada || !!p.processando;
++          var podeEmitir = !!(p.pode_reemitir || p.pode_emitir_manual);
++          var bloqueado = !podeEmitir || !!p.autorizada || !!p.processando;
+           btnReModal.disabled = bloqueado;
+-          btnReModal.textContent = p.processando ? 'Aguarde emissão…' : 'Reemitir NFC-e';
++          btnReModal.textContent = p.processando
++            ? 'Aguarde emissão…'
++            : (p.pode_emitir_manual && !p.pendente ? 'Emitir NFC-e' : 'Reemitir NFC-e');
+           btnReModal.title = bloqueado
+             ? (p.erro || 'Aguarde 1 minuto, atualize (F5) e tente de novo.')
+             : '';
+diff --git a/produtos/templates/produtos/vendas_lista.html b/produtos/templates/produtos/vendas_lista.html
+index ab9da159..ecd4546c 100644
+--- a/produtos/templates/produtos/vendas_lista.html
++++ b/produtos/templates/produtos/vendas_lista.html
+@@ -452,9 +452,12 @@
+               if (chk) chk.checked = !!p.consumidor_sem_identificacao;
+               var btnRe = document.getElementById('modal-nfce-reemitir');
+               if (btnRe) {
+-                var bloqueado = !p.pode_reemitir || !!p.autorizada || !!p.processando;
++                var podeEmitir = !!(p.pode_reemitir || p.pode_emitir_manual);
++                var bloqueado = !podeEmitir || !!p.autorizada || !!p.processando;
+                 btnRe.disabled = bloqueado;
+-                btnRe.textContent = p.processando ? 'Aguarde emissão…' : 'Reemitir NFC-e';
++                btnRe.textContent = p.processando
++                  ? 'Aguarde emissão…'
++                  : (p.pode_emitir_manual && !p.pendente ? 'Emitir NFC-e' : 'Reemitir NFC-e');
+                 btnRe.title = bloqueado
+                   ? (p.erro || 'Reemissão indisponível — atualize a página (F5) e tente de novo.')
+                   : '';
+diff --git a/produtos/tests_nfce_loja.py b/produtos/tests_nfce_loja.py
+index 3ca254ba..f3a2594d 100644
+--- a/produtos/tests_nfce_loja.py
++++ b/produtos/tests_nfce_loja.py
+@@ -171,6 +171,8 @@ class NfcePodeEmitirManualTests(SimpleTestCase):
+             ):
+                 p = painel_nfce_venda(VendaFake(), _cfg=cfg)
+         self.assertTrue(p["pode_emitir_manual"])
++        self.assertTrue(p["pode_reemitir"])
++        self.assertIn("dinheiro", p["erro"].lower())
+         self.assertFalse(p["pendente"])
+         self.assertFalse(p["autorizada"])
+ 
+@@ -268,6 +270,85 @@ class NfceReemitProcessandoTests(SimpleTestCase):
+         self.assertIn('sefaz_perfil="sync"', src)
+ 
+ 
++class NfceCfopCsosnNfceTests(SimpleTestCase):
++    """SEFAZ 386 — CFOP de ST com CSOSN 900/102 na venda consumidor."""
++
++    def test_csosn_900_com_cfop_5405_resolve_5102(self):
++        from produtos.nfe_saida_tributacao_util import resolver_cfop_nfce_consumidor_final
++
++        fis = {"csosn": "900", "cfop": "5405", "origem": "0"}
++        self.assertEqual(resolver_cfop_nfce_consumidor_final(fis), "5102")
++
++    def test_csosn_500_mantem_5405(self):
++        from produtos.nfe_saida_tributacao_util import resolver_cfop_nfce_consumidor_final
++
++        fis = {"csosn": "500", "cfop": "5102", "origem": "0"}
++        self.assertEqual(resolver_cfop_nfce_consumidor_final(fis), "5405")
++
++    def test_xml_csosn_900_usa_cfop_5102_quando_cadastro_5405(self):
++        import xml.etree.ElementTree as ET
++        from datetime import datetime
++        from decimal import Decimal
++        from unittest.mock import patch
++
++        from produtos.nfce_sp_emissao_util import NS, _montar_xml_nfce
++        from produtos.nfe_saida_tributacao_util import resolver_cfop_nfce_consumidor_final
++
++        class Item:
++            quantidade = Decimal("1")
++            valor_unitario = Decimal("10")
++            valor_total = Decimal("10")
++            codigo = "G1"
++            produto_id_externo = "1"
++            descricao = "Mix ST"
++            unidade = "UN"
++
++        class Venda:
++            pk = 8
++            total = Decimal("10")
++            frete = Decimal("0")
++            pagamentos_json = [{"forma": "Pix", "valor": 10}]
++            cliente_nome = ""
++
++        cfg = {
++            "tp_amb": 2,
++            "cnpj": "48900774000103",
++            "razao_social": "TESTE",
++            "fantasia": "TESTE",
++            "logradouro": "RUA",
++            "numero": "1",
++            "bairro": "CENTRO",
++            "cmun": "3524600",
++            "cidade": "JACUPIRANGA",
++            "uf": "SP",
++            "cep": "11940000",
++            "fone": "",
++            "ie": "123456789012",
++            "csc_id": "1",
++            "csc_token": "abc",
++        }
++        fis = {"ncm": "23099020", "cfop": "5405", "origem": "0", "csosn": "900", "cest": ""}
++        fis["cfop"] = resolver_cfop_nfce_consumidor_final(fis)
++        with patch("produtos.nfce_sp_emissao_util.ibpt_valor_item", return_value=Decimal("0")), patch(
++            "produtos.nfce_sp_emissao_util.calcular_ibpt_venda_itens",
++            return_value={"ibpt_texto": "ok"},
++        ), patch("produtos.nfce_sp_emissao_util._qr_code_url", return_value="https://x"):
++            xml_body, _ = _montar_xml_nfce(
++                cfg,
++                Venda(),
++                [Item()],
++                serie=21,
++                numero=8,
++                chave="35" + "0" * 42,
++                dh_emi=datetime(2026, 12, 16, 12, 0, 0),
++                cpf_dest="",
++                fiscal_itens=[fis],
++            )
++        root = ET.fromstring(xml_body)
++        ns = {"n": NS}
++        self.assertEqual(root.findtext(".//n:CFOP", namespaces=ns), "5102")
++
++
+ class NfceDescontoRateioTests(SimpleTestCase):
+     """Bug loja #7 — desconto geral no total sem vDesc nos itens → SEFAZ 531."""
+ 
