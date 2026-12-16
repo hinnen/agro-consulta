@@ -4,7 +4,7 @@
 
 **Renan:** anexe `@banana-roteiro` (ou só descreva a tarefa — a rule Cursor já puxa este arquivo).
 
-**Só no teste (16/12):** **PDV-HIST-QUEM-EDICAO-RAPIDA** · **v27.26.207** @ `eb0239d6` · histórico aba 10 lápis PDV = QUEM do PIN.
+**Só no teste (16/12):** **PDV-HIST-QUEM-EDICAO-RAPIDA** · **v27.26.208** @ `53a54dc8` · histórico aba 10 lápis PDV = QUEM do PIN.
 
 **Só no teste (16/12):** **FOTOS-LOTE-GESTAO-AUTH-2** · **v27.26.206** @ `60f5845b` · prep cutover **auth2** aguarda senha (base loja **`9cd033bf`**).
 

@@ -1735,7 +1735,7 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 | Campo | Valor |
 | ----- | ----- |
-| **Teste** | `teste` @ **`eb0239d6`** · VERSION **27.26.207** |
+| **Teste** | `teste` @ **`53a54dc8`** · VERSION **27.26.208** |
 | **Validar Renan** | PC local Ctrl+F5 PDV · PIN de outro operador (não o do Chrome) · lápis no carrinho · mudar ex. código GM · Cadastro ERP aba **10. Alterações** → **QUEM** = operador do PIN · não Renan/admin do navegador |
 | **Prova** | `produtos.tests_cadastro_hist_preco_venda.HistPrecoVendaTests.test_pdv_historico_usa_operador_pin_nao_login_chrome` |
 | **Ainda igual bug** | Gravar faceta nova (modal) com PIN Gestão ainda pode mostrar login Chrome na aba 10; NF/Excel/Gestão web seguem `request.user` (esperado). |
