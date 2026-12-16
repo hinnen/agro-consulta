@@ -1729,22 +1729,30 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 📦 CHECKLIST ÚNICO — PACOTE PRONTO · 16/12 · **pronto para envio à produção**
+### 📦 CHECKLIST ÚNICO — PACOTE PRONTO · 16/12 · **🟢 pronto para envio · aguarda senha**
 
 | # | Pacote (palavras de loja) | Migrate | Status |
 | - | ------------------------- | ------- | ------ |
-| 1 | **Fotos em lote** — busca igual Gestão (motor fixo), lista estilo PDV, `gm0060` traz a família, PNG com miniatura, categorias no modal | **SIM** `0166`–`0168` no build | **pronto para envio à produção** |
-| 2 | **Entrega antiga** — ao fechar venda paga, a data escolhida vale para **qualquer** forma paga; botões **RECEBIDO HOJE/ONTEM** no PDV | **NÃO** | **pronto para envio à produção** |
-| 3 | **Cupom em Dinheiro** — código pronto; na loja a flag fica **desligada** até você pedir (`NFC_E_AUTO_DINHEIRO`) | **NÃO** | **pronto para envio à produção** |
-| 4 | **Cadastro no PC de teste** — `agro_pg` no `.env`, espelho PG (`scripts/_sync_catalogo_local_pg.py`), static em DEBUG (`WHITENOISE_USE_FINDERS`) | **NÃO** (só PC) | no git `teste` |
+| 1 | **Fotos em lote** — busca igual Gestão, lista estilo PDV, família GM, PNG na conferência, categorias no modal (`fotos_lote.js?v=20`) | **NÃO** nova (0166+0167 **já na loja**) | **aguarda senha** |
+| 2 | **Entrega antiga (#39)** — data escolhida vale para **qualquer** forma paga; **RECEBIDO HOJE/ONTEM** no PDV e aviso no fechar caixa | **NÃO** | **aguarda senha** |
+| 3 | **Cupom em Dinheiro** — código no corte; Render **`NFC_E_AUTO_DINHEIRO` off** até combinar | **NÃO** | **aguarda senha** |
+| 4 | **Cadastro no PC de teste** — `agro_pg` + espelho + static DEBUG | **NÃO** (só PC) | fora do corte loja |
 
-**`teste`:** VERSION **27.26.229** · tip **`815d57e7`** · loja hoje **v27.26.212** @ `fc2fcea9` (volta: `cc38a1c1`).
+| Campo | Valor |
+| ----- | ----- |
+| **`teste` git** | VERSION **27.26.229** · tip **`d0ff1632`** |
+| **Loja hoje** | **v27.26.212** @ `fc2fcea9` |
+| **Corte isolado (PREP)** | **`2051b168`** · VERSION **27.26.229** · pai `fc2fcea9` |
+| **Volta** | `git push origin fc2fcea9:producao` · `docs/ROLLBACK-CHECKLIST-1612-pacote-unificado.md` |
+| **Risco** | **Médio-baixo** — fotos + regra de caixa em entrega antiga; **pausar PDVs** antes do build (~5–10 min) |
+| **Kit** | `prep_patch_checklist_1612_pacote_unificado.patch` · `prep_ready_1612_pacote_unificado.{base,sha}` · `cutover_loja_checklist_1612_pacote_unificado.sh` · `prep_checkpoint_checklist_1612_pacote_unificado.sh` (**PREP_CHECKPOINT_OK** 16/12 nuvem) |
+| **Runbook** | `docs/DEPLOY-PREP-1612-pacote-unificado.md` |
 
-**Prova nuvem (16/12):** `verify_nfce_auto_dinheiro_path.py` **VERIFY_OK 5** · `verify_cartao_entrega_dia_anterior.py` **81/81** · `NfceFormasAutoDinheiroTests` **2/2** · `node --check fotos_lote.js` · smoke estático fotos **9/9**. `manage.py test` fotos: migrate de teste trava em legado (igual antes) — Renan valida no PC.
+**Prova nuvem (prep 16/12):** `verify_nfce_auto_dinheiro_path.py` **VERIFY_OK 5** · `verify_cartao_entrega_dia_anterior.py` **81/81** · `node --check fotos_lote.js` · cutover dry **DRY_OK** + **VERIFY_CARTAO_OK**.
 
-**Renan no PC:** `git pull origin teste` → **Ctrl+F5** (cadastro/PDV; fotos `v=20`) → Fotos: buscar nome/GM · PDV: entrega ontem com dinheiro/cartão · opcional `.env` **`NFC_E_AUTO_DINHEIRO=true`** + restart → F9 dinheiro sem popup.
+**Renan antes da loja:** pausar vendas nos dois PDVs · no chat seguinte: frase explícita de subir **+ senha** (topo deste arquivo) na **mesma mensagem**.
 
-**Na loja (só frase+senha):** deploy do corte · migrate **0166–0168** se ainda não rodou · **Ctrl+F5** nos PCs · **não** ligar `NFC_E_AUTO_DINHEIRO` no Render sem combinar.
+**Frase modelo (próximo chat):** *«Pausa feita nos PDVs. Pode subir para produção o pacote de fotos e entrega de ontem»* + senha.
 
 **Fora deste pacote (continua só no teste):** #44 via entregador · catálogo/frete · Zap · FISCAL-PDF massa · PDV inativo (**já Live** v27.26.184).
 

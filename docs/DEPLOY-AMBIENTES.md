@@ -83,3 +83,7 @@ Só depois do passo 3 OK:
 Estoque/médias podem continuar no Mongo. **Produção:** omitir (sempre `false`).
 
 Revert rápido: `AGRO_PDV_CATALOGO_SOMENTE_POSTGRES=false` + redeploy.
+
+## Corte agendado (16/12)
+
+Pacote unificado (fotos lote + entrega #39) — **prep pronto, ainda não na loja:** `docs/DEPLOY-PREP-1612-pacote-unificado.md`.

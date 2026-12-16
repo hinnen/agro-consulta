@@ -1,0 +1,2418 @@
+diff --git a/VERSION b/VERSION
+index 197465f2..289a71d2 100644
+--- a/VERSION
++++ b/VERSION
+@@ -1 +1 @@
+-27.26.212
++27.26.229
+diff --git a/produtos/caixa_relatorio_util.py b/produtos/caixa_relatorio_util.py
+index 65a31ac3..8db0282b 100644
+--- a/produtos/caixa_relatorio_util.py
++++ b/produtos/caixa_relatorio_util.py
+@@ -24,6 +24,7 @@ from produtos.caixa_util import (
+     rotulo_sessao_caixa,
+     rotulo_usuarios_sessao_caixa,
+     usuario_label_sessao_caixa,
++    venda_tem_data_pagamento_entrega_anterior,
+ )
+ from produtos.models import MovimentoCaixa, SessaoCaixa, VendaAgro
+ from produtos.pdv_deposito_util import ROTULO_DEPOSITO, normalizar_deposito
+@@ -209,19 +210,26 @@ def montar_relatorio_caixa(
+         pag = pagamentos_por_forma_venda(v)
+         if not pag:
+             pag = {"Outro": _dec(v.total)}
++        data_pagamento_generica = venda_tem_data_pagamento_entrega_anterior(v)
+         for fn, val in pag.items():
+             if val <= 0 or not _forma_ok(fn):
+                 continue
+             desc = f"Venda #{v.pk} · {(v.cliente_nome or '')[:40]}"
+             if (
+                 getattr(v, "cartao_maquina_dia_anterior", False)
+-                and linha_passa_na_maquininha(fn)
++                and (
++                    (data_pagamento_generica and fn != "Fiado")
++                    or (
++                        not data_pagamento_generica
++                        and linha_passa_na_maquininha(fn)
++                    )
++                )
+             ):
+-                dia_cartao = getattr(v, "cartao_maquina_dia", None)
+-                if dia_cartao:
+-                    desc += f" · na máquina em {dia_cartao.strftime('%d/%m/%Y')}"
++                dia_pagamento = getattr(v, "cartao_maquina_dia", None)
++                if dia_pagamento:
++                    desc += f" · pagamento recebido em {dia_pagamento.strftime('%d/%m/%Y')}"
+                 else:
+-                    desc += " · na máquina em outro dia"
++                    desc += " · pagamento recebido em outro dia"
+             buckets["vendas"].append(
+                 _row(
+                     "vendas",
+diff --git a/produtos/caixa_util.py b/produtos/caixa_util.py
+index d670d27a..329e825c 100644
+--- a/produtos/caixa_util.py
++++ b/produtos/caixa_util.py
+@@ -324,6 +324,22 @@ def pagamentos_por_linha_conferencia_venda(
+     return por_forma
+ 
+ 
++def venda_tem_data_pagamento_entrega_anterior(venda) -> bool:
++    """Marca linhas de pagamento criadas pelo fluxo novo, sem reinterpretar vendas antigas."""
++    pagamentos = getattr(venda, "pagamentos_json", None)
++    if not isinstance(pagamentos, list):
++        return False
++    return any(
++        isinstance(row, dict)
++        and normalizar_forma_pagamento_caixa(
++            str(row.get("forma") or row.get("formaPagamento") or "")
++        )
++        != "Fiado"
++        and str(row.get("data_recebimento_entrega") or "").strip()
++        for row in pagamentos
++    )
++
++
+ def pagamentos_por_forma_venda(venda) -> dict[str, Decimal]:
+     """Totais por forma para uma venda (usa pagamentos_json quando existir)."""
+     totais: dict[str, Decimal] = defaultdict(lambda: Decimal("0"))
+@@ -559,11 +575,20 @@ def _agregar_resumo_turno_sessao_core(
+             pk = getattr(v, "pk", None)
+             if pk is not None:
+                 vendas_by_pk[int(pk)] = v
+-            cartao_ontem = bool(getattr(v, "cartao_maquina_dia_anterior", False))
++            pagamento_dia_anterior = bool(
++                getattr(v, "cartao_maquina_dia_anterior", False)
++            )
++            data_pagamento_generica = venda_tem_data_pagamento_entrega_anterior(v)
+             for fn_caixa, val in pagamentos_por_linha_conferencia_venda(
+                 v, vendas_mp_point=vendas_mp_point
+             ).items():
+-                if cartao_ontem and linha_passa_na_maquininha(fn_caixa):
++                if pagamento_dia_anterior and (
++                    (data_pagamento_generica and fn_caixa != "Fiado")
++                    or (
++                        not data_pagamento_generica
++                        and linha_passa_na_maquininha(fn_caixa)
++                    )
++                ):
+                     continue
+                 vendas_por[fn_caixa] += val
+                 esperado[fn_caixa] += val
+@@ -869,10 +894,10 @@ def _fmt_moeda_aviso_caixa(val: Decimal) -> str:
+     return f"{_dec(val).quantize(Decimal('0.01')):,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+ 
+ 
+-def resumo_cartao_entrega_dia_anterior(
++def resumo_pagamento_entrega_dia_anterior(
+     sessoes, *, prep: CaixaFecharPrep | None = None
+ ) -> dict[str, Any]:
+-    """Cartão de entrega marcado como dia anterior — fora do relatório da máquina de hoje."""
++    """Pagamento de entrega recebido em outro dia — fora do esperado de hoje."""
+     vazio = {
+         "tem": False,
+         "valor": "0.00",
+@@ -898,18 +923,24 @@ def resumo_cartao_entrega_dia_anterior(
+                 continue
+             if getattr(v, "devolvida_em", None):
+                 continue
++            data_pagamento_generica = venda_tem_data_pagamento_entrega_anterior(v)
+             teve = False
+             for fn, val in pagamentos_por_linha_conferencia_venda(
+                 v, vendas_mp_point=vendas_mp
+             ).items():
+-                if linha_passa_na_maquininha(fn) and val > 0:
++                entra_no_aviso = (
++                    data_pagamento_generica and fn != "Fiado"
++                ) or (
++                    not data_pagamento_generica and linha_passa_na_maquininha(fn)
++                )
++                if entra_no_aviso and val > 0:
+                     por[fn] += val
+                     teve = True
+             if teve:
+                 qtd += 1
+-                dia_cartao = getattr(v, "cartao_maquina_dia", None)
+-                if dia_cartao:
+-                    dias.add(dia_cartao)
++                dia_pagamento = getattr(v, "cartao_maquina_dia", None)
++                if dia_pagamento:
++                    dias.add(dia_pagamento)
+     total = sum(por.values(), Decimal("0"))
+     if total <= 0 or qtd <= 0:
+         return vazio
+@@ -929,11 +960,10 @@ def resumo_cartao_entrega_dia_anterior(
+     detalhe = " · ".join(partes)
+     if dias:
+         quando = ", ".join(d.strftime("%d/%m/%Y") for d in sorted(dias))
+-        detalhe = f"{detalhe} em {quando}"
++        detalhe = f"{detalhe} · recebido em {quando}"
+     br = _fmt_moeda_aviso_caixa(total)
+     texto = (
+-        f"{detalhe}. Não soma no esperado de hoje — "
+-        "o relatório da máquina de hoje não tem essa venda."
++        f"{detalhe}. Não soma no esperado do caixa de hoje."
+     )
+     return {
+         "tem": True,
+@@ -945,6 +975,13 @@ def resumo_cartao_entrega_dia_anterior(
+     }
+ 
+ 
++def resumo_cartao_entrega_dia_anterior(
++    sessoes, *, prep: CaixaFecharPrep | None = None
++) -> dict[str, Any]:
++    """Compatibilidade com consumidores legados; o aviso agora cobre pagamentos."""
++    return resumo_pagamento_entrega_dia_anterior(sessoes, prep=prep)
++
++
+ def resumo_devolucao_dinheiro_maquina(
+     sessoes, *, prep: CaixaFecharPrep | None = None
+ ) -> dict[str, Any]:
+@@ -1040,13 +1077,15 @@ def serializar_estado_conferencia_fechar(
+                     "linhas": c["linhas"],
+                 }
+             )
++    aviso_pagamento_entrega = resumo_pagamento_entrega_dia_anterior(sessoes, prep=prep)
+     return {
+         "qtd_caixas": len(sessoes),
+         "tot_esperado_dinheiro": str(tot_esperado_din.quantize(Decimal("0.01"))),
+         "linhas": linhas,
+         "deposito": dep,
+         "aviso_devolucao_dinheiro": resumo_devolucao_dinheiro_maquina(sessoes, prep=prep),
+-        "aviso_cartao_entrega_ontem": resumo_cartao_entrega_dia_anterior(sessoes, prep=prep),
++        "aviso_pagamento_entrega_dia_anterior": aviso_pagamento_entrega,
++        "aviso_cartao_entrega_ontem": aviso_pagamento_entrega,
+         "cards": cards,
+     }
+ 
+diff --git a/produtos/entrega_pdv_pendente_util.py b/produtos/entrega_pdv_pendente_util.py
+index 4c385ded..23397e4c 100644
+--- a/produtos/entrega_pdv_pendente_util.py
++++ b/produtos/entrega_pdv_pendente_util.py
+@@ -12,7 +12,6 @@ from django.utils import timezone
+ from produtos.caixa_util import (
+     PONTO_CAIXA_TESTE,
+     PONTO_CAIXA_VILA,
+-    linha_passa_na_maquininha,
+     normalizar_forma_pagamento_caixa,
+     rotulo_operador_pin,
+     validar_pin_operador,
+@@ -356,8 +355,8 @@ def data_hoje_loja():
+     return timezone.localdate()
+ 
+ 
+-def _entrega_permite_cartao_outro_dia(data: dict | None, pagamentos_json) -> bool:
+-    """Entrega já virou o dia, marca ligada e tem cartão."""
++def _entrega_permite_pagamento_outro_dia(data: dict | None, pagamentos_json) -> bool:
++    """Entrega já virou o dia, marca ligada e há pagamento efetivo (não fiado)."""
+     if not isinstance(data, dict):
+         return False
+     raw = data.get("cartao_maquina_dia_anterior")
+@@ -389,14 +388,16 @@ def _entrega_permite_cartao_outro_dia(data: dict | None, pagamentos_json) -> boo
+         fn = normalizar_forma_pagamento_caixa(
+             str(row.get("forma") or row.get("formaPagamento") or "")
+         )
+-        if linha_passa_na_maquininha(fn):
++        # Fiado não foi recebido; as demais formas podem ter sido pagas antes
++        # de a venda da entrega ser fechada no PDV.
++        if fn != "Fiado":
+             return True
+     return False
+ 
+ 
+-def data_cartao_maquina_escolhida(data: dict | None, pagamentos_json) -> date | None:
+-    """Dia do cartão, só se for antes de hoje. Sem data no payload = ontem."""
+-    if not _entrega_permite_cartao_outro_dia(data, pagamentos_json):
++def data_pagamento_entrega_escolhida(data: dict | None, pagamentos_json) -> date | None:
++    """Dia do pagamento da entrega, só se for antes de hoje; sem data = ontem."""
++    if not _entrega_permite_pagamento_outro_dia(data, pagamentos_json):
+         return None
+     hoje = timezone.localdate()
+     raw = str((data or {}).get("cartao_maquina_data") or "").strip()[:10]
+@@ -411,9 +412,22 @@ def data_cartao_maquina_escolhida(data: dict | None, pagamentos_json) -> date |
+     return hoje - timedelta(days=1)
+ 
+ 
++def pagamento_entrega_dia_anterior_aceito(data: dict | None, pagamentos_json) -> bool:
++    """Valida a data passada somente para entrega antiga com algum valor pago."""
++    return data_pagamento_entrega_escolhida(data, pagamentos_json) is not None
++
++
++# Compatibilidade com nomes anteriores usados por chamadas e provas legadas.
++def _entrega_permite_cartao_outro_dia(data: dict | None, pagamentos_json) -> bool:
++    return _entrega_permite_pagamento_outro_dia(data, pagamentos_json)
++
++
++def data_cartao_maquina_escolhida(data: dict | None, pagamentos_json) -> date | None:
++    return data_pagamento_entrega_escolhida(data, pagamentos_json)
++
++
+ def cartao_maquina_dia_anterior_aceito(data: dict | None, pagamentos_json) -> bool:
+-    """Só grava a marca se a entrega já virou o dia, o pagamento tem cartão e o dia é passado."""
+-    return data_cartao_maquina_escolhida(data, pagamentos_json) is not None
++    return pagamento_entrega_dia_anterior_aceito(data, pagamentos_json)
+ 
+ 
+ def qs_excluindo_adiadas_futuras(qs, hoje=None):
+diff --git a/produtos/fotos_lote_util.py b/produtos/fotos_lote_util.py
+index 6646ee0e..e7a9a82a 100644
+--- a/produtos/fotos_lote_util.py
++++ b/produtos/fotos_lote_util.py
+@@ -585,15 +585,27 @@ def _webp_simples(raw: bytes) -> bool:
+     return raw[12:16] == b"VP8 "
+ 
+ 
++def _assinatura_imagem_binaria(raw: bytes) -> bool:
++    """PNG/JPEG/WEBP — metadado XML no meio do arquivo não vira SVG."""
++    if len(raw) < 12:
++        return False
++    if raw[:8] == b"\x89PNG\r\n\x1a\n":
++        return True
++    if raw[:3] == b"\xff\xd8\xff":
++        return True
++    return raw[:4] == b"RIFF" and raw[8:12] == b"WEBP"
++
++
+ def validar_imagem(raw: bytes) -> tuple[bytes, str]:
+     """JPG, PNG ou WEBP parado. Sem SVG, sem animação, sem serviço externo."""
+     if not raw:
+         raise FotoLoteErro("Foto vazia.")
+     if len(raw) > MAX_ARQUIVO:
+         raise FotoLoteErro("Foto grande demais.")
+-    head = raw[:400].lstrip().lower()
+-    if head.startswith(b"<") or b"<svg" in head or b"<?xml" in head:
+-        raise FotoLoteErro("SVG não entra.")
++    if not _assinatura_imagem_binaria(raw):
++        head = raw[:400].lstrip().lower()
++        if head.startswith(b"<") or b"<svg" in head or b"<?xml" in head:
++            raise FotoLoteErro("SVG não entra.")
+     try:
+         from PIL import Image
+     except Exception as exc:
+@@ -867,24 +879,37 @@ def _algum_id_com_foto(ids: set[str], overlays: dict, pid_atual: str, travar: bo
+     return False
+ 
+ 
+-def _produtos_categoria(categoria: str, empresa_id: int | None = None) -> list[dict]:
++def _produtos_categoria(
++    categoria: str,
++    empresa_id: int | None = None,
++    *,
++    produto_ids: set[str] | None = None,
++) -> list[dict]:
+     from produtos.cadastro_overlay_orfao_util import eh_id_overlay_sintetico_validade
+     from produtos.catalogo_agro import queryset_catalogo_ativos
+     from produtos.models import Produto, ProdutoGestaoOverlayAgro
+ 
+     cat = str(categoria or "").strip()
+-    if not cat:
++    if not cat and produto_ids is None:
+         return []
+-    ids = set(
+-        queryset_catalogo_ativos()
+-        .filter(categoria__iexact=cat)
+-        .values_list("produto_externo_id", flat=True)
+-    )
+-    ids |= set(
+-        ProdutoGestaoOverlayAgro.objects.filter(categoria__iexact=cat).values_list(
+-            "produto_externo_id", flat=True
++    if produto_ids is None:
++        ids = set(
++            queryset_catalogo_ativos()
++            .filter(categoria__iexact=cat)
++            .values_list("produto_externo_id", flat=True)
++        )
++        ids |= set(
++            ProdutoGestaoOverlayAgro.objects.filter(categoria__iexact=cat).values_list(
++                "produto_externo_id", flat=True
++            )
++        )
++    else:
++        solicitados = {str(x or "").strip() for x in produto_ids if str(x or "").strip()}
++        ids = set(
++            queryset_catalogo_ativos()
++            .filter(produto_externo_id__in=solicitados)
++            .values_list("produto_externo_id", flat=True)
+         )
+-    )
+     ids = {str(x or "").strip() for x in ids if str(x or "").strip()}
+     if not ids:
+         return []
+@@ -911,8 +936,6 @@ def _produtos_categoria(categoria: str, empresa_id: int | None = None) -> list[d
+         else:
+             situacao_irma = ""
+         cat_ef = (ov.categoria or "").strip() if ov and (ov.categoria or "").strip() else (prod.categoria or "").strip()
+-        if cat_ef.casefold() != cat.casefold():
+-            continue
+         nome = (ov.nome or "").strip() if ov and (ov.nome or "").strip() else (prod.nome or "").strip()
+         marca = (ov.marca or "").strip() if ov and (ov.marca or "").strip() else (prod.marca or "").strip()
+         codigo = (
+@@ -933,6 +956,8 @@ def _produtos_categoria(categoria: str, empresa_id: int | None = None) -> list[d
+             situacao, motivo = avaliar_galeria(extras if ov else {})
+         if situacao == "vazia" and situacao_irma == "tem":
+             situacao, motivo = "tem", "Já tem foto em outro código deste produto"
++        if cat and cat_ef.casefold() != cat.casefold():
++            continue
+         saida.append(
+             {
+                 "id": pid,
+@@ -946,6 +971,7 @@ def _produtos_categoria(categoria: str, empresa_id: int | None = None) -> list[d
+                 "codigo_barras": barras,
+                 "peso": peso,
+                 "unidade": (ov.unidade or "").strip() if ov and (ov.unidade or "").strip() else (prod.unidade or ""),
++                "categoria": cat_ef,
+                 "situacao": situacao,
+                 "motivo_foto": motivo,
+             }
+@@ -954,6 +980,129 @@ def _produtos_categoria(categoria: str, empresa_id: int | None = None) -> list[d
+     return saida
+ 
+ 
++def variantes_busca_catalogo(termo: str) -> list[str]:
++    """Consultas alternativas para nome grudado (ex. billydog → billy dog)."""
++    bruto = str(termo or "").strip()
++    if not bruto:
++        return []
++    n = unicodedata.normalize("NFKD", bruto)
++    n = "".join(ch for ch in n if not unicodedata.combining(ch))
++    compacto = re.sub(r"[^a-z0-9]", "", n.casefold())
++    ordem = [bruto]
++    vistos = {bruto.casefold()}
++    if not re.fullmatch(r"[a-z]{5,}", compacto):
++        return ordem
++    for corte in (round(len(compacto) * 0.6), round(len(compacto) * 0.4)):
++        if corte < 3 or len(compacto) - corte < 2:
++            continue
++        variante = f"{compacto[:corte]} {compacto[corte:]}"
++        chave = variante.casefold()
++        if chave in vistos:
++            continue
++        vistos.add(chave)
++        ordem.append(variante)
++    return ordem
++
++
++def _row_fotos_lote_de_doc_motor(doc: dict) -> dict:
++    """Formata documento do motor unificado para o JSON do ``fotos_lote.js``."""
++    from produtos.mongo_index_codigos import INDEX_CODIGOS_CAMPO
++
++    pid = str(doc.get("Id") or doc.get("_id") or doc.get("id") or "").strip()
++    codigo_nfe = str(
++        doc.get("CodigoNFe") or doc.get("codigo_nfe") or doc.get("codigo_gm") or ""
++    ).strip()
++    codigo = str(doc.get("Codigo") or doc.get("codigo") or codigo_nfe).strip()
++    ix = doc.get(INDEX_CODIGOS_CAMPO) or doc.get("index_codigos") or []
++    nome = str(doc.get("Nome") or doc.get("nome") or "").strip()
++    marca = str(doc.get("Marca") or doc.get("marca") or "").strip()
++    barras = str(
++        doc.get("CodigoBarras") or doc.get("codigo_barras") or doc.get("EAN_NFe") or ""
++    ).strip()
++    busca = str(doc.get("BuscaTexto") or doc.get("busca_texto") or "").strip()
++    if not busca:
++        busca = " ".join(x for x in (nome, marca, codigo, codigo_nfe, barras) if x)
++    return {
++        "id": pid,
++        "nome": nome,
++        "marca": marca,
++        "codigo": codigo,
++        "codigo_nfe": codigo_nfe or codigo,
++        "codigo_gm": codigo_nfe or codigo,
++        "codigo_barras": barras,
++        "categoria": str(
++            doc.get("NomeCategoria") or doc.get("Categoria") or doc.get("categoria") or ""
++        ).strip(),
++        "busca_texto": busca,
++        "index_codigos": list(ix) if isinstance(ix, list) else [],
++    }
++
++
++def _enriquecer_rows_fotos_lote_postgres(rows: list[dict]) -> list[dict]:
++    """``busca_texto`` / índices completos vêm do overlay PG — igual Gestão / cadastro."""
++    from produtos import catalogo_agro as cat_agro
++    from produtos.agro_fonte_config import agro_catalogo_usa_postgres
++    from produtos.cadastro_busca_codigo_util import qs_produtos_catalogo_por_ids_externos
++
++    if not rows or not agro_catalogo_usa_postgres():
++        return rows
++    ids = [str(r.get("id") or "").strip() for r in rows]
++    ids = [x for x in ids if x]
++    if not ids:
++        return rows
++    qs = cat_agro.queryset_catalogo_ativos()
++    chunk = list(qs_produtos_catalogo_por_ids_externos(qs, ids))
++    if not chunk:
++        return rows
++    by_id = {str(r.get("id") or "").strip(): r for r in cat_agro._rows_de_produtos(chunk)}
++    out: list[dict] = []
++    for row in rows:
++        pid = str(row.get("id") or "").strip()
++        out.append(by_id.get(pid, row))
++    return out
++
++
++def buscar_produtos_catalogo(termo: str, *, limit: int = 80) -> list[dict]:
++    """Mesmo motor da Gestão / ``api_buscar`` (cadastro) — substring, tokens, GM/EAN."""
++    from produtos.busca_filtro_pdv_util import ordenar_rows_api_estilo_pdv
++    from produtos.motor_busca_unificado_util import buscar_documentos_unificado
++    from produtos.views import obter_conexao_mongo
++
++    lim = max(1, min(int(limit or 80), 300))
++    client, db = obter_conexao_mongo()
++    achados: list[dict] = []
++    vistos: set[str] = set()
++    for consulta in variantes_busca_catalogo(termo):
++        docs = buscar_documentos_unificado(
++            consulta,
++            db,
++            client,
++            limit=lim,
++            contexto_cadastro=True,
++        )
++        for doc in docs:
++            row = _row_fotos_lote_de_doc_motor(doc)
++            pid = str(row.get("id") or "").strip()
++            if not pid or pid in vistos:
++                continue
++            vistos.add(pid)
++            achados.append(row)
++            if len(achados) >= lim:
++                break
++        if len(achados) >= lim:
++            break
++    if not achados:
++        return []
++    achados = _enriquecer_rows_fotos_lote_postgres(achados)
++    bruto = str(termo or "").strip()
++    if bruto:
++        from produtos.busca_filtro_pdv_util import filtrar_rows_api_estilo_pdv
++
++        achados = filtrar_rows_api_estilo_pdv(achados, bruto)
++        achados = ordenar_rows_api_estilo_pdv(achados, bruto)
++    return achados[:lim]
++
++
+ def listar_categorias() -> list[str]:
+     from produtos.catalogo_agro import queryset_catalogo_ativos
+     from produtos.models import ProdutoGestaoOverlayAgro
+@@ -969,12 +1118,14 @@ def listar_categorias() -> list[str]:
+ 
+ 
+ def painel(categoria: str = "", empresa_id: int | None = None) -> dict:
+-    _exigir_postgres()
++    """Leitura do painel (categorias/lista). Não exige ``agro_pg`` — gravar/receber sim."""
+     cat = str(categoria or "").strip()
+     produtos = _produtos_categoria(cat, empresa_id=empresa_id) if cat else []
++    grava_pg = catalogo_postgres_ligado()
+     return {
+         "ok": True,
+-        "ligado": True,
++        "ligado": grava_pg,
++        "catalogo_grava_postgres": grava_pg,
+         "modo_simplificado": fotos_lote_modo_simplificado(),
+         "categorias": listar_categorias(),
+         "categoria": cat,
+@@ -1649,10 +1800,17 @@ def escolher_produto(*, lote_id: int, item_id: int, produto_id: str, usuario, op
+         item = lote.itens.select_for_update().filter(pk=item_id).first()
+         if item is None or not item.imagem or item.status in {"bloqueado", "duplicata", "gravado"}:
+             raise FotoLoteErro("Esta foto não pode trocar de produto.")
+-        produtos = {p["id"]: p for p in _produtos_categoria(lote.categoria, empresa_id=lote.empresa_id or empresa_id)}
++        produtos = {
++            p["id"]: p
++            for p in _produtos_categoria(
++                "",
++                empresa_id=lote.empresa_id or empresa_id,
++                produto_ids={pid},
++            )
++        }
+         prod = produtos.get(pid)
+         if prod is None:
+-            raise FotoLoteErro("Esse produto não está nesta categoria.")
++            raise FotoLoteErro("Esse produto não está no catálogo ativo desta loja.")
+         if prod.get("situacao") != "vazia":
+             raise FotoLoteErro("Esse produto já tem foto.")
+         if lote.empresa_id not in (None, "") and prod.get("empresa_id") not in (None, "", lote.empresa_id):
+@@ -1666,7 +1824,7 @@ def escolher_produto(*, lote_id: int, item_id: int, produto_id: str, usuario, op
+             "sha": item.imagem_sha,
+             "sha_original": item.sha_original,
+             "mime": (item.confirmacao or {}).get("mime") if isinstance(item.confirmacao, dict) else "",
+-        }, lote.categoria)
++        }, str(prod.get("categoria") or lote.categoria))
+         item.save()
+         if lote.chave_gravacao and not (lote.resultado or {}).get("fechado"):
+             lote.chave_gravacao = None
+@@ -1761,7 +1919,18 @@ def gravar_lote(*, lote_id: int, chave: str, escolhas: list[dict], usuario, oper
+             res["processando_em"] = timezone.now().isoformat()
+             lote.resultado = res
+             lote.save(update_fields=["resultado", "atualizado_em"])
+-    produtos = {p["id"]: p for p in _produtos_categoria(lote.categoria, empresa_id=lote.empresa_id)}
++    produtos = {
++        p["id"]: p
++        for p in _produtos_categoria(
++            "",
++            empresa_id=lote.empresa_id,
++            produto_ids={
++                str(e.get("produto_id") or "").strip()
++                for e in escolhas_ok
++                if str(e.get("produto_id") or "").strip()
++            },
++        )
++    }
+     gravados = []
+     pulados = []
+     vistos_pid: set[str] = set()
+@@ -1838,7 +2007,7 @@ def gravar_lote(*, lote_id: int, chave: str, escolhas: list[dict], usuario, oper
+                         "id": item.id,
+                         "arquivo": item.nome_arquivo,
+                         "produto": "",
+-                        "motivo": "Não está nesta categoria",
++                        "motivo": "Produto não está no catálogo ativo desta loja",
+                     })
+                     continue
+                 mime = "image/jpeg"
+diff --git a/produtos/models.py b/produtos/models.py
+index a7f9a494..87da7867 100644
+--- a/produtos/models.py
++++ b/produtos/models.py
+@@ -589,6 +589,8 @@ class VendaAgro(models.Model):
+         unique=True,
+         help_text="Chave do PDV (UUID) — mesmo Confirmar/Enter de novo não cria outra venda.",
+     )
++    # Colunas legadas: registros antigos usam a marca só para cartão/Pix.
++    # Novas datas de todas as formas vão em pagamentos_json para não reclassificar vendas antigas.
+     cartao_maquina_dia_anterior = models.BooleanField(
+         default=False,
+         db_index=True,
+diff --git a/produtos/static/produtos/js/fotos_lote.js b/produtos/static/produtos/js/fotos_lote.js
+index 65fdacf4..c1661a97 100644
+--- a/produtos/static/produtos/js/fotos_lote.js
++++ b/produtos/static/produtos/js/fotos_lote.js
+@@ -33,11 +33,19 @@
+       planilhaArquivo = null;
+       var inpPlan = document.getElementById('fotos-lote-planilha');
+       if (inpPlan) inpPlan.value = '';
+-      histEl.classList.add('hidden');
+-      histEl.innerHTML = '';
++      if (histEl) {
++        histEl.classList.add('hidden');
++        histEl.innerHTML = '';
++      }
+     }
+   }
+ 
++  function escapar(texto) {
++    return String(texto || '').replace(/[&<>"']/g, function (ch) {
++      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch];
++    });
++  }
++
+   function csrf() {
+     var meta = document.querySelector('meta[name="csrfmiddlewaretoken"]');
+     if (meta && meta.content) return meta.content;
+@@ -52,6 +60,27 @@
+     mostrarResultado(tipo || 'erro', '<p>' + escapar(texto) + '</p>');
+   }
+ 
++  function avisoBanner(texto) {
++    if (!avisoEl) return;
++    if (!texto) {
++      avisoEl.textContent = '';
++      avisoEl.classList.add('hidden');
++      return;
++    }
++    avisoEl.textContent = texto;
++    avisoEl.className = 'rounded-xl border-2 border-orange-600 bg-orange-50 px-3 py-2 text-sm font-bold text-slate-900';
++    avisoEl.classList.remove('hidden');
++  }
++
++  function garantirPinGestao(fn) {
++    if (typeof fn !== 'function') return;
++    if (window.gmSspinGarantirOperador) {
++      window.gmSspinGarantirOperador(fn, { titulo: 'PIN da Gestão' });
++      return;
++    }
++    fn();
++  }
++
+   function nomeArquivo(f) {
+     var bruto = (f && (f.webkitRelativePath || f.name)) || '';
+     var partes = String(bruto).split(/[/\\]/);
+@@ -87,6 +116,7 @@
+   }
+ 
+   function mostrarResultado(tipo, html) {
++    if (!resultadoEl) return;
+     var estilo = {
+       espera: 'rounded-xl border-2 border-slate-400 bg-slate-100 px-3 py-2 text-sm font-bold text-slate-900',
+       ok: 'rounded-xl border-2 border-emerald-700 bg-emerald-50 px-3 py-2 text-sm font-bold text-slate-900',
+@@ -143,6 +173,8 @@
+     });
+   }
+ 
++  /* ========== PAINEL_CATEGORIAS_NAO_MEXER — modal, GET /painel/, #fotos-lote-categoria ========== */
++
+   function painelModalAberto() {
+     return modal && !modal.classList.contains('hidden');
+   }
+@@ -153,19 +185,20 @@
+     }
+   }
+ 
+-  function abrir() {
+-    function abrirPainel() {
+-      modal.classList.remove('hidden');
+-      modal.classList.add('flex');
+-      categoriaEl.focus();
+-      carregarPainel(categoriaEl.value || '');
++  function mostrarModalPainel() {
++    modal.classList.remove('hidden');
++    modal.classList.add('flex');
++    if (categoriaEl && categoriaEl.focus) {
++      try { categoriaEl.focus(); } catch (eFocus) { /* select oculto no primeiro frame */ }
+     }
+-    /* Sempre valida no servidor — sessionStorage «gestao ok» sozinho não libera o painel. */
+-    if (window.gmSspinGarantirOperador) {
+-      window.gmSspinGarantirOperador(abrirPainel, { titulo: 'PIN da Gestão' });
+-      return;
+-    }
+-    abrirPainel();
++  }
++
++  function abrir() {
++    if (resultadoEl) resultadoEl.classList.add('hidden');
++    avisoBanner('');
++    mostrarModalPainel();
++    if (contagemEl) contagemEl.textContent = 'Carregando categorias…';
++    carregarPainel(categoriaEl && categoriaEl.value ? categoriaEl.value : '');
+   }
+ 
+   function fechar() {
+@@ -175,57 +208,55 @@
+   }
+ 
+   function aplicarPainel(data, categoria) {
++    if (!categoriaEl || !contagemEl) return;
+     var atual = categoria;
+-    categoriaEl.innerHTML = '<option value="">Escolha a categoria</option>' + (data.categorias || []).map(function (c) {
++    var cats = data.categorias || [];
++    categoriaEl.innerHTML = '<option value="">Escolha a categoria</option>' + cats.map(function (c) {
+       return '<option value="' + escapar(c) + '">' + escapar(c) + '</option>';
+     }).join('');
+     categoriaEl.value = data.categoria || atual || '';
+     produtos = data.produtos || [];
+     contagemEl.textContent = 'Com foto: ' + (data.com_foto || 0) + ' · Sem foto: ' + (data.sem_foto || 0);
+     aplicarModoSimplificado(data.modo_simplificado !== false);
++    avisoBanner('');
++    if (!cats.length) {
++      avisoBanner('Nenhuma categoria no cadastro. Confira produtos ativos com categoria preenchida.');
++    } else if (data.catalogo_grava_postgres === false || data.ligado === false) {
++      avisoBanner('Lista ok neste PC. Gravar fotos no lote precisa do catálogo Agro (agro_pg) na configuração.');
++    }
+   }
+ 
+-  function carregarPainel(categoria, tentouPin) {
++  function carregarPainel(categoria) {
++    if (!categoriaEl || !contagemEl) return;
+     var url = '/api/produtos/cadastro/fotos-lote/painel/' + (categoria ? ('?categoria=' + encodeURIComponent(categoria)) : '');
+     fetch(url, { credentials: 'same-origin' })
+       .then(function (r) {
+         return r.json().then(function (data) {
+           return { status: r.status, data: data };
++        }).catch(function () {
++          return { status: r.status, data: { ok: false, erro: 'Resposta inválida do servidor.' } };
+         });
+       })
+       .then(function (res) {
+-        var data = res.data;
++        var data = res.data || {};
+         if (!data.ok) {
+-          var msg = data.erro || 'Fotos em lote está desligado.';
+-          if (
+-            !tentouPin &&
+-            res.status === 403 &&
+-            /pin/i.test(msg) &&
+-            painelModalAberto() &&
+-            window.gmSspinGarantirOperador
+-          ) {
+-            limparGestaoLocalSeExistir();
+-            window.gmSspinGarantirOperador(function () {
+-              carregarPainel(categoria, true);
+-            }, { titulo: 'PIN da Gestão' });
+-            return;
+-          }
+-          if (res.status === 403 && /pin/i.test(msg)) {
+-            limparGestaoLocalSeExistir();
+-          }
+-          aviso(msg);
++          var msg = data.erro || (res.status === 403 ? 'Sem permissão. Entre de novo ou peça ao administrador.' : 'Não consegui carregar as categorias.');
++          avisoBanner(msg);
++          if (resultadoEl) mostrarResultado('erro', '<p>' + escapar(msg) + '</p>');
++          contagemEl.textContent = 'Com foto: — · Sem foto: —';
+           return;
+         }
+         aplicarPainel(data, categoria);
+       })
+-      .catch(function () { aviso('Não consegui abrir as categorias.'); });
++      .catch(function () {
++        var msgCatch = 'Não consegui abrir as categorias. Veja se está logado e atualize a página (Ctrl+F5).';
++        avisoBanner(msgCatch);
++        if (resultadoEl) mostrarResultado('erro', '<p>' + escapar(msgCatch) + '</p>');
++        if (contagemEl) contagemEl.textContent = 'Com foto: — · Sem foto: —';
++      });
+   }
+ 
+-  function escapar(texto) {
+-    return String(texto || '').replace(/[&<>"']/g, function (ch) {
+-      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch];
+-    });
+-  }
++  /* ========== FIM PAINEL_CATEGORIAS_NAO_MEXER ========== */
+ 
+   function opcoes(selecionado) {
+     var html = '<option value="">Conferir na mão</option>';
+@@ -242,44 +273,217 @@
+ 
+   function rotuloProduto(p) {
+     if (!p) return '';
+-    return [p.nome, p.marca, p.codigo ? 'GM ' + p.codigo : '', p.codigo_barras ? 'EAN ' + p.codigo_barras : '']
++    var codigoGm = p.codigo_nfe || p.codigo_gm || p.codigo;
++    return [p.nome, p.marca, codigoGm ? 'GM ' + codigoGm : '', p.codigo_barras ? 'EAN ' + p.codigo_barras : '', p.categoria ? 'Categoria ' + p.categoria : '']
+       .filter(Boolean).join(' · ');
+   }
+ 
++  function normalizarBuscaCompacta(texto) {
++    return String(texto || '')
++      .normalize('NFD')
++      .replace(/[\u0300-\u036f]/g, '')
++      .toLowerCase()
++      .replace(/[^a-z0-9]/g, '');
++  }
++
++  function variantesBuscaCompacta(query) {
++    var compacto = normalizarBuscaCompacta(query);
++    if (!/^[a-z]{5,}$/.test(compacto)) return [];
++    var cortes = [Math.round(compacto.length * 0.6), Math.round(compacto.length * 0.4)];
++    var vistos = Object.create(null);
++    return cortes.map(function (corte) {
++      return compacto.slice(0, corte) + ' ' + compacto.slice(corte);
++    }).filter(function (variante, index) {
++      var corte = cortes[index];
++      if (corte < 3 || compacto.length - corte < 2 || vistos[variante]) return false;
++      vistos[variante] = true;
++      return true;
++    });
++  }
++
++  function produtoBateBuscaCompacta(row, query) {
++    var campos = [
++      row && row.nome, row && row.marca, row && row.codigo,
++      row && row.codigo_nfe, row && row.codigo_barras, row && row.busca_texto
++    ];
++    if (row && Array.isArray(row.index_codigos)) campos = campos.concat(row.index_codigos);
++    return normalizarBuscaCompacta(campos.join(' ')).indexOf(normalizarBuscaCompacta(query)) >= 0;
++  }
++
++  /* ========== BUSCA_AUTOCOMPLETE_PDV — .fotos-lote-ac-panel / .pdv-ac-* (sem select na busca) ========== */
++
++  function buscarNoMotor(query, controller) {
++    return fetch(
++      '/api/produtos/cadastro/fotos-lote/buscar/?q=' + encodeURIComponent(query) + '&limit=300',
++      {
++        credentials: 'same-origin',
++        signal: controller ? controller.signal : undefined
++      }
++    ).then(function (r) {
++      return r.json().then(function (data) {
++        if (!r.ok || (data && data.erro) || data.ok === false) {
++          throw new Error((data && data.erro) || 'Falha na busca.');
++        }
++        return data;
++      });
++    });
++  }
++
++  function buscarNoMotorComPalavrasCompactadas(query, controller) {
++    return buscarNoMotor(query, controller).then(function (data) {
++      return data.produtos || [];
++    });
++  }
++
++  function produtoTemFotoNaCategoria(id) {
++    var p = produtoDaCategoria(id);
++    return p ? !!p.tem_foto : false;
++  }
++
++  function valorSeletorBusca(el, novo) {
++    if (novo !== undefined) {
++      el._fotosLoteValor = String(novo || '');
++      if (el.tagName === 'SELECT') el.value = el._fotosLoteValor;
++      return el._fotosLoteValor;
++    }
++    if (el._fotosLoteValor != null) return String(el._fotosLoteValor);
++    return String(el.value || '');
++  }
++
++  function seletorBuscaDesabilitado(el, flag) {
++    if (flag !== undefined) {
++      el._fotosLoteDisabled = !!flag;
++      if ('disabled' in el) el.disabled = el._fotosLoteDisabled;
++      return el._fotosLoteDisabled;
++    }
++    return !!(el._fotosLoteDisabled || el.disabled);
++  }
++
++  function formatPrecoFotos(row) {
++    var v = row.preco_venda != null ? row.preco_venda : (row.preco_padrao != null ? row.preco_padrao : row.preco);
++    if (v == null || v === '') return '—';
++    var n = Number(v);
++    if (!isFinite(n)) return '—';
++    return 'R$ ' + n.toFixed(2).replace('.', ',');
++  }
++
++  function fotosAcHeaderHtml() {
++    return (
++      '<div class="pdv-ac-head" aria-hidden="true">' +
++      '<span>Produto</span><span>Marca</span><span>Preço</span><span>GM</span>' +
++      '</div>'
++    );
++  }
++
++  function fotosAcPainel(linha) {
++    return linha ? linha.querySelector('.fotos-lote-ac-panel') : null;
++  }
++
++  function fotosAcRowHtml(entry, index, selected) {
++    var row = entry.row;
++    var id = String(entry.id || '');
++    return (
++      '<button type="button" class="pdv-ac-row' + (selected ? ' pdv-ac-row-selected' : '') + '"' +
++      ' role="option" aria-selected="' + (selected ? 'true' : 'false') + '"' +
++      ' data-fotos-ac-index="' + index + '" data-fotos-ac-id="' + escapar(id) + '">' +
++      '<span class="pdv-ac-nome">' + escapar(row.nome || '') + '</span>' +
++      '<span class="pdv-ac-marca">' + escapar(row.marca || '') + '</span>' +
++      '<span class="pdv-ac-preco"><span class="pdv-ac-preco-box">' + escapar(formatPrecoFotos(row)) + '</span></span>' +
++      '<span class="pdv-ac-gm">' + escapar(row.codigo_nfe || row.codigo_gm || row.codigo || '—') + '</span>' +
++      '</button>'
++    );
++  }
++
++  function renderFotosAcPainel(linha) {
++    var ac = fotosAcPainel(linha);
++    var campo = linha.querySelector('.fotos-lote-busca');
++    var lista = linha._fotosAcLista || [];
++    if (!ac) return;
++    if (!lista.length) {
++      ac.classList.add('hidden');
++      ac.innerHTML = '';
++      ac.removeAttribute('data-fotos-ac-aberto');
++      if (campo) campo.setAttribute('aria-expanded', 'false');
++      linha._fotosAcIndex = -1;
++      return;
++    }
++    var idx = linha._fotosAcIndex;
++    if (idx == null || idx < 0 || idx >= lista.length) idx = 0;
++    linha._fotosAcIndex = idx;
++    var rowsHtml = lista.map(function (entry, i) {
++      return fotosAcRowHtml(entry, i, i === idx);
++    }).join('');
++    ac.innerHTML = '<div class="pdv-ac-scroll">' + fotosAcHeaderHtml() + rowsHtml + '</div>';
++    ac.classList.remove('hidden');
++    ac.setAttribute('data-fotos-ac-aberto', '1');
++    if (campo) campo.setAttribute('aria-expanded', 'true');
++    var sel = ac.querySelector('[data-fotos-ac-index="' + idx + '"]');
++    if (sel && sel.scrollIntoView) sel.scrollIntoView({ block: 'nearest' });
++  }
++
++  function escolherAcLinha(linha, index) {
++    var lista = linha._fotosAcLista || [];
++    if (!lista.length) return;
++    var i = Math.max(0, Math.min(Number(index) || 0, lista.length - 1));
++    var entry = lista[i];
++    var ac = fotosAcPainel(linha);
++    valorSeletorBusca(ac, entry.id);
++    vincularProduto(linha, entry.id, ac, entry.row);
++    if (ac) {
++      ac.classList.add('hidden');
++      ac.removeAttribute('data-fotos-ac-aberto');
++    }
++    var campo = linha.querySelector('.fotos-lote-busca');
++    if (campo) campo.setAttribute('aria-expanded', 'false');
++  }
++
+   function mostrarResultadosBusca(linha, rows) {
+-    var seletor = linha.querySelector('.fotos-lote-resultados');
++    var painel = fotosAcPainel(linha);
+     var status = linha.querySelector('.fotos-lote-busca-status');
++    if (!painel || !status) return;
+     var atual = String(linha.dataset.produtoId || '');
+     var ids = Object.create(null);
+-    var html = '<option value="">Escolha um resultado</option>';
++    var produtosBusca = Object.create(null);
++    var lista = [];
+     var total = 0;
+     (rows || []).forEach(function (row) {
+       var id = String(row && (row.id || row.Id || row._id) || '').trim();
+-      var p = produtoDaCategoria(id);
+-      if (!p || (p.tem_foto && id !== atual) || ids[id]) return;
++      /* Catálogo inteiro (como PDV) — não esconder variante GM por já ter foto na categoria. */
++      if (!id || ids[id]) return;
+       ids[id] = true;
+-      html += '<option value="' + escapar(id) + '">' + escapar(rotuloProduto(p)) + '</option>';
++      produtosBusca[id] = row;
++      lista.push({ id: id, row: row });
+       total += 1;
+     });
+-    seletor.innerHTML = html;
+-    seletor.value = '';
+-    seletor.hidden = total === 0;
++    painel._fotosLoteProdutos = produtosBusca;
++    linha._fotosAcLista = lista;
++    linha._fotosAcIndex = lista.length ? 0 : -1;
++    valorSeletorBusca(painel, '');
++    renderFotosAcPainel(linha);
+     status.textContent = total
+-      ? total + (total === 1 ? ' produto encontrado.' : ' produtos encontrados.') + ' Use Tab e as setas para escolher.'
+-      : 'Nenhum produto sem foto encontrado nesta categoria.';
++      ? total + (total === 1 ? ' produto.' : ' produtos.') +
++        ' Setas ↓↑ e Enter, ou clique na linha abaixo.'
++      : 'Nenhum produto no catálogo para esta busca.';
+   }
+ 
+   function buscarProdutosDaLinha(linha) {
+     var campo = linha.querySelector('.fotos-lote-busca');
+     var status = linha.querySelector('.fotos-lote-busca-status');
+-    var seletor = linha.querySelector('.fotos-lote-resultados');
++    var painel = fotosAcPainel(linha);
+     var query = String(campo.value || '').trim();
+     var id = String(linha.dataset.id || '');
+     linha.dataset.buscaSeq = String((Number(linha.dataset.buscaSeq) || 0) + 1);
+     var seq = linha.dataset.buscaSeq;
+     clearTimeout(buscaTimers[id]);
+     if (linha._fotosBuscaController) linha._fotosBuscaController.abort();
+-    seletor.hidden = true;
++    linha._fotosAcLista = [];
++    linha._fotosAcIndex = -1;
++    if (painel) {
++      painel.classList.add('hidden');
++      painel.innerHTML = '';
++      painel.removeAttribute('data-fotos-ac-aberto');
++    }
++    if (campo) campo.setAttribute('aria-expanded', 'false');
+     if (!query || query.length < 2 || (/^\d+$/.test(query) && query.length < 4)) {
+       status.textContent = query ? 'Digite 2 letras ou 4 números para buscar.' : 'Busque por nome, GM, EAN ou código.';
+       return;
+@@ -288,21 +492,13 @@
+     buscaTimers[id] = setTimeout(function () {
+       var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+       linha._fotosBuscaController = controller;
+-      fetch('/api/buscar/?q=' + encodeURIComponent(query) + '&limit=300&contexto=cadastro&incluir_saldo=0', {
+-        credentials: 'same-origin',
+-        signal: controller ? controller.signal : undefined
+-      }).then(function (r) {
+-        return r.json().then(function (data) {
+-          if (!r.ok || (data && data.erro)) throw new Error((data && data.erro) || 'Falha na busca.');
+-          return data;
+-        });
+-      }).then(function (data) {
++      buscarNoMotorComPalavrasCompactadas(query, controller).then(function (rows) {
+         if (linha.dataset.buscaSeq !== seq) return;
+-        mostrarResultadosBusca(linha, data.produtos || []);
++        mostrarResultadosBusca(linha, rows);
+       }).catch(function (err) {
+         if (err && err.name === 'AbortError') return;
+         if (linha.dataset.buscaSeq !== seq) return;
+-        seletor.hidden = true;
++        if (painel) painel.classList.add('hidden');
+         status.textContent = 'Busca indisponível. Use a lista manual logo abaixo.';
+         var listaManual = linha.querySelector('.fotos-lote-manual');
+         if (listaManual) listaManual.open = true;
+@@ -310,7 +506,7 @@
+     }, 220);
+   }
+ 
+-  function vincularProduto(linha, produtoId, seletor) {
++  function vincularProduto(linha, produtoId, seletor, produtoBusca) {
+     if (!produtoId || !loteId) return;
+     var chk = linha.querySelector('input[type="checkbox"]');
+     var detalhe = linha.querySelector('.fotos-lote-detalhe');
+@@ -318,7 +514,7 @@
+     var anterior = String(linha.dataset.produtoId || '');
+     chk.checked = false;
+     chk.disabled = true;
+-    seletor.disabled = true;
++    seletorBuscaDesabilitado(seletor, true);
+     chaveGravar = '';
+     gravarBtn.disabled = true;
+     var confirma = document.getElementById('fotos-lote-confirma');
+@@ -333,18 +529,24 @@
+       linha.dataset.produtoId = String(item.produto_id || produtoId);
+       chk.disabled = false;
+       if (detalhe) detalhe.textContent = detalheItem(item);
+-      if (vinculado) vinculado.textContent = 'Vinculado: ' + (item.produto_nome || rotuloProduto(produtoDaCategoria(produtoId)));
++      if (vinculado) vinculado.textContent = 'Vinculado: ' + (item.produto_nome || rotuloProduto(produtoBusca) || rotuloProduto(produtoDaCategoria(produtoId)));
+       var buscaStatus = linha.querySelector('.fotos-lote-busca-status');
+       if (buscaStatus) buscaStatus.textContent = 'Produto vinculado a esta foto.';
+-      seletor.value = String(item.produto_id || produtoId);
++      valorSeletorBusca(seletor, String(item.produto_id || produtoId));
+       var manual = linha.querySelector('.fotos-lote-manual-selecao');
+       if (manual && manual.dataset.carregada) manual.value = String(item.produto_id || produtoId);
+     }).catch(function (err) {
+-      if (seletor) seletor.value = (seletor.classList.contains('fotos-lote-manual-selecao') && anterior) ? anterior : '';
++      if (seletor) {
++        if (seletor.classList.contains('fotos-lote-manual-selecao')) {
++          seletor.value = anterior || '';
++        } else {
++          valorSeletorBusca(seletor, anterior || '');
++        }
++      }
+       chk.disabled = !anterior;
+       aviso((err && err.message) || 'Não consegui escolher esse produto.');
+     }).then(function () {
+-      seletor.disabled = false;
++      seletorBuscaDesabilitado(seletor, false);
+     });
+   }
+ 
+@@ -380,26 +582,33 @@
+       linha.dataset.status = item.status || '';
+       linha.dataset.produtoId = String(item.produto_id || '');
+       var buscaId = 'fotos-lote-busca-' + String(item.id);
+-      var resultadosId = 'fotos-lote-resultados-' + String(item.id);
++      var acPainelId = 'fotos-lote-ac-' + String(item.id);
+       var manualId = 'fotos-lote-manual-' + String(item.id);
+       linha.innerHTML =
+         '<label><input type="checkbox"' + (item.produto_id ? '' : ' disabled') + '> Vai gravar</label>' +
+-        (item.miniatura ? '<img alt="Miniatura" src="' + item.miniatura + '">' : '<img alt="" src="">') +
++        (item.miniatura
++          ? '<img alt="Miniatura" src="' + item.miniatura + '">'
++          : '<span class="fotos-lote-sem-previa" role="img" aria-label="Sem prévia">—</span>') +
+         '<div><strong>' + escapar(item.arquivo) + '</strong><div class="fotos-lote-motivo">' + escapar(item.motivo || '') + '</div>' +
+         '<div class="fotos-lote-detalhe">' + escapar(detalheItem(item)) + '</div>' +
+         '<div class="fotos-lote-vinculado" aria-live="polite">' + (item.produto_id ? 'Vinculado: ' + escapar(nomeDoProduto(item.produto_id, item.produto_nome)) : 'Sem produto vinculado.') + '</div>' +
+         '<label class="sr-only" for="' + escapar(buscaId) + '">Buscar produto para ' + escapar(item.arquivo) + '</label>' +
+-        '<input id="' + escapar(buscaId) + '" class="fotos-lote-busca" type="search" autocomplete="off" placeholder="Nome, GM, EAN ou código" aria-controls="' + escapar(resultadosId) + '">' +
++        '<div class="fotos-lote-busca-col">' +
++        '<div class="fotos-lote-busca-wrap">' +
++        '<input id="' + escapar(buscaId) + '" class="fotos-lote-busca" type="search" autocomplete="off" placeholder="Nome, GM, EAN ou código"' +
++        ' aria-controls="' + escapar(acPainelId) + '" aria-expanded="false" aria-autocomplete="list">' +
++        '</div>' +
++        '<div id="' + escapar(acPainelId) + '" class="fotos-lote-ac-panel hidden" role="listbox"' +
++        ' aria-label="Resultados da busca para ' + escapar(item.arquivo) + '"></div>' +
++        '</div>' +
+         '<p class="fotos-lote-busca-status" aria-live="polite">Busque por nome, GM, EAN ou código.</p>' +
+-        '<label class="sr-only" for="' + escapar(resultadosId) + '">Resultados da busca para ' + escapar(item.arquivo) + '</label>' +
+-        '<select id="' + escapar(resultadosId) + '" class="fotos-lote-resultados" hidden><option value="">Escolha um resultado</option></select>' +
+-        '<details class="fotos-lote-manual"><summary>Lista manual completa</summary>' +
++        '<details class="fotos-lote-manual"><summary>Lista manual desta categoria</summary>' +
+         '<label class="sr-only" for="' + escapar(manualId) + '">Escolher manualmente para ' + escapar(item.arquivo) + '</label>' +
+         '<select id="' + escapar(manualId) + '" class="fotos-lote-manual-selecao"></select></details></div>';
+       var chk = linha.querySelector('input');
+       var img = linha.querySelector('img');
+       var campoBusca = linha.querySelector('.fotos-lote-busca');
+-      var resultados = linha.querySelector('.fotos-lote-resultados');
++      var resultados = fotosAcPainel(linha);
+       var manual = linha.querySelector('.fotos-lote-manual-selecao');
+       var detalhesManual = linha.querySelector('.fotos-lote-manual');
+       function carregarListaManual() {
+@@ -413,13 +622,44 @@
+       campoBusca.addEventListener('input', function () {
+         buscarProdutosDaLinha(linha);
+       });
+-      resultados.addEventListener('change', function () { vincularProduto(linha, resultados.value, resultados); });
++      campoBusca.addEventListener('keydown', function (ev) {
++        var lista = linha._fotosAcLista || [];
++        if (ev.key === 'Escape') {
++          if (resultados && !resultados.classList.contains('hidden')) {
++            ev.preventDefault();
++            resultados.classList.add('hidden');
++            campoBusca.setAttribute('aria-expanded', 'false');
++          }
++          return;
++        }
++        if (!lista.length || resultados.classList.contains('hidden')) return;
++        if (ev.key === 'ArrowDown') {
++          ev.preventDefault();
++          linha._fotosAcIndex = Math.min((linha._fotosAcIndex || 0) + 1, lista.length - 1);
++          renderFotosAcPainel(linha);
++        } else if (ev.key === 'ArrowUp') {
++          ev.preventDefault();
++          linha._fotosAcIndex = Math.max((linha._fotosAcIndex || 0) - 1, 0);
++          renderFotosAcPainel(linha);
++        } else if (ev.key === 'Enter') {
++          ev.preventDefault();
++          escolherAcLinha(linha, linha._fotosAcIndex || 0);
++        }
++      });
++      resultados.addEventListener('click', function (ev) {
++        if (seletorBuscaDesabilitado(resultados)) return;
++        var btn = ev.target.closest('[data-fotos-ac-index]');
++        if (!btn) return;
++        var idx = parseInt(btn.getAttribute('data-fotos-ac-index'), 10);
++        if (!isFinite(idx)) return;
++        escolherAcLinha(linha, idx);
++      });
+       manual.addEventListener('change', function () { vincularProduto(linha, manual.value, manual); });
+       chk.addEventListener('change', function () {
+         chaveGravar = '';
+         gravarBtn.disabled = true;
+       });
+-      if (img && img.src) {
++      if (img && img.tagName === 'IMG' && img.src) {
+         img.addEventListener('click', function () {
+           var aberto = document.getElementById('fotos-lote-zoom');
+           if (!aberto) return;
+@@ -439,9 +679,12 @@
+     return fotos;
+   }
+ 
+-  function conferir() {
++  function conferirAgora() {
+     if (ocupado) return;
+-    if (!categoriaEl.value) { aviso('Escolha a categoria.'); return; }
++    if (!categoriaEl.value) {
++      avisoBanner('Escolha a categoria antes de conferir.');
++      return;
++    }
+     var fotos = arquivosEscolhidos();
+     var zip = (document.getElementById('fotos-lote-zip').files || [])[0];
+     if (!fotos.length && !zip) { aviso('Mande a pasta, as fotos ou o ZIP.'); return; }
+@@ -481,7 +724,11 @@
+       });
+   }
+ 
+-  function gravar() {
++  function conferir() {
++    garantirPinGestao(conferirAgora);
++  }
++
++  function gravarAgora() {
+     if (ocupado || gravarBtn.disabled) return;
+     var confirma = document.getElementById('fotos-lote-confirma');
+     if (!confirma || !confirma.checked) {
+@@ -532,6 +779,10 @@
+     });
+   }
+ 
++  function gravar() {
++    garantirPinGestao(gravarAgora);
++  }
++
+   function historico(silencioso) {
+     if (!silencioso) aviso('Abrindo o histórico…', 'espera');
+     fetch('/api/produtos/cadastro/fotos-lote/historico/', { credentials: 'same-origin' })
+@@ -595,16 +846,22 @@
+   });
+ 
+   abrirBtn.addEventListener('click', abrir);
+-  document.getElementById('fotos-lote-fechar').addEventListener('click', fechar);
++  var btnFechar = document.getElementById('fotos-lote-fechar');
++  if (btnFechar) btnFechar.addEventListener('click', fechar);
+   document.addEventListener('keydown', function (ev) {
+     if (ev.key === 'Escape' && !modal.classList.contains('hidden')) fechar();
+   });
+-  categoriaEl.addEventListener('change', function () { limparPrevia(); carregarPainel(categoriaEl.value); });
++  if (categoriaEl) {
++    categoriaEl.addEventListener('change', function () { limparPrevia(); carregarPainel(categoriaEl.value); });
++  }
+   var btnBaixar = document.getElementById('fotos-lote-baixar');
+   if (btnBaixar) {
+     btnBaixar.addEventListener('click', function () {
+       if (modoSimplificado) return;
+-      if (!categoriaEl.value) { aviso('Escolha a categoria.'); return; }
++      if (!categoriaEl || !categoriaEl.value) {
++        avisoBanner('Escolha a categoria antes de baixar a planilha.');
++        return;
++      }
+       window.location.href = '/api/produtos/cadastro/fotos-lote/planilha/?categoria=' + encodeURIComponent(categoriaEl.value);
+     });
+   }
+@@ -631,8 +888,10 @@
+       gravarBtn.disabled = !confirmaEl.checked || !loteId;
+     });
+   }
+-  document.getElementById('fotos-lote-conferir').addEventListener('click', conferir);
+-  document.getElementById('fotos-lote-gravar').addEventListener('click', gravar);
++  var btnConferir = document.getElementById('fotos-lote-conferir');
++  var btnGravar = document.getElementById('fotos-lote-gravar');
++  if (btnConferir) btnConferir.addEventListener('click', conferir);
++  if (btnGravar) btnGravar.addEventListener('click', gravar);
+   var btnHist = document.getElementById('fotos-lote-historico');
+   if (btnHist) {
+     btnHist.addEventListener('click', function () {
+diff --git a/produtos/static/produtos/js/pdv_state.js b/produtos/static/produtos/js/pdv_state.js
+index 1c110d80..2678bd80 100644
+--- a/produtos/static/produtos/js/pdv_state.js
++++ b/produtos/static/produtos/js/pdv_state.js
+@@ -186,7 +186,7 @@
+                 mpBalcaoModo: '',
+                 /** Chave por tentativa de confirmação (idempotência no servidor). */
+                 clientRequestId: '',
+-                /** hoje | ontem | outro — cartão da entrega que virou o dia */
++                /** hoje | ontem | outro — data dos pagamentos da entrega que virou o dia */
+                 cartaoMaquinaDia: '',
+                 /** ISO yyyy-mm-dd quando a escolha é outro dia */
+                 cartaoMaquinaData: '',
+diff --git a/produtos/static/produtos/js/pdv_wizard.js b/produtos/static/produtos/js/pdv_wizard.js
+index 049c767f..13bbab50 100644
+--- a/produtos/static/produtos/js/pdv_wizard.js
++++ b/produtos/static/produtos/js/pdv_wizard.js
+@@ -2740,18 +2740,18 @@
+         return lancada < diaLocalNumero(new Date());
+     }
+ 
+-    function lancamentosTemCartao(state) {
++    function lancamentosTemPagamento(state) {
+         var arr = (state && state.pagamento && state.pagamento.lancamentos) || [];
+         for (var i = 0; i < arr.length; i++) {
+-            var f = String((arr[i] && arr[i].forma) || '').toLowerCase();
+-            if (f.indexOf('cartão') >= 0 || f.indexOf('cartao') >= 0 || f.indexOf('pix') >= 0) return true;
++            var f = String((arr[i] && arr[i].forma) || '').trim().toLowerCase();
++            if (f && f !== 'fiado' && f !== 'crédito loja' && f !== 'credito loja') return true;
+         }
+         return false;
+     }
+ 
+     function entregaPrecisaEscolhaCartaoDia(state) {
+         state = state || State.getState();
+-        return entregaVirouPeloMenosUmDia(state) && lancamentosTemCartao(state);
++        return entregaVirouPeloMenosUmDia(state) && lancamentosTemPagamento(state);
+     }
+ 
+     function entregaCartaoDiaEscolha(state) {
+diff --git a/produtos/templates/produtos/caixa_fechar.html b/produtos/templates/produtos/caixa_fechar.html
+index a1ffeca2..28f221fa 100644
+--- a/produtos/templates/produtos/caixa_fechar.html
++++ b/produtos/templates/produtos/caixa_fechar.html
+@@ -1183,10 +1183,10 @@
+           <p id="cf-contagem-status" class="cf-t-meta hidden font-black uppercase text-emerald-700" role="status" aria-live="polite"></p>
+           <p id="cf-aviso-reserva-vila" class="rounded-xl border-2 border-rose-600 bg-rose-50 px-3 py-2.5 text-sm sm:text-base font-black text-rose-950 leading-snug{% if not aviso_reserva_vila.tem %} hidden{% endif %}" role="alert">{{ aviso_reserva_vila.texto }}</p>
+           <p id="cf-aviso-devolucao-dinheiro" class="rounded-xl border-2 border-amber-500 bg-amber-50 px-3 py-2.5 text-sm sm:text-base font-black text-amber-950 leading-snug{% if not aviso_devolucao_dinheiro.tem %} hidden{% endif %}" role="status">{{ aviso_devolucao_dinheiro.texto }}</p>
+-          <div id="cf-aviso-cartao-entrega-ontem" class="rounded-xl border-2 border-amber-600 bg-amber-50 px-3 py-3{% if not aviso_cartao_entrega_ontem.tem %} hidden{% endif %}" role="status">
+-            <p class="text-[11px] font-black uppercase tracking-wide text-amber-900">Cartão ou Pix que passou em outro dia</p>
+-            <p class="mt-1 text-2xl font-black tabular-nums leading-none text-amber-950 sm:text-3xl">R$ <span id="cf-aviso-cartao-entrega-valor">{{ aviso_cartao_entrega_ontem.valor_br }}</span></p>
+-            <p id="cf-aviso-cartao-entrega-texto" class="mt-2 text-sm font-bold leading-snug text-amber-950">{{ aviso_cartao_entrega_ontem.texto }}</p>
++          <div id="cf-aviso-pagamento-entrega-data-anterior" class="rounded-xl border-2 border-amber-600 bg-amber-50 px-3 py-3{% if not aviso_pagamento_entrega_dia_anterior.tem %} hidden{% endif %}" role="status">
++            <p class="text-[11px] font-black uppercase tracking-wide text-amber-900">Pagamento de entrega recebido em outro dia</p>
++            <p class="mt-1 text-2xl font-black tabular-nums leading-none text-amber-950 sm:text-3xl">R$ <span id="cf-aviso-pagamento-entrega-valor">{{ aviso_pagamento_entrega_dia_anterior.valor_br }}</span></p>
++            <p id="cf-aviso-pagamento-entrega-texto" class="mt-2 text-sm font-bold leading-snug text-amber-950">{{ aviso_pagamento_entrega_dia_anterior.texto }}</p>
+           </div>
+           {% if linhas_conferencia %}
+           <div class="cf-conf-table" role="table" aria-label="Conferência por forma de pagamento">
+@@ -1615,11 +1615,11 @@
+       el.classList.add('hidden');
+     }
+   }
+-  function aplicarAvisoCartaoEntregaOntem(av) {
+-    var el = document.getElementById('cf-aviso-cartao-entrega-ontem');
++  function aplicarAvisoPagamentoEntregaDataAnterior(av) {
++    var el = document.getElementById('cf-aviso-pagamento-entrega-data-anterior');
+     if (!el) return;
+-    var valorEl = document.getElementById('cf-aviso-cartao-entrega-valor');
+-    var textoEl = document.getElementById('cf-aviso-cartao-entrega-texto');
++    var valorEl = document.getElementById('cf-aviso-pagamento-entrega-valor');
++    var textoEl = document.getElementById('cf-aviso-pagamento-entrega-texto');
+     if (av && av.tem) {
+       if (valorEl) valorEl.textContent = av.valor_br || '';
+       if (textoEl) textoEl.textContent = av.texto || '';
+@@ -2248,7 +2248,9 @@
+         aplicarCardsConferencia(data.cards);
+         aplicarAvisoReservaVila(data.aviso_reserva_vila);
+         aplicarAvisoDevolucaoDinheiro(data.aviso_devolucao_dinheiro);
+-        aplicarAvisoCartaoEntregaOntem(data.aviso_cartao_entrega_ontem);
++        aplicarAvisoPagamentoEntregaDataAnterior(
++          data.aviso_pagamento_entrega_dia_anterior || data.aviso_cartao_entrega_ontem
++        );
+         aplicarAutoContadoEsperado();
+         if (statusEl) {
+           statusEl.textContent = 'Valores esperados atualizados';
+diff --git a/produtos/templates/produtos/includes/fotos_lote_modal.html b/produtos/templates/produtos/includes/fotos_lote_modal.html
+index c0c137aa..fc0b17e5 100644
+--- a/produtos/templates/produtos/includes/fotos_lote_modal.html
++++ b/produtos/templates/produtos/includes/fotos_lote_modal.html
+@@ -30,7 +30,7 @@
+         <button type="button" id="fotos-lote-conferir" class="min-h-[2.75rem] px-5 rounded-xl bg-emerald-600 text-white text-xs font-black uppercase border-2 border-emerald-800">Conferir</button>
+       </div>
+       <p id="fotos-lote-ajuda-planilha" class="fotos-lote-fase-seguinte text-sm font-semibold text-slate-600">A planilha só liga o nome do arquivo ao produto. Não mexe em preço nem estoque. Nada grava antes de você conferir.</p>
+-      <p id="fotos-lote-ajuda-manual" class="hidden text-sm font-semibold text-slate-600">Escolha o produto na lista para cada foto. Não mexe em preço nem estoque. Só grava em ficha sem foto, depois da confirmação.</p>
++      <p id="fotos-lote-ajuda-manual" class="hidden text-sm font-semibold text-slate-600">Busque o produto de cada foto; a categoria do lote não limita a busca. A lista manual fica na categoria escolhida. Não mexe em preço nem estoque; só grava depois da confirmação.</p>
+       <div id="fotos-lote-lista" class="fotos-lote-lista"></div>
+       <div id="fotos-lote-hist" class="fotos-lote-hist hidden"></div>
+     </div>
+@@ -60,10 +60,15 @@
+     border: 2px solid #e2e8f0; border-radius: 0.75rem; padding: 0.45rem 0.6rem;
+     background: #f8fafc;
+   }
+-  .fotos-lote-item img {
++  .fotos-lote-item img,
++  .fotos-lote-sem-previa {
+     width: 4.5rem; height: 4.5rem; object-fit: cover; border-radius: 0.5rem;
+     background: #e2e8f0; border: 2px solid #cbd5e1;
+   }
++  .fotos-lote-sem-previa {
++    display: inline-flex; align-items: center; justify-content: center;
++    font-size: 1.5rem; font-weight: 900; color: #94a3b8;
++  }
+   .fotos-lote-item select {
+     width: 100%; min-height: 2.75rem; border: 2px solid #cbd5e1; border-radius: 0.75rem;
+     font-weight: 800; color: #0f172a; background: #fff; padding: 0 0.6rem;
+@@ -75,6 +80,139 @@
+   .fotos-lote-item details { margin-top: 0.3rem; }
+   .fotos-lote-item summary { min-height: 2.5rem; display: flex; align-items: center; cursor: pointer; font-weight: 800; color: #334155; }
+   .fotos-lote-busca-status { margin: 0.2rem 0; font-size: 0.8rem; font-weight: 700; color: #334155; }
++  .fotos-lote-busca-col {
++    display: flex;
++    flex-direction: column;
++    gap: 0.35rem;
++    width: 100%;
++    margin-top: 0.25rem;
++  }
++  .fotos-lote-busca-wrap { width: 100%; }
++  .fotos-lote-busca-col .fotos-lote-ac-panel {
++    position: static;
++    z-index: 1;
++    display: flex;
++    flex-direction: column;
++    width: 100%;
++    max-height: min(18rem, 56dvh);
++    overflow: hidden;
++    border: 2px solid #0ea5e9;
++    border-radius: 0.75rem;
++    background: #bfdbfe;
++    box-shadow: 0 16px 40px rgba(14, 116, 144, 0.22);
++  }
++  .fotos-lote-busca-col .fotos-lote-ac-panel.hidden {
++    display: none !important;
++    pointer-events: none !important;
++    max-height: 0 !important;
++    border: none !important;
++    box-shadow: none !important;
++    overflow: hidden !important;
++  }
++  .fotos-lote-busca-col .fotos-lote-ac-panel:not(.hidden) {
++    display: flex !important;
++  }
++  .fotos-lote-busca-col .pdv-ac-scroll {
++    flex: 1 1 auto;
++    min-height: 0;
++    overflow-x: hidden;
++    overflow-y: auto;
++    background: #bfdbfe;
++  }
++  .fotos-lote-busca-col .pdv-ac-head,
++  .fotos-lote-busca-col .pdv-ac-row {
++    display: grid;
++    grid-template-columns: minmax(0, 1fr) 4.5rem 4.75rem 6.5rem;
++    align-items: center;
++    column-gap: 0.35rem;
++    padding-left: 0.45rem;
++    padding-right: 0.45rem;
++  }
++  .fotos-lote-busca-col .pdv-ac-head {
++    position: sticky;
++    top: 0;
++    z-index: 2;
++    padding-top: 0.35rem;
++    padding-bottom: 0.35rem;
++    border-bottom: 2px solid #38bdf8;
++    background: #7dd3fc;
++    font-size: 9px;
++    font-weight: 900;
++    letter-spacing: 0.06em;
++    text-transform: uppercase;
++    color: #0c4a6e;
++  }
++  .fotos-lote-busca-col .pdv-ac-head span:nth-child(3),
++  .fotos-lote-busca-col .pdv-ac-head span:nth-child(4) { text-align: right; }
++  .fotos-lote-busca-col .pdv-ac-row {
++    width: 100%;
++    border: 0;
++    border-bottom: 1px solid #86efac;
++    background: #dcfce7;
++    padding-top: 0.35rem;
++    padding-bottom: 0.35rem;
++    text-align: left;
++    cursor: pointer;
++    transition: background 0.1s ease;
++  }
++  .fotos-lote-busca-col .pdv-ac-row:last-child { border-bottom: none; }
++  .fotos-lote-busca-col .pdv-ac-row:hover,
++  .fotos-lote-busca-col .pdv-ac-row.pdv-ac-row-selected {
++    background: #93c5fd;
++    box-shadow: inset 3px 0 0 #10b981;
++  }
++  .fotos-lote-busca-col .pdv-ac-nome {
++    min-width: 0;
++    overflow-wrap: anywhere;
++    word-break: break-word;
++    font-size: 0.82rem;
++    font-weight: 900;
++    line-height: 1.2;
++    color: #0f172a;
++  }
++  .fotos-lote-busca-col .pdv-ac-marca {
++    min-width: 0;
++    overflow: hidden;
++    text-overflow: ellipsis;
++    white-space: nowrap;
++    font-size: 0.68rem;
++    font-weight: 800;
++    color: #64748b;
++    text-transform: uppercase;
++  }
++  .fotos-lote-busca-col .pdv-ac-gm {
++    display: flex;
++    align-items: center;
++    justify-content: flex-end;
++    min-height: 2rem;
++    padding: 0 0.25rem;
++    border-radius: 0.45rem;
++    border: 2px solid #38bdf8;
++    background: #e0f2fe;
++    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
++    font-size: 0.68rem;
++    font-weight: 900;
++    color: #0f172a;
++    overflow: hidden;
++    text-overflow: ellipsis;
++    white-space: nowrap;
++  }
++  .fotos-lote-busca-col .pdv-ac-preco { text-align: right; min-width: 0; }
++  .fotos-lote-busca-col .pdv-ac-preco-box {
++    display: inline-flex;
++    align-items: center;
++    justify-content: center;
++    width: 100%;
++    min-height: 2rem;
++    padding: 0 0.2rem;
++    border-radius: 0.45rem;
++    border: 2px solid #6ee7b7;
++    background: #ecfdf5;
++    font-size: 0.72rem;
++    font-weight: 900;
++    color: #065f46;
++    font-variant-numeric: tabular-nums;
++  }
+   .fotos-lote-item :focus-visible { outline: 3px solid #047857; outline-offset: 2px; }
+   .fotos-lote-item label { font-weight: 800; font-size: 0.75rem; text-transform: uppercase; color: #064e3b; }
+   .fotos-lote-item input[type="checkbox"] { width: 1.15rem; height: 1.15rem; accent-color: #059669; }
+diff --git a/produtos/templates/produtos/partials/pdv/step_pagamento.html b/produtos/templates/produtos/partials/pdv/step_pagamento.html
+index 27eb9cce..39da5553 100644
+--- a/produtos/templates/produtos/partials/pdv/step_pagamento.html
++++ b/produtos/templates/produtos/partials/pdv/step_pagamento.html
+@@ -465,16 +465,16 @@
+       <p class="pdv-payment-fechar-sub mx-auto text-center">Escolha com ou sem cupom — a venda ainda não foi gravada</p>
+       <div id="pdv-cartao-dia-anterior" class="mb-1 hidden rounded-2xl border-2 border-amber-500 bg-amber-50 p-3">
+         <p class="text-center text-[11px] font-black uppercase tracking-wide text-amber-800">Entrega de outro dia</p>
+-        <p class="mt-1 text-center text-lg font-black leading-tight text-amber-950 sm:text-xl">O cartão ou o Pix passou em qual dia?</p>
+-        <p class="mx-auto mt-1 max-w-md text-center text-sm font-bold leading-snug text-amber-900">Se passou em outro dia, esse valor não entra no relatório da máquina de hoje.</p>
+-        <div class="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+-          <button type="button" id="pdv-cartao-dia-hoje" class="pdv-action-btn min-h-[3.25rem] rounded-xl border-2 border-emerald-600 bg-white px-3 text-sm font-black uppercase text-emerald-900">Passou hoje</button>
+-          <button type="button" id="pdv-cartao-dia-ontem" class="pdv-action-btn min-h-[3.25rem] rounded-xl border-2 border-amber-600 bg-white px-3 text-sm font-black uppercase text-amber-950">Passou ontem</button>
++        <p class="mt-1 text-center text-lg font-black leading-tight text-amber-950 sm:text-xl">Em que dia o pagamento desta entrega foi recebido?</p>
++        <p class="mx-auto mt-1 max-w-md text-center text-sm font-bold leading-snug text-amber-900">A data vale para todas as formas pagas nesta venda. Se escolher outro dia, esses valores ficam fora do esperado do caixa de hoje. Fiado não é alterado.</p>
++        <div class="pdv-cartao-dia-choices mt-3 grid grid-cols-1 gap-2">
++          <button type="button" id="pdv-cartao-dia-hoje" class="pdv-cartao-dia-choice-btn pdv-action-btn min-h-[3.25rem] rounded-xl border-2 border-emerald-600 bg-white px-3 font-black uppercase text-emerald-900 whitespace-nowrap">RECEBIDO HOJE - CONTARÁ NO CAIXA DE HOJE</button>
++          <button type="button" id="pdv-cartao-dia-ontem" class="pdv-cartao-dia-choice-btn pdv-action-btn min-h-[3.25rem] rounded-xl border-2 border-amber-600 bg-white px-3 font-black uppercase text-amber-950 whitespace-nowrap">RECEBIDO ONTEM - CONTARÁ NO CAIXA DE ONTEM</button>
+         </div>
+         <div class="mt-2 flex justify-center">
+-          <button type="button" id="pdv-cartao-dia-outro" class="pdv-action-btn min-h-[2.25rem] rounded-lg border-2 border-slate-500 bg-white px-3 text-xs font-black uppercase tracking-wide text-slate-800">Outro dia</button>
++          <button type="button" id="pdv-cartao-dia-outro" class="pdv-action-btn min-h-[2.25rem] rounded-lg border-2 border-slate-500 bg-white px-3 text-xs font-black uppercase tracking-wide text-slate-800">Outra data</button>
+         </div>
+-        <input type="date" id="pdv-cartao-dia-outro-data" class="agro-date-picker" tabindex="-1" aria-label="Dia em que o cartão passou" style="position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none">
++        <input type="date" id="pdv-cartao-dia-outro-data" class="agro-date-picker" tabindex="-1" aria-label="Data em que o pagamento foi recebido" style="position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none">
+         <p id="pdv-cartao-dia-erro" class="mt-2 hidden text-center text-sm font-black text-rose-700">Escolha o dia antes de fechar a venda.</p>
+       </div>
+       <div class="pdv-payment-fechar-actions flex w-full flex-1 flex-col gap-3 sm:flex-row sm:items-stretch">
+diff --git a/produtos/templates/produtos/pdv_wizard.html b/produtos/templates/produtos/pdv_wizard.html
+index ddc088e7..1add7b24 100644
+--- a/produtos/templates/produtos/pdv_wizard.html
++++ b/produtos/templates/produtos/pdv_wizard.html
+@@ -3359,13 +3359,41 @@
+     text-align: center;
+   }
+   .pdv-payment-fechar-modal-panel {
+-    width: min(92vw, 78rem) !important;
+-    max-width: min(92vw, 78rem) !important;
++    width: min(96vw, 82rem) !important;
++    max-width: min(96vw, 82rem) !important;
+     min-height: min(72dvh, 42rem) !important;
+     height: auto !important;
+     padding: clamp(1.5rem, 3.2vh, 2.75rem) clamp(1.5rem, 3.5vw, 3rem) !important;
+     gap: clamp(1.15rem, 2.4vh, 1.85rem) !important;
+   }
++  #pdv-cartao-dia-anterior {
++    max-width: 100%;
++    margin-left: auto;
++    margin-right: auto;
++  }
++  #pdv-cartao-dia-anterior .pdv-cartao-dia-choices {
++    width: 100%;
++    max-width: min(100%, 76rem);
++    margin-left: auto;
++    margin-right: auto;
++  }
++  #pdv-cartao-dia-anterior .pdv-cartao-dia-choice-btn {
++    width: 100%;
++    font-size: clamp(0.62rem, 1.15vw, 0.95rem);
++    line-height: 1.15;
++    letter-spacing: 0.02em;
++    padding-left: clamp(0.65rem, 1.5vw, 1.25rem);
++    padding-right: clamp(0.65rem, 1.5vw, 1.25rem);
++    min-height: clamp(3rem, 7vh, 3.75rem);
++  }
++  .pdv-payment-fechar-modal-panel:has(#pdv-cartao-dia-anterior:not(.hidden)) {
++    min-height: min(78dvh, 46rem) !important;
++    gap: clamp(0.85rem, 1.8vh, 1.35rem) !important;
++  }
++  .pdv-payment-fechar-modal-panel:has(#pdv-cartao-dia-anterior:not(.hidden)) .pdv-payment-fechar-actions {
++    min-height: clamp(6.5rem, 16vh, 9.5rem);
++    margin-top: 0.15rem;
++  }
+   .pdv-payment-fechar-kicker {
+     font-size: clamp(1rem, 1.8vw, 1.25rem);
+     font-weight: 900;
+diff --git a/produtos/templates/produtos/produtos_cadastro_erp.html b/produtos/templates/produtos/produtos_cadastro_erp.html
+index 8690df0a..00010014 100644
+--- a/produtos/templates/produtos/produtos_cadastro_erp.html
++++ b/produtos/templates/produtos/produtos_cadastro_erp.html
+@@ -760,7 +760,7 @@
+ 
+   {% if cadastro_erp_modo == 'lista' %}
+   {% include "produtos/includes/fotos_lote_modal.html" %}
+-  <script src="{% static 'produtos/js/fotos_lote.js' %}?v=10"></script>
++  <script src="{% static 'produtos/js/fotos_lote.js' %}?v=20"></script>
+   {% endif %}
+   <script src="{% static 'produtos/js/agro_print_bridge.js' %}?v=2"></script>
+   <script src="{% static 'produtos/js/produtos_etiquetas_core.js' %}?v=35"></script>
+diff --git a/produtos/tests_fotos_lote.py b/produtos/tests_fotos_lote.py
+index 1d3720c7..29a8621a 100644
+--- a/produtos/tests_fotos_lote.py
++++ b/produtos/tests_fotos_lote.py
+@@ -28,14 +28,30 @@ from produtos.fotos_lote_util import (
+     nome_estavel,
+     sugerir_produto,
+     validar_imagem,
++    buscar_produtos_catalogo,
++    variantes_busca_catalogo,
+ )
+ from produtos.fotos_produto_util import versao_galeria
++from base.models import PerfilUsuario
+ from produtos.models import FotoLoteItemAgro, Produto, ProdutoGestaoOverlayAgro
+ 
+ FONTE = override_settings(AGRO_FONTE_CATALOGO="agro_pg", FOTOS_LOTE_MODO_SIMPLIFICADO=True)
+ FONTE_COMPLETO = override_settings(AGRO_FONTE_CATALOGO="agro_pg", FOTOS_LOTE_MODO_SIMPLIFICADO=False)
+ 
+ 
++def _png(cor=(20, 140, 60)) -> bytes:
++    from PIL import Image, PngImagePlugin
++
++    im = Image.new("RGB", (90, 70), cor)
++    buf = io.BytesIO()
++    meta = PngImagePlugin.PngInfo()
++    meta.add_text("Comment", "<?xml version='1.0'?><metadata/>")
++    im.save(buf, format="PNG", pnginfo=meta)
++    dados = buf.getvalue()
++    assert b"<?xml" in dados[:400]
++    return dados
++
++
+ def _jpeg(cor=(20, 140, 60)) -> bytes:
+     from PIL import Image
+ 
+@@ -159,6 +175,8 @@ class ImagemTests(TestCase):
+         jpeg, mime = validar_imagem(_jpeg())
+         self.assertEqual(mime, "image/jpeg")
+         self.assertTrue(jpeg.startswith(b"\xff\xd8"))
++        png_ok, _mime_png = validar_imagem(_png())
++        self.assertTrue(png_ok.startswith(b"\xff\xd8"))
+ 
+     def test_zip_sem_extractall_recusa_caminho_e_estouro(self):
+         fonte = Path("produtos/fotos_lote_util.py").read_text(encoding="utf-8")
+@@ -357,8 +375,11 @@ class GravacaoTests(TestCase):
+         self.assertEqual(res2["gravados"], 0)
+         with override_settings(AGRO_FONTE_CATALOGO="legacy"):
+             r = self.client.get("/api/produtos/cadastro/fotos-lote/painel/")
+-        self.assertEqual(r.status_code, 403)
+-        self.assertIn("desligado", r.json()["erro"])
++        self.assertEqual(r.status_code, 200)
++        body = r.json()
++        self.assertTrue(body.get("ok"))
++        self.assertFalse(body.get("catalogo_grava_postgres"))
++        self.assertIn("Racoes", body.get("categorias") or [])
+ 
+     def test_categoria_do_overlay_manda(self):
+         _produto("med1", "Shampoo", categoria="Racoes", marca="Vet")
+@@ -493,15 +514,118 @@ class GravacaoTests(TestCase):
+         self.assertContains(pagina, 'id="cadastro-btn-fotos-lote"')
+         self.assertContains(pagina, 'id="fotos-lote-modal"')
+         self.assertContains(pagina, 'id="fotos-lote-resultado"')
+-        self.assertContains(pagina, "fotos_lote.js?v=10")
++        self.assertContains(pagina, "fotos_lote.js?v=20")
++        self.assertContains(pagina, 'id="fotos-lote-categoria"')
++        self.assertContains(pagina, 'id="fotos-lote-contagem"')
+         fonte_js = Path("produtos/static/produtos/js/fotos_lote.js").read_text(encoding="utf-8")
+-        self.assertIn("/api/buscar/?q=", fonte_js)
+-        self.assertIn("&limit=300&contexto=cadastro&incluir_saldo=0", fonte_js)
++        self.assertIn("PAINEL_CATEGORIAS_NAO_MEXER", fonte_js)
++        inicio_painel = fonte_js.index("PAINEL_CATEGORIAS_NAO_MEXER")
++        fim_painel = fonte_js.index("FIM PAINEL_CATEGORIAS_NAO_MEXER", inicio_painel)
++        bloco_painel = fonte_js[inicio_painel:fim_painel]
++        self.assertIn("function carregarPainel", bloco_painel)
++        self.assertIn("function aplicarPainel", bloco_painel)
++        self.assertIn("fotos-lote/painel/", bloco_painel)
++        self.assertIn("fotos-lote-categoria", bloco_painel)
++        self.assertNotIn("fotos-lote-ac-panel", bloco_painel)
++        self.assertNotIn("Escolha um resultado", fonte_js)
++        self.assertNotIn("fotos-lote-resultados", fonte_js)
++        inicio_itens = fonte_js.index("function mostrarItens")
++        fim_itens = fonte_js.index("function arquivosEscolhidos", inicio_itens)
++        html_itens = fonte_js[inicio_itens:fim_itens]
++        self.assertIn('class="fotos-lote-ac-panel hidden"', html_itens)
++        self.assertIn("fotos-lote-ac-", html_itens)
++        self.assertNotIn("fotos-lote-resultados", html_itens)
++        self.assertNotIn("fotos-lote-categoria", html_itens)
++        self.assertNotIn('<select id="\' + escapar(acPainelId)', html_itens)
++        self.assertIn("/api/produtos/cadastro/fotos-lote/buscar/?q=", fonte_js)
++        self.assertIn("&limit=300", fonte_js)
+         self.assertIn("linha.dataset.produtoId", fonte_js)
+         self.assertIn("fotos-lote-manual-selecao", fonte_js)
++        self.assertIn("function variantesBuscaCompacta", fonte_js)
++        self.assertIn("function buscarNoMotorComPalavrasCompactadas", fonte_js)
++        self.assertIn("buscarNoMotorComPalavrasCompactadas(query, controller)", fonte_js)
++        self.assertIn("p.codigo_nfe || p.codigo_gm || p.codigo", fonte_js)
++        inicio_resultados = fonte_js.index("function mostrarResultadosBusca")
++        fim_resultados = fonte_js.index("function buscarProdutosDaLinha", inicio_resultados)
++        renderer_busca = fonte_js[inicio_resultados:fim_resultados]
++        self.assertIn("renderFotosAcPainel(linha)", renderer_busca)
++        self.assertIn("produtosBusca[id] = row", renderer_busca)
++        self.assertIn("pdv-ac-row", fonte_js)
++        self.assertIn("fotos-lote-ac-panel", fonte_js)
++        self.assertIn("escolherAcLinha", fonte_js)
++        self.assertNotIn("!p ||", renderer_busca)
++        self.assertIn("Setas", renderer_busca)
++        self.assertNotIn("Tab", renderer_busca)
++        self.assertNotIn("Escolha um resultado", renderer_busca)
++        self.assertNotIn("produtoTemFotoNaCategoria", renderer_busca)
++        self.assertIn("fotos-lote-busca-wrap", fonte_js)
+         detalhe = self.client.get("/produtos/cadastro-erp/produto/u1/")
+         self.assertNotContains(detalhe, "cadastro-btn-fotos-lote")
+ 
++    @override_settings(AGRO_FONTE_CATALOGO="agro_pg")
++    def test_busca_gm0060_retorna_variantes_familia(self):
++        p1 = _produto("gm060-var-1", "Racao teste 1kg", codigo="GM0060-1", marca="MarcaX")
++        p2 = _produto("gm060-var-15", "Racao teste 15kg", codigo="GM0060-15", marca="MarcaX")
++        ids_util = {r["id"] for r in buscar_produtos_catalogo("gm0060", limit=40)}
++        self.assertIn(p1.produto_externo_id, ids_util)
++        self.assertIn(p2.produto_externo_id, ids_util)
++        r = self.client.get(
++            "/api/produtos/cadastro/fotos-lote/buscar/",
++            {"q": "gm0060", "limit": "40"},
++        )
++        self.assertEqual(r.status_code, 200)
++        ids_api = {str(x.get("id")) for x in r.json().get("produtos", [])}
++        self.assertIn(p1.produto_externo_id, ids_api)
++        self.assertIn(p2.produto_externo_id, ids_api)
++
++    @override_settings(AGRO_FONTE_CATALOGO="legacy")
++    def test_painel_get_preenche_categorias_smoke(self):
++        _produto("rac_modal_smoke", "Racao modal smoke", categoria="Racoes")
++        r = self.client.get("/api/produtos/cadastro/fotos-lote/painel/")
++        self.assertEqual(r.status_code, 200)
++        body = r.json()
++        self.assertTrue(body.get("ok"))
++        self.assertIn("Racoes", body.get("categorias") or [])
++
++    def test_variantes_busca_catalogo_e_api_fotos_lote_buscar(self):
++        fonte_util = Path("produtos/fotos_lote_util.py").read_text(encoding="utf-8")
++        self.assertIn("buscar_documentos_unificado", fonte_util)
++        self.assertIn("contexto_cadastro=True", fonte_util)
++        variantes = variantes_busca_catalogo("billydog")
++        self.assertIn("billy dog", variantes)
++        produto = _produto(
++            "foto-busca-billy",
++            "Ração Billy Dog Adulto 15kg",
++            marca="Billy Dog",
++            codigo="GM7777",
++        )
++        produto_meio = _produto(
++            "foto-busca-tes",
++            "Ração Teste Controle Adulto 3kg",
++            marca="Marca teste",
++            codigo="GM8888",
++        )
++        with override_settings(AGRO_FONTE_CATALOGO="agro_pg"):
++            ids = {r["id"] for r in buscar_produtos_catalogo("billy", limit=40)}
++            self.assertIn(produto.produto_externo_id, ids)
++            ids_tes = {r["id"] for r in buscar_produtos_catalogo("cont", limit=40)}
++            self.assertIn(produto_meio.produto_externo_id, ids_tes)
++            PerfilUsuario.objects.get_or_create(
++                user=self.user,
++                defaults={"codigo_vendedor": "fl-billy", "senha_rapida": "x", "ativo": True},
++            )
++            session = self.client.session
++            session["gestao_pin_liberado"] = True
++            session["pdv_operador_user_id"] = self.user.id
++            session.save()
++            resposta = self.client.get(
++                "/api/produtos/cadastro/fotos-lote/buscar/",
++                {"q": "billydog", "limit": 80},
++            )
++        self.assertEqual(resposta.status_code, 200)
++        achados = {str(r.get("id")) for r in resposta.json().get("produtos", [])}
++        self.assertIn(produto.produto_externo_id, achados)
++
+     def test_busca_canonica_por_gm_e_vinculo_manual_na_foto(self):
+         produto = _produto(
+             "foto-busca-gm",
+@@ -549,6 +673,111 @@ class GravacaoTests(TestCase):
+         self.assertEqual(vinculo["item"]["produto_id"], produto.produto_externo_id)
+         self.assertEqual(vinculo["item"]["produto_nome"], produto.nome)
+ 
++    def test_busca_exata_gm0066_e_billydog_nao_depende_da_categoria_do_lote(self):
++        ferragem = _produto(
++            "ferragens-gm0066",
++            "Parafuso sextavado GM0066",
++            categoria="Ferragens",
++            codigo="GM0066",
++        )
++        variantes = [
++            _produto(
++                f"racao-gm0066-{sufixo}",
++                f"Ração Billy Dog Sabor {sufixo} 15kg" if sufixo == "1" else f"Ração GM0066-{sufixo} 15kg",
++                categoria="Racoes",
++                marca="Billy Dog" if sufixo == "1" else "Marca de teste",
++                codigo=f"GM0066-{sufixo}",
++            )
++            for sufixo in ("1", "2", "3", "4", "5")
++        ]
++        from produtos.fotos_lote_util import painel
++
++        com_categoria = {p["id"] for p in painel("Racoes")["produtos"]}
++        self.assertNotIn(ferragem.produto_externo_id, com_categoria)
++        self.assertTrue({p.produto_externo_id for p in variantes}.issubset(com_categoria))
++
++        with override_settings(AGRO_FONTE_CATALOGO="agro_pg"), patch(
++            "produtos.views.obter_conexao_mongo", return_value=(None, None)
++        ):
++            por_gm = self.client.get(
++                "/api/buscar/",
++                {"q": "gm0066", "contexto": "cadastro", "limit": 300, "incluir_saldo": 0},
++            )
++            por_nome = self.client.get(
++                "/api/buscar/",
++                {"q": "billydog", "contexto": "cadastro", "limit": 300, "incluir_saldo": 0},
++            )
++            por_nome_separado = self.client.get(
++                "/api/buscar/",
++                {"q": "billy dog", "contexto": "cadastro", "limit": 300, "incluir_saldo": 0},
++            )
++
++        self.assertEqual(por_gm.status_code, 200)
++        self.assertEqual(por_nome.status_code, 200)
++        self.assertEqual(por_nome_separado.status_code, 200)
++        gm_rows = por_gm.json().get("produtos", [])
++        billy_rows = por_nome.json().get("produtos", [])
++        billy_separado_ids = {
++            str(row.get("id") or "")
++            for row in por_nome_separado.json().get("produtos", [])
++        }
++        gm_ids = {str(row.get("id") or "") for row in gm_rows}
++        billy_ids = {str(row.get("id") or "") for row in billy_rows}
++        self.assertIn(ferragem.produto_externo_id, gm_ids)
++        self.assertTrue({p.produto_externo_id for p in variantes}.issubset(gm_ids))
++        self.assertNotIn(variantes[0].produto_externo_id, billy_ids)
++        self.assertIn(variantes[0].produto_externo_id, billy_separado_ids)
++        linha_ferragem = next(
++            row for row in gm_rows if row.get("id") == ferragem.produto_externo_id
++        )
++        linha_billy = next(
++            row
++            for row in por_nome_separado.json().get("produtos", [])
++            if row.get("id") == variantes[0].produto_externo_id
++        )
++        self.assertEqual(linha_ferragem.get("nome"), "Parafuso sextavado GM0066")
++        self.assertEqual(linha_ferragem.get("codigo_nfe"), "GM0066")
++        self.assertEqual(linha_ferragem.get("categoria"), "Ferragens")
++        self.assertEqual(linha_billy.get("nome"), "Ração Billy Dog Sabor 1 15kg")
++        self.assertEqual(linha_billy.get("codigo_nfe"), "GM0066-1")
++        self.assertEqual(linha_billy.get("categoria"), "Racoes")
++
++    def test_vinculo_e_gravacao_individual_aceitam_produto_de_outra_categoria(self):
++        produto = _produto(
++            "ferragens-alvo-foto",
++            "Parafuso sextavado GM0066",
++            categoria="Ferragens",
++            codigo="GM0066",
++        )
++        lote = criar_lote(
++            categoria="Racoes",
++            pares=self._par("foto-ferragens.jpg"),
++            mapa_planilha=None,
++            usuario=self.user,
++        )
++        item_id = lote["itens"][0]["id"]
++
++        vinculo = escolher_produto(
++            lote_id=lote["lote_id"],
++            item_id=item_id,
++            produto_id=produto.produto_externo_id,
++            usuario=self.user,
++        )
++
++        self.assertTrue(vinculo["ok"])
++        self.assertEqual(vinculo["item"]["produto_id"], produto.produto_externo_id)
++        self.assertEqual(vinculo["item"]["categoria"], "Ferragens")
++        resultado = gravar_lote(
++            lote_id=lote["lote_id"],
++            chave="foto-ferragens-cross-category",
++            escolhas=[{"id": item_id, "produto_id": produto.produto_externo_id}],
++            usuario=self.user,
++        )
++        self.assertEqual(resultado["gravados"], 1)
++        self.assertEqual(resultado["itens_gravados"][0]["produto_id"], produto.produto_externo_id)
++        overlay = ProdutoGestaoOverlayAgro.objects.get(produto_externo_id=produto.produto_externo_id)
++        self.assertTrue(overlay.cadastro_extras["delivery"]["imagem_base64"])
++
+     def test_modal_antigo_nao_apaga_a_foto_nova(self):
+         _produto("u4", "Areia Pipicat 4kg", marca="Pipicat")
+         jpeg = _jpeg()
+diff --git a/produtos/tests_fotos_lote_regressao.py b/produtos/tests_fotos_lote_regressao.py
+index 37917759..22ac3e2f 100644
+--- a/produtos/tests_fotos_lote_regressao.py
++++ b/produtos/tests_fotos_lote_regressao.py
+@@ -292,9 +292,59 @@ class GestaoAuthPainelTests(TestCase):
+         self.assertEqual(body.get("gestao_operador"), "Maria Loja")
+         self.assertFalse(body.get("fresco"))
+ 
+-    def test_painel_sem_gestao_pin_recusa(self):
++    def test_painel_staff_sem_gestao_pin_lista_categorias(self):
++        _produto("rac_sem_pin", "Ração sem PIN", categoria="Racoes")
+         r = self.client.get("/api/produtos/cadastro/fotos-lote/painel/")
+-        self.assertEqual(r.status_code, 403)
++        self.assertEqual(r.status_code, 200)
++<<<<<<< HEAD
++=======
++        body = r.json()
++        self.assertTrue(body.get("ok"))
++        cats = body.get("categorias") or []
++        self.assertIn("Racoes", cats)
++
++    @override_settings(AGRO_FONTE_CATALOGO="legacy")
++    def test_painel_catalogo_legacy_lista_categorias(self):
++        _produto("rac_leg", "Racao legacy", categoria="Racoes")
++        r = self.client.get("/api/produtos/cadastro/fotos-lote/painel/")
++        self.assertEqual(r.status_code, 200)
++        body = r.json()
++        self.assertTrue(body.get("ok"))
++        self.assertFalse(body.get("catalogo_grava_postgres"))
++        self.assertIn("Racoes", body.get("categorias") or [])
++
++    @override_settings(AGRO_FONTE_CATALOGO="legacy")
++    def test_buscar_catalogo_legacy_sem_gestao_pin(self):
++        _produto("rac_busca_leg", "Racao Billy Dog Adulto", categoria="Racoes", marca="Billy")
++        r = self.client.get(
++            "/api/produtos/cadastro/fotos-lote/buscar/",
++            {"q": "billy", "limit": "40"},
++        )
++        self.assertEqual(r.status_code, 200, r.content[:300])
++        body = r.json()
++        self.assertTrue(body.get("ok"))
++        self.assertFalse(body.get("catalogo_grava_postgres"))
++        self.assertIn("produtos", body)
++
++    def test_receber_http_multipart_com_gestao_pin(self):
++        from django.core.files.uploadedfile import SimpleUploadedFile
++
++        _produto("rac-upload", "Ração upload teste", categoria="Racoes")
++        session = self.client.session
++        session["gestao_pin_liberado"] = True
++        session["pdv_operador_nome"] = "Maria Loja"
++        session.save()
++        foto = SimpleUploadedFile("prova.jpg", _jpeg(), content_type="image/jpeg")
++        r = self.client.post(
++            "/api/produtos/cadastro/fotos-lote/receber/",
++            {"categoria": "Racoes", "fotos": foto},
++        )
++        self.assertEqual(r.status_code, 200, r.content[:500])
++>>>>>>> 74371cc6 (fix(fotos-lote): painel GET sem PIN; modal após carregar categorias)
++        body = r.json()
++        self.assertTrue(body.get("ok"))
++        cats = body.get("categorias") or []
++        self.assertIn("Racoes", cats)
+ 
+ 
+ @FONTE_COMPLETO
+diff --git a/produtos/urls.py b/produtos/urls.py
+index d833a07c..075d797f 100644
+--- a/produtos/urls.py
++++ b/produtos/urls.py
+@@ -1382,6 +1382,11 @@ urlpatterns = [
+         views_fotos_lote.api_fotos_lote_painel,
+         name='api_fotos_lote_painel',
+     ),
++    path(
++        'api/produtos/cadastro/fotos-lote/buscar/',
++        views_fotos_lote.api_fotos_lote_buscar,
++        name='api_fotos_lote_buscar',
++    ),
+     path(
+         'api/produtos/cadastro/fotos-lote/planilha/',
+         views_fotos_lote.api_fotos_lote_planilha,
+diff --git a/produtos/views.py b/produtos/views.py
+index da6c8d94..b48fedb2 100644
+--- a/produtos/views.py
++++ b/produtos/views.py
+@@ -160,7 +160,7 @@ from .entrega_pdv_pendente_util import (
+     adiar_entrega_caixa_um_dia,
+     assumir_entrega_loja,
+     cancelar_entrega_pendente_pdv,
+-    data_cartao_maquina_escolhida,
++    data_pagamento_entrega_escolhida,
+     concluir_entrega_paga_overlay,
+     filtrar_qs_por_loja,
+     iso_relogio_loja,
+@@ -13994,14 +13994,18 @@ def caixa_fechar(request):
+         "qtd": 0,
+         "texto": "",
+     }
+-    aviso_cartao_entrega_ontem = estado_conf.get("aviso_cartao_entrega_ontem") or {
+-        "tem": False,
+-        "valor": "0.00",
+-        "valor_br": "0,00",
+-        "qtd": 0,
+-        "texto": "",
+-        "linhas": [],
+-    }
++    aviso_pagamento_entrega_dia_anterior = (
++        estado_conf.get("aviso_pagamento_entrega_dia_anterior")
++        or estado_conf.get("aviso_cartao_entrega_ontem")
++        or {
++            "tem": False,
++            "valor": "0.00",
++            "valor_br": "0,00",
++            "qtd": 0,
++            "texto": "",
++            "linhas": [],
++        }
++    )
+     aviso_reserva_vila = estado_conf.get("aviso_reserva_vila") or {
+         "tem": False,
+         "valor": "0.00",
+@@ -14045,7 +14049,7 @@ def caixa_fechar(request):
+             "linhas_visiveis": linhas_visiveis,
+             "linhas_ocultas": linhas_ocultas,
+             "aviso_devolucao_dinheiro": aviso_devolucao_dinheiro,
+-            "aviso_cartao_entrega_ontem": aviso_cartao_entrega_ontem,
++            "aviso_pagamento_entrega_dia_anterior": aviso_pagamento_entrega_dia_anterior,
+             "aviso_reserva_vila": aviso_reserva_vila,
+             "linhas_com_movimento": [L for L in linhas_conferencia if L.get("com_movimento")],
+             "linhas_sem_movimento": [L for L in linhas_conferencia if not L.get("com_movimento")],
+@@ -30436,8 +30440,17 @@ def _persistir_venda_agro(
+     pagamentos_json = pagamentos_json_com_metadados_de_payload(data)
+     if not pagamentos_json and total > 0:
+         pagamentos_json = [{"forma": forma or "Outro", "valor": float(total.quantize(Decimal("0.01")))}]
+-    cartao_dia = data_cartao_maquina_escolhida(data, pagamentos_json)
+-    cartao_ontem = cartao_dia is not None
++    pagamento_dia = data_pagamento_entrega_escolhida(data, pagamentos_json)
++    pagamento_dia_anterior = pagamento_dia is not None
++    if pagamento_dia is not None and isinstance(pagamentos_json, list):
++        for row in pagamentos_json:
++            if not isinstance(row, dict):
++                continue
++            forma_linha = normalizar_forma_pagamento_caixa(
++                str(row.get("forma") or row.get("formaPagamento") or "")
++            )
++            if forma_linha != "Fiado":
++                row["data_recebimento_entrega"] = pagamento_dia.isoformat()
+     fiado_cron: list = []
+     if isinstance(pagamentos_json, list):
+         for row in pagamentos_json:
+@@ -30492,8 +30505,9 @@ def _persistir_venda_agro(
+                 nfce_solicitada=nfce_solicitada,
+                 deposito=dep_v,
+                 client_request_id=client_req or None,
+-                cartao_maquina_dia_anterior=cartao_ontem,
+-                cartao_maquina_dia=cartao_dia,
++                # Campos legados: armazenam a data do pagamento da entrega.
++                cartao_maquina_dia_anterior=pagamento_dia_anterior,
++                cartao_maquina_dia=pagamento_dia,
+             )
+             transaction.savepoint_commit(sid)
+         except Exception as exc_create:
+diff --git a/produtos/views_fotos_lote.py b/produtos/views_fotos_lote.py
+index c0ee2e00..679c2cca 100644
+--- a/produtos/views_fotos_lote.py
++++ b/produtos/views_fotos_lote.py
+@@ -10,6 +10,7 @@ from django.views.decorators.http import require_GET, require_POST
+ 
+ from produtos.fotos_lote_util import (
+     FotoLoteErro,
++    buscar_produtos_catalogo,
+     catalogo_postgres_ligado,
+     fotos_lote_modo_simplificado,
+     criar_lote,
+@@ -133,21 +134,56 @@ def _json(request) -> dict:
+     return data
+ 
+ 
++def _empresa_painel_leitura(request) -> int | None:
++    """Empresa do operador da Gestão, se o PIN estiver válido na sessão Django."""
++    try:
++        return _contexto(request)["empresa_id"]
++    except FotoLoteErro:
++        return None
++
++
+ @login_required(login_url="/entrar/")
+ @require_GET
+ def api_fotos_lote_painel(request):
+-    if not catalogo_postgres_ligado():
++    if _operador_ativo(request) is None:
++        return JsonResponse({"ok": False, "erro": "Entre de novo para usar fotos em lote."}, status=403)
++    empresa_id = _empresa_painel_leitura(request)
++    return JsonResponse(painel(request.GET.get("categoria") or "", empresa_id=empresa_id))
++
++
++@login_required(login_url="/entrar/")
++@require_GET
++def api_fotos_lote_buscar(request):
++    """Leitura do catálogo (motor Gestão). Login basta; PIN só em conferir/gravar."""
++    if _operador_ativo(request) is None:
+         return JsonResponse(
+-            {
+-                "ok": False,
+-                "ligado": False,
+-                "erro": "Fotos em lote só grava quando o catálogo da loja está no Agro. Aqui está desligado.",
+-            },
++            {"ok": False, "erro": "Entre de novo para usar fotos em lote."},
+             status=403,
+         )
++    grava_pg = catalogo_postgres_ligado()
++    termo = str(request.GET.get("q") or "").strip()
++    if not termo or len(termo) < 2 or (termo.isdigit() and len(termo) < 4):
++        return JsonResponse(
++            {
++                "ok": True,
++                "produtos": [],
++                "ligado": grava_pg,
++                "catalogo_grava_postgres": grava_pg,
++            }
++        )
+     try:
+-        ctx = _contexto(request)
+-        return JsonResponse(painel(request.GET.get("categoria") or "", empresa_id=ctx["empresa_id"]))
++        lim = int(request.GET.get("limit") or 120)
++    except (TypeError, ValueError):
++        lim = 120
++    try:
++        return JsonResponse(
++            {
++                "ok": True,
++                "produtos": buscar_produtos_catalogo(termo, limit=lim),
++                "ligado": grava_pg,
++                "catalogo_grava_postgres": grava_pg,
++            }
++        )
+     except FotoLoteErro as exc:
+         return _erro(exc)
+ 
+diff --git a/scripts/verify_cartao_entrega_dia_anterior.py b/scripts/verify_cartao_entrega_dia_anterior.py
+index e2962873..9be6e951 100644
+--- a/scripts/verify_cartao_entrega_dia_anterior.py
++++ b/scripts/verify_cartao_entrega_dia_anterior.py
+@@ -27,7 +27,7 @@ from produtos.caixa_util import (
+     linha_eh_cartao_maquina,
+     linha_passa_na_maquininha,
+     linhas_conferencia_fechar,
+-    resumo_cartao_entrega_dia_anterior,
++    resumo_pagamento_entrega_dia_anterior,
+     serializar_estado_conferencia_fechar,
+ )
+ from produtos.entrega_pdv_pendente_util import (
+@@ -78,6 +78,7 @@ class _Venda:
+         self.pk = pk
+         self.pagamentos_json = pagamentos
+         self.cartao_maquina_dia_anterior = flag
++        self.cartao_maquina_dia = None
+         self.devolvida_em = None
+         self.forma_pagamento = ""
+         self.total = 0
+@@ -101,6 +102,7 @@ class _Sessao:
+ 
+ 
+ def main() -> int:
++    data_pagamento_ontem = (timezone.localdate() - timedelta(days=1)).isoformat()
+     check("cartão débito", linha_eh_cartao_maquina("Cartão de débito"))
+     check("cartão MP", linha_eh_cartao_maquina("Cartão de crédito — Mercado Pago"))
+     check("pix fora do cartão", not linha_eh_cartao_maquina("PIX"))
+@@ -114,28 +116,58 @@ def main() -> int:
+         venda = _Venda(
+             1,
+             [
+-                {"forma": "Cartão de débito", "valor": 40},
+-                {"forma": "Dinheiro", "valor": 10},
++                {
++                    "forma": "Cartão de débito",
++                    "valor": 40,
++                    "data_recebimento_entrega": data_pagamento_ontem,
++                },
++                {
++                    "forma": "Dinheiro",
++                    "valor": 10,
++                    "data_recebimento_entrega": data_pagamento_ontem,
++                },
+             ],
+             flag=True,
+         )
+         esp, vendas, _, _ = _agregar_resumo_turno_sessao(_Sessao([venda]))
+-        check("cartão ontem fora do esperado", esp.get("Cartão de débito", Decimal("0")) == 0)
++        check("cartão recebido ontem fora do esperado", esp.get("Cartão de débito", Decimal("0")) == 0)
+         check(
+-            "dinheiro de hoje continua",
+-            esp.get("Dinheiro") == Decimal("110.00"),
++            "dinheiro recebido ontem também fica fora",
++            esp.get("Dinheiro") == Decimal("100.00"),
+             str(esp.get("Dinheiro")),
+         )
+         check("vendas cartão zeradas", vendas.get("Cartão de débito", Decimal("0")) == 0)
+ 
++        venda_legada = _Venda(
++            46,
++            [
++                {"forma": "Cartão de débito", "valor": 40},
++                {"forma": "Dinheiro", "valor": 10},
++            ],
++            flag=True,
++        )
++        esp_legada, _, _, _ = _agregar_resumo_turno_sessao(_Sessao([venda_legada]))
++        check(
++            "venda antiga mista mantém dinheiro no esperado",
++            esp_legada.get("Dinheiro") == Decimal("110.00"),
++            str(esp_legada),
++        )
++        check(
++            "aviso antigo continua só cartão e Pix",
++            resumo_pagamento_entrega_dia_anterior([_Sessao([venda_legada])]).get("valor")
++            == "40.00",
++        )
++
+         normal = _Venda(2, [{"forma": "Cartão de crédito", "valor": 25}], flag=False)
+         esp2, _, _, _ = _agregar_resumo_turno_sessao(_Sessao([normal]))
+         check("cartão de hoje entra", esp2.get("Cartão de crédito") == Decimal("25.00"))
+ 
+-        av = resumo_cartao_entrega_dia_anterior([_Sessao([venda])])
++        venda.cartao_maquina_dia = timezone.localdate() - timedelta(days=1)
++        av = resumo_pagamento_entrega_dia_anterior([_Sessao([venda])])
+         check("aviso tem", av.get("tem") is True, str(av.get("valor")))
+-        check("aviso 40", av.get("valor") == "40.00")
+-        check("aviso some sem marca", resumo_cartao_entrega_dia_anterior([_Sessao([normal])]).get("tem") is False)
++        check("aviso inclui todas as formas pagas", av.get("valor") == "50.00")
++        check("aviso informa data recebida", "recebido em" in av.get("texto", ""))
++        check("aviso some sem marca", resumo_pagamento_entrega_dia_anterior([_Sessao([normal])]).get("tem") is False)
+ 
+         mp = _Venda(
+             3,
+@@ -158,13 +190,13 @@ def main() -> int:
+             "point ontem não cai no débito comum",
+             esp_mp.get("Cartão de débito", Decimal("0")) == 0,
+         )
+-        av_mp = resumo_cartao_entrega_dia_anterior([_Sessao([mp])])
++        av_mp = resumo_pagamento_entrega_dia_anterior([_Sessao([mp])])
+         check("aviso point 55", av_mp.get("valor") == "55.00" and av_mp.get("tem") is True)
+ 
+         pix = _Venda(4, [{"forma": "PIX", "valor": 30}], flag=True)
+         esp_pix, _, _, _ = _agregar_resumo_turno_sessao(_Sessao([pix]))
+         check("pix de outro dia fora do esperado", esp_pix.get("PIX", Decimal("0")) == 0)
+-        av_pix = resumo_cartao_entrega_dia_anterior([_Sessao([pix])])
++        av_pix = resumo_pagamento_entrega_dia_anterior([_Sessao([pix])])
+         check("pix de outro dia gera aviso", av_pix.get("tem") is True and av_pix.get("valor") == "30.00")
+         pix_hoje = _Venda(41, [{"forma": "PIX", "valor": 12}], flag=False)
+         esp_pix_hoje, _, _, _ = _agregar_resumo_turno_sessao(_Sessao([pix_hoje]))
+@@ -172,18 +204,53 @@ def main() -> int:
+ 
+         misto = _Venda(
+             42,
+-            [{"forma": "PIX", "valor": 20}, {"forma": "Dinheiro", "valor": 5}],
++            [
++                {
++                    "forma": "PIX",
++                    "valor": 20,
++                    "data_recebimento_entrega": data_pagamento_ontem,
++                },
++                {
++                    "forma": "Dinheiro",
++                    "valor": 5,
++                    "data_recebimento_entrega": data_pagamento_ontem,
++                },
++            ],
+             flag=True,
+         )
+         esp_m, _, _, _ = _agregar_resumo_turno_sessao(_Sessao([misto]))
+         check(
+-            "pix misturado fora e dinheiro fica",
+-            esp_m.get("PIX", Decimal("0")) == 0 and esp_m.get("Dinheiro") == Decimal("105.00"),
++            "formas pagas no mesmo dia escolhido ficam fora",
++            esp_m.get("PIX", Decimal("0")) == 0 and esp_m.get("Dinheiro") == Decimal("100.00"),
+             str(esp_m.get("Dinheiro")),
+         )
+         check(
+-            "aviso só o pix misturado",
+-            resumo_cartao_entrega_dia_anterior([_Sessao([misto])]).get("valor") == "20.00",
++            "aviso soma formas pagas misturadas",
++            resumo_pagamento_entrega_dia_anterior([_Sessao([misto])]).get("valor") == "25.00",
++        )
++        misto_fiado = _Venda(
++            45,
++            [
++                {
++                    "forma": "Dinheiro",
++                    "valor": 5,
++                    "data_recebimento_entrega": data_pagamento_ontem,
++                },
++                {"forma": "Fiado", "valor": 20},
++            ],
++            flag=True,
++        )
++        esp_mf, _, _, _ = _agregar_resumo_turno_sessao(_Sessao([misto_fiado]))
++        check(
++            "fiado permanece no dia atual",
++            esp_mf.get("Dinheiro", Decimal("0")) == Decimal("100.00")
++            and esp_mf.get("Fiado", Decimal("0")) == Decimal("20.00"),
++            str(esp_mf),
++        )
++        check(
++            "aviso não conta fiado como recebido",
++            resumo_pagamento_entrega_dia_anterior([_Sessao([misto_fiado])]).get("valor")
++            == "5.00",
+         )
+ 
+         pix_mp = _Venda(
+@@ -199,7 +266,7 @@ def main() -> int:
+         check("pix MP não cai no pix comum", esp_pm.get("PIX", Decimal("0")) == 0)
+         check(
+             "aviso pix MP",
+-            resumo_cartao_entrega_dia_anterior([_Sessao([pix_mp])]).get("valor") == "18.00",
++            resumo_pagamento_entrega_dia_anterior([_Sessao([pix_mp])]).get("valor") == "18.00",
+         )
+ 
+         pix_conta = _Venda(
+@@ -211,7 +278,7 @@ def main() -> int:
+         check("pix da conta fora do esperado", esp_pc.get("PIX", Decimal("0")) == 0)
+         check(
+             "aviso pix da conta",
+-            resumo_cartao_entrega_dia_anterior([_Sessao([pix_conta])]).get("valor") == "7.00",
++            resumo_pagamento_entrega_dia_anterior([_Sessao([pix_conta])]).get("valor") == "7.00",
+         )
+ 
+         dev_pix = _Mov("retirada", "PIX", 30, "Devolução venda #4")
+@@ -225,13 +292,13 @@ def main() -> int:
+         parc = _Venda(5, [{"forma": "Cartão de crédito parcelado", "valor": 80}], flag=True)
+         esp_p, _, _, _ = _agregar_resumo_turno_sessao(_Sessao([parc]))
+         check("parcelado ontem fora do crédito", esp_p.get("Cartão de crédito", Decimal("0")) == 0)
+-        check("aviso parcelado 80", resumo_cartao_entrega_dia_anterior([_Sessao([parc])]).get("valor") == "80.00")
++        check("aviso parcelado 80", resumo_pagamento_entrega_dia_anterior([_Sessao([parc])]).get("valor") == "80.00")
+ 
+         dev_card = _Mov("retirada", "Cartão de débito", 40, "Devolução venda #1")
+         esp_d, _, _, ret_d = _agregar_resumo_turno_sessao(_Sessao([venda], [dev_card]))
+         check("devolução do cartão de ontem não fura o esperado", esp_d.get("Cartão de débito", Decimal("0")) == 0)
+         check("devolução do cartão de ontem não entra em retirada", ret_d.get("Cartão de débito", Decimal("0")) == 0)
+-        check("dinheiro da mesma venda segue", esp_d.get("Dinheiro") == Decimal("110.00"))
++        check("dinheiro de venda datada ontem não soma hoje", esp_d.get("Dinheiro") == Decimal("100.00"))
+ 
+         so_card = _Venda(7, [{"forma": "Cartão de crédito", "valor": 40}], flag=True)
+         dev_din = _Mov("retirada", "Dinheiro", 40, "Devolução venda #7")
+@@ -244,13 +311,13 @@ def main() -> int:
+         check("crédito de ontem continua fora", esp_dd.get("Cartão de crédito", Decimal("0")) == 0)
+ 
+         outra = _Venda(8, [{"forma": "Cartão de débito", "valor": 15}], flag=True)
+-        av2 = resumo_cartao_entrega_dia_anterior([_Sessao([venda, outra])])
+-        check("duas entregas somam 55", av2.get("valor") == "55.00" and av2.get("qtd") == 2)
++        av2 = resumo_pagamento_entrega_dia_anterior([_Sessao([venda, outra])])
++        check("duas entregas somam 65", av2.get("valor") == "65.00" and av2.get("qtd") == 2)
+ 
+         venda.devolvida_em = timezone.now()
+         check(
+             "venda devolvida some do aviso",
+-            resumo_cartao_entrega_dia_anterior([_Sessao([venda])]).get("tem") is False,
++            resumo_pagamento_entrega_dia_anterior([_Sessao([venda])]).get("tem") is False,
+         )
+         venda.devolvida_em = None
+ 
+@@ -258,10 +325,10 @@ def main() -> int:
+         card_linhas = [L for L in linhas if str(L["forma"]).lower().startswith("cart")]
+         check("fechar não lista cartão zerado", card_linhas == [])
+         estado = serializar_estado_conferencia_fechar([_Sessao([venda])], deposito="centro")
+-        check("json do fechar traz o aviso", (estado.get("aviso_cartao_entrega_ontem") or {}).get("tem") is True)
++        check("json do fechar traz o aviso", (estado.get("aviso_pagamento_entrega_dia_anterior") or {}).get("tem") is True)
+         dia_aviso = timezone.localdate() - timedelta(days=3)
+         venda.cartao_maquina_dia = dia_aviso
+-        texto_av = (resumo_cartao_entrega_dia_anterior([_Sessao([venda])]).get("texto") or "")
++        texto_av = (resumo_pagamento_entrega_dia_anterior([_Sessao([venda])]).get("texto") or "")
+         check("aviso cita o dia escolhido", dia_aviso.strftime("%d/%m/%Y") in texto_av)
+     finally:
+         pm.PdvMercadoPagoPointOrder = real_mp
+@@ -336,12 +403,27 @@ def main() -> int:
+             ),
+         )
+         check(
+-            "recusa só dinheiro",
+-            not cartao_maquina_dia_anterior_aceito(
++            "aceita dinheiro",
++            cartao_maquina_dia_anterior_aceito(
+                 {"cartao_maquina_dia_anterior": True, "pedido_entrega_pendente_id": 9},
+                 [{"forma": "Dinheiro", "valor": 15}],
+             ),
+         )
++        for forma in ("Vale crédito", "Cashback", "Outro", "Cartão de crédito"):
++            check(
++                f"aceita forma {forma}",
++                cartao_maquina_dia_anterior_aceito(
++                    {"cartao_maquina_dia_anterior": True, "pedido_entrega_pendente_id": 9},
++                    [{"forma": forma, "valor": 15}],
++                ),
++            )
++        check(
++            "recusa fiado sem pagamento",
++            not cartao_maquina_dia_anterior_aceito(
++                {"cartao_maquina_dia_anterior": True, "pedido_entrega_pendente_id": 9},
++                [{"forma": "Fiado", "valor": 15}],
++            ),
++        )
+         check(
+             "aceita texto ontem",
+             cartao_maquina_dia_anterior_aceito(
+@@ -387,12 +469,14 @@ def main() -> int:
+     state_js = (ROOT / "produtos/static/produtos/js/pdv_state.js").read_text(encoding="utf-8")
+     caixa = (ROOT / "produtos/templates/produtos/caixa_fechar.html").read_text(encoding="utf-8")
+     pagamento = (ROOT / "produtos/templates/produtos/partials/pdv/step_pagamento.html").read_text(encoding="utf-8")
++    relatorio = (ROOT / "produtos/caixa_relatorio_util.py").read_text(encoding="utf-8")
+     views = (ROOT / "produtos/views.py").read_text(encoding="utf-8")
+     mig = (ROOT / "produtos/migrations/0134_vendaagro_cartao_maquina_dia_anterior.py").read_text(encoding="utf-8")
+     mig135 = (ROOT / "produtos/migrations/0135_vendaagro_cartao_maquina_dia.py").read_text(encoding="utf-8")
+-    check("pdv pergunta o dia", "O cartão ou o Pix passou em qual dia?" in pagamento)
+-    check("botão passou hoje", 'id="pdv-cartao-dia-hoje"' in pagamento)
+-    check("botão passou ontem", 'id="pdv-cartao-dia-ontem"' in pagamento)
++    check("pdv pergunta o dia de qualquer pagamento", "Em que dia o pagamento desta entrega foi recebido?" in pagamento)
++    check("PDV inclui formas pagas e exclui fiado", "lancamentosTemPagamento" in wizard and "f !== 'fiado'" in wizard)
++    check("botão recebido hoje caixa", "RECEBIDO HOJE - CONTARÁ NO CAIXA DE HOJE" in pagamento)
++    check("botão recebido ontem caixa", "RECEBIDO ONTEM - CONTARÁ NO CAIXA DE ONTEM" in pagamento)
+     check("botão outro dia", 'id="pdv-cartao-dia-outro"' in pagamento)
+     check("calendário novo", "AgroDatePicker.calOpen" in wizard and "agro-date-picker" in pagamento)
+     check("payload ontem ou outro dia", "escCartao === 'ontem' || escCartao === 'outro'" in wizard)
+@@ -400,10 +484,12 @@ def main() -> int:
+     check("retomar manda o dia", "criadoEm: ent.criado_em" in wizard)
+     check("state guarda lancadaEm", "lancadaEm:" in state_js)
+     check("state guarda a data", "cartaoMaquinaData:" in state_js)
+-    check("fechar caixa faixa", "cf-aviso-cartao-entrega-ontem" in caixa)
+-    check("fechar atualiza sozinho", "aplicarAvisoCartaoEntregaOntem" in caixa)
+-    check("grava na venda", "cartao_maquina_dia_anterior=cartao_ontem" in views)
+-    check("grava o dia escolhido", "cartao_maquina_dia=cartao_dia" in views)
++    check("fechar caixa faixa", "cf-aviso-pagamento-entrega-data-anterior" in caixa)
++    check("fechar atualiza sozinho", "aplicarAvisoPagamentoEntregaDataAnterior" in caixa)
++    check("relatório identifica a data de pagamento", "pagamento recebido em" in relatorio)
++    check("grava a marca de data na venda", "cartao_maquina_dia_anterior=pagamento_dia_anterior" in views)
++    check("grava o dia escolhido", "cartao_maquina_dia=pagamento_dia" in views)
++    check("data nova fica nas linhas pagas", "data_recebimento_entrega" in views)
+     check("migrate 0134", "cartao_maquina_dia_anterior" in mig and "0133_pedido_entrega_data_prevista" in mig)
+     check("migrate 0135", "cartao_maquina_dia" in mig135 and "0134_vendaagro_cartao_maquina_dia_anterior" in mig135)
+ 

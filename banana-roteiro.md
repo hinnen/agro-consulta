@@ -4,7 +4,7 @@
 
 **Renan:** anexe `@banana-roteiro` (ou só descreva a tarefa — a rule Cursor já puxa este arquivo).
 
-**Pronto para envio (16/12 · pacote unificado):** **FOTOS-LOTE busca + ENTREGA pagamento-data + NFC dinheiro (flag)** · **`teste` v27.26.229** @ `815d57e7` · status **pronto para envio à produção** (loja ainda **v27.26.212** @ `fc2fcea9` até frase+senha). **Fora:** Zap · catálogo/frete · #44 via localização · FISCAL-PDF massa · resto só-teste.
+**Pronto para envio (16/12 · pacote unificado):** fotos lote + entrega #39 + NFC dinheiro (flag off) · **`teste` v27.26.229** @ `d0ff1632` · corte PREP **`2051b168`** · **aguarda senha** (loja **v27.26.212** @ `fc2fcea9`) · runbook `docs/DEPLOY-PREP-1612-pacote-unificado.md`. **Fora:** Zap · catálogo · #44 · FISCAL-PDF.
 
 **Loja (16/12):** **Busca rápida em Fotos em lote** · **v27.26.212** @ `fc2fcea9` · Live às **12:23 BRT**, Render `dep-dchap9942hec73ch35i0`; `/healthz` 200 · rollback: `git push origin cc38a1c18bc226c097c2d40edf09adde2099d55b:producao` · `docs/ROLLBACK-CHECKLIST-1612-fotos-lote-busca.md`.
 
