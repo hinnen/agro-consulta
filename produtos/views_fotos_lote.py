@@ -134,6 +134,14 @@ def _json(request) -> dict:
     return data
 
 
+def _empresa_painel_leitura(request) -> int | None:
+    """Empresa do operador da Gestão, se o PIN estiver válido na sessão Django."""
+    try:
+        return _contexto(request)["empresa_id"]
+    except FotoLoteErro:
+        return None
+
+
 @login_required(login_url="/entrar/")
 @require_GET
 def api_fotos_lote_painel(request):
@@ -146,11 +154,10 @@ def api_fotos_lote_painel(request):
             },
             status=403,
         )
-    try:
-        ctx = _contexto(request)
-        return JsonResponse(painel(request.GET.get("categoria") or "", empresa_id=ctx["empresa_id"]))
-    except FotoLoteErro as exc:
-        return _erro(exc)
+    if _operador_ativo(request) is None:
+        return JsonResponse({"ok": False, "erro": "Entre de novo para usar fotos em lote."}, status=403)
+    empresa_id = _empresa_painel_leitura(request)
+    return JsonResponse(painel(request.GET.get("categoria") or "", empresa_id=empresa_id))
 
 
 @login_required(login_url="/entrar/")

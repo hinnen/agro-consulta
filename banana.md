@@ -1736,8 +1736,9 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 | Fotos em lote — miniatura PNG ChatGPT, busca nome/GM/EAN | **FOTOS-LOTE-PREVIEW-BUSCA** | **NÃO** | **27.26.219** |
 | Fotos em lote — `gm0066`, `billydog`, vínculo em duas linhas | **FOTOS-LOTE-BUSCA-CATEGORIA** | merge **0168** no PC | **27.26.218** |
 | Fotos em lote — Conferir sobe pasta/foto (antes da busca) | **FOTOS-LOTE-MIGRATE-MERGE** | **SIM** `0168` | **27.26.218** |
+| Fotos em lote — categorias vazias após abrir o modal | **FOTOS-LOTE-PAINEL-LEITURA** | **NÃO** | **27.26.221** |
 
-**Tip `teste`:** `03344623` · VERSION **27.26.220** · #39 rótulos **RECEBIDO HOJE/ONTEM — CONTARÁ NO CAIXA** no overlay fechar · fotos prévia/busca **27.26.219** · merge `0168` no PC local. **Produção:** não enviado (loja **v27.26.212** @ `fc2fcea9`).
+**Tip `teste`:** após push deste fix · VERSION **27.26.221** · #39 **27.26.220** · prévia/busca **27.26.219** · painel leitura **27.26.221**. **Produção:** não enviado (loja **v27.26.212** @ `fc2fcea9`).
 
 ### 🟡 Só no teste — Sugestão #39: pagamento de entrega em outro dia · 16/12
 
@@ -1797,6 +1798,16 @@ O Plus Code já existe em `ClienteAgro.plus_code` e `PedidoEntrega.plus_code`, e
 **Renan no PC:** `git pull origin teste` → `python manage.py migrate` (deve aplicar **0165–0168** conforme o que faltar) → **Ctrl+F5** → reiniciar `runserver` se estiver rodando → Gestão com PIN → Cadastro → Fotos em lote → escolher categoria → **Conferir** com uma foto.
 **Prova:** `GestaoAuthPainelTests.test_receber_http_multipart_com_gestao_pin` OK (migrations off no banco temporário). Gestão e busca **#44** intactos.
 
+### 🟡 Só no teste — Fotos em lote: categorias no painel · 16/12
+
+| Pacote | Status | Migrate | O quê |
+| ------ | ------ | ------- | ----- |
+| **FOTOS-LOTE-PAINEL-LEITURA** | 🟡 Só no teste · VERSION **27.26.221** | **NÃO** | GET do painel lista categorias e contagem com login staff, sem exigir PIN da Gestão na sessão Django. Gravar/receber/escolher continuam com PIN+operador. Modal só abre depois do painel carregar (não fica select vazio). |
+
+**Causa:** PIN só no `sessionStorage` abria o modal mas a API do painel respondia 403 sem `gestao_pin_liberado`.
+**Prova:** `GestaoAuthPainelTests.test_painel_staff_sem_gestao_pin_lista_categorias` (migrations off).
+**Conferir no PC:** Ctrl+F5 → Cadastro → Fotos em lote → categorias e contagem aparecem; ao enviar fotos pede PIN se ainda não tiver na sessão.
+**Produção:** não enviado.
 ### ✅ CHECKLIST ÚNICO — Busca em Fotos em lote · ✅ no ar · v27.26.212
 
 | Pacote | Status | Migrate | O quê |

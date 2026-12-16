@@ -153,19 +153,22 @@
     }
   }
 
+  function mostrarModalPainel() {
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    categoriaEl.focus();
+  }
+
   function abrir() {
-    function abrirPainel() {
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-      categoriaEl.focus();
-      carregarPainel(categoriaEl.value || '');
+    function carregarAntesDeMostrar() {
+      carregarPainel(categoriaEl.value || '', false, mostrarModalPainel);
     }
-    /* Sempre valida no servidor — sessionStorage «gestao ok» sozinho não libera o painel. */
+    /* Sempre valida no servidor — sessionStorage «gestao ok» sozinho não abre o modal vazio. */
     if (window.gmSspinGarantirOperador) {
-      window.gmSspinGarantirOperador(abrirPainel, { titulo: 'PIN da Gestão' });
+      window.gmSspinGarantirOperador(carregarAntesDeMostrar, { titulo: 'PIN da Gestão' });
       return;
     }
-    abrirPainel();
+    carregarAntesDeMostrar();
   }
 
   function fechar() {
@@ -185,7 +188,7 @@
     aplicarModoSimplificado(data.modo_simplificado !== false);
   }
 
-  function carregarPainel(categoria, tentouPin) {
+  function carregarPainel(categoria, tentouPin, aoOk) {
     var url = '/api/produtos/cadastro/fotos-lote/painel/' + (categoria ? ('?categoria=' + encodeURIComponent(categoria)) : '');
     fetch(url, { credentials: 'same-origin' })
       .then(function (r) {
@@ -206,7 +209,7 @@
           ) {
             limparGestaoLocalSeExistir();
             window.gmSspinGarantirOperador(function () {
-              carregarPainel(categoria, true);
+              carregarPainel(categoria, true, aoOk);
             }, { titulo: 'PIN da Gestão' });
             return;
           }
@@ -217,6 +220,7 @@
           return;
         }
         aplicarPainel(data, categoria);
+        if (typeof aoOk === 'function') aoOk();
       })
       .catch(function () { aviso('Não consegui abrir as categorias.'); });
   }

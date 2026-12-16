@@ -292,9 +292,14 @@ class GestaoAuthPainelTests(TestCase):
         self.assertEqual(body.get("gestao_operador"), "Maria Loja")
         self.assertFalse(body.get("fresco"))
 
-    def test_painel_sem_gestao_pin_recusa(self):
+    def test_painel_staff_sem_gestao_pin_lista_categorias(self):
+        _produto("rac_sem_pin", "Ração sem PIN", categoria="Racoes")
         r = self.client.get("/api/produtos/cadastro/fotos-lote/painel/")
-        self.assertEqual(r.status_code, 403)
+        self.assertEqual(r.status_code, 200)
+        body = r.json()
+        self.assertTrue(body.get("ok"))
+        cats = body.get("categorias") or []
+        self.assertIn("Racoes", cats)
 
     def test_receber_http_multipart_com_gestao_pin(self):
         from django.core.files.uploadedfile import SimpleUploadedFile
