@@ -1,0 +1,172 @@
+diff --git a/VERSION b/VERSION
+index 35e5548f..399c1cd6 100644
+--- a/VERSION
++++ b/VERSION
+@@ -1 +1 @@
+-27.26.196
++27.26.200
+diff --git a/produtos/nfce_sp_emissao_util.py b/produtos/nfce_sp_emissao_util.py
+index 5da701ad..5fa85ed1 100644
+--- a/produtos/nfce_sp_emissao_util.py
++++ b/produtos/nfce_sp_emissao_util.py
+@@ -625,9 +625,7 @@ def _montar_xml_nfce(
+         if v_tot_trib_item > 0:
+             _sub(imposto, "vTotTrib", _q2(v_tot_trib_item))
+         icms = _sub(imposto, "ICMS")
+-        icmssn = _sub(icms, "ICMSSN102")
+-        _sub(icmssn, "orig", fis["origem"])
+-        _sub(icmssn, "CSOSN", fis["csosn"])
++        _anexar_icms_sn_item_nfce(icms, fis)
+         pis = _sub(imposto, "PIS")
+         pisnt = _sub(pis, "PISNT")
+         _sub(pisnt, "CST", "07")
+@@ -929,17 +927,48 @@ def _parse_retorno_autorizacao(soap_text: str, *, xml_nfe_assinado: str = "") ->
+     return out
+ 
+ 
++def _csosn_nfce_digitos(fis: dict[str, str]) -> str:
++    return re.sub(r"\D", "", str(fis.get("csosn") or ""))[:3].zfill(3)
++
++
++def _anexar_icms_sn_item_nfce(icms: ET.Element, fis: dict[str, str]) -> None:
++    """Grupo XML ICMS-SN conforme CSOSN (evita SEFAZ 225 por ICMSSN102 + CSOSN 500/900/202)."""
++    from produtos.nfe_saida_tributacao_util import _grupo_xml_icms_csosn
++
++    cs = _csosn_nfce_digitos(fis)
++    grupo = _grupo_xml_icms_csosn(cs) or "ICMSSN102"
++    icmssn = _sub(icms, grupo)
++    origem = re.sub(r"\D", "", str(fis.get("origem") or "0"))[:1] or "0"
++    _sub(icmssn, "orig", origem)
++    _sub(icmssn, "CSOSN", cs)
++
++
++_CSOSN_NFCE_EXIGE_CADASTRO_SIMPLES = frozenset({"101", "201", "500", "900"})
++
++
+ def _validar_fiscal_itens_nfce(itens: list, fiscal_rows: list[dict[str, str]]) -> str | None:
++    from produtos.nfe_saida_tributacao_util import _grupo_xml_icms_csosn
++
+     for idx, item in enumerate(itens, start=1):
+         fis = fiscal_rows[idx - 1] if idx - 1 < len(fiscal_rows) else {}
++        nome = (item.descricao or f"Item {idx}")[:50]
+         ncm = re.sub(r"\D", "", str(fis.get("ncm") or ""))
+         if len(ncm) != 8:
+-            nome = (item.descricao or f"Item {idx}")[:50]
+             return f"Produto «{nome}» com NCM inválido ({ncm or 'vazio'}). Ajuste no cadastro/gestão."
+         cfop = re.sub(r"\D", "", str(fis.get("cfop") or ""))
+         if len(cfop) != 4:
+-            nome = (item.descricao or f"Item {idx}")[:50]
+             return f"Produto «{nome}» com CFOP inválido ({cfop or 'vazio'})."
++        cs = _csosn_nfce_digitos(fis)
++        if cs in _CSOSN_NFCE_EXIGE_CADASTRO_SIMPLES:
++            return (
++                f"Produto «{nome}» com CSOSN {cs} — cupom NFC-e precisa de 102, 103, 300 ou 400 "
++                f"(ou 202/203 com grupo certo). Ajuste no cadastro fiscal ou fale com o contador."
++            )
++        if not _grupo_xml_icms_csosn(cs):
++            return (
++                f"Produto «{nome}» com CSOSN {cs} não suportado no cupom. "
++                "Use CSOSN 102 no cadastro fiscal."
++            )
+     return None
+ 
+ 
+diff --git a/produtos/tests_nfce_loja.py b/produtos/tests_nfce_loja.py
+index 0629efe8..ad264eca 100644
+--- a/produtos/tests_nfce_loja.py
++++ b/produtos/tests_nfce_loja.py
+@@ -1,6 +1,8 @@
+ """NFC-e emitente por loja (Centro × Vila) — helpers sem SEFAZ."""
+ from __future__ import annotations
+ 
++import re
++
+ from django.test import SimpleTestCase
+ 
+ 
+@@ -487,6 +489,85 @@ class NfceDescontoRateioTests(SimpleTestCase):
+         self.assertEqual(v_frete, Decimal("0.00"))
+         self.assertEqual(v_nf, Decimal("0.00"))
+ 
++    def test_xml_csosn_400_usa_icmssn102(self):
++        import xml.etree.ElementTree as ET
++        from datetime import datetime
++        from decimal import Decimal
++        from unittest.mock import patch
++
++        from produtos.nfce_sp_emissao_util import NS, _montar_xml_nfce
++
++        class Item:
++            quantidade = Decimal("1")
++            valor_unitario = Decimal("10")
++            valor_total = Decimal("10")
++            codigo = "G1"
++            produto_id_externo = "1"
++            descricao = "P"
++            unidade = "UN"
++
++        class Venda:
++            pk = 3
++            total = Decimal("10")
++            frete = Decimal("0")
++            pagamentos_json = [{"forma": "Pix", "valor": 10}]
++            cliente_nome = ""
++
++        cfg = {
++            "tp_amb": 2,
++            "cnpj": "48900774000103",
++            "razao_social": "TESTE",
++            "fantasia": "TESTE",
++            "logradouro": "RUA",
++            "numero": "1",
++            "bairro": "CENTRO",
++            "cmun": "3524600",
++            "cidade": "JACUPIRANGA",
++            "uf": "SP",
++            "cep": "11940000",
++            "fone": "",
++            "ie": "123456789012",
++            "csc_id": "1",
++            "csc_token": "abc",
++        }
++        fis = {"ncm": "01012100", "cfop": "5102", "origem": "0", "csosn": "400", "cest": ""}
++        with patch("produtos.nfce_sp_emissao_util.ibpt_valor_item", return_value=Decimal("0")), patch(
++            "produtos.nfce_sp_emissao_util.calcular_ibpt_venda_itens",
++            return_value={"ibpt_texto": "ok"},
++        ), patch("produtos.nfce_sp_emissao_util._qr_code_url", return_value="https://x"):
++            xml_body, _ = _montar_xml_nfce(
++                cfg,
++                Venda(),
++                [Item()],
++                serie=21,
++                numero=4,
++                chave="35" + "0" * 42,
++                dh_emi=datetime(2026, 12, 15, 12, 0, 0),
++                cpf_dest="",
++                fiscal_itens=[fis],
++            )
++        self.assertIn("<ICMSSN102>", xml_body)
++        self.assertIn("<CSOSN>400</CSOSN>", xml_body)
++        self.assertIsNone(re.search(r"<ICMSSN102>.*?<CSOSN>500</CSOSN>", xml_body, re.DOTALL))
++        from produtos.nfe_saida_xml_validate_util import validar_xml_nfe_xsd, xsd_nfe_disponivel
++
++        if xsd_nfe_disponivel():
++            ok_xsd, det_xsd = validar_xml_nfe_xsd(xml_body)
++            self.assertTrue(ok_xsd, det_xsd)
++
++    def test_validar_fiscal_bloqueia_csosn_500_antes_sefaz(self):
++        from produtos.nfce_sp_emissao_util import _validar_fiscal_itens_nfce
++
++        class Item:
++            descricao = "Ração ST"
++
++        err = _validar_fiscal_itens_nfce(
++            [Item()],
++            [{"ncm": "23099020", "cfop": "5405", "csosn": "500", "origem": "0"}],
++        )
++        self.assertIsNotNone(err)
++        self.assertIn("CSOSN 500", err)
++
+ 
+ class DistDfeCnpjsDestinoTests(SimpleTestCase):
+     def test_inclui_centro_e_vila_fiscal(self):
