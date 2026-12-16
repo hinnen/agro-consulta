@@ -133,6 +133,107 @@ def totais_holerite(linhas: list[dict]) -> dict:
     }
 
 
+def _parcela_holerite_label(decimo) -> str:
+    from rh.models import DecimoTerceiroFuncionario
+
+    rotulo = (decimo.get_parcela_display() or "").strip()
+    if decimo.parcela == DecimoTerceiroFuncionario.Parcela.PRIMEIRA:
+        return "1ª PARCELA"
+    if decimo.parcela == DecimoTerceiroFuncionario.Parcela.SEGUNDA:
+        return "2ª PARCELA"
+    if decimo.parcela == DecimoTerceiroFuncionario.Parcela.UNICA:
+        return "PARCELA ÚNICA"
+    return rotulo.upper() if rotulo else "—"
+
+
+def linhas_para_holerite_decimo(decimo) -> list[dict]:
+    """Linhas do holerite do 13º: valor da parcela + ajustes; líquido = valor_liquido()."""
+    from rh.models import AjusteDecimoTerceiro
+
+    parcela_txt = _parcela_holerite_label(decimo)
+    base = Decimal(decimo.valor or 0)
+    linhas = []
+    if base:
+        linhas.append(
+            {
+                "codigo": f"{len(linhas) + 1:03d}",
+                "descricao": f"13º salário — {parcela_txt}",
+                "referencia": str(decimo.ano),
+                "provento": brl(base),
+                "desconto": "—",
+                "provento_num": base,
+                "desconto_num": Decimal("0"),
+            }
+        )
+    for ajuste in decimo.ajustes.all().order_by("id"):
+        valor = Decimal(ajuste.valor or 0)
+        if valor <= 0:
+            continue
+        desc = (ajuste.descricao or "").strip()
+        if ajuste.tipo == AjusteDecimoTerceiro.Tipo.ACRESCIMO:
+            prefixo = "Acréscimo"
+            provento, desconto = valor, None
+        else:
+            prefixo = "Desconto"
+            provento, desconto = None, valor
+        if desc.lower().startswith(prefixo.lower()):
+            texto = desc
+        else:
+            texto = f"{prefixo} — {desc}" if desc else prefixo
+        linhas.append(
+            {
+                "codigo": f"{len(linhas) + 1:03d}",
+                "descricao": texto,
+                "referencia": "—",
+                "provento": brl(provento) if provento is not None else "—",
+                "desconto": brl(desconto) if desconto is not None else "—",
+                "provento_num": provento or Decimal("0"),
+                "desconto_num": desconto or Decimal("0"),
+            }
+        )
+    return linhas
+
+
+def liquido_holerite_decimo(decimo) -> Decimal:
+    return decimo.valor_liquido()
+
+
+def _ordem_parcela_decimo(decimo) -> int:
+    from rh.models import DecimoTerceiroFuncionario
+
+    ordem = {
+        DecimoTerceiroFuncionario.Parcela.PRIMEIRA: 0,
+        DecimoTerceiroFuncionario.Parcela.SEGUNDA: 1,
+        DecimoTerceiroFuncionario.Parcela.UNICA: 2,
+    }
+    return ordem.get(decimo.parcela, 9)
+
+
+def decimos_ano_ordenados(decimos) -> list:
+    return sorted(decimos, key=lambda d: (_ordem_parcela_decimo(d), d.pk))
+
+
+def resumo_parcelas_ano(decimos) -> str:
+    partes = [_parcela_holerite_label(d) for d in decimos_ano_ordenados(decimos)]
+    return " + ".join(partes) if partes else "—"
+
+
+def linhas_para_holerite_decimo_ano(decimos) -> list[dict]:
+    """Holerite único do ano: linhas de cada parcela na ordem 1ª, 2ª, única."""
+    linhas: list[dict] = []
+    for decimo in decimos_ano_ordenados(decimos):
+        for ln in linhas_para_holerite_decimo(decimo):
+            copia = dict(ln)
+            copia["codigo"] = f"{len(linhas) + 1:03d}"
+            linhas.append(copia)
+    return linhas
+
+
+def liquido_holerite_decimo_ano(decimos) -> Decimal:
+    total = sum((d.valor_liquido() for d in decimos), Decimal("0"))
+    return total.quantize(Decimal("0.01"))
+
+
 def xlsx_fechamentos(fechamentos) -> bytes:
     wb = Workbook()
     ws = wb.active

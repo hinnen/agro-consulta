@@ -11,7 +11,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.db.models import Q, Sum
-from django.http import HttpResponse, HttpResponseForbidden, JsonResponse
+from django.http import Http404, HttpResponse, HttpResponseForbidden, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -51,8 +51,14 @@ from rh.services.folha_export import (
     brl,
     competencia_por_extenso,
     linhas_para_holerite,
+    linhas_para_holerite_decimo,
+    linhas_para_holerite_decimo_ano,
+    liquido_holerite_decimo,
+    liquido_holerite_decimo_ano,
+    resumo_parcelas_ano,
     totais_holerite,
     xlsx_fechamentos,
+    _parcela_holerite_label,
 )
 from rh.services.fechamento import (
     garantir_fechamento_aberto,
@@ -417,7 +423,11 @@ def rh_funcionario_ficha(request, pk: int):
             "decimo_form": decimo_form,
             "base_decimo_form": base_decimo_form,
             "sugestao_decimo": sugestao_decimo,
+            "ano_decimo": ano_decimo,
             "decimos": f.decimos_terceiros.prefetch_related("ajustes").all()[:24],
+            "decimos_ano_holerite": list(
+                f.decimos_terceiros.filter(ano=ano_decimo).prefetch_related("ajustes")
+            ),
             "vale_mongo_disponivel": db_m is not None,
             "vale_listas_vazias": db_m is not None and not formas_c and not bancos_c,
             "hoje": hoje,
@@ -775,6 +785,80 @@ def rh_fechamentos_excel(request):
     )
     resp["Content-Disposition"] = 'attachment; filename="fechamentos-rh.xlsx"'
     return resp
+
+
+def _ctx_holerite_decimo(
+    *,
+    funcionario,
+    empresa,
+    linhas,
+    liquido_decimal,
+    ano_txt: str,
+    parcela_txt: str,
+    observacoes: str = "",
+):
+    return {
+        "funcionario": funcionario,
+        "empresa": empresa,
+        "linhas": linhas,
+        "totais": totais_holerite(linhas),
+        "liquido": brl(liquido_decimal),
+        "ano_txt": ano_txt,
+        "parcela_txt": parcela_txt,
+        "observacoes": observacoes,
+        "vias": (
+            ("VIA FUNCIONÁRIO", "Assinatura do Funcionário"),
+            ("VIA EMPRESA", "Assinatura do Responsável (Empresa)"),
+        ),
+    }
+
+
+@gestao_rh_required
+@require_GET
+def rh_decimo_imprimir(request, pk: int, decimo_pk: int):
+    f = get_object_or_404(Funcionario.objects.select_related("empresa", "cliente_agro"), pk=pk)
+    decimo = get_object_or_404(
+        DecimoTerceiroFuncionario.objects.select_related("empresa").prefetch_related("ajustes"),
+        pk=decimo_pk,
+        funcionario=f,
+    )
+    linhas = linhas_para_holerite_decimo(decimo)
+    ctx = _ctx_holerite_decimo(
+        funcionario=f,
+        empresa=decimo.empresa or f.empresa,
+        linhas=linhas,
+        liquido_decimal=liquido_holerite_decimo(decimo),
+        ano_txt=str(decimo.ano),
+        parcela_txt=_parcela_holerite_label(decimo),
+        observacoes=decimo.observacao or "",
+    )
+    return render(request, "rh/decimo_imprimir.html", ctx)
+
+
+@gestao_rh_required
+@require_GET
+def rh_decimo_ano_imprimir(request, pk: int, ano: int):
+    f = get_object_or_404(Funcionario.objects.select_related("empresa", "cliente_agro"), pk=pk)
+    decimos = list(
+        DecimoTerceiroFuncionario.objects.filter(funcionario=f, ano=ano)
+        .select_related("empresa")
+        .prefetch_related("ajustes")
+    )
+    if not decimos:
+        raise Http404("Nenhuma parcela do 13º lançada neste ano.")
+    linhas = linhas_para_holerite_decimo_ano(decimos)
+    empresa = decimos[0].empresa or f.empresa
+    obs_partes = [d.observacao.strip() for d in decimos if (d.observacao or "").strip()]
+    ctx = _ctx_holerite_decimo(
+        funcionario=f,
+        empresa=empresa,
+        linhas=linhas,
+        liquido_decimal=liquido_holerite_decimo_ano(decimos),
+        ano_txt=str(ano),
+        parcela_txt=resumo_parcelas_ano(decimos),
+        observacoes="\n".join(obs_partes),
+    )
+    return render(request, "rh/decimo_imprimir.html", ctx)
 
 
 @gestao_rh_required
