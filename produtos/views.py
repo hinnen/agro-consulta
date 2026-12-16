@@ -2996,6 +2996,7 @@ def _api_produtos_gestao_overlay_salvar_core(request):
             )
 
     ex: dict = {}
+    ncm_ficha_gravar: str | None = None
     if isinstance(getattr(ov, "cadastro_extras", None), dict):
         ex = dict(ov.cadastro_extras)
     if legado_cb_promovido and cb_salvar:
@@ -3046,6 +3047,28 @@ def _api_produtos_gestao_overlay_salvar_core(request):
             "c_class_trib": mf.get("c_class_trib", "")[:6],
             "c_ativ_sn": mf.get("c_ativ_sn", "")[:2],
         }
+    if (
+        not pdv_rapida
+        and ex.get("fiscal")
+        and isinstance(ex.get("fiscal"), dict)
+        and (
+            ("fiscal" in payload and isinstance(payload.get("fiscal"), dict))
+            or somente_agro_overlay
+        )
+    ):
+        from produtos.catalogo_agro import obter_produto_model
+        from produtos.ncm_cadastro_sync_util import sincronizar_ncm_comprovacao_cadastro
+
+        p_ncm_ref = ""
+        if pid and pid.lower() not in ("__novo__", "novo", "_novo"):
+            p_ref = obter_produto_model(pid)
+            if p_ref is not None:
+                p_ncm_ref = str(p_ref.ncm or "")
+        ncm_ficha_gravar = sincronizar_ncm_comprovacao_cadastro(
+            ex,
+            ncm_fiscal=str(ex["fiscal"].get("ncm") or ""),
+            ficha_ncm_atual=p_ncm_ref,
+        )
     if "kit" in payload and isinstance(payload.get("kit"), dict):
         k_in = payload["kit"]
         k_prev = dict(ex.get("kit") or {}) if isinstance(ex.get("kit"), dict) else {}
@@ -3642,6 +3665,12 @@ def _api_produtos_gestao_overlay_salvar_core(request):
             )
         else:
             p_mod = cat_agro.obter_produto_model(pid)
+        if ncm_ficha_gravar:
+            from produtos.models import Produto
+
+            Produto.objects.filter(produto_externo_id=pid[:64]).update(ncm=ncm_ficha_gravar[:16])
+            if p_mod is not None:
+                p_mod.ncm = ncm_ficha_gravar[:16]
         if p_mod is None:
             row = {"id": pid, "tem_overlay": True, "fonte": "agro_pg"}
         else:
