@@ -175,6 +175,44 @@ def sugerir_cfop_item(
     return base
 
 
+_CFOP_ST_VENDA = frozenset({"5403", "5405", "6403", "6405"})
+
+
+def resolver_cfop_nfce_consumidor_final(
+    fis: dict[str, str],
+    *,
+    uf_emit: str = "SP",
+    uf_dest: str | None = None,
+) -> str:
+    """
+    CFOP para NFC-e consumidor final (SP), alinhado ao motor NF-e 55.
+    Evita par CSOSN/CFOP que a SEFAZ rejeita (ex.: cStat 386).
+    """
+    ue = (uf_emit or "SP").upper()[:2]
+    ud = (uf_dest or ue).upper()[:2]
+    inter = bool(ud and ue and ud != ue)
+    cs = _digits(fis.get("csosn"), 3) or "102"
+    cfop_raw = _digits(fis.get("cfop"), 4)
+
+    if cs == "500":
+        pref = "6403" if inter else "5405"
+        if cfop_raw in _CFOP_ST_VENDA and cfop_coerente_operacao(cfop_raw, inter=inter):
+            return cfop_raw
+        return pref
+
+    cfop_linha = cfop_raw
+    if cfop_linha in _CFOP_ST_VENDA:
+        cfop_linha = ""
+    return sugerir_cfop_item(
+        uf_emit=ue,
+        uf_dest=ud,
+        ind_final=1,
+        cfop_linha=cfop_linha,
+        cfop_catalogo=cfop_linha,
+        mercadoria_st=False,
+    )
+
+
 def _fiscal_linha_enriquecida(ln: dict, *, db=None, col_p: str | None = None) -> dict[str, str]:
     """Mescla linha do documento com cadastro (sem sobrescrever NCM/CSOSN/CFOP já na linha)."""
     base = {

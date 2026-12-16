@@ -63,6 +63,27 @@ def venda_nfce_forma_permite_emissao_manual(venda: VendaAgro) -> bool:
     return not venda_local_tem_fiado(venda)
 
 
+_MSG_CUPOM_MANUAL = (
+    "Cupom fiscal não foi emitido nesta venda (ex.: dinheiro sem emissão automática). "
+    "Informe CPF/CNPJ ou marque sem identificação e clique em Emitir."
+)
+
+
+def _sincronizar_emitir_painel(venda: VendaAgro, loja: str, out: dict[str, Any]) -> dict[str, Any]:
+    """Reemitir na lista usa o mesmo botão que emitir cupom manual (dinheiro etc.)."""
+    if out.get("autorizada") or out.get("processando"):
+        return out
+    if not out.get("pode_reemitir"):
+        _preencher_pode_emitir_manual(venda, loja, out)
+    if out.get("pode_emitir_manual"):
+        out["pode_reemitir"] = True
+        if not (out.get("erro") or "").strip():
+            out["erro"] = _MSG_CUPOM_MANUAL
+        if out.get("status_label") in ("", "Não solicitada"):
+            out["status_label"] = "Sem cupom"
+    return out
+
+
 def _preencher_pode_emitir_manual(
     venda: VendaAgro, loja: str, out: dict[str, Any]
 ) -> None:
@@ -155,15 +176,18 @@ def painel_nfce_venda(venda: VendaAgro, *, _cfg: dict[str, Any] | None = None) -
         out["status_label"] = "Cancelada"
         out["erro"] = nfce.mensagem_sefaz or "NFC-e cancelada na SEFAZ."
         _preencher_pode_emitir_manual(venda, loja, out)
-        return out
+        return _sincronizar_emitir_painel(venda, loja, out)
 
     if venda_nfce_processando(venda):
         out["processando"] = True
         out["status_label"] = "Emitindo"
         msg = (nfce.mensagem_sefaz if nfce else "") or ""
-        out["erro"] = msg if msg.startswith("Em emissão") else "Em emissão na SEFAZ — aguarde…"
-        if not msg.startswith("Em emissão"):
-            out["erro"] += " Atualize (F5) em até 1 minuto; se continuar, feche e abra de novo."
+        if msg.startswith("Tentativa "):
+            out["erro"] = msg + " Aguarde até 20s e atualize (F5)."
+        elif msg.startswith("Em emissão"):
+            out["erro"] = msg
+        else:
+            out["erro"] = "Em emissão na SEFAZ — aguarde… Atualize (F5) em até 1 minuto; se continuar, feche e abra de novo."
         out["pode_reemitir"] = False
         out["pode_imprimir_fiscal"] = False
         return out
@@ -176,12 +200,12 @@ def painel_nfce_venda(venda: VendaAgro, *, _cfg: dict[str, Any] | None = None) -
         out["pode_reemitir"] = not venda.devolvida_em and nfce_configurada(loja=loja, warmup=False)
         if not out["status_label"]:
             out["status_label"] = "Pendente"
-        return out
+        return _sincronizar_emitir_painel(venda, loja, out)
 
     if solic:
         out["status_label"] = "Não solicitada"
     _preencher_pode_emitir_manual(venda, loja, out)
-    return out
+    return _sincronizar_emitir_painel(venda, loja, out)
 
 
 def registrar_nfce_erro_venda(

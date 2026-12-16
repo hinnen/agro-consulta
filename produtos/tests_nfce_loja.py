@@ -171,6 +171,8 @@ class NfcePodeEmitirManualTests(SimpleTestCase):
             ):
                 p = painel_nfce_venda(VendaFake(), _cfg=cfg)
         self.assertTrue(p["pode_emitir_manual"])
+        self.assertTrue(p["pode_reemitir"])
+        self.assertIn("dinheiro", p["erro"].lower())
         self.assertFalse(p["pendente"])
         self.assertFalse(p["autorizada"])
 
@@ -266,6 +268,85 @@ class NfceReemitProcessandoTests(SimpleTestCase):
         self.assertIn("Tentativa ", src)
         self.assertIn("ANTES do lock Redis", src)
         self.assertIn('sefaz_perfil="sync"', src)
+
+
+class NfceCfopCsosnNfceTests(SimpleTestCase):
+    """SEFAZ 386 — CFOP de ST com CSOSN 900/102 na venda consumidor."""
+
+    def test_csosn_900_com_cfop_5405_resolve_5102(self):
+        from produtos.nfe_saida_tributacao_util import resolver_cfop_nfce_consumidor_final
+
+        fis = {"csosn": "900", "cfop": "5405", "origem": "0"}
+        self.assertEqual(resolver_cfop_nfce_consumidor_final(fis), "5102")
+
+    def test_csosn_500_mantem_5405(self):
+        from produtos.nfe_saida_tributacao_util import resolver_cfop_nfce_consumidor_final
+
+        fis = {"csosn": "500", "cfop": "5102", "origem": "0"}
+        self.assertEqual(resolver_cfop_nfce_consumidor_final(fis), "5405")
+
+    def test_xml_csosn_900_usa_cfop_5102_quando_cadastro_5405(self):
+        import xml.etree.ElementTree as ET
+        from datetime import datetime
+        from decimal import Decimal
+        from unittest.mock import patch
+
+        from produtos.nfce_sp_emissao_util import NS, _montar_xml_nfce
+        from produtos.nfe_saida_tributacao_util import resolver_cfop_nfce_consumidor_final
+
+        class Item:
+            quantidade = Decimal("1")
+            valor_unitario = Decimal("10")
+            valor_total = Decimal("10")
+            codigo = "G1"
+            produto_id_externo = "1"
+            descricao = "Mix ST"
+            unidade = "UN"
+
+        class Venda:
+            pk = 8
+            total = Decimal("10")
+            frete = Decimal("0")
+            pagamentos_json = [{"forma": "Pix", "valor": 10}]
+            cliente_nome = ""
+
+        cfg = {
+            "tp_amb": 2,
+            "cnpj": "48900774000103",
+            "razao_social": "TESTE",
+            "fantasia": "TESTE",
+            "logradouro": "RUA",
+            "numero": "1",
+            "bairro": "CENTRO",
+            "cmun": "3524600",
+            "cidade": "JACUPIRANGA",
+            "uf": "SP",
+            "cep": "11940000",
+            "fone": "",
+            "ie": "123456789012",
+            "csc_id": "1",
+            "csc_token": "abc",
+        }
+        fis = {"ncm": "23099020", "cfop": "5405", "origem": "0", "csosn": "900", "cest": ""}
+        fis["cfop"] = resolver_cfop_nfce_consumidor_final(fis)
+        with patch("produtos.nfce_sp_emissao_util.ibpt_valor_item", return_value=Decimal("0")), patch(
+            "produtos.nfce_sp_emissao_util.calcular_ibpt_venda_itens",
+            return_value={"ibpt_texto": "ok"},
+        ), patch("produtos.nfce_sp_emissao_util._qr_code_url", return_value="https://x"):
+            xml_body, _ = _montar_xml_nfce(
+                cfg,
+                Venda(),
+                [Item()],
+                serie=21,
+                numero=8,
+                chave="35" + "0" * 42,
+                dh_emi=datetime(2026, 12, 16, 12, 0, 0),
+                cpf_dest="",
+                fiscal_itens=[fis],
+            )
+        root = ET.fromstring(xml_body)
+        ns = {"n": NS}
+        self.assertEqual(root.findtext(".//n:CFOP", namespaces=ns), "5102")
 
 
 class NfceDescontoRateioTests(SimpleTestCase):

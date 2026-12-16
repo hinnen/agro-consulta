@@ -1083,6 +1083,12 @@ def emitir_nfce_para_venda(
     fiscal_rows = [
         fiscal_por_produto_id(str(it.produto_id_externo or ""), db=db, col_p=col_p) for it in itens
     ]
+    uf_emit = str(cfg.get("uf") or "SP").upper()[:2]
+    from produtos.nfe_saida_tributacao_util import resolver_cfop_nfce_consumidor_final
+
+    for row in fiscal_rows:
+        if isinstance(row, dict):
+            row["cfop"] = resolver_cfop_nfce_consumidor_final(row, uf_emit=uf_emit)
     err_fis = _validar_fiscal_itens_nfce(itens, fiscal_rows)
     if err_fis:
         from produtos.nfce_venda_util import registrar_nfce_erro_venda
