@@ -1735,7 +1735,7 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 | Sugestão **#44** — via do entregador sem Plus Code | **PDV-ENT-VIA-LOCALIZACAO** | **NÃO** | **27.26.214** |
 | Fotos em lote — `gm0066`, `billydog`, vínculo em duas linhas | **FOTOS-LOTE-BUSCA-CATEGORIA** | **NÃO** | **27.26.216** |
 
-**Commits no tip:** `58fb9610` (#39) · `b24eaaf8` (#44) · `80a1ea3d` (busca fotos) · docs/checkpoint até o push desta entrega. **Produção:** não enviado (loja **v27.26.212** @ `fc2fcea9`).
+**Tip `teste`:** `af94fd04` · VERSION **27.26.217** · inclui `58fb9610` (#39) · `b24eaaf8` (#44) · `80a1ea3d` (busca fotos). **Produção:** não enviado (loja **v27.26.212** @ `fc2fcea9`).
 
 ### 🟡 Só no teste — Sugestão #39: pagamento de entrega em outro dia · 16/12
 
