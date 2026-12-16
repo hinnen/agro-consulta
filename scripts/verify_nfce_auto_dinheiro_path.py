@@ -74,6 +74,15 @@ def main() -> int:
                 solo = solo_base_f.read_text().strip() if solo_base_f.is_file() else ""
                 if solo and prod == solo:
                     ok("producao alinhada ao PREP solo NFC-E-AUTO-DINHEIRO")
+                elif (
+                    subprocess.run(
+                        ["git", "merge-base", "--is-ancestor", alvo, prod],
+                        cwd=ROOT,
+                        capture_output=True,
+                    ).returncode
+                    == 0
+                ):
+                    ok(f"producao {prod[:8]} contem corte PACOTE 1512 ({alvo[:8]})")
                 else:
                     raise AssertionError(
                         f"producao={prod[:8]} esperado pacote {alvo[:8]} ou base {base_loja[:8]}"

@@ -112,6 +112,23 @@ location.reload();
 | Entrada NF | **Ler XML** não dá «Erro de rede» por Mongo |
 | `/api/agro/fonte-status/` | `mongo_erp_desligado: true`, `catalogo_postgres: true` |
 
+### Cupom fiscal em venda **Dinheiro** (automático como PIX)
+
+O código já está no Git (`teste` / loja desde o pacote NFC 15/12). O interruptor é **só no `.env`** — padrão **desligado** (igual à loja hoje).
+
+1. No `.env` local (NFC-e já configurada para homologação/produção de teste):
+
+```env
+NFC_E_AUTO_DINHEIRO=true
+```
+
+2. Reinicie o `runserver` e **Ctrl+F5** no PDV.
+3. Conferência rápida: abra `http://127.0.0.1:8000/api/nfce/status/` logado → `formas_auto` deve listar **Dinheiro** e `auto_dinheiro: true`.
+4. Venda **Dinheiro** com **F9 (imprimir)**: não aparece popup «Cupom fiscal / Venda comum» — segue direto no cupom fiscal (como PIX). **Enter** sem impressão: emite NFC-e em background.
+5. Prova no repo: `python scripts/verify_nfce_auto_dinheiro_path.py` · `manage.py test produtos.tests_nfce_loja.NfceFormasAutoDinheiroTests`.
+
+**Loja (Render):** só mudar `NFC_E_AUTO_DINHEIRO=true` e restart — **não** precisa deploy novo de código. Corte git na loja só se Renan pedir outro pacote com frase + senha.
+
 ## 5. Fluxo com o assistente
 
 1. Assistente **implementa** e deixa commit na branch `teste` (ou worktree).  

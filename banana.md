@@ -479,7 +479,9 @@ Cada bloco: **o que Ã© Â· rotas Â· arquivos-chave Â· armadilhas**.
 | -------- | ------------ |
 | `NFC_E_MODO=auto` | **Sim**, em toda venda confirmada |
 | Forma **PIX** ou **cartÃ£o** (dÃ©bito / crÃ©dito / parcelado) | **Sim**, automÃ¡tico |
-| **Dinheiro**, fiado, vale, cashback, etc. | **SÃ³ se o operador escolher** cupom fiscal |
+| **Dinheiro** com `NFC_E_AUTO_DINHEIRO=true` (.env / Render) | **Sim**, automÃ¡tico (mesma regra PIX/cartÃ£o) |
+| **Dinheiro** com flag **desligada** (padrÃ£o loja) | **SÃ³** escolhendo cupom fiscal ou **Emitir NFC-e** na lista |
+| Fiado, vale, cashback, etc. | **SÃ³ se o operador escolher** cupom fiscal |
 | Operador escolhe **Â«Venda comumÂ»** (popup de impressÃ£o) | **NÃ£o** â€” sÃ³ cupom nÃ£o fiscal |
 | Venda **sem impressÃ£o** + forma manual | **NÃ£o** (salvo modo `auto`) |
 | Venda **sem impressÃ£o** + PIX/cartÃ£o | **Sim**, automÃ¡tico (background) |
@@ -491,8 +493,8 @@ Cada bloco: **o que Ã© Â· rotas Â· arquivos-chave Â· armadilhas**.
 
 | Passo | PIX / cartÃ£o | Dinheiro e demais |
 | ----- | ------------ | ----------------- |
-| Confirmar **com impressÃ£o (F9)** | Modal CPF/CNPJ (se sem documento no cliente) â†’ emissÃ£o **sÃ­ncrona** â†’ imprime fiscal | Popup **Cupom fiscal** ou **Venda comum** â†’ idem se fiscal |
-| Confirmar **sem impressÃ£o (Enter)** | Sem modal â€” sem ID automÃ¡tico em PIX/cartÃ£o | NFC-e sÃ³ se operador pediu / forma auto |
+| Confirmar **com impressÃ£o (F9)** | Modal CPF/CNPJ (se sem documento no cliente) â†’ emissÃ£o **sÃ­ncrona** â†’ imprime fiscal | Com `NFC_E_AUTO_DINHEIRO=true` ou forma auto: **sem** popup Cupom/Venda comum (igual PIX). Flag off: popup **Cupom fiscal** ou **Venda comum** |
+| Confirmar **sem impressÃ£o (Enter)** | Sem modal â€” sem ID automÃ¡tico em PIX/cartÃ£o | Dinheiro **auto** com flag on; senÃ£o sÃ³ se operador pediu / forma auto |
 | Cliente **sem CPF/CNPJ** vÃ¡lido | Modal **Sem CPF/CNPJ na nota** / **Incluir na nota** | Idem, se escolheu cupom fiscal |
 | Cliente **com CPF ou CNPJ** no cadastro | Usa o documento, sem modal | Idem |
 
@@ -1743,8 +1745,23 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 | Fotos em lote — listinha PDV na busca (não select) | **FOTOS-LOTE-AC-PAINEL** | **NÃO** | **27.26.226** |
 | Fotos em lote — isolamento painel categorias (pós-AC) | **FOTOS-LOTE-PAINEL-GUARDA** | **NÃO** | **27.26.227** |
 | Fotos em lote — busca GM família (`gm0060` → -1 e -15) | **FOTOS-LOTE-BUSCA-GM-FAMILIA** | **NÃO** | **27.26.228** |
+| Cupom NFC-e **automático em Dinheiro** (flag `.env`) | **NFC-E-AUTO-DINHEIRO** | **NÃO** | código já no git · ligar no PC |
 
-**Tip `teste`:** após pull · VERSION **27.26.228** · Fotos em lote buscar `gm0060` → **2+** linhas (GM0060-1, GM0060-15) como PDV · JS `fotos_lote.js?v=20` · Ctrl+F5. **Produção:** não enviado (loja **v27.26.212** @ `fc2fcea9`).
+**Tip `teste`:** após pull · VERSION **27.26.229** · Fotos: `gm0060` → família PDV · JS `fotos_lote.js?v=20` · Dinheiro: `.env` `NFC_E_AUTO_DINHEIRO=true` + Ctrl+F5 PDV. **Produção:** não enviado (loja **v27.26.212** @ `fc2fcea9`).
+
+### 🟡 Só no teste — Cupom NFC-e automático em **Dinheiro** · 16/12
+
+| Pacote | Status | Migrate | O quê |
+| ------ | ------ | ------- | ----- |
+| **NFC-E-AUTO-DINHEIRO** | 🟡 Só no teste (flag no PC) | **NÃO** | Com `NFC_E_AUTO_DINHEIRO=true` no `.env` local: **Dinheiro** entra em `formas_auto` (backend + bootstrap PDV) · `nfce_solicitada` na gravação · sem popup Cupom fiscal / Venda comum no F9 (igual PIX/cartão). Padrão **false** na loja (pacote **v27.26.196** já no ar com interruptor off). |
+
+**Código:** já em `teste`/`producao` desde 15/12 — `nfce_auto_dinheiro_habilitado()` · `produtos/views_nfce.nfce_emissao_solicitada` · PDV `nfceFormasAutoLista()` / `confirmSale`. **Sem commit de lógica nesta sessão** (só doc + verify path).
+
+**Prova (nuvem 16/12):** `python scripts/verify_nfce_auto_dinheiro_path.py` **VERIFY_OK** · `NfceFormasAutoDinheiroTests` **2/2** OK.
+
+**Renan no PC:** `git pull origin teste` → `.env` **`NFC_E_AUTO_DINHEIRO=true`** → reiniciar runserver → **Ctrl+F5** PDV → `/api/nfce/status/` com `Dinheiro` em `formas_auto` → venda teste **Dinheiro** + F9: vai direto no fiscal (homologação se `NFC_E_TP_AM=2`). Detalhe: `docs/TESTE-LOCAL.md` (cupom dinheiro).
+
+**Só na loja (ainda não feito):** Render **`NFC_E_AUTO_DINHEIRO=true`** + restart — **não** exige `--exec`/corte se já estiver no pacote Live. Deploy git novo = frase + senha na mesma mensagem. **Não** subimos produção nesta tarefa.
 
 ### 🟡 Só no teste — Sugestão #39: pagamento de entrega em outro dia · 16/12
 
