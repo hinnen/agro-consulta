@@ -279,6 +279,19 @@ class GestaoAuthPainelTests(TestCase):
         self.assertTrue(r.json().get("ok"))
         self.assertEqual(int(self.client.session.get("pdv_operador_user_id")), self.op.id)
 
+    def test_api_operador_expoe_gestao_sem_pdv_fresco(self):
+        session = self.client.session
+        session["gestao_pin_liberado"] = True
+        session["pdv_operador_nome"] = "Maria Loja"
+        session["pdv_operador_user_id"] = self.op.id
+        session.save()
+        r = self.client.get(reverse("api_pdv_registrar_operador"))
+        self.assertEqual(r.status_code, 200)
+        body = r.json()
+        self.assertTrue(body.get("gestao_pin_liberado"))
+        self.assertEqual(body.get("gestao_operador"), "Maria Loja")
+        self.assertFalse(body.get("fresco"))
+
     def test_painel_sem_gestao_pin_recusa(self):
         r = self.client.get("/api/produtos/cadastro/fotos-lote/painel/")
         self.assertEqual(r.status_code, 403)
