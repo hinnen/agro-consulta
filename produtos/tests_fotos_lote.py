@@ -514,7 +514,7 @@ class GravacaoTests(TestCase):
         self.assertContains(pagina, 'id="cadastro-btn-fotos-lote"')
         self.assertContains(pagina, 'id="fotos-lote-modal"')
         self.assertContains(pagina, 'id="fotos-lote-resultado"')
-        self.assertContains(pagina, "fotos_lote.js?v=16")
+        self.assertContains(pagina, "fotos_lote.js?v=17")
         fonte_js = Path("produtos/static/produtos/js/fotos_lote.js").read_text(encoding="utf-8")
         self.assertIn("/api/produtos/cadastro/fotos-lote/buscar/?q=", fonte_js)
         self.assertIn("&limit=300", fonte_js)

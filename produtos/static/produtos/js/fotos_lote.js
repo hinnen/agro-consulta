@@ -108,6 +108,7 @@
   }
 
   function mostrarResultado(tipo, html) {
+    if (!resultadoEl) return;
     var estilo = {
       espera: 'rounded-xl border-2 border-slate-400 bg-slate-100 px-3 py-2 text-sm font-bold text-slate-900',
       ok: 'rounded-xl border-2 border-emerald-700 bg-emerald-50 px-3 py-2 text-sm font-bold text-slate-900',
@@ -177,14 +178,17 @@
   function mostrarModalPainel() {
     modal.classList.remove('hidden');
     modal.classList.add('flex');
-    categoriaEl.focus();
+    if (categoriaEl && categoriaEl.focus) {
+      try { categoriaEl.focus(); } catch (eFocus) { /* select oculto no primeiro frame */ }
+    }
   }
 
   function abrir() {
-    resultadoEl.classList.add('hidden');
+    if (resultadoEl) resultadoEl.classList.add('hidden');
     avisoBanner('');
     mostrarModalPainel();
-    carregarPainel(categoriaEl.value || '');
+    if (contagemEl) contagemEl.textContent = 'Carregando categorias…';
+    carregarPainel(categoriaEl && categoriaEl.value ? categoriaEl.value : '');
   }
 
   function fechar() {
@@ -194,6 +198,7 @@
   }
 
   function aplicarPainel(data, categoria) {
+    if (!categoriaEl || !contagemEl) return;
     var atual = categoria;
     var cats = data.categorias || [];
     categoriaEl.innerHTML = '<option value="">Escolha a categoria</option>' + cats.map(function (c) {
@@ -212,6 +217,7 @@
   }
 
   function carregarPainel(categoria) {
+    if (!categoriaEl || !contagemEl) return;
     var url = '/api/produtos/cadastro/fotos-lote/painel/' + (categoria ? ('?categoria=' + encodeURIComponent(categoria)) : '');
     fetch(url, { credentials: 'same-origin' })
       .then(function (r) {
@@ -225,13 +231,18 @@
         var data = res.data || {};
         if (!data.ok) {
           var msg = data.erro || (res.status === 403 ? 'Sem permissão. Entre de novo ou peça ao administrador.' : 'Não consegui carregar as categorias.');
-          mostrarResultado('erro', '<p>' + escapar(msg) + '</p>');
+          avisoBanner(msg);
+          if (resultadoEl) mostrarResultado('erro', '<p>' + escapar(msg) + '</p>');
+          contagemEl.textContent = 'Com foto: — · Sem foto: —';
           return;
         }
         aplicarPainel(data, categoria);
       })
       .catch(function () {
-        mostrarResultado('erro', '<p>Não consegui abrir as categorias. Veja se está logado e atualize a página (Ctrl+F5).</p>');
+        var msgCatch = 'Não consegui abrir as categorias. Veja se está logado e atualize a página (Ctrl+F5).';
+        avisoBanner(msgCatch);
+        if (resultadoEl) mostrarResultado('erro', '<p>' + escapar(msgCatch) + '</p>');
+        if (contagemEl) contagemEl.textContent = 'Com foto: — · Sem foto: —';
       });
   }
 
@@ -412,6 +423,7 @@
   function mostrarResultadosBusca(linha, rows) {
     var seletor = linha.querySelector('.fotos-lote-resultados');
     var status = linha.querySelector('.fotos-lote-busca-status');
+    if (!seletor || !status) return;
     var atual = String(linha.dataset.produtoId || '');
     var ids = Object.create(null);
     var produtosBusca = Object.create(null);
@@ -648,7 +660,10 @@
 
   function conferirAgora() {
     if (ocupado) return;
-    if (!categoriaEl.value) { aviso('Escolha a categoria.'); return; }
+    if (!categoriaEl.value) {
+      avisoBanner('Escolha a categoria antes de conferir.');
+      return;
+    }
     var fotos = arquivosEscolhidos();
     var zip = (document.getElementById('fotos-lote-zip').files || [])[0];
     if (!fotos.length && !zip) { aviso('Mande a pasta, as fotos ou o ZIP.'); return; }
@@ -819,7 +834,10 @@
   if (btnBaixar) {
     btnBaixar.addEventListener('click', function () {
       if (modoSimplificado) return;
-      if (!categoriaEl.value) { aviso('Escolha a categoria.'); return; }
+      if (!categoriaEl.value) {
+      avisoBanner('Escolha a categoria antes de conferir.');
+      return;
+    }
       window.location.href = '/api/produtos/cadastro/fotos-lote/planilha/?categoria=' + encodeURIComponent(categoriaEl.value);
     });
   }

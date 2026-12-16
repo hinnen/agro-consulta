@@ -311,6 +311,19 @@ class GestaoAuthPainelTests(TestCase):
         self.assertFalse(body.get("catalogo_grava_postgres"))
         self.assertIn("Racoes", body.get("categorias") or [])
 
+    @override_settings(AGRO_FONTE_CATALOGO="legacy")
+    def test_buscar_catalogo_legacy_sem_gestao_pin(self):
+        _produto("rac_busca_leg", "Racao Billy Dog Adulto", categoria="Racoes", marca="Billy")
+        r = self.client.get(
+            "/api/produtos/cadastro/fotos-lote/buscar/",
+            {"q": "billy", "limit": "40"},
+        )
+        self.assertEqual(r.status_code, 200, r.content[:300])
+        body = r.json()
+        self.assertTrue(body.get("ok"))
+        self.assertFalse(body.get("catalogo_grava_postgres"))
+        self.assertIn("produtos", body)
+
     def test_receber_http_multipart_com_gestao_pin(self):
         from django.core.files.uploadedfile import SimpleUploadedFile
 

@@ -1739,8 +1739,9 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 | Fotos em lote — categorias vazias (PC legacy / Ctrl+F5) | **FOTOS-LOTE-PAINEL-LEITURA** | **NÃO** | **27.26.222** |
 | Fotos em lote — busca parcial no meio do nome (`billy`, `cont`) | **FOTOS-LOTE-BUSCA-MOTOR** | **NÃO** | **27.26.223** |
 | Fotos em lote — lista busca estilo PDV (setas/Enter) | **FOTOS-LOTE-BUSCA-AUTOCOMPLETE** | **NÃO** | **27.26.224** |
+| Fotos em lote — combo categorias + busca no legacy (pós-v224) | **FOTOS-LOTE-PAINEL-REGRESSAO** | **NÃO** | **27.26.225** |
 
-**Tip `teste`:** após pull · VERSION **27.26.224** · busca fotos-lote com painel `.pdv-ac-*` · JS `fotos_lote.js?v=16`. **Produção:** não enviado (loja **v27.26.212** @ `fc2fcea9`).
+**Tip `teste`:** após pull · VERSION **27.26.225** · abrir Fotos em lote → Network `painel/` JSON com `categorias[]` (login basta; sem PIN) · busca `buscar/` no legacy sem 403 · JS `fotos_lote.js?v=17`. **Produção:** não enviado (loja **v27.26.212** @ `fc2fcea9`).
 
 ### 🟡 Só no teste — Sugestão #39: pagamento de entrega em outro dia · 16/12
 
