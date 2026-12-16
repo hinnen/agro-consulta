@@ -1784,6 +1784,22 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 **Kit:** `scripts/prep_patch_checklist_1512_pacote_nfc_fotos.patch` · `prep_ready_1512_pacote_nfc_fotos.sha`. Cupom dinheiro automático = `NFC_E_AUTO_DINHEIRO=true` só quando a loja quiser ligar.
 
+### 🟢 CHECKLIST ÚNICO — **15/12** · hotfix **NFCE-CSOSN-SCHEMA225** · pronto para envio à produção
+
+| Pacote | Status | Migrate | O quê |
+| ------ | ------ | ------- | ----- |
+| **NFCE-CSOSN-SCHEMA225** | 🟢 Pronto | **NÃO** | Cupom monta grupo ICMS certo (CSOSN 102/400/202…); CSOSN **500/900** barram antes da SEFAZ com mensagem clara (evita **225** pós-PDF contador). |
+
+| Campo | Valor |
+| ----- | ----- |
+| **Base loja** | **v27.26.196** @ `c61e4f3b` |
+| **Alvo** | **v27.26.200** · branch `teste` |
+| **Kit** | `prep_patch_checklist_1512_nfce_csosn_schema225.patch` · `cutover_loja_checklist_1512_nfce_csosn_schema225.sh` |
+| **Volta** | `git push origin c61e4f3b:producao` (senha) · `docs/ROLLBACK-CHECKLIST-1512-nfce-csosn-schema225.md` |
+| **Smoke** | Ctrl+F5 **Vendas** · reemitir venda com erro 225 ou mensagem de CSOSN · cupom autorizado se itens em **102** |
+
+**Causa loja:** import CSOSN do contador (188×900, 2×500) + cupom sempre mandava `ICMSSN102` com número errado → SEFAZ **225**. Venda e caixa **não** mudam.
+
 ### ✅ Dados loja (Postgres) — **15/12** · planilha contador NCM + CSOSN PDF
 
 | Etapa | Lote | Resultado |

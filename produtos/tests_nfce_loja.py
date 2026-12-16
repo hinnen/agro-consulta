@@ -1,6 +1,8 @@
 """NFC-e emitente por loja (Centro × Vila) — helpers sem SEFAZ."""
 from __future__ import annotations
 
+import re
+
 from django.test import SimpleTestCase
 
 
@@ -486,6 +488,85 @@ class NfceDescontoRateioTests(SimpleTestCase):
         self.assertEqual(soma, Decimal("100.00"))
         self.assertEqual(v_frete, Decimal("0.00"))
         self.assertEqual(v_nf, Decimal("0.00"))
+
+    def test_xml_csosn_400_usa_icmssn102(self):
+        import xml.etree.ElementTree as ET
+        from datetime import datetime
+        from decimal import Decimal
+        from unittest.mock import patch
+
+        from produtos.nfce_sp_emissao_util import NS, _montar_xml_nfce
+
+        class Item:
+            quantidade = Decimal("1")
+            valor_unitario = Decimal("10")
+            valor_total = Decimal("10")
+            codigo = "G1"
+            produto_id_externo = "1"
+            descricao = "P"
+            unidade = "UN"
+
+        class Venda:
+            pk = 3
+            total = Decimal("10")
+            frete = Decimal("0")
+            pagamentos_json = [{"forma": "Pix", "valor": 10}]
+            cliente_nome = ""
+
+        cfg = {
+            "tp_amb": 2,
+            "cnpj": "48900774000103",
+            "razao_social": "TESTE",
+            "fantasia": "TESTE",
+            "logradouro": "RUA",
+            "numero": "1",
+            "bairro": "CENTRO",
+            "cmun": "3524600",
+            "cidade": "JACUPIRANGA",
+            "uf": "SP",
+            "cep": "11940000",
+            "fone": "",
+            "ie": "123456789012",
+            "csc_id": "1",
+            "csc_token": "abc",
+        }
+        fis = {"ncm": "01012100", "cfop": "5102", "origem": "0", "csosn": "400", "cest": ""}
+        with patch("produtos.nfce_sp_emissao_util.ibpt_valor_item", return_value=Decimal("0")), patch(
+            "produtos.nfce_sp_emissao_util.calcular_ibpt_venda_itens",
+            return_value={"ibpt_texto": "ok"},
+        ), patch("produtos.nfce_sp_emissao_util._qr_code_url", return_value="https://x"):
+            xml_body, _ = _montar_xml_nfce(
+                cfg,
+                Venda(),
+                [Item()],
+                serie=21,
+                numero=4,
+                chave="35" + "0" * 42,
+                dh_emi=datetime(2026, 12, 15, 12, 0, 0),
+                cpf_dest="",
+                fiscal_itens=[fis],
+            )
+        self.assertIn("<ICMSSN102>", xml_body)
+        self.assertIn("<CSOSN>400</CSOSN>", xml_body)
+        self.assertIsNone(re.search(r"<ICMSSN102>.*?<CSOSN>500</CSOSN>", xml_body, re.DOTALL))
+        from produtos.nfe_saida_xml_validate_util import validar_xml_nfe_xsd, xsd_nfe_disponivel
+
+        if xsd_nfe_disponivel():
+            ok_xsd, det_xsd = validar_xml_nfe_xsd(xml_body)
+            self.assertTrue(ok_xsd, det_xsd)
+
+    def test_validar_fiscal_bloqueia_csosn_500_antes_sefaz(self):
+        from produtos.nfce_sp_emissao_util import _validar_fiscal_itens_nfce
+
+        class Item:
+            descricao = "Ração ST"
+
+        err = _validar_fiscal_itens_nfce(
+            [Item()],
+            [{"ncm": "23099020", "cfop": "5405", "csosn": "500", "origem": "0"}],
+        )
+        self.assertIsNotNone(err)
+        self.assertIn("CSOSN 500", err)
 
 
 class DistDfeCnpjsDestinoTests(SimpleTestCase):
