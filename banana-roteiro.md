@@ -6,6 +6,8 @@
 
 **Loja (16/12):** **NFCE-REEMIT-DINHEIRO-CFOP386** no ar · **v27.26.203** @ `2a5f3b65` · base **`5e125e74`** · sem migrate. Render `dep-dch65r6k1f9s73bi4tfg` **Live** · `srv-d6rhp8ua2pns73aht0eg`. Volta: `git push origin 5e125e74:producao` (senha) · `docs/ROLLBACK-CHECKLIST-1512-nfce-reemit-dinheiro-cfop386.md`.
 
+**Só no teste (16/12):** **FOTOS-LOTE-GESTAO-AUTH** · **v27.26.205** @ `ef7392e7` · 🟢 prep **`b889d7b6`** aguarda senha · `docs/ROLLBACK-CHECKLIST-1612-fotos-lote-gestao-auth.md`.
+
 **Loja (16/12 · anterior):** **NFCE-CSOSN-900-EMIT** + **NFCE-REEMIT-UX** · **v27.26.202** @ `5e125e74` · base **`096c003e`**. Volta do corte CFOP386: `5e125e74`.
 
 **Loja (16/12 · anterior):** hotfix **NFCE-CSOSN-SCHEMA225** · **v27.26.200** @ `096c003e`. Volta do corte 900: `096c003e`.
