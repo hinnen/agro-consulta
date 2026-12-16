@@ -1780,7 +1780,14 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 | Pacote | Migrate | Nota |
 | ------ | ------- | ---- |
 | **FISCAL-PDF-CSOSN-MASSA** | **NÃO** | 15/12 |
+| **RH-HOLERITE-DECIMO** | **NÃO** | Holerite 13º · por parcela (1ª/2ª/única) ou ano inteiro · duas vias = folha mensal |
 | Catálogo / frete / Zap | **0164–0165** etc. | ver roteiro «Fora do pacote» |
+
+### 🟡 Só no teste — Holerite do 13º · 16/12
+
+| Pacote | Status | Migrate | O quê |
+| ------ | ------ | ------- | ----- |
+| **RH-HOLERITE-DECIMO** | 🟡 Só no teste · **v27.26.232** | **NÃO** | Na ficha **13º**: botões **IMPRIMIR HOLERITE · 1ª / 2ª / ÚNICA** (cada parcela) e **· ANO (tudo)**. URLs `/rh/gestao/funcionarios/<id>/decimo/<parcela>/imprimir/` e `.../decimo/ano/<ano>/imprimir/`. Prova: `python manage.py test rh.tests.test_decimo_holerite` no PC local. |
 
 ### ✅ Live — Cupom NFC-e automático em **Dinheiro** · 16/12
 

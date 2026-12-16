@@ -28,7 +28,7 @@
 
 **Fora deste pacote:** merge `teste` · catálogo/frete/Zap · FISCAL-PDF-CSOSN-MASSA · resto do checklist só-teste.
 
-**Só no teste (16/12 · fora do pacote unificado):** catálogo/frete/0164–0165 · Zap · **FISCAL-PDF-CSOSN-MASSA** · autocomplete fotos v224+. **Loja Live:** pacote **v27.26.230** + flag dinheiro — CHECKPOINT 16/12.
+**Só no teste (16/12 · fora do pacote unificado):** catálogo/frete/0164–0165 · Zap · **FISCAL-PDF-CSOSN-MASSA** · **RH-HOLERITE-DECIMO** (13º imprimir) · autocomplete fotos v224+. **Loja Live:** pacote **v27.26.230** + flag dinheiro — CHECKPOINT 16/12.
 
 **Só no teste (15/12):** **FISCAL-PDF-CSOSN-MASSA** — CSOSN/CFOP/origem em lote pelo PDF contador (`aplicar_fiscal_pdf_em_massa`), **depois** do import NCM. Sem migrate.
 
