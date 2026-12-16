@@ -4,9 +4,9 @@
 
 **Renan:** anexe `@banana-roteiro` (ou só descreva a tarefa — a rule Cursor já puxa este arquivo).
 
-**Pronto pra loja (16/12 · aguarda senha):** **LOTE FOTOS-AUTH2 + PDV-HIST + NFC-e vale** · alvo **v27.26.208** @ `0c5b140c` · base **`9cd033bf`** (v27.26.205) · `./scripts/cutover_loja_checklist_1612_lote_fotos_pdv_nfce.sh --exec «frase» 99738595` · `docs/ROLLBACK-CHECKLIST-1612-lote-fotos-pdv-nfce.md`.
+**Loja (16/12):** **LOTE FOTOS-AUTH2 + PDV-HIST + NFC-e vale** · **v27.26.208** @ `cc38a1c1` (árvore = prep `0c5b140c`) · base **`9cd033bf`** (v27.26.205). Volta: `git push origin 9cd033bf:producao` · `docs/ROLLBACK-CHECKLIST-1612-lote-fotos-pdv-nfce.md`.
 
-**Loja (16/12):** **FOTOS-LOTE-GESTAO-AUTH** · **v27.26.205** @ `9cd033bf` · base **`2a5f3b65`**. Volta do lote 208: `9cd033bf`.
+**Loja (16/12 · base):** **FOTOS-LOTE-GESTAO-AUTH** · **v27.26.205** @ `9cd033bf` · base **`2a5f3b65`**. Volta do lote 208: `9cd033bf`.
 
 **Loja (16/12 · anterior):** **NFCE-REEMIT-DINHEIRO-CFOP386** · **v27.26.203** @ `2a5f3b65` · base **`5e125e74`**.
 
@@ -22,7 +22,7 @@
 
 **Fora deste pacote:** merge `teste` · catálogo/frete/Zap · FISCAL-PDF-CSOSN-MASSA · resto do checklist só-teste.
 
-**Só no teste (16/12):** **PDV-HIST-QUEM-EDICAO-RAPIDA** — aba 10: QUEM no histórico do lápis PDV = operador do PIN, não login Chrome. Sem migrate.
+**Só no teste (16/12):** (vazio — **PDV-HIST-QUEM** subiu no lote **v27.26.208**.)
 
 **Só no teste (15/12):** **FISCAL-PDF-CSOSN-MASSA** — CSOSN/CFOP/origem em lote pelo PDF contador (`aplicar_fiscal_pdf_em_massa`), **depois** do import NCM. Sem migrate.
 

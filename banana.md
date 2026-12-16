@@ -1727,24 +1727,24 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 🟢 CHECKLIST ÚNICO — **16/12** · **LOTE FOTOS-AUTH2 + PDV-HIST + NFC-e vale** · pronto para produção · **v27.26.208** @ `0c5b140c`
+### ✅ CHECKLIST ÚNICO — **16/12** · **LOTE FOTOS-AUTH2 + PDV-HIST + NFC-e vale** · ✅ no ar · **v27.26.208** @ `cc38a1c1`
 
-| # | Pacote | Migrate | O quê |
-| - | ------ | ------- | ----- |
-| 1 | **FOTOS-LOTE-GESTAO-AUTH-2** | **NÃO** | Modal só abre com `gestao_pin` no servidor; limpa `sessionStorage` em 403 · `fotos_lote.js?v=9`. |
-| 2 | **PDV-HIST-QUEM-EDICAO-RAPIDA** | **NÃO** | Aba **10. Alterações:** edição rápida no PDV grava **QUEM** do PIN, não login Chrome. |
-| 3 | **NFCE-VALE-BLOQUEIO-REEMIT** | **NÃO** | Compra de vale crédito: sem Emitir/Reemitir na lista (evita NCM vazio); mensagem clara. |
+| # | Pacote | Status | Migrate | O quê |
+| - | ------ | ------ | ------- | ----- |
+| 1 | **FOTOS-LOTE-GESTAO-AUTH-2** | ✅ Live | **NÃO** | Modal só abre com `gestao_pin` no servidor; limpa `sessionStorage` em 403 · `fotos_lote.js?v=9`. |
+| 2 | **PDV-HIST-QUEM-EDICAO-RAPIDA** | ✅ Live | **NÃO** | Aba **10. Alterações:** edição rápida no PDV grava **QUEM** do PIN, não login Chrome. |
+| 3 | **NFCE-VALE-BLOQUEIO-REEMIT** | ✅ Live | **NÃO** | Compra de vale crédito: sem Emitir/Reemitir na lista (evita NCM vazio); mensagem clara. |
+
+**16/12 ~08:52 (Brasília, nuvem):** cutover `./scripts/cutover_loja_checklist_1612_lote_fotos_pdv_nfce.sh --exec` · `9cd033bf` → **`cc38a1c1`** (mesma árvore do prep **`0c5b140c`**) · Render `dep-dch7mvon74is73b52rag` **Live** · `/healthz` **200** (`www.sistvale.com.br` + `agro-consulta.onrender.com`) · badge **v27.26.208** no `/consulta/` · `TEST_SKIP` no cutover (nuvem); **sem migrate**.
 
 | Campo | Valor |
 | ----- | ----- |
-| **Loja hoje** | `producao` @ **`9cd033bf`** · VERSION **27.26.205** |
-| **Alvo corte** | **`0c5b140cccacc07c457b5bf6823dcdb431551e6c`** · VERSION **27.26.208** · tag `prep-alvo-1612-lote-fotos-pdv-nfce-v2726208` |
-| **Commits teste (código)** | `60f5845b` · `69dd018e` · `eb0239d6` (em cima do que já está na loja em `9cd033bf`) |
-| **Corte** | `./scripts/cutover_loja_checklist_1612_lote_fotos_pdv_nfce.sh --exec «frase» 99738595` |
-| **PREP** | `./scripts/prep_checkpoint_checklist_1612_lote_fotos_pdv_nfce.sh` → **PREP_CHECKPOINT_OK** |
+| **Loja git** | `producao` @ **`cc38a1c18bc226c097c2d40edf09adde2099d55b`** · VERSION **27.26.208** · base **`9cd033bf`** (v27.26.205) |
+| **Render** | `dep-dch7mvon74is73b52rag` **Live** · Sistvale Produção `srv-d6rhp8ua2pns73aht0eg` |
 | **Volta** | `git push origin 9cd033bf:producao` (senha) · `docs/ROLLBACK-CHECKLIST-1612-lote-fotos-pdv-nfce.md` |
-| **Prova nuvem** | `TEST_SKIP` (grafo migração 0165/0167 no agente) — rodar no **PC**: `tests_fotos_lote*` · `tests_cadastro_hist_preco_venda` · `tests_nfce_loja` |
+| **Prova nuvem** | `TEST_SKIP` — conferir no **PC**: `tests_fotos_lote*` · `tests_cadastro_hist_preco_venda` · `tests_nfce_loja` |
 | **Smoke Renan** | **Ctrl+F5** cadastro → **Fotos em lote** (categorias 200) · PDV lápis → aba 10 **QUEM** = PIN · Vendas: venda de **vale** sem botão cupom |
+| **Smoke nuvem** | healthz ok · `/consulta/` **200** · `AGRO_APP_VERSION` **27.26.208** |
 | **Fora** | merge `teste` · Zap · catálogo/frete · migrate novo |
 
 **Kit:** `prep_patch_checklist_1612_lote_fotos_pdv_nfce.patch` · `prep_ready_1612_lote_fotos_pdv_nfce.{base,sha}`.
