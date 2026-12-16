@@ -24,7 +24,7 @@
 
 **Fora deste pacote:** merge `teste` · catálogo/frete/Zap · FISCAL-PDF-CSOSN-MASSA · resto do checklist só-teste.
 
-**Só no teste (16/12):** **PDV-ENTREGA-PAGAMENTO-DATA** — data escolhida vale para qualquer forma paga ao fechar entrega antiga; mantém dados antigos sem reclassificar · **v27.26.217**. **PDV-ENT-VIA-LOCALIZACAO** — aviso na via do entregador sem Plus Code · **v27.26.214**. **FOTOS-LOTE-BUSCA-CATEGORIA** — candidatos fora da categoria e `billydog` → `billy dog` · **v27.26.216**. **FOTOS-LOTE-BUSCA-CANONICA** Live **v27.26.212**; **PDV-HIST-QUEM** no lote **v27.26.208**.
+**Só no teste (16/12):** **PDV-ENTREGA-PAGAMENTO-DATA** — data escolhida vale para qualquer forma paga ao fechar entrega antiga; mantém dados antigos sem reclassificar · **v27.26.217**. **PDV-ENT-VIA-LOCALIZACAO** — aviso na via do entregador sem Plus Code · **v27.26.214**. **FOTOS-LOTE-BUSCA-CATEGORIA** — candidatos fora da categoria e `billydog` → `billy dog` · **v27.26.216**. **FOTOS-LOTE-MIGRATE-MERGE** — merge migrate **0168** (Conferir sobe foto/pasta no PC) · **v27.26.218**. **FOTOS-LOTE-BUSCA-CANONICA** Live **v27.26.212**; **PDV-HIST-QUEM** no lote **v27.26.208**.
 
 **Só no teste (15/12):** **FISCAL-PDF-CSOSN-MASSA** — CSOSN/CFOP/origem em lote pelo PDF contador (`aplicar_fiscal_pdf_em_massa`), **depois** do import NCM. Sem migrate.
 

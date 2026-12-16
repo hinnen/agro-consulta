@@ -296,6 +296,25 @@ class GestaoAuthPainelTests(TestCase):
         r = self.client.get("/api/produtos/cadastro/fotos-lote/painel/")
         self.assertEqual(r.status_code, 403)
 
+    def test_receber_http_multipart_com_gestao_pin(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        _produto("rac-upload", "Ração upload teste", categoria="Racoes")
+        session = self.client.session
+        session["gestao_pin_liberado"] = True
+        session["pdv_operador_nome"] = "Maria Loja"
+        session.save()
+        foto = SimpleUploadedFile("prova.jpg", _jpeg(), content_type="image/jpeg")
+        r = self.client.post(
+            "/api/produtos/cadastro/fotos-lote/receber/",
+            {"categoria": "Racoes", "fotos": foto},
+        )
+        self.assertEqual(r.status_code, 200, r.content[:500])
+        body = r.json()
+        self.assertTrue(body.get("ok"))
+        self.assertTrue(body.get("lote_id"))
+        self.assertEqual(len(body.get("itens") or []), 1)
+
 
 @FONTE_COMPLETO
 class AutorizacaoRegressaoTests(TestCase):

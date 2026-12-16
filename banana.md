@@ -1733,9 +1733,10 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 | ----------- | ------ | ------- | ------ |
 | Sugestão **#39** — dinheiro/Pix/cartão com entrega recebida **ontem** | **PDV-ENTREGA-PAGAMENTO-DATA** | **NÃO** | **27.26.217** |
 | Sugestão **#44** — via do entregador sem Plus Code | **PDV-ENT-VIA-LOCALIZACAO** | **NÃO** | **27.26.214** |
-| Fotos em lote — `gm0066`, `billydog`, vínculo em duas linhas | **FOTOS-LOTE-BUSCA-CATEGORIA** | **NÃO** | **27.26.216** |
+| Fotos em lote — `gm0066`, `billydog`, vínculo em duas linhas | **FOTOS-LOTE-BUSCA-CATEGORIA** | merge **0168** no PC | **27.26.218** |
+| Fotos em lote — Conferir sobe pasta/foto (antes da busca) | **FOTOS-LOTE-MIGRATE-MERGE** | **SIM** `0168` | **27.26.218** |
 
-**Tip `teste`:** `af94fd04` · VERSION **27.26.217** · inclui `58fb9610` (#39) · `b24eaaf8` (#44) · `80a1ea3d` (busca fotos). **Produção:** não enviado (loja **v27.26.212** @ `fc2fcea9`).
+**Tip `teste`:** após push deste fix · VERSION **27.26.218** · merge `0168` (frete **0165** + fotos **0166/0167**) · inclui #39/#44/busca fotos. **Produção:** não enviado (loja **v27.26.212** @ `fc2fcea9`).
 
 ### 🟡 Só no teste — Sugestão #39: pagamento de entrega em outro dia · 16/12
 
@@ -1773,6 +1774,16 @@ O Plus Code já existe em `ClienteAgro.plus_code` e `PedidoEntrega.plus_code`, e
 **Prova:** testes focados de tela, consultas `gm0066` / `billydog` e vínculo/gravação entre categorias passaram (**3/3**); toda a classe `GravacaoTests` passou (**14/14**) com migrations desativadas no banco temporário. Busca GM inclui o candidato de Ferragens e variantes de Rações; a busca separada mostra Billy Dog com categoria e código. `ModoSimplificadoTests.test_gravar_manual_so_sem_foto` segue falhando: `gravados=0` (esperado `1`), porque o teste chama gravação sem antes vincular via `escolher_produto`; a resposta é **“O destino não é o da conferência”**. A mesma asserção falhou na base anterior `30c2d269`, antes da busca. É uma falha preexistente no teste/fluxo de conferência, não regressão desta correção. Nenhuma alteração na Gestão.
 **Conferir no PC:** Ctrl+F5 → Cadastro → Fotos em lote → categoria **Rações** → buscar `gm0066` e `billydog`; conferir Ferragens/Rações e Billy Dog; vincular produtos a linhas diferentes. Fechar sem marcar a confirmação final para não gravar fotos durante a prova.
 **Produção:** não enviado. Esta correção fica somente em `teste`.
+
+### 🟡 Só no teste — Fotos em lote: Conferir não subia foto/pasta · 16/12
+
+| Pacote | Status | Migrate | O quê |
+| ------ | ------ | ------- | ----- |
+| **FOTOS-LOTE-MIGRATE-MERGE** | 🟡 Só no teste · VERSION **27.26.218** | **SIM** `produtos.0168_merge_*` | Duas pontas de migrate (`0165` catálogo frete × `0167` auditoria fotos) travavam `manage.py migrate` no PC de teste. Sem **0166+0167** aplicadas, **Conferir** quebra ao gravar o lote no Postgres (tela abre categorias, mas não sobe pasta/foto). |
+
+**Causa (loja):** o cadastro pedia migrate que não rodava; o servidor não tinha as tabelas/colunas do lote de fotos.
+**Renan no PC:** `git pull origin teste` → `python manage.py migrate` (deve aplicar **0165–0168** conforme o que faltar) → **Ctrl+F5** → reiniciar `runserver` se estiver rodando → Gestão com PIN → Cadastro → Fotos em lote → escolher categoria → **Conferir** com uma foto.
+**Prova:** `GestaoAuthPainelTests.test_receber_http_multipart_com_gestao_pin` OK (migrations off no banco temporário). Gestão e busca **#44** intactos.
 
 ### ✅ CHECKLIST ÚNICO — Busca em Fotos em lote · ✅ no ar · v27.26.212
 
