@@ -4,9 +4,9 @@
 
 **Renan:** anexe `@banana-roteiro` (ou só descreva a tarefa — a rule Cursor já puxa este arquivo).
 
-**Pronto para envio (16/12 · pacote unificado):** fotos lote + entrega #39 + **#44** via entregador + NFC dinheiro (flag off) · **`teste` v27.26.230** · corte PREP **`935de04c`** · **aguarda senha** (loja **v27.26.212** @ `fc2fcea9`) · runbook `docs/DEPLOY-PREP-1612-pacote-unificado.md`. **Fora:** Zap · catálogo/frete · FISCAL-PDF.
+**Loja (16/12):** **PACOTE unificado** — fotos lote + entrega #39 + **#44** via entregador + NFC dinheiro (flag off) · **v27.26.230** @ `cb96a2cd` · Live ~**15:37 BRT**, Render `dep-dchdk23tqb8s73eaesqg`; `/healthz` 200 · rollback: `git push origin fc2fcea9:producao` · `docs/ROLLBACK-CHECKLIST-1612-pacote-unificado.md`.
 
-**Loja (16/12):** **Busca rápida em Fotos em lote** · **v27.26.212** @ `fc2fcea9` · Live às **12:23 BRT**, Render `dep-dchap9942hec73ch35i0`; `/healthz` 200 · rollback: `git push origin cc38a1c18bc226c097c2d40edf09adde2099d55b:producao` · `docs/ROLLBACK-CHECKLIST-1612-fotos-lote-busca.md`.
+**Loja (16/12 · base anterior):** **Busca rápida em Fotos em lote** · **v27.26.212** @ `fc2fcea9` · Render `dep-dchap9942hec73ch35i0`. Volta do pacote .230: `fc2fcea9`.
 
 **Loja (16/12 · base anterior):** **LOTE FOTOS-AUTH2 + PDV-HIST + NFC-e vale** · **v27.26.208** @ `cc38a1c1` (árvore = prep `0c5b140c`) · base **`9cd033bf`** (v27.26.205). Volta do corte .212: `cc38a1c1`.
 
@@ -26,7 +26,7 @@
 
 **Fora deste pacote:** merge `teste` · catálogo/frete/Zap · FISCAL-PDF-CSOSN-MASSA · resto do checklist só-teste.
 
-**Só no teste (16/12 · fora do pacote unificado):** catálogo/frete/0164–0165 · Zap · **FISCAL-PDF-CSOSN-MASSA** · autocomplete fotos v224+. **Dentro do pacote pronto:** fotos lote (`v=20`), entrega #39, **#44** via entregador (`b24eaaf8`), NFC dinheiro (código; flag off) — CHECKPOINT **PACOTE PRONTO** · **v27.26.230** · corte **`935de04c`**.
+**Só no teste (16/12 · fora do pacote unificado):** catálogo/frete/0164–0165 · Zap · **FISCAL-PDF-CSOSN-MASSA** · autocomplete fotos v224+.
 
 **Só no teste (15/12):** **FISCAL-PDF-CSOSN-MASSA** — CSOSN/CFOP/origem em lote pelo PDF contador (`aplicar_fiscal_pdf_em_massa`), **depois** do import NCM. Sem migrate.
 

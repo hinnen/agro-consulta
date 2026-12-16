@@ -1729,31 +1729,22 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 📦 CHECKLIST ÚNICO — PACOTE PRONTO · 16/12 · **🟢 pronto para envio · aguarda senha**
+### ✅ CHECKLIST ÚNICO — **16/12** · **PACOTE unificado (fotos + entrega #39 + #44)** · ✅ **no ar / Live** · **v27.26.230** @ `cb96a2cd`
 
 | # | Pacote (palavras de loja) | Migrate | Status |
 | - | ------------------------- | ------- | ------ |
-| 1 | **Fotos em lote** — busca igual Gestão, lista estilo PDV, família GM, PNG na conferência, categorias no modal (`fotos_lote.js?v=20`) | **NÃO** nova (0166+0167 **já na loja**) | **aguarda senha** |
-| 2 | **Entrega antiga (#39)** — data escolhida vale para **qualquer** forma paga; **RECEBIDO HOJE/ONTEM** no PDV e aviso no fechar caixa | **NÃO** | **aguarda senha** |
-| 3 | **Via entregador (#44)** — aviso **PEGAR LOCALIZAÇÃO DO CLIENTE** na via/reimpressão sem Plus Code (`b24eaaf8`) | **NÃO** | **aguarda senha** |
-| 4 | **Cupom em Dinheiro** — código no corte; Render **`NFC_E_AUTO_DINHEIRO` off** até combinar | **NÃO** | **aguarda senha** |
-| 5 | **Cadastro no PC de teste** — `agro_pg` + espelho + static DEBUG | **NÃO** (só PC) | fora do corte loja |
+| 1 | **Fotos em lote** — busca igual Gestão, lista estilo PDV, família GM, PNG na conferência, categorias no modal (`fotos_lote.js?v=20`) | **NÃO** nova | ✅ Live |
+| 2 | **Entrega antiga (#39)** — data escolhida vale para **qualquer** forma paga; **RECEBIDO HOJE/ONTEM** no PDV e aviso no fechar caixa | **NÃO** | ✅ Live |
+| 3 | **Via entregador (#44)** — aviso **PEGAR LOCALIZAÇÃO DO CLIENTE** na via/reimpressão sem Plus Code | **NÃO** | ✅ Live |
+| 4 | **Cupom em Dinheiro** — código no corte; Render **`NFC_E_AUTO_DINHEIRO` off** (inalterado) | **NÃO** | ✅ código no ar · flag **off** |
+| 5 | **Cadastro no PC de teste** — `agro_pg` + espelho | **NÃO** (só PC) | fora do corte loja |
 
 | Campo | Valor |
 | ----- | ----- |
-| **`teste` git** | VERSION **27.26.230** · código #44 **`b24eaaf8`** |
-| **Loja hoje** | **v27.26.212** @ `fc2fcea9` |
-| **Corte isolado (PREP)** | **`935de04c`** · VERSION **27.26.230** · pai `fc2fcea9` |
+| **`producao` git** | **`cb96a2cd877a63cc17fa723564c92ecd6f723fd9`** · pai `fc2fcea9` |
+| **Render** | `dep-dchdk23tqb8s73eaesqg` **Live** ~**15:37 BRT** 16/12 · migrate build: **nenhuma nova** |
 | **Volta** | `git push origin fc2fcea9:producao` · `docs/ROLLBACK-CHECKLIST-1612-pacote-unificado.md` |
-| **Risco** | **Médio-baixo** — fotos + regra de caixa em entrega antiga; **pausar PDVs** antes do build (~5–10 min) |
-| **Kit** | `prep_patch_checklist_1612_pacote_unificado.patch` · `prep_ready_1612_pacote_unificado.{base,sha}` · `cutover_loja_checklist_1612_pacote_unificado.sh` · `prep_checkpoint_checklist_1612_pacote_unificado.sh` (**PREP_CHECKPOINT_OK** 16/12 nuvem) |
-| **Runbook** | `docs/DEPLOY-PREP-1612-pacote-unificado.md` |
-
-**Prova nuvem (prep 16/12 · #44 no pacote):** `verify_nfce_auto_dinheiro_path.py` **VERIFY_OK 5** · `verify_cartao_entrega_dia_anterior.py` **81/81** · `verify_entrega_aviso_localizacao_path.js` **6/6** · `node --check` fotos_lote + pdv_wizard · cutover **DRY_OK** + **PREP_CHECKPOINT_OK**.
-
-**Renan antes da loja:** pausar vendas nos dois PDVs · no chat seguinte: frase explícita de subir **+ senha** (topo deste arquivo) na **mesma mensagem**.
-
-**Frase modelo (próximo chat):** *«Pausa feita nos PDVs. Pode subir para produção o pacote unificado: fotos em lote, entrega ontem/hoje, aviso de localização na via e o resto do prep»* + senha.
+| **Prova deploy** | cutover **VERIFY_CARTAO_OK** · **VERIFY_VIA_LOCALIZACAO_OK** · `/healthz` sistvale **200** |
 
 **Fora deste pacote (continua só no teste):** catálogo/frete · Zap · FISCAL-PDF massa · autocomplete fotos v224+ · migrate merge 0168 só PC.
 
