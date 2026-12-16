@@ -26,7 +26,7 @@
 
 **Fora deste pacote:** merge `teste` · catálogo/frete/Zap · FISCAL-PDF-CSOSN-MASSA · resto do checklist só-teste.
 
-**Só no teste (16/12 · fora do pacote unificado):** **PDV-ENT-VIA-LOCALIZACAO** (#44) · **v27.26.214** · catálogo/frete/0164–0165 · Zap · **FISCAL-PDF-CSOSN-MASSA**. **Dentro do pacote pronto:** fotos lote (motor+autocomplete+GM `v=20`), entrega pagamento-data, NFC dinheiro (código; flag off na loja), PC cadastro `agro_pg`/static — ver CHECKPOINT **PACOTE PRONTO** no `banana.md` · **v27.26.229**.
+**Só no teste (16/12 · fora do pacote unificado):** catálogo/frete/0164–0165 · Zap · **FISCAL-PDF-CSOSN-MASSA** · autocomplete fotos v224+. **Dentro do pacote pronto:** fotos lote (`v=20`), entrega #39, **#44** via entregador (`b24eaaf8`), NFC dinheiro (código; flag off) — CHECKPOINT **PACOTE PRONTO** · **v27.26.230** · corte **`935de04c`**.
 
 **Só no teste (15/12):** **FISCAL-PDF-CSOSN-MASSA** — CSOSN/CFOP/origem em lote pelo PDF contador (`aplicar_fiscal_pdf_em_massa`), **depois** do import NCM. Sem migrate.
 
