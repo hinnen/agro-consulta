@@ -3534,7 +3534,10 @@
       composicao: Array.isArray(produto.composicao) ? produto.composicao.slice() : [],
       custo_medio_variacoes: produto.custo_medio_variacoes,
       custo_kit_composicao: produto.custo_kit_composicao,
-      cadastro_somente_agro: !!produto.cadastro_somente_agro
+      cadastro_somente_agro: !!produto.cadastro_somente_agro,
+      cadastro_extras: (produto.cadastro_extras && typeof produto.cadastro_extras === 'object')
+        ? produto.cadastro_extras
+        : {}
     };
     modalEdit._gmCodigoManual = false;
     modalEdit._ultimoGmAuto = String(produto.codigo_nfe || (produto.codigo ? ('GM' + String(produto.codigo).trim()) : ''));
@@ -5354,6 +5357,15 @@
         ? window.agroCadastroObterPrecosGruposPayload()
         : null
     };
+    (function carryNcmComprovacaoDuplicata() {
+      var cePai = (modalEdit._snapshot && modalEdit._snapshot.cadastro_extras) || {};
+      var ncmSnap = String(snap.ncm || '').replace(/\D/g, '');
+      var ncmPai = String(cePai.ncm_aprovado || '').replace(/\D/g, '');
+      if (ncmSnap.length === 8 && ncmPai === ncmSnap && cePai.ncm_comprovacao) {
+        snap.ncm_comprovacao_carry = true;
+        snap.ncm_aprovado_carry = ncmPai;
+      }
+    })();
     return snap;
   }
 
@@ -5433,8 +5445,12 @@
       composicao: [],
       custo_medio_variacoes: null,
       custo_kit_composicao: null,
-      cadastro_somente_agro: true
+      cadastro_somente_agro: true,
+      cadastro_extras: (snap.ncm_aprovado_carry && snap.ncm_comprovacao_carry)
+        ? { ncm_aprovado: snap.ncm_aprovado_carry, ncm_comprovacao: true }
+        : {}
     };
+    modalEdit._ncmDuplicataCarry = !!(snap.ncm_comprovacao_carry && snap.ncm_aprovado_carry);
 
     var del = snap.delivery || {};
     setChk('edit-delivery-ativo', !!del.ativo);

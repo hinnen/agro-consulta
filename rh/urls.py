@@ -57,6 +57,16 @@ urlpatterns = [
         name="rh_funcionario_decimo_terceiro",
     ),
     path(
+        "gestao/funcionarios/<int:pk>/decimo/<int:decimo_pk>/imprimir/",
+        views.rh_decimo_imprimir,
+        name="rh_decimo_imprimir",
+    ),
+    path(
+        "gestao/funcionarios/<int:pk>/decimo/ano/<int:ano>/imprimir/",
+        views.rh_decimo_ano_imprimir,
+        name="rh_decimo_ano_imprimir",
+    ),
+    path(
         "gestao/funcionarios/<int:pk>/vale/",
         views.rh_funcionario_vale_manual,
         name="rh_funcionario_vale_manual",

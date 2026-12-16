@@ -201,13 +201,27 @@
               {% endfor %}
               <button type="submit" class="min-h-[48px] px-6 rounded-xl bg-emerald-800 text-white text-sm font-black uppercase shrink-0">Lançar as duas parcelas</button>
             </form>
+            {% if decimos_ano_holerite %}
+            <div class="flex flex-wrap gap-2">
+              <a href="{% url 'rh_decimo_ano_imprimir' funcionario.pk ano_decimo %}" target="_blank" rel="noopener"
+                 class="min-h-[52px] inline-flex items-center justify-center px-6 rounded-xl border-2 border-emerald-900 bg-emerald-800 text-white text-sm font-black uppercase hover:bg-emerald-900">
+                IMPRIMIR HOLERITE · ANO (tudo) {{ ano_decimo }}
+              </a>
+            </div>
+            {% endif %}
             <div class="space-y-3">
               {% for d in decimos %}
               <form method="post" action="{% url 'rh_funcionario_decimo_terceiro' funcionario.pk %}" class="rounded-xl border border-slate-200 p-3 space-y-2">
                 {% csrf_token %}
                 <input type="hidden" name="acao" value="ajustar">
                 <input type="hidden" name="decimo_id" value="{{ d.pk }}">
-                <p class="font-black uppercase text-sm">{{ d.get_parcela_display }} · {{ d.ano }} · a pagar R$ {{ d.valor_liquido|floatformat:2 }}</p>
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <p class="font-black uppercase text-sm">{{ d.get_parcela_display }} · {{ d.ano }} · a pagar R$ {{ d.valor_liquido|floatformat:2 }}</p>
+                  <a href="{% url 'rh_decimo_imprimir' funcionario.pk d.pk %}" target="_blank" rel="noopener"
+                     class="min-h-[48px] inline-flex items-center justify-center px-5 rounded-xl border-2 border-slate-900 bg-slate-900 text-white text-xs font-black uppercase hover:bg-slate-800 shrink-0">
+                    IMPRIMIR HOLERITE · {% if d.parcela == "PRIMEIRA" %}1ª{% elif d.parcela == "SEGUNDA" %}2ª{% elif d.parcela == "UNICA" %}ÚNICA{% else %}{{ d.get_parcela_display }}{% endif %}
+                  </a>
+                </div>
                 <div class="flex flex-wrap gap-2">
                   <label class="text-[11px] font-black uppercase">Valor da parcela
                     <input name="valor" value="{{ d.valor }}" class="mt-1 block min-h-[44px] rounded-lg border-2 border-slate-200 px-2 font-semibold" inputmode="decimal">
