@@ -1736,9 +1736,9 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 | Fotos em lote — miniatura PNG ChatGPT, busca nome/GM/EAN | **FOTOS-LOTE-PREVIEW-BUSCA** | **NÃO** | **27.26.219** |
 | Fotos em lote — `gm0066`, `billydog`, vínculo em duas linhas | **FOTOS-LOTE-BUSCA-CATEGORIA** | merge **0168** no PC | **27.26.218** |
 | Fotos em lote — Conferir sobe pasta/foto (antes da busca) | **FOTOS-LOTE-MIGRATE-MERGE** | **SIM** `0168` | **27.26.218** |
-| Fotos em lote — categorias vazias após abrir o modal | **FOTOS-LOTE-PAINEL-LEITURA** | **NÃO** | **27.26.221** |
+| Fotos em lote — categorias vazias (PC legacy / Ctrl+F5) | **FOTOS-LOTE-PAINEL-LEITURA** | **NÃO** | **27.26.222** |
 
-**Tip `teste`:** `74371cc6` · VERSION **27.26.221** · **FOTOS-LOTE-PAINEL-LEITURA** · #39 **27.26.220** · prévia/busca **27.26.219**. **Produção:** não enviado (loja **v27.26.212** @ `fc2fcea9`).
+**Tip `teste`:** após pull · VERSION **27.26.222** · painel lista com `AGRO_FONTE_CATALOGO=legacy` · JS `fotos_lote.js?v=14`. **Produção:** não enviado (loja **v27.26.212** @ `fc2fcea9`).
 
 ### 🟡 Só no teste — Sugestão #39: pagamento de entrega em outro dia · 16/12
 
@@ -1802,11 +1802,11 @@ O Plus Code já existe em `ClienteAgro.plus_code` e `PedidoEntrega.plus_code`, e
 
 | Pacote | Status | Migrate | O quê |
 | ------ | ------ | ------- | ----- |
-| **FOTOS-LOTE-PAINEL-LEITURA** | 🟡 Só no teste · VERSION **27.26.221** | **NÃO** | GET do painel lista categorias e contagem com login staff, sem exigir PIN da Gestão na sessão Django. Gravar/receber/escolher continuam com PIN+operador. Modal só abre depois do painel carregar (não fica select vazio). |
+| **FOTOS-LOTE-PAINEL-LEITURA** | 🟡 Só no teste · VERSION **27.26.222** | **NÃO** | GET do painel lista categorias/contagem com login (sem PIN e sem `agro_pg`). No PC local com `AGRO_FONTE_CATALOGO=legacy`, Rações etc. voltam; banner laranja se gravação precisar `agro_pg`. Abrir o modal não pede PIN; **Conferir** e **Gravar** pedem. JS `v=14`. |
 
-**Causa:** PIN só no `sessionStorage` abria o modal mas a API do painel respondia 403 sem `gestao_pin_liberado`.
-**Prova:** `GestaoAuthPainelTests.test_painel_staff_sem_gestao_pin_lista_categorias` (migrations off).
-**Conferir no PC:** Ctrl+F5 → Cadastro → Fotos em lote → categorias e contagem aparecem; ao enviar fotos pede PIN se ainda não tiver na sessão.
+**Causa (221 não bastou):** API e `painel()` bloqueavam com `catalogo_postgres_ligado()` — no runserver do Renan (legacy) vinha 403 «desligado» e o select ficava vazio; além disso o PIN antes do GET atrapalhava.
+**Prova:** `test_painel_catalogo_legacy_lista_categorias` + legado em `GravacaoTests` (**3/3**).
+**Conferir no PC:** `git pull origin teste` → **Ctrl+F5** (ver `fotos_lote.js?v=14` no código-fonte) → Cadastro → Fotos em lote → Rações na lista; Conferir pede PIN.
 **Produção:** não enviado.
 ### ✅ CHECKLIST ÚNICO — Busca em Fotos em lote · ✅ no ar · v27.26.212
 
