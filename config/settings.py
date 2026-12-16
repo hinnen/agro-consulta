@@ -223,6 +223,8 @@ if _on_render or _on_saveincloud:
     STATICFILES_STORAGE = 'whitenoise.storage.CompressedStaticFilesStorage'
 else:
     STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+# PC local (DEBUG): servir JS/CSS direto das apps sem hash do manifest.
+WHITENOISE_USE_FINDERS = DEBUG
 
 TEMPLATES = [
     {

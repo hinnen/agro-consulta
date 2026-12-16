@@ -1749,6 +1749,8 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 **Tip `teste`:** após pull · VERSION **27.26.229** · Fotos: `gm0060` → família PDV · JS `fotos_lote.js?v=20` · Dinheiro: `.env` `NFC_E_AUTO_DINHEIRO=true` + Ctrl+F5 PDV. **Produção:** não enviado (loja **v27.26.212** @ `fc2fcea9`).
 
+**PC Renan `D:\projetos\agro-consulta` (16/12 · cadastro vazio):** `.env` mínimo sem `AGRO_FONTE_CATALOGO=agro_pg` + Postgres `agro_wa` vazio → API cadastro **503** «serviço legado indisponível» (middleware esconde «Mongo indisponível»). **Correção só PC:** `.env` com `agro_pg` + `DEBUG=true` · espelho **3855** `produtos_produto` da loja → PG local (`scripts/_sync_catalogo_local_pg.py`) · restart runserver · `WHITENOISE_USE_FINDERS=DEBUG` (JS cadastro 404). Mongo remoto **auth fail** (ERP cancelado) — não voltar `legacy`.
+
 ### 🟡 Só no teste — Cupom NFC-e automático em **Dinheiro** · 16/12
 
 | Pacote | Status | Migrate | O quê |
