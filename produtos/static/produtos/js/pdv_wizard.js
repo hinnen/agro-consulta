@@ -16391,6 +16391,15 @@
         return parts.join('');
     }
 
+    function wizardPrintHtmlAvisoLocalizacaoClienteEntregador(e) {
+        return String((e || {}).plus_code || '').trim()
+            ? ''
+            : '<div style="margin:10px 0;padding:9px 5px;text-align:center;border:3px double #000;background:#fff;color:#000;line-height:1.15;">' +
+                '<div style="font-size:17px;font-weight:900;letter-spacing:0.04em;">ATENÇÃO</div>' +
+                '<div style="font-size:19px;font-weight:900;margin-top:3px;">PEGAR LOCALIZAÇÃO DO CLIENTE</div>' +
+            '</div>';
+    }
+
     function wizardPrintHtmlEntregador(e) {
         var nomeCli = String(e.cliente_nome || '');
         var primeiro = (nomeCli.split(/\s+/)[0] || nomeCli || '—').toUpperCase();
@@ -16419,6 +16428,7 @@
             h += '<div style="font-size:12px;font-weight:800;margin-top:4px;">Tel ' + escapeHtml(e.telefone) + '</div>';
         }
         h += wizardPrintHtmlFaixaPagamentoEntregador(e);
+        h += wizardPrintHtmlAvisoLocalizacaoClienteEntregador(e);
         if (e.total_texto) {
             h += '<div style="border-top:3px solid #000;margin:10px 0 8px;"></div>';
             h +=

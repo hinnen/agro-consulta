@@ -1727,6 +1727,18 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### 🟡 Só no teste — Sugestão #44: localização na via do entregador · 16/12
+
+| Pacote | Status | Migrate | O quê |
+| ------ | ------ | ------- | ----- |
+| **PDV-ENT-VIA-LOCALIZACAO** | 🟡 Só no teste · VERSION **27.26.214** | **NÃO** | Via do entregador no PDV e na reimpressão mostra aviso grande **“ATENÇÃO — PEGAR LOCALIZAÇÃO DO CLIENTE”** quando `plus_code` estiver vazio ou só com espaços. Não aparece quando há Plus Code salvo; separação e cupom não mudam. |
+
+O Plus Code já existe em `ClienteAgro.plus_code` e `PedidoEntrega.plus_code`, e chega ao payload de impressão. O aviso depende somente desse campo; link do Maps/endereço preenchidos não o suprimem. A página do relato em `https://www.sistvale.com.br/gestao/bugs/44/print/` recusou o acesso (403); implementação conferida pelo código existente.
+
+**Prova:** `node scripts/verify_entrega_aviso_localizacao_path.js` **VERIFY_OK 6/6** · `node --check produtos/static/produtos/js/pdv_wizard.js` OK. Sem migração.
+**Conferir no PC:** Ctrl+F5 · `/pdv/?agro_dual=1&agro_app_role=pdv` · imprimir via do entregador com cliente sem Plus Code e com Plus Code; primeiro mostra o aviso, segundo não. Repetir na reimpressão em Entregas se necessário.
+**Produção:** não enviado.
+
 ### 🟢 PREP PRONTO — Busca em Fotos em lote · 16/12
 
 | Pacote | Status | Migrate | O quê |
