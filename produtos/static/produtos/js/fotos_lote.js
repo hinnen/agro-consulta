@@ -448,7 +448,8 @@
     var total = 0;
     (rows || []).forEach(function (row) {
       var id = String(row && (row.id || row.Id || row._id) || '').trim();
-      if (!id || (produtoTemFotoNaCategoria(id) && id !== atual) || ids[id]) return;
+      /* Catálogo inteiro (como PDV) — não esconder variante GM por já ter foto na categoria. */
+      if (!id || ids[id]) return;
       ids[id] = true;
       produtosBusca[id] = row;
       lista.push({ id: id, row: row });

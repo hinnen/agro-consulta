@@ -514,7 +514,7 @@ class GravacaoTests(TestCase):
         self.assertContains(pagina, 'id="cadastro-btn-fotos-lote"')
         self.assertContains(pagina, 'id="fotos-lote-modal"')
         self.assertContains(pagina, 'id="fotos-lote-resultado"')
-        self.assertContains(pagina, "fotos_lote.js?v=19")
+        self.assertContains(pagina, "fotos_lote.js?v=20")
         self.assertContains(pagina, 'id="fotos-lote-categoria"')
         self.assertContains(pagina, 'id="fotos-lote-contagem"')
         fonte_js = Path("produtos/static/produtos/js/fotos_lote.js").read_text(encoding="utf-8")
@@ -557,9 +557,26 @@ class GravacaoTests(TestCase):
         self.assertIn("Setas", renderer_busca)
         self.assertNotIn("Tab", renderer_busca)
         self.assertNotIn("Escolha um resultado", renderer_busca)
+        self.assertNotIn("produtoTemFotoNaCategoria", renderer_busca)
         self.assertIn("fotos-lote-busca-wrap", fonte_js)
         detalhe = self.client.get("/produtos/cadastro-erp/produto/u1/")
         self.assertNotContains(detalhe, "cadastro-btn-fotos-lote")
+
+    @override_settings(AGRO_FONTE_CATALOGO="agro_pg")
+    def test_busca_gm0060_retorna_variantes_familia(self):
+        p1 = _produto("gm060-var-1", "Racao teste 1kg", codigo="GM0060-1", marca="MarcaX")
+        p2 = _produto("gm060-var-15", "Racao teste 15kg", codigo="GM0060-15", marca="MarcaX")
+        ids_util = {r["id"] for r in buscar_produtos_catalogo("gm0060", limit=40)}
+        self.assertIn(p1.produto_externo_id, ids_util)
+        self.assertIn(p2.produto_externo_id, ids_util)
+        r = self.client.get(
+            "/api/produtos/cadastro/fotos-lote/buscar/",
+            {"q": "gm0060", "limit": "40"},
+        )
+        self.assertEqual(r.status_code, 200)
+        ids_api = {str(x.get("id")) for x in r.json().get("produtos", [])}
+        self.assertIn(p1.produto_externo_id, ids_api)
+        self.assertIn(p2.produto_externo_id, ids_api)
 
     @override_settings(AGRO_FONTE_CATALOGO="legacy")
     def test_painel_get_preenche_categorias_smoke(self):

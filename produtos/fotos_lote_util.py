@@ -1096,6 +1096,9 @@ def buscar_produtos_catalogo(termo: str, *, limit: int = 80) -> list[dict]:
     achados = _enriquecer_rows_fotos_lote_postgres(achados)
     bruto = str(termo or "").strip()
     if bruto:
+        from produtos.busca_filtro_pdv_util import filtrar_rows_api_estilo_pdv
+
+        achados = filtrar_rows_api_estilo_pdv(achados, bruto)
         achados = ordenar_rows_api_estilo_pdv(achados, bruto)
     return achados[:lim]
 

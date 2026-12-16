@@ -1831,6 +1831,14 @@ O Plus Code já existe em `ClienteAgro.plus_code` e `PedidoEntrega.plus_code`, e
 
 **Prova:** `test_csrf_e_botao_so_na_lista` (sem «Escolha um resultado» no JS/HTML gerado).
 
+### 🟡 Só no teste — Fotos em lote: guarda do painel categorias · 16/12
+
+| Pacote | Status | Migrate | O quê |
+| ------ | ------ | ------- | ----- |
+| **FOTOS-LOTE-PAINEL-GUARDA** | 🟡 Só no teste · VERSION **27.26.227** | **NÃO** | `ecd4827d` não mudou `carregarPainel`. Região `PAINEL_CATEGORIAS_NAO_MEXER`; init JS não quebra se id DOM falhar; item busca sem ids da categoria. JS `v=19`. |
+
+**Prova:** `test_painel_get_preenche_categorias_smoke` + `test_painel_catalogo_legacy_lista_categorias` + smoke JS painel/busca separados.
+
 ### 🟡 Só no teste — Fotos em lote: Conferir não subia foto/pasta · 16/12
 
 | Pacote | Status | Migrate | O quê |
