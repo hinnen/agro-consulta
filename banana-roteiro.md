@@ -4,7 +4,7 @@
 
 **Renan:** anexe `@banana-roteiro` (ou só descreva a tarefa — a rule Cursor já puxa este arquivo).
 
-**Pronto pra loja (16/12 · aguarda senha):** **LOTE FOTOS-AUTH2 + PDV-HIST + NFC-e vale** · alvo **v27.26.208** @ `240b66b1` · base **`9cd033bf`** (v27.26.205) · `./scripts/cutover_loja_checklist_1612_lote_fotos_pdv_nfce.sh --exec «frase» 99738595` · `docs/ROLLBACK-CHECKLIST-1612-lote-fotos-pdv-nfce.md`.
+**Pronto pra loja (16/12 · aguarda senha):** **LOTE FOTOS-AUTH2 + PDV-HIST + NFC-e vale** · alvo **v27.26.208** @ `0c5b140c` · base **`9cd033bf`** (v27.26.205) · `./scripts/cutover_loja_checklist_1612_lote_fotos_pdv_nfce.sh --exec «frase» 99738595` · `docs/ROLLBACK-CHECKLIST-1612-lote-fotos-pdv-nfce.md`.
 
 **Loja (16/12):** **FOTOS-LOTE-GESTAO-AUTH** · **v27.26.205** @ `9cd033bf` · base **`2a5f3b65`**. Volta do lote 208: `9cd033bf`.
 

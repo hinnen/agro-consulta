@@ -8,7 +8,7 @@ git push origin 9cd033bf68de467040e68854a35bf34439af6475:producao
 
 **Antes:** `producao` @ **`9cd033bf`** · VERSION **27.26.205** (FOTOS-LOTE-GESTAO-AUTH).
 
-**Depois do corte:** `producao` @ **`240b66b1`** · VERSION **27.26.208**.
+**Depois do corte:** `producao` @ **`0c5b140c`** · VERSION **27.26.208**.
 
 **Migrate:** nenhuma.
 

@@ -1727,7 +1727,7 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 🟢 CHECKLIST ÚNICO — **16/12** · **LOTE FOTOS-AUTH2 + PDV-HIST + NFC-e vale** · pronto para produção · **v27.26.208** @ `240b66b1`
+### 🟢 CHECKLIST ÚNICO — **16/12** · **LOTE FOTOS-AUTH2 + PDV-HIST + NFC-e vale** · pronto para produção · **v27.26.208** @ `0c5b140c`
 
 | # | Pacote | Migrate | O quê |
 | - | ------ | ------- | ----- |
@@ -1738,7 +1738,7 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 | Campo | Valor |
 | ----- | ----- |
 | **Loja hoje** | `producao` @ **`9cd033bf`** · VERSION **27.26.205** |
-| **Alvo corte** | **`240b66b111b0db1e85114037e22238d8dce4e9c9`** · VERSION **27.26.208** |
+| **Alvo corte** | **`0c5b140cccacc07c457b5bf6823dcdb431551e6c`** · VERSION **27.26.208** · tag `prep-alvo-1612-lote-fotos-pdv-nfce-v2726208` |
 | **Commits teste (código)** | `60f5845b` · `69dd018e` · `eb0239d6` (em cima do que já está na loja em `9cd033bf`) |
 | **Corte** | `./scripts/cutover_loja_checklist_1612_lote_fotos_pdv_nfce.sh --exec «frase» 99738595` |
 | **PREP** | `./scripts/prep_checkpoint_checklist_1612_lote_fotos_pdv_nfce.sh` → **PREP_CHECKPOINT_OK** |
