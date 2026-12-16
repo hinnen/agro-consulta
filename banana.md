@@ -1727,6 +1727,19 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### 🟡 CHECKLIST — **16/12** · **PDV-HIST-QUEM-EDICAO-RAPIDA** · só no teste
+
+| Pacote | Status | Migrate | O quê |
+| ------ | ------ | ------- | ----- |
+| **PDV-HIST-QUEM-EDICAO-RAPIDA** | 🟡 **só no teste** | **NÃO** | Aba 10 (histórico cadastro): origem **PDV edição rápida** deixou de gravar o login do Chrome; usa operador do **PIN fresco** (`usuario_auditoria_cadastro_request`). Cadastro rápido PDV (produto novo) no mesmo padrão. |
+
+| Campo | Valor |
+| ----- | ----- |
+| **Teste** | `teste` @ **`eb0239d6`** · VERSION **27.26.207** |
+| **Validar Renan** | PC local Ctrl+F5 PDV · PIN de outro operador (não o do Chrome) · lápis no carrinho · mudar ex. código GM · Cadastro ERP aba **10. Alterações** → **QUEM** = operador do PIN · não Renan/admin do navegador |
+| **Prova** | `produtos.tests_cadastro_hist_preco_venda.HistPrecoVendaTests.test_pdv_historico_usa_operador_pin_nao_login_chrome` |
+| **Ainda igual bug** | Gravar faceta nova (modal) com PIN Gestão ainda pode mostrar login Chrome na aba 10; NF/Excel/Gestão web seguem `request.user` (esperado). |
+
 ### 🟡 CHECKLIST — **16/12** · **FOTOS-LOTE-GESTAO-AUTH-2** · só no teste · 🟢 **pronto para produção**
 
 | Pacote | Status | Migrate | O quê |

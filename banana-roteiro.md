@@ -4,6 +4,8 @@
 
 **Renan:** anexe `@banana-roteiro` (ou só descreva a tarefa — a rule Cursor já puxa este arquivo).
 
+**Só no teste (16/12):** **PDV-HIST-QUEM-EDICAO-RAPIDA** · **v27.26.207** @ `eb0239d6` · histórico aba 10 lápis PDV = QUEM do PIN.
+
 **Só no teste (16/12):** **FOTOS-LOTE-GESTAO-AUTH-2** · **v27.26.206** @ `60f5845b` · prep cutover **auth2** aguarda senha (base loja **`9cd033bf`**).
 
 **Loja (16/12 · parcial):** **FOTOS-LOTE-GESTAO-AUTH** · **v27.26.205** @ `9cd033bf` — backend; **JS v8** ainda confia `sessionStorage` sem `gestao_pin_liberado`.
@@ -23,6 +25,8 @@
 **Fora do pacote:** catálogo pedidos online · frete 0165 · operação 0164 · GPS catálogo · WhatsApp catálogo · RT-SN · Zap horário · resto do `teste`.
 
 **Fora deste pacote:** merge `teste` · catálogo/frete/Zap · FISCAL-PDF-CSOSN-MASSA · resto do checklist só-teste.
+
+**Só no teste (16/12):** **PDV-HIST-QUEM-EDICAO-RAPIDA** — aba 10: QUEM no histórico do lápis PDV = operador do PIN, não login Chrome. Sem migrate.
 
 **Só no teste (15/12):** **FISCAL-PDF-CSOSN-MASSA** — CSOSN/CFOP/origem em lote pelo PDF contador (`aplicar_fiscal_pdf_em_massa`), **depois** do import NCM. Sem migrate.
 
