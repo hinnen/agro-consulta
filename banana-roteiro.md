@@ -4,7 +4,7 @@
 
 **Renan:** anexe `@banana-roteiro` (ou só descreva a tarefa — a rule Cursor já puxa este arquivo).
 
-**Pronto para envio (16/12 · hotfix NCM):** cadastro NCM comprovado + duplicar herda comprovação (GM4420 / cupom) · **`teste` v27.26.231** · corte PREP **`c66006cb`** · base loja **v27.26.230** @ `cb96a2cd` · **aguarda senha** · runbook `docs/DEPLOY-PREP-1612-ncm-dup-cadastro.md`. **Fora:** merge `teste` · catálogo/Zap · FISCAL-PDF.
+**Pronto para envio (16/12 · pacote NCM + holerite 13º):** NCM cadastro/duplicar (GM4420) + **holerite 13º** (1ª/2ª/ano) · **`teste` v27.26.233+** · loja **v27.26.230** @ `cb96a2cd` · **🟢 aguarda senha** · runbook NCM `docs/DEPLOY-PREP-1612-ncm-dup-cadastro.md`. **Fora:** merge `teste` · catálogo/Zap · FISCAL-PDF.
 
 **Loja (16/12 · pacote unificado):** fotos lote + entrega #39 + **#44** via entregador + cupom **Dinheiro** auto · **v27.26.230** @ `cb96a2cd` · Live **~15:37 BRT**, Render `dep-dchdk23tqb8s73eaesqg` · **`NFC_E_AUTO_DINHEIRO=true`** (restart `dep-dche2i8473hc73d2108g` **Live ~16:08 BRT**) · `/healthz` 200 · rollback: `git push origin fc2fcea9:producao` · `docs/ROLLBACK-CHECKLIST-1612-pacote-unificado.md`.
 

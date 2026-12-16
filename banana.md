@@ -1734,23 +1734,22 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 | # | Pacote (palavras de loja) | Migrate | Status |
 | - | ------------------------- | ------- | ------ |
 | 1 | **NCM no cadastro / cupom** — ao **Salvar**, comprova NCM de 8 dígitos; **duplicar** herda comprovação se NCM igual ao pai (**GM4420** / reemitir ex. venda **#15190**) | **NÃO** | **aguarda senha** |
-| 2 | **Cupom Dinheiro automático** — já **Live** no **v27.26.230** (`NFC_E_AUTO_DINHEIRO=true`); este corte **não** mexe na flag | **NÃO** | ✅ Live (fora do diff) |
+| 2 | **Holerite do 13º** — na ficha **13º**: imprimir **1ª / 2ª / única** ou **ano inteiro** (duas vias = folha mensal) | **NÃO** | **aguarda senha** |
+| 3 | **Cupom Dinheiro automático** — já **Live** **v27.26.230** (`NFC_E_AUTO_DINHEIRO=true`); este corte **não** mexe na flag | **NÃO** | ✅ Live (fora do diff) |
 
 | Campo | Valor |
 | ----- | ----- |
-| **`teste` git** | VERSION **27.26.231** · fix **`3d3fbba5`** · docs **`2015471e`** |
+| **`teste` git** | VERSION **27.26.233** (após verificação) · NCM **`3d3fbba5`** + holerite 13º **`168ae12d`** |
 | **Loja hoje** | **v27.26.230** @ `cb96a2cd877a63cc17fa723564c92ecd6f723fd9` |
-| **Corte isolado (PREP)** | **`c66006cbfb3cb36820897b7fd2f6f948a1f61aa7`** · VERSION **27.26.231** · pai `cb96a2cd` |
-| **Volta** | `git push origin cb96a2cd877a63cc17fa723564c92ecd6f723fd9:producao` · `docs/ROLLBACK-CHECKLIST-1612-ncm-dup-cadastro.md` |
+| **Corte loja (sugestão)** | tip atual **`teste`** (NCM + holerite juntos) · base `cb96a2cd` · PREP NCM isolado ainda em **`c66006cb`** / **v27.26.231** se quiser só hotfix |
+| **Volta** | `git push origin cb96a2cd877a63cc17fa723564c92ecd6f723fd9:producao` · NCM: `docs/ROLLBACK-CHECKLIST-1612-ncm-dup-cadastro.md` |
 | **Migrate** | **NÃO** |
-| **Kit** | `prep_patch_checklist_1612_ncm_dup_cadastro.patch` · `cutover_loja_checklist_1612_ncm_dup_cadastro.sh` · `prep_checkpoint_checklist_1612_ncm_dup_cadastro.sh` (**PREP_CHECKPOINT_OK** nuvem 16/12) |
-| **Runbook** | `docs/DEPLOY-PREP-1612-ncm-dup-cadastro.md` |
+| **Kit NCM** | `prep_patch_checklist_1612_ncm_dup_cadastro.patch` · `cutover_loja_checklist_1612_ncm_dup_cadastro.sh` · runbook `docs/DEPLOY-PREP-1612-ncm-dup-cadastro.md` |
+| **Prova holerite** | `python manage.py test rh.tests.test_decimo_holerite` **no PC local** (nuvem: migrate `0039` trava DB de teste) · código: `folha_export.linhas_para_holerite_decimo*` ↔ `valor_liquido()` |
 
-**Prova nuvem (prep):** `verify_nfce_auto_dinheiro_path.py` **VERIFY_OK 5** · `SincronizarNcmComprovacaoCadastroTests` + `NfceFormasAutoDinheiroTests` **4/4** · cutover **DRY_OK** + **PREP_CHECKPOINT_OK**. TestCase overlay PG (2 testes) — conferir no PC se migrate 0039 local OK.
+**Depois da loja (Renan):** Ctrl+F5 · **NCM** (cadastro novo, duplicar, **GM4420**) · **RH** ficha 13º → **IMPRIMIR HOLERITE** parcela e ano · conferir líquido com desconto INSS na 2ª.
 
-**Depois da loja (Renan):** Ctrl+F5 · cadastro produto **novo** com NCM manual → **Salvar** → cupom teste · **duplicar** pai com NCM comprovado → filho herda · **GM4420:** abrir cadastro → **Salvar** (ou SQL opcional no runbook) → **reemitir** cupom da venda que falhou.
-
-**Frase modelo:** *«Pausa feita. Pode subir o hotfix NCM cadastro duplicado»* + senha (topo deste arquivo).
+**Frase modelo:** *«Pausa feita. Pode subir o pacote NCM + holerite 13º»* + senha (topo deste arquivo).
 
 ### ✅ CHECKLIST ÚNICO — **16/12** · **PACOTE unificado** · ✅ **Live v27.26.230** @ `cb96a2cd`
 
@@ -1780,14 +1779,14 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 | Pacote | Migrate | Nota |
 | ------ | ------- | ---- |
 | **FISCAL-PDF-CSOSN-MASSA** | **NÃO** | 15/12 |
-| **RH-HOLERITE-DECIMO** | **NÃO** | Holerite 13º · por parcela (1ª/2ª/única) ou ano inteiro · duas vias = folha mensal |
+| **RH-HOLERITE-DECIMO** | **NÃO** | No **pacote pronto** acima (item 2) · não subiu na loja |
 | Catálogo / frete / Zap | **0164–0165** etc. | ver roteiro «Fora do pacote» |
 
-### 🟡 Só no teste — Holerite do 13º · 16/12
+### 🟢 Pronto para envio — Holerite do 13º · 16/12 (no pacote único acima)
 
 | Pacote | Status | Migrate | O quê |
 | ------ | ------ | ------- | ----- |
-| **RH-HOLERITE-DECIMO** | 🟡 Só no teste · **v27.26.232** | **NÃO** | Na ficha **13º**: botões **IMPRIMIR HOLERITE · 1ª / 2ª / ÚNICA** (cada parcela) e **· ANO (tudo)**. URLs `/rh/gestao/funcionarios/<id>/decimo/<parcela>/imprimir/` e `.../decimo/ano/<ano>/imprimir/`. Prova: `python manage.py test rh.tests.test_decimo_holerite` no PC local. |
+| **RH-HOLERITE-DECIMO** | 🟢 **Pronto · aguarda senha** (com NCM no mesmo pacote) | **NÃO** | Ficha **13º**: **IMPRIMIR HOLERITE · 1ª / 2ª / ÚNICA** e **· ANO (tudo)** · `@gestao_rh_required` · 404 se parcela de outro funcionário ou ano vazio |
 
 ### ✅ Live — Cupom NFC-e automático em **Dinheiro** · 16/12
 

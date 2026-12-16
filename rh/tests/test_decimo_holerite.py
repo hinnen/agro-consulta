@@ -76,9 +76,28 @@ class DecimoHoleriteTests(TestCase):
         self.assertEqual(totais["proventos_num"] - totais["descontos_num"], liquido)
         self.assertEqual(resumo_parcelas_ano(decimos), "1ª PARCELA + 2ª PARCELA")
 
-    def test_urls_imprimir_retornam_200(self):
-        user = User.objects.create_user("renan", password="x")
+    def test_acrescimo_na_parcela_soma_ao_liquido(self):
+        AjusteDecimoTerceiro.objects.create(
+            decimo=self.decimo_1,
+            tipo=AjusteDecimoTerceiro.Tipo.ACRESCIMO,
+            descricao="Bônus",
+            valor=Decimal("50.00"),
+        )
+        liquido = liquido_holerite_decimo(self.decimo_1)
+        self.assertEqual(liquido, Decimal("550.00"))
+        linhas = linhas_para_holerite_decimo(self.decimo_1)
+        self.assertEqual(len(linhas), 2)
+        totais = totais_holerite(linhas)
+        self.assertEqual(totais["proventos_num"] - totais["descontos_num"], liquido)
+
+    def _login_rh(self):
+        user = User.objects.create_user("holerite_demo", password="demo-local-only")
+        user.first_name = "admin"
+        user.save(update_fields=["first_name"])
         self.client.force_login(user)
+
+    def test_urls_imprimir_retornam_200(self):
+        self._login_rh()
         r1 = self.client.get(
             f"/rh/gestao/funcionarios/{self.func.pk}/decimo/{self.decimo_1.pk}/imprimir/"
         )
@@ -91,3 +110,32 @@ class DecimoHoleriteTests(TestCase):
         self.assertEqual(r2.status_code, 200)
         self.assertIn(b"1\xc2\xaa PARCELA + 2\xc2\xaa PARCELA", r2.content)
         self.assertIn(b"924,50", r2.content)
+
+    def test_urls_403_sem_acesso_rh(self):
+        user = User.objects.create_user("holerite_demo", password="demo-local-only")
+        self.client.force_login(user)
+        url = f"/rh/gestao/funcionarios/{self.func.pk}/decimo/{self.decimo_1.pk}/imprimir/"
+        self.assertEqual(self.client.get(url).status_code, 403)
+
+    def test_url_404_decimo_de_outro_funcionario(self):
+        outro = Funcionario.objects.create(
+            cliente_agro=ClienteAgro.objects.create(nome="Outro"),
+            empresa=self.empresa,
+            nome_cache="Outro",
+        )
+        decimo_outro = DecimoTerceiroFuncionario.objects.create(
+            funcionario=outro,
+            empresa=self.empresa,
+            ano=2026,
+            parcela=DecimoTerceiroFuncionario.Parcela.PRIMEIRA,
+            valor=Decimal("1.00"),
+            data_vencimento=date(2026, 11, 30),
+        )
+        self._login_rh()
+        url = f"/rh/gestao/funcionarios/{self.func.pk}/decimo/{decimo_outro.pk}/imprimir/"
+        self.assertEqual(self.client.get(url).status_code, 404)
+
+    def test_url_404_ano_sem_parcelas(self):
+        self._login_rh()
+        url = f"/rh/gestao/funcionarios/{self.func.pk}/decimo/ano/2020/imprimir/"
+        self.assertEqual(self.client.get(url).status_code, 404)
