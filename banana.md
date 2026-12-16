@@ -1727,33 +1727,29 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 🟡 CHECKLIST — **16/12** · **PDV-HIST-QUEM-EDICAO-RAPIDA** · só no teste
+### 🟢 CHECKLIST ÚNICO — **16/12** · **LOTE FOTOS-AUTH2 + PDV-HIST + NFC-e vale** · pronto para produção · **v27.26.208** @ `240b66b1`
 
-| Pacote | Status | Migrate | O quê |
-| ------ | ------ | ------- | ----- |
-| **PDV-HIST-QUEM-EDICAO-RAPIDA** | 🟡 **só no teste** | **NÃO** | Aba 10 (histórico cadastro): origem **PDV edição rápida** deixou de gravar o login do Chrome; usa operador do **PIN fresco** (`usuario_auditoria_cadastro_request`). Cadastro rápido PDV (produto novo) no mesmo padrão. |
-
-| Campo | Valor |
-| ----- | ----- |
-| **Teste** | `teste` @ **`53a54dc8`** · VERSION **27.26.208** |
-| **Validar Renan** | PC local Ctrl+F5 PDV · PIN de outro operador (não o do Chrome) · lápis no carrinho · mudar ex. código GM · Cadastro ERP aba **10. Alterações** → **QUEM** = operador do PIN · não Renan/admin do navegador |
-| **Prova** | `produtos.tests_cadastro_hist_preco_venda.HistPrecoVendaTests.test_pdv_historico_usa_operador_pin_nao_login_chrome` |
-| **Ainda igual bug** | Gravar faceta nova (modal) com PIN Gestão ainda pode mostrar login Chrome na aba 10; NF/Excel/Gestão web seguem `request.user` (esperado). |
-
-### 🟡 CHECKLIST — **16/12** · **FOTOS-LOTE-GESTAO-AUTH-2** · só no teste · 🟢 **pronto para produção**
-
-| Pacote | Status | Migrate | O quê |
-| ------ | ------ | ------- | ----- |
-| **FOTOS-LOTE-GESTAO-AUTH-2** | 🟡 **só no teste** | **NÃO** | **v27.26.205 no ar não bastou:** `sessionStorage` «gestao ok» abria o modal sem `gestao_pin_liberado` na sessão Django → painel **403** e categorias vazias. Agora abre só após sync/PIN no servidor; `fotos_lote.js?v=9`. |
+| # | Pacote | Migrate | O quê |
+| - | ------ | ------- | ----- |
+| 1 | **FOTOS-LOTE-GESTAO-AUTH-2** | **NÃO** | Modal só abre com `gestao_pin` no servidor; limpa `sessionStorage` em 403 · `fotos_lote.js?v=9`. |
+| 2 | **PDV-HIST-QUEM-EDICAO-RAPIDA** | **NÃO** | Aba **10. Alterações:** edição rápida no PDV grava **QUEM** do PIN, não login Chrome. |
+| 3 | **NFCE-VALE-BLOQUEIO-REEMIT** | **NÃO** | Compra de vale crédito: sem Emitir/Reemitir na lista (evita NCM vazio); mensagem clara. |
 
 | Campo | Valor |
 | ----- | ----- |
-| **Teste** | `teste` @ **`60f5845b`** · VERSION **27.26.206** |
-| **Corte** | `./scripts/cutover_loja_checklist_1612_fotos_lote_gestao_auth2.sh --exec «frase» 99738595` · base **`9cd033bf`** (v27.26.205) |
-| **Volta** | `git push origin 9cd033bf:producao` (senha) |
-| **Validar Renan** | Ctrl+F5 cadastro → **Fotos em lote** → se pedir PIN, digitar → categorias (Rações) · DevTools: GET painel **200** `ok:true` (não 403) |
+| **Loja hoje** | `producao` @ **`9cd033bf`** · VERSION **27.26.205** |
+| **Alvo corte** | **`240b66b111b0db1e85114037e22238d8dce4e9c9`** · VERSION **27.26.208** |
+| **Commits teste (código)** | `60f5845b` · `69dd018e` · `eb0239d6` (em cima do que já está na loja em `9cd033bf`) |
+| **Corte** | `./scripts/cutover_loja_checklist_1612_lote_fotos_pdv_nfce.sh --exec «frase» 99738595` |
+| **PREP** | `./scripts/prep_checkpoint_checklist_1612_lote_fotos_pdv_nfce.sh` → **PREP_CHECKPOINT_OK** |
+| **Volta** | `git push origin 9cd033bf:producao` (senha) · `docs/ROLLBACK-CHECKLIST-1612-lote-fotos-pdv-nfce.md` |
+| **Prova nuvem** | `TEST_SKIP` (grafo migração 0165/0167 no agente) — rodar no **PC**: `tests_fotos_lote*` · `tests_cadastro_hist_preco_venda` · `tests_nfce_loja` |
+| **Smoke Renan** | **Ctrl+F5** cadastro → **Fotos em lote** (categorias 200) · PDV lápis → aba 10 **QUEM** = PIN · Vendas: venda de **vale** sem botão cupom |
+| **Fora** | merge `teste` · Zap · catálogo/frete · migrate novo |
 
-### ✅ CHECKLIST ÚNICO — **16/12** · **FOTOS-LOTE-GESTAO-AUTH** · ✅ no ar (parcial) · **v27.26.205** @ `9cd033bf`
+**Kit:** `prep_patch_checklist_1612_lote_fotos_pdv_nfce.patch` · `prep_ready_1612_lote_fotos_pdv_nfce.{base,sha}`.
+
+### ✅ CHECKLIST ÚNICO — **16/12** · **FOTOS-LOTE-GESTAO-AUTH** · ✅ no ar · **v27.26.205** @ `9cd033bf`
 
 | Pacote | Status | Migrate | O quê |
 | ------ | ------ | ------- | ----- |

@@ -4,15 +4,11 @@
 
 **Renan:** anexe `@banana-roteiro` (ou só descreva a tarefa — a rule Cursor já puxa este arquivo).
 
-**Só no teste (16/12):** **PDV-HIST-QUEM-EDICAO-RAPIDA** · **v27.26.208** @ `53a54dc8` · histórico aba 10 lápis PDV = QUEM do PIN.
+**Pronto pra loja (16/12 · aguarda senha):** **LOTE FOTOS-AUTH2 + PDV-HIST + NFC-e vale** · alvo **v27.26.208** @ `240b66b1` · base **`9cd033bf`** (v27.26.205) · `./scripts/cutover_loja_checklist_1612_lote_fotos_pdv_nfce.sh --exec «frase» 99738595` · `docs/ROLLBACK-CHECKLIST-1612-lote-fotos-pdv-nfce.md`.
 
-**Só no teste (16/12):** **FOTOS-LOTE-GESTAO-AUTH-2** · **v27.26.206** @ `60f5845b` · prep cutover **auth2** aguarda senha (base loja **`9cd033bf`**).
+**Loja (16/12):** **FOTOS-LOTE-GESTAO-AUTH** · **v27.26.205** @ `9cd033bf` · base **`2a5f3b65`**. Volta do lote 208: `9cd033bf`.
 
-**Loja (16/12 · parcial):** **FOTOS-LOTE-GESTAO-AUTH** · **v27.26.205** @ `9cd033bf` — backend; **JS v8** ainda confia `sessionStorage` sem `gestao_pin_liberado`.
-
-**Loja (16/12 · anterior):** **NFCE-REEMIT-DINHEIRO-CFOP386** · **v27.26.203** @ `2a5f3b65` · base **`5e125e74`**. Volta do corte fotos: `2a5f3b65`.
-
-**Pronto pra loja (16/12 · aguarda senha):** **FOTOS-LOTE-GESTAO-AUTH** · alvo **v27.26.205** · base loja **`2a5f3b65`** (v27.26.203) · teste `ef7392e7` · cutover `scripts/cutover_loja_checklist_1612_fotos_lote_gestao_auth.sh` · `docs/ROLLBACK-CHECKLIST-1612-fotos-lote-gestao-auth.md`.
+**Loja (16/12 · anterior):** **NFCE-REEMIT-DINHEIRO-CFOP386** · **v27.26.203** @ `2a5f3b65` · base **`5e125e74`**.
 
 **Loja (16/12 · anterior):** **NFCE-CSOSN-900-EMIT** + **NFCE-REEMIT-UX** · **v27.26.202** @ `5e125e74` · base **`096c003e`**. Volta do corte CFOP386: `5e125e74`.
 

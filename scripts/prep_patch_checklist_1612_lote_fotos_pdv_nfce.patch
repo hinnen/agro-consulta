@@ -1,0 +1,499 @@
+diff --git a/VERSION b/VERSION
+index 2be66b57..3d054409 100644
+--- a/VERSION
++++ b/VERSION
+@@ -1 +1 @@
+-27.26.205
++27.26.208
+diff --git a/produtos/cadastro_alteracao_historico_util.py b/produtos/cadastro_alteracao_historico_util.py
+index 211cf509..c8ab4391 100644
+--- a/produtos/cadastro_alteracao_historico_util.py
++++ b/produtos/cadastro_alteracao_historico_util.py
+@@ -320,6 +320,45 @@ def inferir_origem_payload(payload: dict | None) -> str:
+     return ProdutoCadastroAlteracaoAgro.Origem.GESTAO
+ 
+ 
++def _payload_e_origem_pdv(payload: dict | None, origem: str = "") -> bool:
++    p = payload if isinstance(payload, dict) else {}
++    origem_eff = (origem or inferir_origem_payload(p) or "").strip().lower()
++    return bool(
++        origem_eff == ProdutoCadastroAlteracaoAgro.Origem.PDV
++        or p.get("pdv_edicao_rapida")
++        or p.get("origem_pdv")
++    )
++
++
++def usuario_auditoria_cadastro_request(
++    request, payload: dict | None = None, origem: str = ""
++) -> object | None:
++    """
++    Usuário gravado na aba 10 (histórico de alterações).
++
++    Origem PDV: operador do PIN fresco na sessão — **não** o login do Chrome.
++    Demais origens: ``request.user`` autenticado.
++    """
++    if request is None:
++        return None
++    p = payload if isinstance(payload, dict) else {}
++    if _payload_e_origem_pdv(p, origem):
++        pin = str(p.get("pin") or p.get("pin_operador") or "").strip()
++        try:
++            from produtos.pdv_transf_loja_util import resolver_operador_pdv
++
++            ok, _label, user, _err = resolver_operador_pdv(request, pin)
++            if ok and user is not None and getattr(user, "is_authenticated", False):
++                return user
++        except Exception:
++            pass
++        return None
++    user = getattr(request, "user", None)
++    if user is not None and getattr(user, "is_authenticated", False):
++        return user
++    return None
++
++
+ def registrar_diffs_cadastro(
+     *,
+     produto_id: str,
+diff --git a/produtos/cliente_operacoes_util.py b/produtos/cliente_operacoes_util.py
+index 10929af8..6793e91f 100644
+--- a/produtos/cliente_operacoes_util.py
++++ b/produtos/cliente_operacoes_util.py
+@@ -20,6 +20,27 @@ from produtos.models import (
+ PID_VALE_CREDITO = "vale-credito"
+ PID_FIADO_COBRANCA = "fiado-cobranca"
+ 
++MSG_NFCE_NAO_APLICA_ITEM_SERVICO_PDV = (
++    "Esta venda é recarga de vale crédito ou quitação de fiado no PDV — não é venda de "
++    "mercadoria com cadastro fiscal. O cupom NFC-e não se aplica; use o comprovante da venda. "
++    "Se o contador exigir nota para antecipação, alinhe o procedimento fora deste fluxo."
++)
++
++
++def mensagem_nfce_nao_aplica_item_servico_pdv() -> str:
++    return MSG_NFCE_NAO_APLICA_ITEM_SERVICO_PDV
++
++
++def venda_agro_tem_item_servico_pdv(venda) -> bool:
++    """Linhas virtuais do PDV (vale crédito, cobrança fiado) — sem NCM no cadastro."""
++    itens = getattr(venda, "itens", None)
++    if itens is None:
++        return False
++    for it in itens.all() if hasattr(itens, "all") else itens:
++        if item_id_e_servico_pdv(str(getattr(it, "produto_id_externo", "") or "")):
++            return True
++    return False
++
+ 
+ def _dec(v) -> Decimal:
+     try:
+diff --git a/produtos/nfce_sp_emissao_util.py b/produtos/nfce_sp_emissao_util.py
+index 20518833..67048a97 100644
+--- a/produtos/nfce_sp_emissao_util.py
++++ b/produtos/nfce_sp_emissao_util.py
+@@ -1066,6 +1066,23 @@ def emitir_nfce_para_venda(
+         }
+ 
+     itens = list(venda.itens.all().order_by("pk"))
++    from produtos.cliente_operacoes_util import (
++        mensagem_nfce_nao_aplica_item_servico_pdv,
++        venda_agro_tem_item_servico_pdv,
++    )
++
++    if venda_agro_tem_item_servico_pdv(venda):
++        from produtos.nfce_venda_util import registrar_nfce_erro_venda
++
++        err_vale = mensagem_nfce_nao_aplica_item_servico_pdv()
++        doc = registrar_nfce_erro_venda(
++            venda,
++            err_vale,
++            cpf_dest=cpf,
++            sem_identificacao=sem_identificacao,
++            tp_amb=tp_amb,
++        )
++        return {"ok": False, "erro": err_vale, "documento_id": doc.pk}
+     if not itens:
+         from produtos.nfce_venda_util import registrar_nfce_erro_venda
+ 
+diff --git a/produtos/nfce_venda_util.py b/produtos/nfce_venda_util.py
+index f0cbdf66..79065583 100644
+--- a/produtos/nfce_venda_util.py
++++ b/produtos/nfce_venda_util.py
+@@ -57,10 +57,15 @@ def venda_nfce_pendente(venda: VendaAgro) -> bool:
+ 
+ 
+ def venda_nfce_forma_permite_emissao_manual(venda: VendaAgro) -> bool:
+-    """Venda com fiado / crédito loja: NFC-e manual na lista não (fluxo de quitação)."""
++    """Fiado, vale crédito e cobrança fiado PDV: sem NFC-e manual na lista."""
++    from produtos.cliente_operacoes_util import venda_agro_tem_item_servico_pdv
+     from produtos.fiado_credito_util import venda_local_tem_fiado
+ 
+-    return not venda_local_tem_fiado(venda)
++    if venda_local_tem_fiado(venda):
++        return False
++    if venda_agro_tem_item_servico_pdv(venda):
++        return False
++    return True
+ 
+ 
+ _MSG_CUPOM_MANUAL = (
+@@ -103,6 +108,13 @@ def _preencher_pode_emitir_manual(
+ 
+ 
+ def _erro_nfce_venda(venda: VendaAgro, nfce: NfceDocumentoAgro | None) -> str:
++    from produtos.cliente_operacoes_util import (
++        mensagem_nfce_nao_aplica_item_servico_pdv,
++        venda_agro_tem_item_servico_pdv,
++    )
++
++    if venda_agro_tem_item_servico_pdv(venda):
++        return mensagem_nfce_nao_aplica_item_servico_pdv()
+     if nfce:
+         msg = sanitizar_erro_sefaz_exibicao(nfce.mensagem_sefaz or "")
+         if msg:
+@@ -197,7 +209,11 @@ def painel_nfce_venda(venda: VendaAgro, *, _cfg: dict[str, Any] | None = None) -
+         out["erro"] = _erro_nfce_venda(venda, nfce) or (
+             "Cupom fiscal pendente — corrija o cadastro ou aguarde e use Reemitir."
+         )
+-        out["pode_reemitir"] = not venda.devolvida_em and nfce_configurada(loja=loja, warmup=False)
++        out["pode_reemitir"] = (
++            not venda.devolvida_em
++            and nfce_configurada(loja=loja, warmup=False)
++            and venda_nfce_forma_permite_emissao_manual(venda)
++        )
+         if not out["status_label"]:
+             out["status_label"] = "Pendente"
+         return _sincronizar_emitir_painel(venda, loja, out)
+diff --git a/produtos/static/produtos/js/fotos_lote.js b/produtos/static/produtos/js/fotos_lote.js
+index 9c2a54b1..e9e35046 100644
+--- a/produtos/static/produtos/js/fotos_lote.js
++++ b/produtos/static/produtos/js/fotos_lote.js
+@@ -146,6 +146,12 @@
+     return modal && !modal.classList.contains('hidden');
+   }
+ 
++  function limparGestaoLocalSeExistir() {
++    if (typeof window.gmSspinLimparGestaoLocal === 'function') {
++      try { window.gmSspinLimparGestaoLocal(); } catch (eClr) {}
++    }
++  }
++
+   function abrir() {
+     function abrirPainel() {
+       modal.classList.remove('hidden');
+@@ -153,7 +159,8 @@
+       categoriaEl.focus();
+       carregarPainel(categoriaEl.value || '');
+     }
+-    if (window.gmSspinGestaoLiberado && !window.gmSspinGestaoLiberado() && window.gmSspinGarantirOperador) {
++    /* Sempre valida no servidor — sessionStorage «gestao ok» sozinho não libera o painel. */
++    if (window.gmSspinGarantirOperador) {
+       window.gmSspinGarantirOperador(abrirPainel, { titulo: 'PIN da Gestão' });
+       return;
+     }
+@@ -196,11 +203,15 @@
+             painelModalAberto() &&
+             window.gmSspinGarantirOperador
+           ) {
++            limparGestaoLocalSeExistir();
+             window.gmSspinGarantirOperador(function () {
+               carregarPainel(categoria, true);
+             }, { titulo: 'PIN da Gestão' });
+             return;
+           }
++          if (res.status === 403 && /pin/i.test(msg)) {
++            limparGestaoLocalSeExistir();
++          }
+           aviso(msg);
+           return;
+         }
+diff --git a/produtos/templates/produtos/_screensaver_pin.html b/produtos/templates/produtos/_screensaver_pin.html
+index 43df0e52..7a10d51b 100644
+--- a/produtos/templates/produtos/_screensaver_pin.html
++++ b/produtos/templates/produtos/_screensaver_pin.html
+@@ -344,6 +344,10 @@
+     return gestaoOkLocal();
+   };
+ 
++  window.gmSspinLimparGestaoLocal = function () {
++    limparGestaoOk();
++  };
++
+   window.gmSspinMarcarGestaoOk = function (nonce) {
+     marcarGestaoOk(nonce);
+   };
+@@ -930,24 +934,25 @@
+   window.gmSspinGarantirOperador = function (onSuccess, opts) {
+     opts = opts || {};
+     if (typeof onSuccess !== 'function') return;
+-    if (gestaoOkLocal()) {
+-      var nomeGestao = '';
+-      try { nomeGestao = (localStorage.getItem(LS_OPERADOR) || '').trim(); } catch (eGg) {}
+-      if (nomeGestao) {
+-        try { onSuccess(nomeGestao); } catch (eOkG) {}
+-        return;
+-      }
+-    }
+     if (gestaoMode) {
+       sincronizarGestaoServidor(function (ok, nomeSrv) {
+         if (ok && nomeSrv) {
+           try { onSuccess(nomeSrv); } catch (eOkS) {}
+           return;
+         }
++        if (gestaoOkLocal()) limparGestaoOk();
+         continuarGarantirOperador(onSuccess, opts);
+       });
+       return;
+     }
++    if (gestaoOkLocal()) {
++      var nomeGestao = '';
++      try { nomeGestao = (localStorage.getItem(LS_OPERADOR) || '').trim(); } catch (eGg) {}
++      if (nomeGestao) {
++        try { onSuccess(nomeGestao); } catch (eOkG) {}
++        return;
++      }
++    }
+     continuarGarantirOperador(onSuccess, opts);
+   };
+ 
+@@ -1001,6 +1006,17 @@
+     fetch(urlGet, { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+       .then(function (r) { return r.json(); })
+       .then(function (data) {
++        if (gestaoMode) {
++          if (data && data.ok && data.gestao_pin_liberado && (data.gestao_operador || '').trim()) {
++            var nomeG = String(data.gestao_operador).trim();
++            setOperador(nomeG);
++            marcarGestaoOk(data.gestao_nonce || '');
++            finish(nomeG);
++            return;
++          }
++          pedirPin();
++          return;
++        }
+         if (data && data.ok && data.fresco && data.operador) {
+           var bodyRen = { renovar: true };
+           if (maxFrescoS > 0) bodyRen.ttl_s = maxFrescoS;
+diff --git a/produtos/templates/produtos/produtos_cadastro_erp.html b/produtos/templates/produtos/produtos_cadastro_erp.html
+index d9a41a86..67bea56c 100644
+--- a/produtos/templates/produtos/produtos_cadastro_erp.html
++++ b/produtos/templates/produtos/produtos_cadastro_erp.html
+@@ -760,7 +760,7 @@
+ 
+   {% if cadastro_erp_modo == 'lista' %}
+   {% include "produtos/includes/fotos_lote_modal.html" %}
+-  <script src="{% static 'produtos/js/fotos_lote.js' %}?v=8"></script>
++  <script src="{% static 'produtos/js/fotos_lote.js' %}?v=9"></script>
+   {% endif %}
+   <script src="{% static 'produtos/js/agro_print_bridge.js' %}?v=2"></script>
+   <script src="{% static 'produtos/js/produtos_etiquetas_core.js' %}?v=35"></script>
+diff --git a/produtos/tests_cadastro_hist_preco_venda.py b/produtos/tests_cadastro_hist_preco_venda.py
+index 79240f78..7a64e95d 100644
+--- a/produtos/tests_cadastro_hist_preco_venda.py
++++ b/produtos/tests_cadastro_hist_preco_venda.py
+@@ -1,6 +1,9 @@
+ """Aba 10 registra mudança do preço de venda (nota e cadastro)."""
++import time
+ from decimal import Decimal
++from types import SimpleNamespace
+ 
++from django.contrib.auth import get_user_model
+ from django.test import TestCase
+ 
+ from produtos.cadastro_alteracao_historico_util import (
+@@ -8,8 +11,10 @@ from produtos.cadastro_alteracao_historico_util import (
+     enriquecer_snapshot_antes_com_catalogo,
+     moeda_br_para_decimal,
+     registrar_diffs_cadastro,
++    usuario_auditoria_cadastro_request,
+ )
+ from produtos.models import Produto, ProdutoCadastroAlteracaoAgro, ProdutoGestaoOverlayAgro
++from produtos.pdv_transf_loja_util import PDV_OPERADOR_FRESCO_KEY
+ 
+ 
+ class HistPrecoVendaTests(TestCase):
+@@ -84,3 +89,22 @@ class HistPrecoVendaTests(TestCase):
+         )
+         self.assertEqual(n, 1)
+         self.assertEqual(campos, {"preco_venda"})
++
++    def test_pdv_historico_usa_operador_pin_nao_login_chrome(self):
++        User = get_user_model()
++        chrome = User.objects.create_user("chrome_admin", password="x", first_name="Renan")
++        op = User.objects.create_user("operador_loja", password="x", first_name="Maria")
++        req = SimpleNamespace(
++            user=chrome,
++            session={
++                "pdv_operador_nome": "Maria",
++                "pdv_operador_user_id": op.pk,
++                PDV_OPERADOR_FRESCO_KEY: time.time(),
++            },
++        )
++        u_pdv = usuario_auditoria_cadastro_request(
++            req, payload={"pdv_edicao_rapida": True}, origem="pdv"
++        )
++        self.assertEqual(u_pdv, op)
++        u_gestao = usuario_auditoria_cadastro_request(req, payload={}, origem="gestao")
++        self.assertEqual(u_gestao, chrome)
+diff --git a/produtos/tests_fotos_lote.py b/produtos/tests_fotos_lote.py
+index a6f895b8..a02807bc 100644
+--- a/produtos/tests_fotos_lote.py
++++ b/produtos/tests_fotos_lote.py
+@@ -492,7 +492,7 @@ class GravacaoTests(TestCase):
+         self.assertContains(pagina, 'id="cadastro-btn-fotos-lote"')
+         self.assertContains(pagina, 'id="fotos-lote-modal"')
+         self.assertContains(pagina, 'id="fotos-lote-resultado"')
+-        self.assertContains(pagina, "fotos_lote.js?v=8")
++        self.assertContains(pagina, "fotos_lote.js?v=9")
+         detalhe = self.client.get("/produtos/cadastro-erp/produto/u1/")
+         self.assertNotContains(detalhe, "cadastro-btn-fotos-lote")
+ 
+diff --git a/produtos/tests_fotos_lote_regressao.py b/produtos/tests_fotos_lote_regressao.py
+index b2db0b57..37917759 100644
+--- a/produtos/tests_fotos_lote_regressao.py
++++ b/produtos/tests_fotos_lote_regressao.py
+@@ -279,6 +279,19 @@ class GestaoAuthPainelTests(TestCase):
+         self.assertTrue(r.json().get("ok"))
+         self.assertEqual(int(self.client.session.get("pdv_operador_user_id")), self.op.id)
+ 
++    def test_api_operador_expoe_gestao_sem_pdv_fresco(self):
++        session = self.client.session
++        session["gestao_pin_liberado"] = True
++        session["pdv_operador_nome"] = "Maria Loja"
++        session["pdv_operador_user_id"] = self.op.id
++        session.save()
++        r = self.client.get(reverse("api_pdv_registrar_operador"))
++        self.assertEqual(r.status_code, 200)
++        body = r.json()
++        self.assertTrue(body.get("gestao_pin_liberado"))
++        self.assertEqual(body.get("gestao_operador"), "Maria Loja")
++        self.assertFalse(body.get("fresco"))
++
+     def test_painel_sem_gestao_pin_recusa(self):
+         r = self.client.get("/api/produtos/cadastro/fotos-lote/painel/")
+         self.assertEqual(r.status_code, 403)
+diff --git a/produtos/tests_nfce_loja.py b/produtos/tests_nfce_loja.py
+index f3a2594d..bedba094 100644
+--- a/produtos/tests_nfce_loja.py
++++ b/produtos/tests_nfce_loja.py
+@@ -149,6 +149,44 @@ class NfcePodeEmitirManualTests(SimpleTestCase):
+         ):
+             self.assertFalse(venda_nfce_forma_permite_emissao_manual(object()))
+ 
++    def test_compra_vale_credito_nao_permite_manual(self):
++        from unittest.mock import MagicMock, patch
++
++        from produtos.nfce_venda_util import painel_nfce_venda, venda_nfce_forma_permite_emissao_manual
++
++        item = MagicMock(produto_id_externo="vale-credito")
++        venda = MagicMock()
++        venda.itens.all.return_value = [item]
++        with patch(
++            "produtos.fiado_credito_util.venda_local_tem_fiado", return_value=False
++        ):
++            self.assertFalse(venda_nfce_forma_permite_emissao_manual(venda))
++
++        class VendaFake:
++            pk = 9010
++            nfce_solicitada = False
++            nfce = None
++            devolvida_em = None
++            cliente_documento = ""
++            forma_pagamento = "Dinheiro"
++            pagamentos_json = None
++            deposito = "centro"
++
++            @property
++            def itens(self):
++                return self
++
++            def all(self):
++                return [item]
++
++        cfg = {"ativo": True}
++        with patch("produtos.nfce_venda_util.nfce_configurada", return_value=True):
++            with patch(
++                "produtos.fiado_credito_util.venda_local_tem_fiado", return_value=False
++            ):
++                p = painel_nfce_venda(VendaFake(), _cfg=cfg)
++        self.assertFalse(p["pode_emitir_manual"])
++
+     def test_dinheiro_interno_pode_emitir_manual_no_painel(self):
+         from unittest.mock import patch
+ 
+diff --git a/produtos/views.py b/produtos/views.py
+index 658b2a37..da6c8d94 100644
+--- a/produtos/views.py
++++ b/produtos/views.py
+@@ -1979,7 +1979,10 @@ def api_pdv_cadastro_rapido_criar(request):
+         logger.warning("pdv cadastro rápido: sync modelo overlay", exc_info=True)
+ 
+     try:
+-        from produtos.cadastro_alteracao_historico_util import registrar_diffs_cadastro
++        from produtos.cadastro_alteracao_historico_util import (
++            registrar_diffs_cadastro,
++            usuario_auditoria_cadastro_request,
++        )
+ 
+         registrar_diffs_cadastro(
+             produto_id=str(novo_id)[:64],
+@@ -1991,7 +1994,7 @@ def api_pdv_cadastro_rapido_criar(request):
+                 "preco_venda": preco_venda,
+                 "preco_custo": preco_custo,
+             },
+-            usuario=request.user if request.user.is_authenticated else None,
++            usuario=usuario_auditoria_cadastro_request(request, origem="pdv"),
+             origem="pdv",
+         )
+     except Exception:
+@@ -2806,6 +2809,7 @@ def _api_produtos_gestao_overlay_salvar_core(request):
+         registrar_diffs_cadastro,
+         snapshot_overlay,
+         snapshot_variacoes_resumo,
++        usuario_auditoria_cadastro_request,
+     )
+     from produtos.models import ProdutoMarcaVariacaoAgro as _PMVA_hist
+ 
+@@ -3555,7 +3559,9 @@ def _api_produtos_gestao_overlay_salvar_core(request):
+                 produto_id=pid,
+                 antes=hist_antes,
+                 depois=hist_depois,
+-                usuario=request.user if request.user.is_authenticated else None,
++                usuario=usuario_auditoria_cadastro_request(
++                    request, payload=payload, origem=inferir_origem_payload(payload)
++                ),
+                 origem=inferir_origem_payload(payload),
+             )
+         except Exception:
+diff --git a/produtos/views_nfce.py b/produtos/views_nfce.py
+index 0590b9d7..04d61b07 100644
+--- a/produtos/views_nfce.py
++++ b/produtos/views_nfce.py
+@@ -471,11 +471,25 @@ def api_venda_agro_nfce_emitir(request, pk):
+     v = get_object_or_404(VendaAgro.objects.prefetch_related("itens"), pk=pk)
+     if v.devolvida_em:
+         return JsonResponse({"ok": False, "erro": "Venda devolvida — não é possível emitir NFC-e."}, status=400)
++    from produtos.nfce_venda_util import painel_nfce_venda
++
++    from produtos.cliente_operacoes_util import (
++        mensagem_nfce_nao_aplica_item_servico_pdv,
++        venda_agro_tem_item_servico_pdv,
++    )
++
++    if venda_agro_tem_item_servico_pdv(v):
++        return JsonResponse(
++            {
++                "ok": False,
++                "erro": mensagem_nfce_nao_aplica_item_servico_pdv(),
++                "nfce_painel": painel_nfce_venda(v),
++            },
++            status=400,
++        )
+     from django.core.cache import cache
+     from django.utils import timezone
+ 
+-    from produtos.nfce_venda_util import painel_nfce_venda
+-
+     cpf, sem_id = _nfce_opts_payload(body)
+     digits_in = re.sub(r"\D", "", str(body.get("nfce_cpf") or body.get("cliente_documento") or ""))
+     if digits_in and not cpf and not sem_id:
