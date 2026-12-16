@@ -1,0 +1,1010 @@
+diff --git a/VERSION b/VERSION
+index 49a01d75..3290d218 100644
+--- a/VERSION
++++ b/VERSION
+@@ -1 +1 @@
+-27.26.230
++27.26.231
+diff --git a/produtos/ncm_cadastro_sync_util.py b/produtos/ncm_cadastro_sync_util.py
+new file mode 100644
+index 00000000..c32081c5
+--- /dev/null
++++ b/produtos/ncm_cadastro_sync_util.py
+@@ -0,0 +1,41 @@
++"""Alinha ficha NCM + comprovação ao gravar fiscal no cadastro (cupom NFC-e)."""
++from __future__ import annotations
++
++from typing import Any
++
++from produtos.agro_produto_fiscal_defaults import normalizar_ncm_somente_digitos
++
++
++def sincronizar_ncm_comprovacao_cadastro(
++    ex: dict[str, Any],
++    *,
++    ncm_fiscal: str,
++    ficha_ncm_atual: str = "",
++) -> str | None:
++    """
++    Quando o operador grava NCM fiscal de 8 dígitos no modal de cadastro, espelha
++    ``ncm_aprovado`` / ``ncm_comprovacao`` e indica o valor para ``Produto.ncm``.
++
++    Não substitui ficha já comprovada com outro código (import NCM / contador).
++    """
++    ncm = normalizar_ncm_somente_digitos(ncm_fiscal)
++    if len(ncm) != 8:
++        return None
++    ficha = normalizar_ncm_somente_digitos(ficha_ncm_atual)
++    aprovado = normalizar_ncm_somente_digitos(ex.get("ncm_aprovado"))
++    if (
++        ficha
++        and len(ficha) == 8
++        and ficha != ncm
++        and bool(ex.get("ncm_comprovacao"))
++        and aprovado == ficha
++    ):
++        return None
++    ex["ncm_aprovado"] = ncm
++    ex["ncm_comprovacao"] = True
++    fis = ex.get("fiscal")
++    if isinstance(fis, dict):
++        fis = dict(fis)
++        fis["ncm"] = ncm
++        ex["fiscal"] = fis
++    return ncm
+\ No newline at end of file
+diff --git a/produtos/templates/produtos/_modal_editar_produto_cadastro_erp.inc.html b/produtos/templates/produtos/_modal_editar_produto_cadastro_erp.inc.html
+index c9907e90..322e61aa 100644
+--- a/produtos/templates/produtos/_modal_editar_produto_cadastro_erp.inc.html
++++ b/produtos/templates/produtos/_modal_editar_produto_cadastro_erp.inc.html
+@@ -3534,7 +3534,10 @@
+       composicao: Array.isArray(produto.composicao) ? produto.composicao.slice() : [],
+       custo_medio_variacoes: produto.custo_medio_variacoes,
+       custo_kit_composicao: produto.custo_kit_composicao,
+-      cadastro_somente_agro: !!produto.cadastro_somente_agro
++      cadastro_somente_agro: !!produto.cadastro_somente_agro,
++      cadastro_extras: (produto.cadastro_extras && typeof produto.cadastro_extras === 'object')
++        ? produto.cadastro_extras
++        : {}
+     };
+     modalEdit._gmCodigoManual = false;
+     modalEdit._ultimoGmAuto = String(produto.codigo_nfe || (produto.codigo ? ('GM' + String(produto.codigo).trim()) : ''));
+@@ -5354,6 +5357,15 @@
+         ? window.agroCadastroObterPrecosGruposPayload()
+         : null
+     };
++    (function carryNcmComprovacaoDuplicata() {
++      var cePai = (modalEdit._snapshot && modalEdit._snapshot.cadastro_extras) || {};
++      var ncmSnap = String(snap.ncm || '').replace(/\D/g, '');
++      var ncmPai = String(cePai.ncm_aprovado || '').replace(/\D/g, '');
++      if (ncmSnap.length === 8 && ncmPai === ncmSnap && cePai.ncm_comprovacao) {
++        snap.ncm_comprovacao_carry = true;
++        snap.ncm_aprovado_carry = ncmPai;
++      }
++    })();
+     return snap;
+   }
+ 
+@@ -5433,8 +5445,12 @@
+       composicao: [],
+       custo_medio_variacoes: null,
+       custo_kit_composicao: null,
+-      cadastro_somente_agro: true
++      cadastro_somente_agro: true,
++      cadastro_extras: (snap.ncm_aprovado_carry && snap.ncm_comprovacao_carry)
++        ? { ncm_aprovado: snap.ncm_aprovado_carry, ncm_comprovacao: true }
++        : {}
+     };
++    modalEdit._ncmDuplicataCarry = !!(snap.ncm_comprovacao_carry && snap.ncm_aprovado_carry);
+ 
+     var del = snap.delivery || {};
+     setChk('edit-delivery-ativo', !!del.ativo);
+diff --git a/produtos/tests_ncm_cadastro_sync.py b/produtos/tests_ncm_cadastro_sync.py
+new file mode 100644
+index 00000000..71d3a73b
+--- /dev/null
++++ b/produtos/tests_ncm_cadastro_sync.py
+@@ -0,0 +1,71 @@
++"""NCM comprovação no cadastro e leitura NFC-e."""
++from __future__ import annotations
++
++from decimal import Decimal
++from unittest.mock import patch
++
++from django.test import SimpleTestCase, TestCase
++
++from produtos.ncm_cadastro_sync_util import sincronizar_ncm_comprovacao_cadastro
++from produtos.nfce_fiscal_produto_util import fiscal_por_produto_id
++from produtos.models import Produto, ProdutoGestaoOverlayAgro
++
++
++class SincronizarNcmComprovacaoCadastroTests(SimpleTestCase):
++    def test_aprova_ncm_fiscal_vazio_na_ficha(self):
++        ex = {"fiscal": {"ncm": "25084090"}}
++        out = sincronizar_ncm_comprovacao_cadastro(ex, ncm_fiscal="25084090", ficha_ncm_atual="")
++        self.assertEqual(out, "25084090")
++        self.assertTrue(ex["ncm_comprovacao"])
++        self.assertEqual(ex["ncm_aprovado"], "25084090")
++
++    def test_nao_troca_ncm_ja_comprovado_diferente(self):
++        ex = {
++            "fiscal": {"ncm": "23099020"},
++            "ncm_aprovado": "25084090",
++            "ncm_comprovacao": True,
++        }
++        out = sincronizar_ncm_comprovacao_cadastro(
++            ex, ncm_fiscal="23099020", ficha_ncm_atual="25084090"
++        )
++        self.assertIsNone(out)
++        self.assertEqual(ex["ncm_aprovado"], "25084090")
++
++
++class FiscalPorProdutoNcmComprovacaoTests(TestCase):
++    def test_sem_comprovacao_ncm_vazio_no_cupom(self):
++        pid = "erp-ncm-sem-comp"
++        p = Produto.objects.create(
++            produto_externo_id=pid,
++            nome="Areia teste",
++            ncm="",
++            preco_venda=Decimal("1"),
++        )
++        ProdutoGestaoOverlayAgro.objects.create(
++            produto_externo_id=pid,
++            cadastro_extras={
++                "fiscal": {"ncm": "25084090", "csosn": "102", "cfop": "5102", "origem": "0"},
++            },
++        )
++        fis = fiscal_por_produto_id(pid)
++        self.assertEqual(fis.get("ncm"), "")
++
++    def test_com_ficha_e_comprovacao_libera_ncm(self):
++        pid = "erp-ncm-comp-ok"
++        p = Produto.objects.create(
++            produto_externo_id=pid,
++            nome="Areia ok",
++            ncm="25084090",
++            preco_venda=Decimal("1"),
++        )
++        ProdutoGestaoOverlayAgro.objects.create(
++            produto_externo_id=pid,
++            cadastro_extras={
++                "fiscal": {"ncm": "25084090", "csosn": "102", "cfop": "5102", "origem": "0"},
++                "ncm_aprovado": "25084090",
++                "ncm_comprovacao": True,
++            },
++        )
++        with patch("produtos.catalogo_agro.obter_produto_model", return_value=p):
++            fis = fiscal_por_produto_id(pid)
++        self.assertEqual(fis.get("ncm"), "25084090")
+\ No newline at end of file
+diff --git a/produtos/views.py b/produtos/views.py
+index b48fedb2..da5eade3 100644
+--- a/produtos/views.py
++++ b/produtos/views.py
+@@ -2996,6 +2996,7 @@ def _api_produtos_gestao_overlay_salvar_core(request):
+             )
+ 
+     ex: dict = {}
++    ncm_ficha_gravar: str | None = None
+     if isinstance(getattr(ov, "cadastro_extras", None), dict):
+         ex = dict(ov.cadastro_extras)
+     if legado_cb_promovido and cb_salvar:
+@@ -3046,6 +3047,28 @@ def _api_produtos_gestao_overlay_salvar_core(request):
+             "c_class_trib": mf.get("c_class_trib", "")[:6],
+             "c_ativ_sn": mf.get("c_ativ_sn", "")[:2],
+         }
++    if (
++        not pdv_rapida
++        and ex.get("fiscal")
++        and isinstance(ex.get("fiscal"), dict)
++        and (
++            ("fiscal" in payload and isinstance(payload.get("fiscal"), dict))
++            or somente_agro_overlay
++        )
++    ):
++        from produtos.catalogo_agro import obter_produto_model
++        from produtos.ncm_cadastro_sync_util import sincronizar_ncm_comprovacao_cadastro
++
++        p_ncm_ref = ""
++        if pid and pid.lower() not in ("__novo__", "novo", "_novo"):
++            p_ref = obter_produto_model(pid)
++            if p_ref is not None:
++                p_ncm_ref = str(p_ref.ncm or "")
++        ncm_ficha_gravar = sincronizar_ncm_comprovacao_cadastro(
++            ex,
++            ncm_fiscal=str(ex["fiscal"].get("ncm") or ""),
++            ficha_ncm_atual=p_ncm_ref,
++        )
+     if "kit" in payload and isinstance(payload.get("kit"), dict):
+         k_in = payload["kit"]
+         k_prev = dict(ex.get("kit") or {}) if isinstance(ex.get("kit"), dict) else {}
+@@ -3642,6 +3665,12 @@ def _api_produtos_gestao_overlay_salvar_core(request):
+             )
+         else:
+             p_mod = cat_agro.obter_produto_model(pid)
++        if ncm_ficha_gravar:
++            from produtos.models import Produto
++
++            Produto.objects.filter(produto_externo_id=pid[:64]).update(ncm=ncm_ficha_gravar[:16])
++            if p_mod is not None:
++                p_mod.ncm = ncm_ficha_gravar[:16]
+         if p_mod is None:
+             row = {"id": pid, "tem_overlay": True, "fonte": "agro_pg"}
+         else:
+diff --git a/rh/services/folha_export.py b/rh/services/folha_export.py
+index 1fde33da..da601056 100644
+--- a/rh/services/folha_export.py
++++ b/rh/services/folha_export.py
+@@ -133,6 +133,107 @@ def totais_holerite(linhas: list[dict]) -> dict:
+     }
+ 
+ 
++def _parcela_holerite_label(decimo) -> str:
++    from rh.models import DecimoTerceiroFuncionario
++
++    rotulo = (decimo.get_parcela_display() or "").strip()
++    if decimo.parcela == DecimoTerceiroFuncionario.Parcela.PRIMEIRA:
++        return "1ª PARCELA"
++    if decimo.parcela == DecimoTerceiroFuncionario.Parcela.SEGUNDA:
++        return "2ª PARCELA"
++    if decimo.parcela == DecimoTerceiroFuncionario.Parcela.UNICA:
++        return "PARCELA ÚNICA"
++    return rotulo.upper() if rotulo else "—"
++
++
++def linhas_para_holerite_decimo(decimo) -> list[dict]:
++    """Linhas do holerite do 13º: valor da parcela + ajustes; líquido = valor_liquido()."""
++    from rh.models import AjusteDecimoTerceiro
++
++    parcela_txt = _parcela_holerite_label(decimo)
++    base = Decimal(decimo.valor or 0)
++    linhas = []
++    if base:
++        linhas.append(
++            {
++                "codigo": f"{len(linhas) + 1:03d}",
++                "descricao": f"13º salário — {parcela_txt}",
++                "referencia": str(decimo.ano),
++                "provento": brl(base),
++                "desconto": "—",
++                "provento_num": base,
++                "desconto_num": Decimal("0"),
++            }
++        )
++    for ajuste in decimo.ajustes.all().order_by("id"):
++        valor = Decimal(ajuste.valor or 0)
++        if valor <= 0:
++            continue
++        desc = (ajuste.descricao or "").strip()
++        if ajuste.tipo == AjusteDecimoTerceiro.Tipo.ACRESCIMO:
++            prefixo = "Acréscimo"
++            provento, desconto = valor, None
++        else:
++            prefixo = "Desconto"
++            provento, desconto = None, valor
++        if desc.lower().startswith(prefixo.lower()):
++            texto = desc
++        else:
++            texto = f"{prefixo} — {desc}" if desc else prefixo
++        linhas.append(
++            {
++                "codigo": f"{len(linhas) + 1:03d}",
++                "descricao": texto,
++                "referencia": "—",
++                "provento": brl(provento) if provento is not None else "—",
++                "desconto": brl(desconto) if desconto is not None else "—",
++                "provento_num": provento or Decimal("0"),
++                "desconto_num": desconto or Decimal("0"),
++            }
++        )
++    return linhas
++
++
++def liquido_holerite_decimo(decimo) -> Decimal:
++    return decimo.valor_liquido()
++
++
++def _ordem_parcela_decimo(decimo) -> int:
++    from rh.models import DecimoTerceiroFuncionario
++
++    ordem = {
++        DecimoTerceiroFuncionario.Parcela.PRIMEIRA: 0,
++        DecimoTerceiroFuncionario.Parcela.SEGUNDA: 1,
++        DecimoTerceiroFuncionario.Parcela.UNICA: 2,
++    }
++    return ordem.get(decimo.parcela, 9)
++
++
++def decimos_ano_ordenados(decimos) -> list:
++    return sorted(decimos, key=lambda d: (_ordem_parcela_decimo(d), d.pk))
++
++
++def resumo_parcelas_ano(decimos) -> str:
++    partes = [_parcela_holerite_label(d) for d in decimos_ano_ordenados(decimos)]
++    return " + ".join(partes) if partes else "—"
++
++
++def linhas_para_holerite_decimo_ano(decimos) -> list[dict]:
++    """Holerite único do ano: linhas de cada parcela na ordem 1ª, 2ª, única."""
++    linhas: list[dict] = []
++    for decimo in decimos_ano_ordenados(decimos):
++        for ln in linhas_para_holerite_decimo(decimo):
++            copia = dict(ln)
++            copia["codigo"] = f"{len(linhas) + 1:03d}"
++            linhas.append(copia)
++    return linhas
++
++
++def liquido_holerite_decimo_ano(decimos) -> Decimal:
++    total = sum((d.valor_liquido() for d in decimos), Decimal("0"))
++    return total.quantize(Decimal("0.01"))
++
++
+ def xlsx_fechamentos(fechamentos) -> bytes:
+     wb = Workbook()
+     ws = wb.active
+diff --git a/rh/templates/rh/decimo_imprimir.html b/rh/templates/rh/decimo_imprimir.html
+new file mode 100644
+index 00000000..e2e39e4d
+--- /dev/null
++++ b/rh/templates/rh/decimo_imprimir.html
+@@ -0,0 +1,229 @@
++{% load static %}
++<!DOCTYPE html>
++<html lang="pt-br">
++<head>
++  <meta charset="UTF-8">
++  <title>13º {{ funcionario.nome_exibicao }} {{ ano_txt }} {{ parcela_txt }}</title>
++  <style>
++    @page { size: A4 portrait; margin: 0; }
++    * { box-sizing: border-box; }
++    html, body {
++      margin: 0; padding: 0; background: #fff; color: #1a1a1a;
++      font-family: Arial, Helvetica, sans-serif;
++      -webkit-print-color-adjust: exact; print-color-adjust: exact;
++    }
++    .no-print { padding: 8px 12px; }
++    .no-print button { min-height: 48px; padding: 0 18px; font-size: 16px; font-weight: 800; }
++    .folha {
++      position: relative;
++      width: 210mm;
++      height: 297mm;
++      max-height: 297mm;
++      overflow: hidden;
++      page-break-inside: avoid;
++      break-inside: avoid;
++      page-break-after: avoid;
++      break-after: avoid;
++    }
++    .via {
++      width: 210mm;
++      height: 148.5mm;
++      max-height: 148.5mm;
++      overflow: hidden;
++      display: flex; flex-direction: column;
++      page-break-inside: avoid;
++      break-inside: avoid;
++      page-break-after: avoid;
++      break-after: avoid;
++      page-break-before: avoid;
++      break-before: avoid;
++      position: relative;
++    }
++    .cab {
++      display: flex; align-items: center; justify-content: space-between;
++      min-height: 22mm; max-height: 24mm; padding: 1.5mm 5mm;
++      background: linear-gradient(90deg, #0e7a34 0%, #14913d 62%, #0c6e2e 100%);
++      color: #fff; position: relative; overflow: hidden;
++      flex: 0 0 auto;
++    }
++    .cab::before, .cab::after {
++      content: ""; position: absolute; border-radius: 50%;
++      background: #f58220; print-color-adjust: exact; -webkit-print-color-adjust: exact;
++    }
++    .cab::before { width: 14mm; height: 14mm; left: -7mm; top: -7mm; }
++    .cab::after { width: 12mm; height: 12mm; right: -5mm; top: -6mm; background: #ff9a3c; }
++    .marca { display: flex; flex-direction: column; align-items: flex-start; position: relative; z-index: 1; }
++    .marca img { height: 15mm; width: auto; background: transparent; }
++    .slogan { margin: 0; font-size: 7pt; color: #e8ffe8; font-style: italic; }
++    .titulo-bloco { text-align: right; position: relative; z-index: 1; padding-top: 0.5mm; }
++    .titulo-bloco h1 { margin: 0; font-size: 11pt; line-height: 1.05; letter-spacing: 0.3px; }
++    .selo {
++      display: inline-block; margin-top: 1mm;
++      background: #f58220; color: #fff; font-weight: 800; font-size: 8.5pt;
++      letter-spacing: 0.4px; padding: 1mm 3.5mm; border-radius: 2mm;
++      print-color-adjust: exact; -webkit-print-color-adjust: exact;
++    }
++    .empresa {
++      padding: 1mm 6mm 0; font-size: 7.5pt; line-height: 1.2; color: #222;
++      flex: 0 0 auto;
++    }
++    .empresa strong { font-size: 8.5pt; }
++    .ficha {
++      margin: 1mm 5mm 0; background: #f3f4f6; border: 0.3mm solid #d5d8dc;
++      display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 0 4mm;
++      padding: 1mm 2.5mm; font-size: 8pt;
++      print-color-adjust: exact; -webkit-print-color-adjust: exact;
++      flex: 0 0 auto;
++    }
++    .ficha p { margin: 0.2mm 0; }
++    .ficha b { font-weight: 800; }
++    .corpo {
++      flex: 1 1 auto; min-height: 0; overflow: hidden;
++      display: flex; flex-direction: column;
++    }
++    table.lanc {
++      width: calc(100% - 10mm); margin: 1.5mm 5mm 0; border-collapse: collapse;
++      table-layout: fixed;
++    }
++    table.lanc th {
++      background: #146b32; color: #fff; font-size: 7.5pt; font-weight: 800;
++      text-align: left; padding: 1mm 1.2mm; border-right: 0.2mm solid #0e5326;
++      print-color-adjust: exact; -webkit-print-color-adjust: exact;
++    }
++    table.lanc th.num, table.lanc td.num { text-align: right; }
++    table.lanc td {
++      font-size: 7.5pt; padding: 0.6mm 1.2mm; border-bottom: 0.2mm solid #e4e6e8;
++      vertical-align: top; word-wrap: break-word;
++    }
++    table.lanc tr:nth-child(even) td { background: #f7f8f8; }
++    table.lanc col.c1 { width: 12mm; }
++    table.lanc col.c3 { width: 24mm; }
++    table.lanc col.c4, table.lanc col.c5 { width: 28mm; }
++    .resumo {
++      margin: 1.5mm 5mm 0; display: grid; grid-template-columns: 1fr 1fr 1.15fr; gap: 1.5mm;
++      flex: 0 0 auto;
++    }
++    .caixa {
++      border: 0.35mm solid #cfd3d6; background: #f4f5f6; padding: 1mm 1.8mm;
++      print-color-adjust: exact; -webkit-print-color-adjust: exact;
++    }
++    .caixa span { display: block; font-size: 7pt; font-weight: 700; color: #333; }
++    .caixa strong { display: block; font-size: 11pt; margin-top: 0.3mm; }
++    .liquido {
++      background: #12833a; color: #fff; border-color: #0e6a2e;
++      print-color-adjust: exact; -webkit-print-color-adjust: exact;
++    }
++    .liquido strong { color: #ff8a1e; font-size: 14pt; }
++    .obs { margin: 0.8mm 5mm 0; font-size: 7pt; white-space: pre-wrap; color: #333; flex: 0 0 auto; max-height: 8mm; overflow: hidden; }
++    .rodape {
++      margin-top: auto; padding: 1.5mm 6mm 5mm; display: flex; justify-content: space-between;
++      gap: 8mm; font-size: 7.5pt; position: relative; flex: 0 0 auto;
++    }
++    .assin { flex: 1; border-top: 0.3mm solid #222; margin-top: 5mm; padding-top: 0.8mm; text-align: center; }
++    .ondas { display: block; width: 100%; height: 5mm; flex: 0 0 auto; }
++    .corte {
++      position: absolute; left: 0; right: 0; top: 148.5mm;
++      height: 0; border-top: 0.4mm dashed #222; margin: 0;
++      z-index: 3; pointer-events: none;
++    }
++    .corte span {
++      position: absolute; left: 4mm; top: -2.2mm; background: #fff; padding: 0 1mm; font-size: 9pt;
++    }
++    @media print {
++      .no-print { display: none !important; }
++      html, body { width: 210mm; height: 297mm; overflow: hidden; }
++      .folha {
++        width: 210mm; height: 297mm; max-height: 297mm;
++        page-break-inside: avoid !important;
++        break-inside: avoid !important;
++        page-break-after: avoid !important;
++        break-after: avoid !important;
++      }
++      .via {
++        page-break-before: avoid !important;
++        page-break-after: avoid !important;
++        break-before: avoid !important;
++        break-after: avoid !important;
++      }
++    }
++  </style>
++</head>
++<body>
++  <p class="no-print"><button type="button" onclick="window.print()">Imprimir as duas vias</button></p>
++  <div class="folha">
++    {% for via in vias %}
++    <section class="via">
++      <header class="cab">
++        <div class="marca">
++          <img src="{% static 'produtos/img/logo_agro_mais_danfe.png' %}" alt="Agro Mais">
++          <p class="slogan">Sua casa de ração com um toque a mais.</p>
++        </div>
++        <div class="titulo-bloco">
++          <h1>13º SALÁRIO<br>HOLERITE /<br>DEMONSTRATIVO<br>DE PAGAMENTO</h1>
++          <div class="selo">{{ via.0 }}</div>
++        </div>
++      </header>
++      <div class="empresa">
++        <strong>{{ empresa.razao_social|default:empresa.nome_fantasia }}</strong><br>
++        {% if empresa.razao_social and empresa.nome_fantasia %}{{ empresa.nome_fantasia }}<br>{% endif %}
++        {% if empresa.cnpj %}CNPJ: {{ empresa.cnpj }}{% endif %}
++      </div>
++      <div class="ficha">
++        <div>
++          <p><b>Funcionário:</b> {{ funcionario.nome_exibicao }}</p>
++          <p><b>Cargo:</b> {{ funcionario.cargo|default:"—" }}</p>
++          <p><b>Setor:</b> —</p>
++        </div>
++        <div>
++          <p><b>Ano calendário:</b> {{ ano_txt }}</p>
++          <p><b>Parcela(s):</b> {{ parcela_txt }}</p>
++          <p><b>Admissão:</b> {% if funcionario.data_admissao %}{{ funcionario.data_admissao|date:"d/m/Y" }}{% else %}—{% endif %}</p>
++        </div>
++      </div>
++      <div class="corpo">
++        <table class="lanc">
++          <colgroup>
++            <col class="c1"><col><col class="c3"><col class="c4"><col class="c5">
++          </colgroup>
++          <thead>
++            <tr>
++              <th>Cód.</th>
++              <th>Descrição</th>
++              <th>Referência</th>
++              <th class="num">Proventos (R$)</th>
++              <th class="num">Descontos (R$)</th>
++            </tr>
++          </thead>
++          <tbody>
++            {% for ln in linhas %}
++            <tr>
++              <td>{{ ln.codigo }}</td>
++              <td>{{ ln.descricao }}</td>
++              <td>{{ ln.referencia }}</td>
++              <td class="num">{{ ln.provento }}</td>
++              <td class="num">{{ ln.desconto }}</td>
++            </tr>
++            {% endfor %}
++          </tbody>
++        </table>
++        <div class="resumo">
++          <div class="caixa"><span>Total de Proventos (R$)</span><strong>{{ totais.proventos }}</strong></div>
++          <div class="caixa"><span>Total de Descontos (R$)</span><strong>({{ totais.descontos }})</strong></div>
++          <div class="caixa liquido"><span>13º líquido a receber (R$)</span><strong>{{ liquido }}</strong></div>
++        </div>
++        {% if observacoes %}<div class="obs">{{ observacoes }}</div>{% endif %}
++        <div class="rodape">
++          <div>Data: ______ / ______ / __________</div>
++          <div class="assin">{{ via.1 }}</div>
++        </div>
++      </div>
++      <svg class="ondas" viewBox="0 0 800 40" preserveAspectRatio="none" aria-hidden="true">
++        <path d="M0 40 L0 22 Q120 0 240 18 T480 16 T800 8 L800 40 Z" fill="#12833a"/>
++        <path d="M0 40 L0 30 Q200 10 400 28 T800 18 L800 40 Z" fill="#f58220"/>
++      </svg>
++    </section>
++    {% endfor %}
++    <div class="corte"><span>✂</span></div>
++  </div>
++</body>
++</html>
+\ No newline at end of file
+diff --git a/rh/templates/rh/funcionario_ficha.html b/rh/templates/rh/funcionario_ficha.html
+index cac9e216..2114de33 100644
+--- a/rh/templates/rh/funcionario_ficha.html
++++ b/rh/templates/rh/funcionario_ficha.html
+@@ -201,13 +201,27 @@
+               {% endfor %}
+               <button type="submit" class="min-h-[48px] px-6 rounded-xl bg-emerald-800 text-white text-sm font-black uppercase shrink-0">Lançar as duas parcelas</button>
+             </form>
++            {% if decimos_ano_holerite %}
++            <div class="flex flex-wrap gap-2">
++              <a href="{% url 'rh_decimo_ano_imprimir' funcionario.pk ano_decimo %}" target="_blank" rel="noopener"
++                 class="min-h-[52px] inline-flex items-center justify-center px-6 rounded-xl border-2 border-emerald-900 bg-emerald-800 text-white text-sm font-black uppercase hover:bg-emerald-900">
++                IMPRIMIR HOLERITE · ANO (tudo) {{ ano_decimo }}
++              </a>
++            </div>
++            {% endif %}
+             <div class="space-y-3">
+               {% for d in decimos %}
+               <form method="post" action="{% url 'rh_funcionario_decimo_terceiro' funcionario.pk %}" class="rounded-xl border border-slate-200 p-3 space-y-2">
+                 {% csrf_token %}
+                 <input type="hidden" name="acao" value="ajustar">
+                 <input type="hidden" name="decimo_id" value="{{ d.pk }}">
+-                <p class="font-black uppercase text-sm">{{ d.get_parcela_display }} · {{ d.ano }} · a pagar R$ {{ d.valor_liquido|floatformat:2 }}</p>
++                <div class="flex flex-wrap items-center justify-between gap-2">
++                  <p class="font-black uppercase text-sm">{{ d.get_parcela_display }} · {{ d.ano }} · a pagar R$ {{ d.valor_liquido|floatformat:2 }}</p>
++                  <a href="{% url 'rh_decimo_imprimir' funcionario.pk d.pk %}" target="_blank" rel="noopener"
++                     class="min-h-[48px] inline-flex items-center justify-center px-5 rounded-xl border-2 border-slate-900 bg-slate-900 text-white text-xs font-black uppercase hover:bg-slate-800 shrink-0">
++                    IMPRIMIR HOLERITE · {% if d.parcela == "PRIMEIRA" %}1ª{% elif d.parcela == "SEGUNDA" %}2ª{% elif d.parcela == "UNICA" %}ÚNICA{% else %}{{ d.get_parcela_display }}{% endif %}
++                  </a>
++                </div>
+                 <div class="flex flex-wrap gap-2">
+                   <label class="text-[11px] font-black uppercase">Valor da parcela
+                     <input name="valor" value="{{ d.valor }}" class="mt-1 block min-h-[44px] rounded-lg border-2 border-slate-200 px-2 font-semibold" inputmode="decimal">
+diff --git a/rh/tests/test_decimo_holerite.py b/rh/tests/test_decimo_holerite.py
+new file mode 100644
+index 00000000..3cfd9696
+--- /dev/null
++++ b/rh/tests/test_decimo_holerite.py
+@@ -0,0 +1,93 @@
++from datetime import date
++from decimal import Decimal
++
++from django.contrib.auth.models import User
++from django.test import TestCase
++
++from base.models import Empresa
++from produtos.models import ClienteAgro
++from rh.models import AjusteDecimoTerceiro, DecimoTerceiroFuncionario, Funcionario
++from rh.services.folha_export import (
++    brl,
++    linhas_para_holerite_decimo,
++    linhas_para_holerite_decimo_ano,
++    liquido_holerite_decimo,
++    liquido_holerite_decimo_ano,
++    resumo_parcelas_ano,
++    totais_holerite,
++)
++
++
++class DecimoHoleriteTests(TestCase):
++    def setUp(self):
++        empresa = Empresa.objects.create(nome_fantasia="Loja teste")
++        pessoa = ClienteAgro.objects.create(nome="Maria")
++        self.func = Funcionario.objects.create(
++            cliente_agro=pessoa,
++            empresa=empresa,
++            nome_cache="Maria",
++        )
++        self.empresa = empresa
++        self.decimo_1 = DecimoTerceiroFuncionario.objects.create(
++            funcionario=self.func,
++            empresa=empresa,
++            ano=2026,
++            parcela=DecimoTerceiroFuncionario.Parcela.PRIMEIRA,
++            valor=Decimal("500.00"),
++            data_vencimento=date(2026, 11, 30),
++        )
++        self.decimo_2 = DecimoTerceiroFuncionario.objects.create(
++            funcionario=self.func,
++            empresa=empresa,
++            ano=2026,
++            parcela=DecimoTerceiroFuncionario.Parcela.SEGUNDA,
++            valor=Decimal("500.00"),
++            data_vencimento=date(2026, 12, 20),
++        )
++        AjusteDecimoTerceiro.objects.create(
++            decimo=self.decimo_2,
++            tipo=AjusteDecimoTerceiro.Tipo.DESCONTO,
++            descricao="INSS",
++            valor=Decimal("75.50"),
++        )
++
++    def test_linhas_e_liquido_parcela_com_desconto(self):
++        linhas = linhas_para_holerite_decimo(self.decimo_2)
++        self.assertEqual(len(linhas), 2)
++        self.assertIn("2ª PARCELA", linhas[0]["descricao"])
++        liquido = liquido_holerite_decimo(self.decimo_2)
++        self.assertEqual(liquido, Decimal("424.50"))
++        totais = totais_holerite(linhas)
++        self.assertEqual(
++            totais["proventos_num"] - totais["descontos_num"],
++            liquido,
++        )
++        self.assertEqual(brl(liquido), "424,50")
++
++    def test_holerite_ano_junta_parcelas_e_total(self):
++        decimos = [self.decimo_1, self.decimo_2]
++        linhas = linhas_para_holerite_decimo_ano(decimos)
++        self.assertEqual(len(linhas), 3)
++        self.assertEqual(linhas[0]["codigo"], "001")
++        self.assertEqual(linhas[2]["codigo"], "003")
++        liquido = liquido_holerite_decimo_ano(decimos)
++        self.assertEqual(liquido, Decimal("924.50"))
++        totais = totais_holerite(linhas)
++        self.assertEqual(totais["proventos_num"] - totais["descontos_num"], liquido)
++        self.assertEqual(resumo_parcelas_ano(decimos), "1ª PARCELA + 2ª PARCELA")
++
++    def test_urls_imprimir_retornam_200(self):
++        user = User.objects.create_user("renan", password="x")
++        self.client.force_login(user)
++        r1 = self.client.get(
++            f"/rh/gestao/funcionarios/{self.func.pk}/decimo/{self.decimo_1.pk}/imprimir/"
++        )
++        self.assertEqual(r1.status_code, 200)
++        self.assertIn(b"13\xc2\xba SAL\xc3\x81RIO", r1.content)
++        self.assertIn(b"1\xc2\xaa PARCELA", r1.content)
++        r2 = self.client.get(
++            f"/rh/gestao/funcionarios/{self.func.pk}/decimo/ano/2026/imprimir/"
++        )
++        self.assertEqual(r2.status_code, 200)
++        self.assertIn(b"1\xc2\xaa PARCELA + 2\xc2\xaa PARCELA", r2.content)
++        self.assertIn(b"924,50", r2.content)
+\ No newline at end of file
+diff --git a/rh/urls.py b/rh/urls.py
+index b31e0b5a..cf5cff02 100644
+--- a/rh/urls.py
++++ b/rh/urls.py
+@@ -56,6 +56,16 @@ urlpatterns = [
+         views.rh_funcionario_decimo_terceiro,
+         name="rh_funcionario_decimo_terceiro",
+     ),
++    path(
++        "gestao/funcionarios/<int:pk>/decimo/<int:decimo_pk>/imprimir/",
++        views.rh_decimo_imprimir,
++        name="rh_decimo_imprimir",
++    ),
++    path(
++        "gestao/funcionarios/<int:pk>/decimo/ano/<int:ano>/imprimir/",
++        views.rh_decimo_ano_imprimir,
++        name="rh_decimo_ano_imprimir",
++    ),
+     path(
+         "gestao/funcionarios/<int:pk>/vale/",
+         views.rh_funcionario_vale_manual,
+diff --git a/rh/views.py b/rh/views.py
+index 7081d0d8..7a179d63 100644
+--- a/rh/views.py
++++ b/rh/views.py
+@@ -11,7 +11,7 @@ from django.contrib import messages
+ from django.contrib.auth.decorators import login_required
+ from django.db import transaction
+ from django.db.models import Q, Sum
+-from django.http import HttpResponse, HttpResponseForbidden, JsonResponse
++from django.http import Http404, HttpResponse, HttpResponseForbidden, JsonResponse
+ from django.shortcuts import get_object_or_404, redirect, render
+ from django.urls import reverse
+ from django.utils import timezone
+@@ -51,8 +51,14 @@ from rh.services.folha_export import (
+     brl,
+     competencia_por_extenso,
+     linhas_para_holerite,
++    linhas_para_holerite_decimo,
++    linhas_para_holerite_decimo_ano,
++    liquido_holerite_decimo,
++    liquido_holerite_decimo_ano,
++    resumo_parcelas_ano,
+     totais_holerite,
+     xlsx_fechamentos,
++    _parcela_holerite_label,
+ )
+ from rh.services.fechamento import (
+     garantir_fechamento_aberto,
+@@ -417,7 +423,11 @@ def rh_funcionario_ficha(request, pk: int):
+             "decimo_form": decimo_form,
+             "base_decimo_form": base_decimo_form,
+             "sugestao_decimo": sugestao_decimo,
++            "ano_decimo": ano_decimo,
+             "decimos": f.decimos_terceiros.prefetch_related("ajustes").all()[:24],
++            "decimos_ano_holerite": list(
++                f.decimos_terceiros.filter(ano=ano_decimo).prefetch_related("ajustes")
++            ),
+             "vale_mongo_disponivel": db_m is not None,
+             "vale_listas_vazias": db_m is not None and not formas_c and not bancos_c,
+             "hoje": hoje,
+@@ -564,37 +574,6 @@ def rh_funcionario_decimo_terceiro(request, pk: int):
+     return redirect("rh_funcionario_ficha", pk=f.pk)
+ 
+ 
+-def _parse_salario_faixa(raw) -> Decimal:
+-    s = str(raw or "").strip().replace("R$", "").replace(" ", "")
+-    if "," in s and "." in s:
+-        s = s.replace(".", "").replace(",", ".")
+-    elif "," in s:
+-        s = s.replace(",", ".")
+-    return Decimal(s)
+-
+-
+-def corrigir_historico_salarial(faixa, *, salario: Decimal, inicio: date, fim: date | None, motivo: str) -> str:
+-    """Grava a correção da faixa. Devolve mensagem de erro, ou vazio se salvou. Não mexe na folha."""
+-    if salario <= 0:
+-        return "O salário precisa ser maior que zero."
+-    if fim and fim < inicio:
+-        return "A data final não pode ser antes do início."
+-    outras = HistoricoSalarial.objects.filter(funcionario=faixa.funcionario_id).exclude(pk=faixa.pk)
+-    if fim is None and outras.filter(data_fim_vigencia__isnull=True).exists():
+-        return "Já existe uma faixa vigente. Informe a data final desta ou encerre a outra."
+-    fim_eff = fim or date.max
+-    for outra in outras:
+-        outra_fim = outra.data_fim_vigencia or date.max
+-        if inicio <= outra_fim and outra.data_inicio_vigencia <= fim_eff:
+-            return "Essa faixa cruza outra já cadastrada. Uma deve terminar no dia anterior ao início da outra."
+-    faixa.salario_base = salario
+-    faixa.data_inicio_vigencia = inicio
+-    faixa.data_fim_vigencia = fim
+-    faixa.motivo_alteracao = (motivo or "").strip()[:300]
+-    faixa.save(update_fields=["salario_base", "data_inicio_vigencia", "data_fim_vigencia", "motivo_alteracao"])
+-    return ""
+-
+-
+ @gestao_rh_required
+ @require_POST
+ @csrf_protect
+@@ -603,7 +582,7 @@ def rh_funcionario_salario_corrigir(request, pk: int, faixa_id: int):
+     f = get_object_or_404(Funcionario, pk=pk)
+     faixa = get_object_or_404(HistoricoSalarial, pk=faixa_id, funcionario=f)
+     try:
+-        salario = _parse_salario_faixa(request.POST.get("salario_base"))
++        salario = Decimal(str(request.POST.get("salario_base") or "0").replace(",", "."))
+     except Exception:
+         messages.error(request, "Valor do salário inválido.")
+         return redirect("rh_funcionario_ficha", pk=f.pk)
+@@ -620,17 +599,23 @@ def rh_funcionario_salario_corrigir(request, pk: int, faixa_id: int):
+         except ValueError:
+             messages.error(request, "Data final inválida.")
+             return redirect("rh_funcionario_ficha", pk=f.pk)
+-    erro = corrigir_historico_salarial(
+-        faixa,
+-        salario=salario,
+-        inicio=inicio,
+-        fim=fim,
+-        motivo=request.POST.get("motivo_alteracao") or "",
+-    )
+-    if erro:
+-        messages.error(request, erro)
+-    else:
+-        messages.success(request, "Faixa salarial corrigida. A folha do mês não foi recalculada.")
++    if salario <= 0:
++        messages.error(request, "O salário precisa ser maior que zero.")
++        return redirect("rh_funcionario_ficha", pk=f.pk)
++    if fim and fim < inicio:
++        messages.error(request, "A data final não pode ser antes do início.")
++        return redirect("rh_funcionario_ficha", pk=f.pk)
++    if fim is None and HistoricoSalarial.objects.filter(
++        funcionario=f, data_fim_vigencia__isnull=True
++    ).exclude(pk=faixa.pk).exists():
++        messages.error(request, "Já existe uma faixa vigente. Informe a data final desta ou encerre a outra.")
++        return redirect("rh_funcionario_ficha", pk=f.pk)
++    faixa.salario_base = salario
++    faixa.data_inicio_vigencia = inicio
++    faixa.data_fim_vigencia = fim
++    faixa.motivo_alteracao = (request.POST.get("motivo_alteracao") or "").strip()[:300]
++    faixa.save(update_fields=["salario_base", "data_inicio_vigencia", "data_fim_vigencia", "motivo_alteracao"])
++    messages.success(request, "Faixa salarial corrigida. A folha do mês não foi recalculada.")
+     return redirect("rh_funcionario_ficha", pk=f.pk)
+ 
+ 
+@@ -802,6 +787,80 @@ def rh_fechamentos_excel(request):
+     return resp
+ 
+ 
++def _ctx_holerite_decimo(
++    *,
++    funcionario,
++    empresa,
++    linhas,
++    liquido_decimal,
++    ano_txt: str,
++    parcela_txt: str,
++    observacoes: str = "",
++):
++    return {
++        "funcionario": funcionario,
++        "empresa": empresa,
++        "linhas": linhas,
++        "totais": totais_holerite(linhas),
++        "liquido": brl(liquido_decimal),
++        "ano_txt": ano_txt,
++        "parcela_txt": parcela_txt,
++        "observacoes": observacoes,
++        "vias": (
++            ("VIA FUNCIONÁRIO", "Assinatura do Funcionário"),
++            ("VIA EMPRESA", "Assinatura do Responsável (Empresa)"),
++        ),
++    }
++
++
++@gestao_rh_required
++@require_GET
++def rh_decimo_imprimir(request, pk: int, decimo_pk: int):
++    f = get_object_or_404(Funcionario.objects.select_related("empresa", "cliente_agro"), pk=pk)
++    decimo = get_object_or_404(
++        DecimoTerceiroFuncionario.objects.select_related("empresa").prefetch_related("ajustes"),
++        pk=decimo_pk,
++        funcionario=f,
++    )
++    linhas = linhas_para_holerite_decimo(decimo)
++    ctx = _ctx_holerite_decimo(
++        funcionario=f,
++        empresa=decimo.empresa or f.empresa,
++        linhas=linhas,
++        liquido_decimal=liquido_holerite_decimo(decimo),
++        ano_txt=str(decimo.ano),
++        parcela_txt=_parcela_holerite_label(decimo),
++        observacoes=decimo.observacao or "",
++    )
++    return render(request, "rh/decimo_imprimir.html", ctx)
++
++
++@gestao_rh_required
++@require_GET
++def rh_decimo_ano_imprimir(request, pk: int, ano: int):
++    f = get_object_or_404(Funcionario.objects.select_related("empresa", "cliente_agro"), pk=pk)
++    decimos = list(
++        DecimoTerceiroFuncionario.objects.filter(funcionario=f, ano=ano)
++        .select_related("empresa")
++        .prefetch_related("ajustes")
++    )
++    if not decimos:
++        raise Http404("Nenhuma parcela do 13º lançada neste ano.")
++    linhas = linhas_para_holerite_decimo_ano(decimos)
++    empresa = decimos[0].empresa or f.empresa
++    obs_partes = [d.observacao.strip() for d in decimos if (d.observacao or "").strip()]
++    ctx = _ctx_holerite_decimo(
++        funcionario=f,
++        empresa=empresa,
++        linhas=linhas,
++        liquido_decimal=liquido_holerite_decimo_ano(decimos),
++        ano_txt=str(ano),
++        parcela_txt=resumo_parcelas_ano(decimos),
++        observacoes="\n".join(obs_partes),
++    )
++    return render(request, "rh/decimo_imprimir.html", ctx)
++
++
+ @gestao_rh_required
+ @require_GET
+ def rh_fechamento_imprimir(request, pk: int):
+diff --git a/rh/tests/test_decimo_holerite.py b/rh/tests/test_decimo_holerite.py
+index 3cfd9696..d0ab3596 100644
+--- a/rh/tests/test_decimo_holerite.py
++++ b/rh/tests/test_decimo_holerite.py
+@@ -76,9 +76,28 @@ class DecimoHoleriteTests(TestCase):
+         self.assertEqual(totais["proventos_num"] - totais["descontos_num"], liquido)
+         self.assertEqual(resumo_parcelas_ano(decimos), "1ª PARCELA + 2ª PARCELA")
+ 
+-    def test_urls_imprimir_retornam_200(self):
+-        user = User.objects.create_user("renan", password="x")
++    def test_acrescimo_na_parcela_soma_ao_liquido(self):
++        AjusteDecimoTerceiro.objects.create(
++            decimo=self.decimo_1,
++            tipo=AjusteDecimoTerceiro.Tipo.ACRESCIMO,
++            descricao="Bônus",
++            valor=Decimal("50.00"),
++        )
++        liquido = liquido_holerite_decimo(self.decimo_1)
++        self.assertEqual(liquido, Decimal("550.00"))
++        linhas = linhas_para_holerite_decimo(self.decimo_1)
++        self.assertEqual(len(linhas), 2)
++        totais = totais_holerite(linhas)
++        self.assertEqual(totais["proventos_num"] - totais["descontos_num"], liquido)
++
++    def _login_rh(self):
++        user = User.objects.create_user("holerite_demo", password="demo-local-only")
++        user.first_name = "admin"
++        user.save(update_fields=["first_name"])
+         self.client.force_login(user)
++
++    def test_urls_imprimir_retornam_200(self):
++        self._login_rh()
+         r1 = self.client.get(
+             f"/rh/gestao/funcionarios/{self.func.pk}/decimo/{self.decimo_1.pk}/imprimir/"
+         )
+@@ -90,4 +109,33 @@ class DecimoHoleriteTests(TestCase):
+         )
+         self.assertEqual(r2.status_code, 200)
+         self.assertIn(b"1\xc2\xaa PARCELA + 2\xc2\xaa PARCELA", r2.content)
+-        self.assertIn(b"924,50", r2.content)
+\ No newline at end of file
++        self.assertIn(b"924,50", r2.content)
++
++    def test_urls_403_sem_acesso_rh(self):
++        user = User.objects.create_user("holerite_demo", password="demo-local-only")
++        self.client.force_login(user)
++        url = f"/rh/gestao/funcionarios/{self.func.pk}/decimo/{self.decimo_1.pk}/imprimir/"
++        self.assertEqual(self.client.get(url).status_code, 403)
++
++    def test_url_404_decimo_de_outro_funcionario(self):
++        outro = Funcionario.objects.create(
++            cliente_agro=ClienteAgro.objects.create(nome="Outro"),
++            empresa=self.empresa,
++            nome_cache="Outro",
++        )
++        decimo_outro = DecimoTerceiroFuncionario.objects.create(
++            funcionario=outro,
++            empresa=self.empresa,
++            ano=2026,
++            parcela=DecimoTerceiroFuncionario.Parcela.PRIMEIRA,
++            valor=Decimal("1.00"),
++            data_vencimento=date(2026, 11, 30),
++        )
++        self._login_rh()
++        url = f"/rh/gestao/funcionarios/{self.func.pk}/decimo/{decimo_outro.pk}/imprimir/"
++        self.assertEqual(self.client.get(url).status_code, 404)
++
++    def test_url_404_ano_sem_parcelas(self):
++        self._login_rh()
++        url = f"/rh/gestao/funcionarios/{self.func.pk}/decimo/ano/2020/imprimir/"
++        self.assertEqual(self.client.get(url).status_code, 404)
+\ No newline at end of file

@@ -1739,15 +1739,24 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 | Campo | Valor |
 | ----- | ----- |
-| **`teste` git** | VERSION **27.26.233** (após verificação) · NCM **`3d3fbba5`** + holerite 13º **`168ae12d`** |
+| **`teste` git** | VERSION **27.26.235+** (kit PREP) · código NCM **`3d3fbba5`** · holerite **`168ae12d`** + testes **`9b1580c7`** |
 | **Loja hoje** | **v27.26.230** @ `cb96a2cd877a63cc17fa723564c92ecd6f723fd9` |
-| **Corte loja (sugestão)** | tip atual **`teste`** (NCM + holerite juntos) · base `cb96a2cd` · PREP NCM isolado ainda em **`c66006cb`** / **v27.26.231** se quiser só hotfix |
-| **Volta** | `git push origin cb96a2cd877a63cc17fa723564c92ecd6f723fd9:producao` · NCM: `docs/ROLLBACK-CHECKLIST-1612-ncm-dup-cadastro.md` |
+| **PREP concluído** | **SHA `2fd8c6ff53d14416cc9588fa0ea20c1de1c5e885`** · VERSION loja **27.26.234** · base `cb96a2cd` |
+| **Volta (1 linha)** | `git push origin cb96a2cd877a63cc17fa723564c92ecd6f723fd9:producao` (senha) · doc `docs/ROLLBACK-CHECKLIST-1612-pacote-ncm-holerite.md` |
 | **Migrate** | **NÃO** |
-| **Kit NCM** | `prep_patch_checklist_1612_ncm_dup_cadastro.patch` · `cutover_loja_checklist_1612_ncm_dup_cadastro.sh` · runbook `docs/DEPLOY-PREP-1612-ncm-dup-cadastro.md` |
-| **Prova holerite** | `python manage.py test rh.tests.test_decimo_holerite` **no PC local** (nuvem: migrate `0039` trava DB de teste) · código: `folha_export.linhas_para_holerite_decimo*` ↔ `valor_liquido()` |
+| **Kit** | `prep_patch_checklist_1612_pacote_ncm_holerite.patch` · `cutover_loja_checklist_1612_pacote_ncm_holerite.sh` · `prep_checkpoint_checklist_1612_pacote_ncm_holerite.sh` |
+| **Runbook** | `docs/DEPLOY-PREP-1612-pacote-ncm-holerite.md` |
+| **Hotfix só NCM (alternativa)** | `cutover_loja_checklist_1612_ncm_dup_cadastro.sh` · **v27.26.231** · runbook `docs/DEPLOY-PREP-1612-ncm-dup-cadastro.md` |
 
-**Depois da loja (Renan):** Ctrl+F5 · **NCM** (cadastro novo, duplicar, **GM4420**) · **RH** ficha 13º → **IMPRIMIR HOLERITE** parcela e ano · conferir líquido com desconto INSS na 2ª.
+**Conferência `teste` vs `producao`:** diff total do branch é enorme (catálogo, fotos, Zap…) — **não** é o que sobe. Corte isolado = **11 arquivos** (NCM + RH); **sem** `pdv_wizard`, `caixa_util`, checkout, migrations novas.
+
+**Prova PREP (nuvem 16/12):** `PREP_CHECKPOINT_OK` · `TEST_NCM_DJANGO_OK` **4/4** · `VERIFY_NFCE_DINHEIRO_OK` · holerite: `TEST_RH_HOLERITE_CLOUD_SKIP` (`produtos.0039` / `NfceNumeracaoAgro` no DB de teste) — **`rh.tests.test_decimo_holerite` no PC local** antes da senha se quiser prova cheia.
+
+**Dry-run (sem loja):** `git fetch origin producao` → `./scripts/cutover_loja_checklist_1612_pacote_ncm_holerite.sh` → esperar `DRY_OK` + `OK: corte 2fd8c6ff…`
+
+**Smoke pós-deploy (Renan):** Ctrl+F5 · `/healthz` · badge **v27.26.234** · **NCM** cadastro/duplicar/**GM4420** · **RH** ficha 13º holerite parcela + ano · venda PDV **Dinheiro+F9** rápida · **downtime ~1 min** (Render restart).
+
+**Na senha:** `./scripts/cutover_loja_checklist_1612_pacote_ncm_holerite.sh --exec "pode subir o pacote NCM + holerite 13º" 99738595`
 
 **Frase modelo:** *«Pausa feita. Pode subir o pacote NCM + holerite 13º»* + senha (topo deste arquivo).
 
