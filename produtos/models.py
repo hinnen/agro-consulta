@@ -589,6 +589,8 @@ class VendaAgro(models.Model):
         unique=True,
         help_text="Chave do PDV (UUID) — mesmo Confirmar/Enter de novo não cria outra venda.",
     )
+    # Colunas legadas: registros antigos usam a marca só para cartão/Pix.
+    # Novas datas de todas as formas vão em pagamentos_json para não reclassificar vendas antigas.
     cartao_maquina_dia_anterior = models.BooleanField(
         default=False,
         db_index=True,

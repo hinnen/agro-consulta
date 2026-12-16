@@ -2740,18 +2740,18 @@
         return lancada < diaLocalNumero(new Date());
     }
 
-    function lancamentosTemCartao(state) {
+    function lancamentosTemPagamento(state) {
         var arr = (state && state.pagamento && state.pagamento.lancamentos) || [];
         for (var i = 0; i < arr.length; i++) {
-            var f = String((arr[i] && arr[i].forma) || '').toLowerCase();
-            if (f.indexOf('cartão') >= 0 || f.indexOf('cartao') >= 0 || f.indexOf('pix') >= 0) return true;
+            var f = String((arr[i] && arr[i].forma) || '').trim().toLowerCase();
+            if (f && f !== 'fiado' && f !== 'crédito loja' && f !== 'credito loja') return true;
         }
         return false;
     }
 
     function entregaPrecisaEscolhaCartaoDia(state) {
         state = state || State.getState();
-        return entregaVirouPeloMenosUmDia(state) && lancamentosTemCartao(state);
+        return entregaVirouPeloMenosUmDia(state) && lancamentosTemPagamento(state);
     }
 
     function entregaCartaoDiaEscolha(state) {

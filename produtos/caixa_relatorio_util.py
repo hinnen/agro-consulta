@@ -24,6 +24,7 @@ from produtos.caixa_util import (
     rotulo_sessao_caixa,
     rotulo_usuarios_sessao_caixa,
     usuario_label_sessao_caixa,
+    venda_tem_data_pagamento_entrega_anterior,
 )
 from produtos.models import MovimentoCaixa, SessaoCaixa, VendaAgro
 from produtos.pdv_deposito_util import ROTULO_DEPOSITO, normalizar_deposito
@@ -209,19 +210,26 @@ def montar_relatorio_caixa(
         pag = pagamentos_por_forma_venda(v)
         if not pag:
             pag = {"Outro": _dec(v.total)}
+        data_pagamento_generica = venda_tem_data_pagamento_entrega_anterior(v)
         for fn, val in pag.items():
             if val <= 0 or not _forma_ok(fn):
                 continue
             desc = f"Venda #{v.pk} · {(v.cliente_nome or '')[:40]}"
             if (
                 getattr(v, "cartao_maquina_dia_anterior", False)
-                and linha_passa_na_maquininha(fn)
+                and (
+                    (data_pagamento_generica and fn != "Fiado")
+                    or (
+                        not data_pagamento_generica
+                        and linha_passa_na_maquininha(fn)
+                    )
+                )
             ):
-                dia_cartao = getattr(v, "cartao_maquina_dia", None)
-                if dia_cartao:
-                    desc += f" · na máquina em {dia_cartao.strftime('%d/%m/%Y')}"
+                dia_pagamento = getattr(v, "cartao_maquina_dia", None)
+                if dia_pagamento:
+                    desc += f" · pagamento recebido em {dia_pagamento.strftime('%d/%m/%Y')}"
                 else:
-                    desc += " · na máquina em outro dia"
+                    desc += " · pagamento recebido em outro dia"
             buckets["vendas"].append(
                 _row(
                     "vendas",

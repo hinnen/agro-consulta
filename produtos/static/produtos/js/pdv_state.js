@@ -186,7 +186,7 @@
                 mpBalcaoModo: '',
                 /** Chave por tentativa de confirmação (idempotência no servidor). */
                 clientRequestId: '',
-                /** hoje | ontem | outro — cartão da entrega que virou o dia */
+                /** hoje | ontem | outro — data dos pagamentos da entrega que virou o dia */
                 cartaoMaquinaDia: '',
                 /** ISO yyyy-mm-dd quando a escolha é outro dia */
                 cartaoMaquinaData: '',

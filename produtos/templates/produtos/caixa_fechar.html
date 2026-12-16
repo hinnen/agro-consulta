@@ -1183,10 +1183,10 @@
           <p id="cf-contagem-status" class="cf-t-meta hidden font-black uppercase text-emerald-700" role="status" aria-live="polite"></p>
           <p id="cf-aviso-reserva-vila" class="rounded-xl border-2 border-rose-600 bg-rose-50 px-3 py-2.5 text-sm sm:text-base font-black text-rose-950 leading-snug{% if not aviso_reserva_vila.tem %} hidden{% endif %}" role="alert">{{ aviso_reserva_vila.texto }}</p>
           <p id="cf-aviso-devolucao-dinheiro" class="rounded-xl border-2 border-amber-500 bg-amber-50 px-3 py-2.5 text-sm sm:text-base font-black text-amber-950 leading-snug{% if not aviso_devolucao_dinheiro.tem %} hidden{% endif %}" role="status">{{ aviso_devolucao_dinheiro.texto }}</p>
-          <div id="cf-aviso-cartao-entrega-ontem" class="rounded-xl border-2 border-amber-600 bg-amber-50 px-3 py-3{% if not aviso_cartao_entrega_ontem.tem %} hidden{% endif %}" role="status">
-            <p class="text-[11px] font-black uppercase tracking-wide text-amber-900">Cartão ou Pix que passou em outro dia</p>
-            <p class="mt-1 text-2xl font-black tabular-nums leading-none text-amber-950 sm:text-3xl">R$ <span id="cf-aviso-cartao-entrega-valor">{{ aviso_cartao_entrega_ontem.valor_br }}</span></p>
-            <p id="cf-aviso-cartao-entrega-texto" class="mt-2 text-sm font-bold leading-snug text-amber-950">{{ aviso_cartao_entrega_ontem.texto }}</p>
+          <div id="cf-aviso-pagamento-entrega-data-anterior" class="rounded-xl border-2 border-amber-600 bg-amber-50 px-3 py-3{% if not aviso_pagamento_entrega_dia_anterior.tem %} hidden{% endif %}" role="status">
+            <p class="text-[11px] font-black uppercase tracking-wide text-amber-900">Pagamento de entrega recebido em outro dia</p>
+            <p class="mt-1 text-2xl font-black tabular-nums leading-none text-amber-950 sm:text-3xl">R$ <span id="cf-aviso-pagamento-entrega-valor">{{ aviso_pagamento_entrega_dia_anterior.valor_br }}</span></p>
+            <p id="cf-aviso-pagamento-entrega-texto" class="mt-2 text-sm font-bold leading-snug text-amber-950">{{ aviso_pagamento_entrega_dia_anterior.texto }}</p>
           </div>
           {% if linhas_conferencia %}
           <div class="cf-conf-table" role="table" aria-label="Conferência por forma de pagamento">
@@ -1615,11 +1615,11 @@
       el.classList.add('hidden');
     }
   }
-  function aplicarAvisoCartaoEntregaOntem(av) {
-    var el = document.getElementById('cf-aviso-cartao-entrega-ontem');
+  function aplicarAvisoPagamentoEntregaDataAnterior(av) {
+    var el = document.getElementById('cf-aviso-pagamento-entrega-data-anterior');
     if (!el) return;
-    var valorEl = document.getElementById('cf-aviso-cartao-entrega-valor');
-    var textoEl = document.getElementById('cf-aviso-cartao-entrega-texto');
+    var valorEl = document.getElementById('cf-aviso-pagamento-entrega-valor');
+    var textoEl = document.getElementById('cf-aviso-pagamento-entrega-texto');
     if (av && av.tem) {
       if (valorEl) valorEl.textContent = av.valor_br || '';
       if (textoEl) textoEl.textContent = av.texto || '';
@@ -2248,7 +2248,9 @@
         aplicarCardsConferencia(data.cards);
         aplicarAvisoReservaVila(data.aviso_reserva_vila);
         aplicarAvisoDevolucaoDinheiro(data.aviso_devolucao_dinheiro);
-        aplicarAvisoCartaoEntregaOntem(data.aviso_cartao_entrega_ontem);
+        aplicarAvisoPagamentoEntregaDataAnterior(
+          data.aviso_pagamento_entrega_dia_anterior || data.aviso_cartao_entrega_ontem
+        );
         aplicarAutoContadoEsperado();
         if (statusEl) {
           statusEl.textContent = 'Valores esperados atualizados';
