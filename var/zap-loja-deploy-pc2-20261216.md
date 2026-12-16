@@ -16,7 +16,7 @@
 ## Pix loja (Z-API)
 
 - **Instância PC2:** middleware **não** `META_WHATSAPP` → **`send-button-pix` não usar**.  
-- **Agora:** **2× `send-text`** (`@lid`): intro formatada + chave sozinha (2ª msg). Uma bolha no painel (`pix_copy` no DB); ponte **não** recebe saída com Z-API ativa.
+- **Agora:** **2× `send-text`** no cliente (`@lid`). Painel: **2 saídas** do operador (intro + chave); sem `pix_copy` monolito; eco webhook «Celular» suprimido. Ponte **não** poll saída Z-API.
 
 ## Pós-deploy
 

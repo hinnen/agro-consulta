@@ -3695,7 +3695,7 @@
         }
         if (convId === cid) pollMsgs();
         carregarLista();
-        waToast('Chave Pix enviada com botão Copiar.', true);
+        waToast('Chave Pix enviada (2 mensagens no Zap do cliente).', true);
       }).finally(function () {
         pixBtn.disabled = false;
       });

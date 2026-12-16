@@ -1089,7 +1089,8 @@ def _enviar_zapi_mensagem(m: WhatsAppMensagemAgro) -> str:
         corpo = _corpo_audio_zapi(m, destino_envio)
         caminho = "send-audio"
     elif tipo == "pix_copy":
-        return _enviar_pix_zapi_loja(m.conversa, m.texto or "")
+        _wa_i, wa_chave = _enviar_pix_zapi_loja(m.conversa, m.texto or "")
+        return wa_chave
     else:
         corpo = {"phone": destino_envio, "message": m.texto or ""}
         caminho = "send-text"
@@ -1360,22 +1361,24 @@ def _zapi_destino_lid(conversa: WhatsAppConversaAgro) -> str:
     return destino_envio
 
 
-def _enviar_pix_zapi_loja(conversa: WhatsAppConversaAgro, texto_pix: str) -> str:
+def _enviar_pix_zapi_loja(conversa: WhatsAppConversaAgro, texto_pix: str) -> tuple[str, str]:
     """Loja Z-API: 2× send-text (intro formatada + chave sozinha). Sem send-button-pix."""
     intro, chave = _partir_texto_pix_copy(texto_pix)
     if not chave:
         raise RuntimeError("Pix sem chave.")
     if not _zapi_destino_lid(conversa):
         raise RuntimeError("destino sem @lid")
+    wa_intro = ""
     if intro:
-        mid_intro = _zapi_enviar_texto_conversa(conversa, intro)
-        if not mid_intro:
+        wa_intro = _zapi_enviar_texto_conversa(conversa, intro)
+        if not wa_intro:
             raise RuntimeError("Z-API não enviou o texto da chave Pix.")
+        wa_intro = wa_intro[:80]
     chave_sozinha = _chave_pix_anti_link(chave)
-    wa_id = _zapi_enviar_texto_conversa(conversa, chave_sozinha)
-    if not wa_id:
+    wa_chave = _zapi_enviar_texto_conversa(conversa, chave_sozinha)
+    if not wa_chave:
         raise RuntimeError("Z-API não enviou a chave Pix.")
-    return wa_id[:80]
+    return wa_intro, wa_chave[:80]
 
 
 def _zapi_enviar_texto_conversa(conversa: WhatsAppConversaAgro, mensagem: str) -> str:
@@ -1431,30 +1434,52 @@ def enviar_pix_copy_atendente(
             return True, ""
         return False, "Não enfileirou a mensagem Pix."
     via_zapi = zapi_modo_servico()
-    m = _enfileirar_saida(
+    intro, chave = _partir_texto_pix_copy(texto)
+    chave_txt = _chave_pix_anti_link(chave)
+    if via_zapi:
+        if not _zapi_destino_lid(conv):
+            return False, "destino sem @lid"
+        op = (autor or "Loja")[:120]
+        try:
+            if intro:
+                wa_intro = _zapi_enviar_texto_conversa(conv, intro)
+                if not wa_intro:
+                    raise RuntimeError("Z-API não enviou o texto da chave Pix.")
+                _enfileirar_saida(
+                    conv,
+                    intro[:TEXTO_MAX],
+                    direcao=WhatsAppMensagemAgro.DIRECAO_OUT,
+                    autor=op,
+                    ja_enviado=True,
+                    wa_id=wa_intro[:80],
+                    agendar_zapi=False,
+                )
+            wa_chave = _zapi_enviar_texto_conversa(conv, chave_txt)
+            if not wa_chave:
+                raise RuntimeError("Z-API não enviou a chave Pix.")
+            _enfileirar_saida(
+                conv,
+                chave_txt[:TEXTO_MAX],
+                direcao=WhatsAppMensagemAgro.DIRECAO_OUT,
+                autor=op,
+                ja_enviado=True,
+                wa_id=wa_chave[:80],
+                agendar_zapi=False,
+            )
+        except Exception as exc:
+            err = str(exc)[:180]
+            conv.refresh_from_db(fields=["extras"])
+            _bump_msg_rev(conv)
+            return False, err
+        _bump_msg_rev(conv)
+        return True, ""
+    _enfileirar_saida(
         conv,
         texto[:TEXTO_MAX],
         direcao=WhatsAppMensagemAgro.DIRECAO_OUT,
         autor=autor or "Loja",
         tipo_midia="pix_copy",
-        agendar_zapi=not via_zapi,
     )
-    if not via_zapi:
-        return True, ""
-    try:
-        wa_id = _enviar_pix_zapi_loja(conv, texto)
-    except Exception as exc:
-        err = str(exc)[:180]
-        WhatsAppMensagemAgro.objects.filter(pk=m.pk, pendente_envio=True).update(
-            pendente_envio=False,
-            erro_envio=err,
-            liberar_envio_em=None,
-        )
-        conv.refresh_from_db(fields=["extras"])
-        _bump_msg_rev(conv)
-        return False, err
-    marcar_enviadas([m.pk], wa_id=wa_id, ack=0)
-    _bump_msg_rev(conv)
     return True, ""
 
 
@@ -3548,6 +3573,22 @@ def processar_entrada(
         )
         if eco.exists():
             return None, "duplicada"
+        for row in (
+            WhatsAppMensagemAgro.objects.filter(
+                conversa=conv,
+                direcao=WhatsAppMensagemAgro.DIRECAO_OUT,
+                criado_em__gte=corte,
+            )
+            .exclude(autor_nome__iexact="Celular")
+            .only("texto", "autor_nome")[:12]
+        ):
+            rt = str(row.texto or "")
+            if rt == t or rt.replace("\u200b", "") == t.replace("\u200b", ""):
+                return None, "duplicada"
+        if wa:
+            eco_wa = WhatsAppMensagemAgro.objects.filter(conversa=conv, wa_id=wa).first()
+            if eco_wa is not None:
+                return None, "duplicada"
 
     # Corrida notify×append / duas pontes: mesma msg com wa_id diferente é raro;
     # mesma conversa+texto+direção em ~4s = eco. Foto e áudio repetem o texto curto.

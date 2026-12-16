@@ -1564,8 +1564,9 @@ class PixZapiModoServicoTests(SimpleTestCase):
         mock_txt.side_effect = ["intro-id", "chave-id"]
         conv = WhatsAppConversaAgro(telefone="5511999999999")
         texto = f"Chave Pix da loja{PIX_COPY_SEP}12345678901"
-        wid = _enviar_pix_zapi_loja(conv, texto)
-        self.assertEqual(wid, "chave-id")
+        wa_i, wa_c = _enviar_pix_zapi_loja(conv, texto)
+        self.assertEqual(wa_i, "intro-id")
+        self.assertEqual(wa_c, "chave-id")
         self.assertEqual(mock_txt.call_count, 2)
         self.assertEqual(mock_txt.call_args_list[0][0][1], "Chave Pix da loja")
         chave_msg = mock_txt.call_args_list[1][0][1]
@@ -1581,5 +1582,65 @@ class PixZapiModoServicoTests(SimpleTestCase):
         from produtos.models import WhatsAppConversaAgro
 
         conv = WhatsAppConversaAgro(telefone="5511888888888")
-        _enviar_pix_zapi_loja(conv, f"intro{PIX_COPY_SEP}evp-key")
+        _wa_i, _wa_c = _enviar_pix_zapi_loja(conv, f"intro{PIX_COPY_SEP}evp-key")
         mock_btn.assert_not_called()
+
+
+class PixAtendentePainelTests(TestCase):
+    @patch("produtos.atendimento_whatsapp_util.zapi_modo_servico", return_value=True)
+    @patch("produtos.atendimento_whatsapp_util._zapi_destino_lid", return_value="5511999887766@lid")
+    @patch("produtos.atendimento_whatsapp_util._zapi_enviar_texto_conversa")
+    @patch("produtos.atendimento_whatsapp_bot_config.carregar_bot")
+    def test_pix_atendente_duas_saidas_operador(self, mock_cfg, mock_send, *_m):
+        from produtos.atendimento_whatsapp_recursos import acao_enviar_chave_pix
+
+        mock_cfg.return_value = {
+            "pix_chave": "12345678901",
+            "nome_empresa": "Teste",
+            "msg_pix_chave": "Intro Pix *{empresa}*",
+        }
+        mock_send.side_effect = ["wa-intro", "wa-chave"]
+        conv = WhatsAppConversaAgro.objects.create(
+            telefone="5511999887766",
+            jid="5511999887766@s.whatsapp.net",
+            loja=WhatsAppConversaAgro.LOJA_CENTRO,
+        )
+        ok, err = acao_enviar_chave_pix(conversa_id=conv.pk, autor="Renan")
+        self.assertTrue(ok, err)
+        msgs = list(
+            WhatsAppMensagemAgro.objects.filter(
+                conversa=conv, direcao=WhatsAppMensagemAgro.DIRECAO_OUT
+            ).order_by("id")
+        )
+        self.assertEqual(len(msgs), 2)
+        self.assertNotIn("|||PIX|||", msgs[0].texto)
+        self.assertEqual(msgs[0].autor_nome, "Renan")
+        self.assertEqual(msgs[1].autor_nome, "Renan")
+        self.assertIn("12345", msgs[1].texto)
+
+    def test_eco_zapi_celular_suprime_se_operador_ja_tem_intro(self):
+        conv = WhatsAppConversaAgro.objects.create(
+            telefone="5511888776655",
+            jid="5511888776655@s.whatsapp.net",
+            loja=WhatsAppConversaAgro.LOJA_CENTRO,
+        )
+        intro = "Intro Pix da loja"
+        WhatsAppMensagemAgro.objects.create(
+            conversa=conv,
+            direcao=WhatsAppMensagemAgro.DIRECAO_OUT,
+            texto=intro,
+            autor_nome="Renan",
+            wa_id="wa-intro-painel",
+            pendente_envio=False,
+            ack=1,
+        )
+        m, err = processar_entrada(
+            jid=conv.jid,
+            texto=intro,
+            wa_id="eco-zapi-1",
+            de_mim=True,
+            telefone=conv.telefone,
+        )
+        self.assertIsNone(m)
+        self.assertEqual(err, "duplicada")
+        self.assertEqual(WhatsAppMensagemAgro.objects.filter(conversa=conv).count(), 1)
