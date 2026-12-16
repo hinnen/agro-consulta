@@ -1727,6 +1727,20 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### 🟡 CHECKLIST — **16/12** · **FOTOS-LOTE-GESTAO-AUTH** · só no teste · 🟢 **pronto para produção**
+
+| Pacote | Status teste | Migrate | O quê |
+| ------ | ------------ | ------- | ----- |
+| **FOTOS-LOTE-GESTAO-AUTH** | 🟡 **só no teste** | **NÃO** | Central Fotos em lote: sem 2º PIN com operador da Gestão; categorias (Rações etc.) carregam; nome do PIN vence `pdv_operador_user_id` antigo. |
+
+| Campo | Valor |
+| ----- | ----- |
+| **Teste** | `teste` @ **`ef7392e7`** · VERSION **27.26.205** |
+| **Prep loja** | `./scripts/prep_checkpoint_checklist_1612_fotos_lote_gestao_auth.sh` · corte **`b889d7b6`** em cima **`2a5f3b65`** (v27.26.203) |
+| **Cutover** | `./scripts/cutover_loja_checklist_1612_fotos_lote_gestao_auth.sh --exec «frase» 99738595` |
+| **Volta** | `git push origin 2a5f3b65:producao` · `docs/ROLLBACK-CHECKLIST-1612-fotos-lote-gestao-auth.md` |
+| **Smoke Renan** | Ctrl+F5 Gestão → PIN descanso → cadastro **Fotos em lote** → categorias aparecem sem pedir PIN de novo |
+
 ### ✅ CHECKLIST ÚNICO — **16/12** · **NFCE-REEMIT-DINHEIRO-CFOP386** · ✅ no ar · **v27.26.203** @ `2a5f3b65`
 
 | Pacote | Status | Migrate | O quê |

@@ -1,0 +1,172 @@
+diff --git a/produtos/templates/produtos/_screensaver_pin.html b/produtos/templates/produtos/_screensaver_pin.html
+index 94d3c76b..43df0e52 100644
+--- a/produtos/templates/produtos/_screensaver_pin.html
++++ b/produtos/templates/produtos/_screensaver_pin.html
+@@ -542,11 +542,12 @@
+       var ae = document.activeElement;
+       if (ae && typeof ae.blur === 'function') ae.blur();
+     } catch (e) {}
+-    /* Limpa nome no Chrome; frescor no servidor expira sozinho (~45s) ou no próximo PIN.
+-       Não limpar async aqui — corrida apagaria o PIN novo. */
+-    setOperador('');
+-    try { sessionStorage.removeItem(SS_PIN_SESSION); } catch (ePinSess) {}
+-    limparGestaoOk();
++    /* Descanso por inatividade: zera identidade local. PIN de ação (forcado) não apaga Gestão já liberada. */
++    if (!forcado) {
++      setOperador('');
++      try { sessionStorage.removeItem(SS_PIN_SESSION); } catch (ePinSess) {}
++      limparGestaoOk();
++    }
+     locked = true;
+     root.classList.remove('opacity-0', 'pointer-events-none', 'hidden', 'invisible');
+     forcarVisibilidadeLock();
+@@ -903,6 +904,29 @@
+    * opts.maxFrescoS — janela curta (ex.: 45 no fechar venda). Default = TTL do servidor (~45s).
+    * Se fresco → renova TTL e chama onSuccess(nome). Senão abre PIN.
+    */
++  function sincronizarGestaoServidor(done) {
++    if (!gestaoMode || typeof done !== 'function') return;
++    fetch(API_OPERADOR, { credentials: 'same-origin', headers: { Accept: 'application/json' } })
++      .then(function (r) { return r.json(); })
++      .then(function (data) {
++        if (data && data.ok && data.gestao_pin_liberado && (data.gestao_operador || '').trim()) {
++          var nome = String(data.gestao_operador).trim();
++          setOperador(nome);
++          marcarGestaoOk(data.gestao_nonce || '');
++          done(true, nome);
++          return;
++        }
++        done(false, '');
++      })
++      .catch(function () { done(false, ''); });
++  }
++
++  if (gestaoMode && !gestaoOkLocal()) {
++    sincronizarGestaoServidor(function (ok) {
++      /* melhor esforço: alinha sessionStorage com sessão Django ao abrir Gestão/cadastro */
++    });
++  }
++
+   window.gmSspinGarantirOperador = function (onSuccess, opts) {
+     opts = opts || {};
+     if (typeof onSuccess !== 'function') return;
+@@ -914,6 +938,20 @@
+         return;
+       }
+     }
++    if (gestaoMode) {
++      sincronizarGestaoServidor(function (ok, nomeSrv) {
++        if (ok && nomeSrv) {
++          try { onSuccess(nomeSrv); } catch (eOkS) {}
++          return;
++        }
++        continuarGarantirOperador(onSuccess, opts);
++      });
++      return;
++    }
++    continuarGarantirOperador(onSuccess, opts);
++  };
++
++  function continuarGarantirOperador(onSuccess, opts) {
+     var tituloAcao = (opts.titulo || 'Identifique-se').trim();
+     var maxFrescoS = 0;
+     try {
+@@ -985,7 +1023,7 @@
+         pedirPin();
+       })
+       .catch(function () { pedirPin(); });
+-  };
++  }
+ 
+   window.gmSspinProtegerAcao = function (onSuccess) {
+     if (typeof window.gmSspinGarantirOperador === 'function') {
+diff --git a/produtos/tests_fotos_lote_regressao.py b/produtos/tests_fotos_lote_regressao.py
+index 508fadb3..b2db0b57 100644
+--- a/produtos/tests_fotos_lote_regressao.py
++++ b/produtos/tests_fotos_lote_regressao.py
+@@ -264,6 +264,21 @@ class GestaoAuthPainelTests(TestCase):
+         self.assertIn("Racoes", body.get("categorias") or [])
+         self.assertEqual(int(self.client.session.get("pdv_operador_user_id")), self.op.id)
+ 
++    def test_painel_prioriza_nome_sobre_user_id_antigo(self):
++        outro = User.objects.create_user(
++            "joao_fl", password="op-teste", first_name="Joao", last_name="PDV"
++        )
++        PerfilUsuario.objects.create(user=outro, senha_rapida="1111", ativo=True)
++        session = self.client.session
++        session["gestao_pin_liberado"] = True
++        session["pdv_operador_nome"] = "Maria Loja"
++        session["pdv_operador_user_id"] = outro.id
++        session.save()
++        r = self.client.get("/api/produtos/cadastro/fotos-lote/painel/")
++        self.assertEqual(r.status_code, 200)
++        self.assertTrue(r.json().get("ok"))
++        self.assertEqual(int(self.client.session.get("pdv_operador_user_id")), self.op.id)
++
+     def test_painel_sem_gestao_pin_recusa(self):
+         r = self.client.get("/api/produtos/cadastro/fotos-lote/painel/")
+         self.assertEqual(r.status_code, 403)
+diff --git a/produtos/views.py b/produtos/views.py
+index b91e41d2..658b2a37 100644
+--- a/produtos/views.py
++++ b/produtos/views.py
+@@ -28720,6 +28720,10 @@ def api_pdv_registrar_operador(request):
+         restante = operador_pdv_restante_fresco_s(request, ttl_s)
+         fresco = restante > 0
+         op = str(request.session.get("pdv_operador_nome") or "").strip() if fresco else ""
++        gestao_pin = bool(request.session.get("gestao_pin_liberado"))
++        gestao_op = (
++            str(request.session.get("pdv_operador_nome") or "").strip() if gestao_pin else ""
++        )
+         return JsonResponse(
+             {
+                 "ok": True,
+@@ -28727,6 +28731,9 @@ def api_pdv_registrar_operador(request):
+                 "fresco": fresco,
+                 "restante_s": restante,
+                 "ttl_s": int(ttl_s) if ttl_s is not None else None,
++                "gestao_pin_liberado": gestao_pin,
++                "gestao_operador": gestao_op[:120],
++                "gestao_nonce": str(request.session.get("gestao_pin_nonce") or "")[:40],
+             }
+         )
+ 
+diff --git a/produtos/views_fotos_lote.py b/produtos/views_fotos_lote.py
+index 976d46e5..c0ee2e00 100644
+--- a/produtos/views_fotos_lote.py
++++ b/produtos/views_fotos_lote.py
+@@ -78,14 +78,18 @@ def _perfil_operador_gestao(request):
+     if not request.session.get("gestao_pin_liberado"):
+         raise FotoLoteErro("Identifique-se na Gestão com o PIN.", 403)
+ 
++    nome_sess = str(request.session.get("pdv_operador_nome") or "").strip()
++    perfil = None
++    if nome_sess:
++        perfil = _perfil_gestao_por_rotulo(nome_sess)
++
+     uid = 0
+     try:
+         uid = int(request.session.get("pdv_operador_user_id") or 0)
+     except (TypeError, ValueError):
+         uid = 0
+ 
+-    perfil = None
+-    if uid > 0:
++    if perfil is None and uid > 0:
+         perfil = (
+             PerfilUsuario.objects.select_related("user", "funcionario")
+             .filter(user_id=uid, ativo=True)
+@@ -95,10 +99,9 @@ def _perfil_operador_gestao(request):
+             perfil = None
+ 
+     if perfil is None:
+-        nome = str(request.session.get("pdv_operador_nome") or "").strip()
+-        perfil = _perfil_gestao_por_rotulo(nome)
+-        if perfil is None:
+-            raise FotoLoteErro("Identifique-se na Gestão com o PIN.", 403)
++        raise FotoLoteErro("Identifique-se na Gestão com o PIN.", 403)
++
++    if uid != int(perfil.user_id):
+         request.session["pdv_operador_user_id"] = int(perfil.user_id)
+         request.session.modified = True
+ 
