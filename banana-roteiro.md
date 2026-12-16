@@ -4,6 +4,8 @@
 
 **Renan:** anexe `@banana-roteiro` (ou só descreva a tarefa — a rule Cursor já puxa este arquivo).
 
+**Pronto para envio (16/12 · pacote unificado):** **FOTOS-LOTE busca + ENTREGA pagamento-data + NFC dinheiro (flag)** · **`teste` v27.26.229** @ `815d57e7` · status **pronto para envio à produção** (loja ainda **v27.26.212** @ `fc2fcea9` até frase+senha). **Fora:** Zap · catálogo/frete · #44 via localização · FISCAL-PDF massa · resto só-teste.
+
 **Loja (16/12):** **Busca rápida em Fotos em lote** · **v27.26.212** @ `fc2fcea9` · Live às **12:23 BRT**, Render `dep-dchap9942hec73ch35i0`; `/healthz` 200 · rollback: `git push origin cc38a1c18bc226c097c2d40edf09adde2099d55b:producao` · `docs/ROLLBACK-CHECKLIST-1612-fotos-lote-busca.md`.
 
 **Loja (16/12 · base anterior):** **LOTE FOTOS-AUTH2 + PDV-HIST + NFC-e vale** · **v27.26.208** @ `cc38a1c1` (árvore = prep `0c5b140c`) · base **`9cd033bf`** (v27.26.205). Volta do corte .212: `cc38a1c1`.
@@ -24,7 +26,7 @@
 
 **Fora deste pacote:** merge `teste` · catálogo/frete/Zap · FISCAL-PDF-CSOSN-MASSA · resto do checklist só-teste.
 
-**Só no teste (16/12):** **FOTOS-LOTE-PAINEL-GUARDA** — isolamento `PAINEL_CATEGORIAS_NAO_MEXER` + init à prova de DOM · **v27.26.227** · JS `v=19`. **FOTOS-LOTE-AC-PAINEL** · **v27.26.226** · JS `v=18`. **FOTOS-LOTE-PAINEL-REGRESSAO** · **v27.26.225** · JS `v=17`. **FOTOS-LOTE-BUSCA-AUTOCOMPLETE** — dropdown busca estilo PDV · **v27.26.224** · JS `v=16`. **FOTOS-LOTE-BUSCA-MOTOR** · **v27.26.223**. **FOTOS-LOTE-PREVIEW-BUSCA** — prévia PNG com metadado XML + busca nome/GM/EAN no catálogo PG · **v27.26.219**. **FOTOS-LOTE-PAINEL-LEITURA** — categorias no modal (legacy PC ok) · **v27.26.222**. **PDV-ENTREGA-PAGAMENTO-DATA** — data escolhida vale para qualquer forma paga ao fechar entrega antiga; rótulos caixa hoje/ontem no overlay fechar · **v27.26.220**. **PDV-ENT-VIA-LOCALIZACAO** — aviso na via do entregador sem Plus Code · **v27.26.214**. **FOTOS-LOTE-BUSCA-CATEGORIA** — candidatos fora da categoria e `billydog` → `billy dog` · **v27.26.218**. **FOTOS-LOTE-MIGRATE-MERGE** — merge migrate **0168** (Conferir sobe foto/pasta no PC) · **v27.26.218**. **FOTOS-LOTE-BUSCA-CANONICA** Live **v27.26.212**; **PDV-HIST-QUEM** no lote **v27.26.208**.
+**Só no teste (16/12 · fora do pacote unificado):** **PDV-ENT-VIA-LOCALIZACAO** (#44) · **v27.26.214** · catálogo/frete/0164–0165 · Zap · **FISCAL-PDF-CSOSN-MASSA**. **Dentro do pacote pronto:** fotos lote (motor+autocomplete+GM `v=20`), entrega pagamento-data, NFC dinheiro (código; flag off na loja), PC cadastro `agro_pg`/static — ver CHECKPOINT **PACOTE PRONTO** no `banana.md` · **v27.26.229**.
 
 **Só no teste (15/12):** **FISCAL-PDF-CSOSN-MASSA** — CSOSN/CFOP/origem em lote pelo PDF contador (`aplicar_fiscal_pdf_em_massa`), **depois** do import NCM. Sem migrate.
 

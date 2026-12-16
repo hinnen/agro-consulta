@@ -1729,27 +1729,32 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### Só no teste agora · 16/12 · branch `teste` (validar no PC local)
+### 📦 CHECKLIST ÚNICO — PACOTE PRONTO · 16/12 · **pronto para envio à produção**
 
-| Renan testa | Pacote | Migrate | Versão |
-| ----------- | ------ | ------- | ------ |
-| Sugestão **#39** — dinheiro/Pix/cartão com entrega recebida **ontem** | **PDV-ENTREGA-PAGAMENTO-DATA** | **NÃO** | **27.26.220** |
-| Sugestão **#44** — via do entregador sem Plus Code | **PDV-ENT-VIA-LOCALIZACAO** | **NÃO** | **27.26.214** |
-| Fotos em lote — miniatura PNG ChatGPT, busca nome/GM/EAN | **FOTOS-LOTE-PREVIEW-BUSCA** | **NÃO** | **27.26.219** |
-| Fotos em lote — `gm0066`, `billydog`, vínculo em duas linhas | **FOTOS-LOTE-BUSCA-CATEGORIA** | merge **0168** no PC | **27.26.218** |
-| Fotos em lote — Conferir sobe pasta/foto (antes da busca) | **FOTOS-LOTE-MIGRATE-MERGE** | **SIM** `0168` | **27.26.218** |
-| Fotos em lote — categorias vazias (PC legacy / Ctrl+F5) | **FOTOS-LOTE-PAINEL-LEITURA** | **NÃO** | **27.26.222** |
-| Fotos em lote — busca parcial no meio do nome (`billy`, `cont`) | **FOTOS-LOTE-BUSCA-MOTOR** | **NÃO** | **27.26.223** |
-| Fotos em lote — lista busca estilo PDV (setas/Enter) | **FOTOS-LOTE-BUSCA-AUTOCOMPLETE** | **NÃO** | **27.26.224** |
-| Fotos em lote — combo categorias + busca no legacy (pós-v224) | **FOTOS-LOTE-PAINEL-REGRESSAO** | **NÃO** | **27.26.225** |
-| Fotos em lote — listinha PDV na busca (não select) | **FOTOS-LOTE-AC-PAINEL** | **NÃO** | **27.26.226** |
-| Fotos em lote — isolamento painel categorias (pós-AC) | **FOTOS-LOTE-PAINEL-GUARDA** | **NÃO** | **27.26.227** |
-| Fotos em lote — busca GM família (`gm0060` → -1 e -15) | **FOTOS-LOTE-BUSCA-GM-FAMILIA** | **NÃO** | **27.26.228** |
-| Cupom NFC-e **automático em Dinheiro** (flag `.env`) | **NFC-E-AUTO-DINHEIRO** | **NÃO** | código já no git · ligar no PC |
+| # | Pacote (palavras de loja) | Migrate | Status |
+| - | ------------------------- | ------- | ------ |
+| 1 | **Fotos em lote** — busca igual Gestão (motor fixo), lista estilo PDV, `gm0060` traz a família, PNG com miniatura, categorias no modal | **SIM** `0166`–`0168` no build | **pronto para envio à produção** |
+| 2 | **Entrega antiga** — ao fechar venda paga, a data escolhida vale para **qualquer** forma paga; botões **RECEBIDO HOJE/ONTEM** no PDV | **NÃO** | **pronto para envio à produção** |
+| 3 | **Cupom em Dinheiro** — código pronto; na loja a flag fica **desligada** até você pedir (`NFC_E_AUTO_DINHEIRO`) | **NÃO** | **pronto para envio à produção** |
+| 4 | **Cadastro no PC de teste** — `agro_pg` no `.env`, espelho PG (`scripts/_sync_catalogo_local_pg.py`), static em DEBUG (`WHITENOISE_USE_FINDERS`) | **NÃO** (só PC) | no git `teste` |
 
-**Tip `teste`:** após pull · VERSION **27.26.229** · Fotos: `gm0060` → família PDV · JS `fotos_lote.js?v=20` · Dinheiro: `.env` `NFC_E_AUTO_DINHEIRO=true` + Ctrl+F5 PDV. **Produção:** não enviado (loja **v27.26.212** @ `fc2fcea9`).
+**`teste`:** VERSION **27.26.229** · tip **`815d57e7`** · loja hoje **v27.26.212** @ `fc2fcea9` (volta: `cc38a1c1`).
 
-**PC Renan `D:\projetos\agro-consulta` (16/12 · cadastro vazio):** `.env` mínimo sem `AGRO_FONTE_CATALOGO=agro_pg` + Postgres `agro_wa` vazio → API cadastro **503** «serviço legado indisponível» (middleware esconde «Mongo indisponível»). **Correção só PC:** `.env` com `agro_pg` + `DEBUG=true` · espelho **3855** `produtos_produto` da loja → PG local (`scripts/_sync_catalogo_local_pg.py`) · restart runserver · `WHITENOISE_USE_FINDERS=DEBUG` (JS cadastro 404). Mongo remoto **auth fail** (ERP cancelado) — não voltar `legacy`.
+**Prova nuvem (16/12):** `verify_nfce_auto_dinheiro_path.py` **VERIFY_OK 5** · `verify_cartao_entrega_dia_anterior.py` **81/81** · `NfceFormasAutoDinheiroTests` **2/2** · `node --check fotos_lote.js` · smoke estático fotos **9/9**. `manage.py test` fotos: migrate de teste trava em legado (igual antes) — Renan valida no PC.
+
+**Renan no PC:** `git pull origin teste` → **Ctrl+F5** (cadastro/PDV; fotos `v=20`) → Fotos: buscar nome/GM · PDV: entrega ontem com dinheiro/cartão · opcional `.env` **`NFC_E_AUTO_DINHEIRO=true`** + restart → F9 dinheiro sem popup.
+
+**Na loja (só frase+senha):** deploy do corte · migrate **0166–0168** se ainda não rodou · **Ctrl+F5** nos PCs · **não** ligar `NFC_E_AUTO_DINHEIRO` no Render sem combinar.
+
+**Fora deste pacote (continua só no teste):** #44 via entregador · catálogo/frete · Zap · FISCAL-PDF massa · PDV inativo (**já Live** v27.26.184).
+
+### Só no teste · fora do pacote · 16/12
+
+| Pacote | Migrate | Nota |
+| ------ | ------- | ---- |
+| **PDV-ENT-VIA-LOCALIZACAO** (#44) | **NÃO** | v27.26.214 |
+| **FISCAL-PDF-CSOSN-MASSA** | **NÃO** | 15/12 |
+| Catálogo / frete / Zap | **0164–0165** etc. | ver roteiro «Fora do pacote» |
 
 ### 🟡 Só no teste — Cupom NFC-e automático em **Dinheiro** · 16/12
 
