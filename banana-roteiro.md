@@ -6,6 +6,8 @@
 
 **Loja (16/12):** **LOTE FOTOS-AUTH2 + PDV-HIST + NFC-e vale** · **v27.26.208** @ `cc38a1c1` (árvore = prep `0c5b140c`) · base **`9cd033bf`** (v27.26.205). Volta: `git push origin 9cd033bf:producao` · `docs/ROLLBACK-CHECKLIST-1612-lote-fotos-pdv-nfce.md`.
 
+**PREP (16/12):** **Busca rápida em Fotos em lote** · **v27.26.212** · corte isolado `7f7d5252` sobre loja **v27.26.208** @ `cc38a1c1` · `docs/ROLLBACK-CHECKLIST-1612-fotos-lote-busca.md`.
+
 **Loja (16/12 · base):** **FOTOS-LOTE-GESTAO-AUTH** · **v27.26.205** @ `9cd033bf` · base **`2a5f3b65`**. Volta do lote 208: `9cd033bf`.
 
 **Loja (16/12 · anterior):** **NFCE-REEMIT-DINHEIRO-CFOP386** · **v27.26.203** @ `2a5f3b65` · base **`5e125e74`**.
@@ -22,7 +24,7 @@
 
 **Fora deste pacote:** merge `teste` · catálogo/frete/Zap · FISCAL-PDF-CSOSN-MASSA · resto do checklist só-teste.
 
-**Só no teste (16/12):** **FOTOS-LOTE-BUSCA-CANONICA** — Fotos em lote busca por nome, GM, EAN/código pelo motor da Gestão/PDV; vínculo individual por foto e lista manual recolhida. Código **v27.26.211** @ `3875fc32`; VERSION atual **27.26.212** (registro). **PDV-HIST-QUEM** subiu no lote **v27.26.208**.
+**Só no teste (16/12):** (vazio — **FOTOS-LOTE-BUSCA-CANONICA** passou para PREP v27.26.212; **PDV-HIST-QUEM** subiu no lote **v27.26.208**.)
 
 **Só no teste (15/12):** **FISCAL-PDF-CSOSN-MASSA** — CSOSN/CFOP/origem em lote pelo PDF contador (`aplicar_fiscal_pdf_em_massa`), **depois** do import NCM. Sem migrate.
 

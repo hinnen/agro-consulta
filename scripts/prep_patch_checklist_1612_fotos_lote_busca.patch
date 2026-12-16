@@ -1,0 +1,386 @@
+diff --git a/produtos/static/produtos/js/fotos_lote.js b/produtos/static/produtos/js/fotos_lote.js
+index e9e35046..65fdacf4 100644
+--- a/produtos/static/produtos/js/fotos_lote.js
++++ b/produtos/static/produtos/js/fotos_lote.js
+@@ -17,6 +17,7 @@
+   var planilhaArquivo = null;
+   var ocupado = false;
+   var pedido = 0;
++  var buscaTimers = Object.create(null);
+   var modoSimplificado = true;
+ 
+   function aplicarModoSimplificado(ativo) {
+@@ -226,28 +227,127 @@
+     });
+   }
+ 
+-  function termoBusca() {
+-    var campo = document.getElementById('fotos-lote-busca');
+-    return campo ? String(campo.value || '').toLowerCase().trim() : '';
+-  }
+-
+-  function produtoVisivel(p) {
+-    var termo = termoBusca();
+-    if (!termo) return true;
+-    var texto = [p.nome, p.marca, p.codigo, p.codigo_barras].join(' ').toLowerCase();
+-    return texto.indexOf(termo) >= 0;
+-  }
+-
+   function opcoes(selecionado) {
+     var html = '<option value="">Conferir na mão</option>';
+     produtos.forEach(function (p) {
+       if (p.tem_foto && String(p.id) !== String(selecionado || '')) return;
+-      if (!produtoVisivel(p) && String(p.id) !== String(selecionado || '')) return;
+-      html += '<option value="' + escapar(p.id) + '"' + (String(p.id) === String(selecionado || '') ? ' selected' : '') + '>' + escapar(p.nome) + (p.marca ? ' · ' + escapar(p.marca) : '') + (p.codigo ? ' · ' + escapar(p.codigo) : '') + '</option>';
++      html += '<option value="' + escapar(p.id) + '"' + (String(p.id) === String(selecionado || '') ? ' selected' : '') + '>' + escapar(p.nome) + (p.marca ? ' · ' + escapar(p.marca) : '') + (p.codigo ? ' · GM ' + escapar(p.codigo) : '') + (p.codigo_barras ? ' · EAN ' + escapar(p.codigo_barras) : '') + '</option>';
+     });
+     return html;
+   }
+ 
++  function produtoDaCategoria(id) {
++    return produtos.filter(function (p) { return String(p.id) === String(id || ''); })[0] || null;
++  }
++
++  function rotuloProduto(p) {
++    if (!p) return '';
++    return [p.nome, p.marca, p.codigo ? 'GM ' + p.codigo : '', p.codigo_barras ? 'EAN ' + p.codigo_barras : '']
++      .filter(Boolean).join(' · ');
++  }
++
++  function mostrarResultadosBusca(linha, rows) {
++    var seletor = linha.querySelector('.fotos-lote-resultados');
++    var status = linha.querySelector('.fotos-lote-busca-status');
++    var atual = String(linha.dataset.produtoId || '');
++    var ids = Object.create(null);
++    var html = '<option value="">Escolha um resultado</option>';
++    var total = 0;
++    (rows || []).forEach(function (row) {
++      var id = String(row && (row.id || row.Id || row._id) || '').trim();
++      var p = produtoDaCategoria(id);
++      if (!p || (p.tem_foto && id !== atual) || ids[id]) return;
++      ids[id] = true;
++      html += '<option value="' + escapar(id) + '">' + escapar(rotuloProduto(p)) + '</option>';
++      total += 1;
++    });
++    seletor.innerHTML = html;
++    seletor.value = '';
++    seletor.hidden = total === 0;
++    status.textContent = total
++      ? total + (total === 1 ? ' produto encontrado.' : ' produtos encontrados.') + ' Use Tab e as setas para escolher.'
++      : 'Nenhum produto sem foto encontrado nesta categoria.';
++  }
++
++  function buscarProdutosDaLinha(linha) {
++    var campo = linha.querySelector('.fotos-lote-busca');
++    var status = linha.querySelector('.fotos-lote-busca-status');
++    var seletor = linha.querySelector('.fotos-lote-resultados');
++    var query = String(campo.value || '').trim();
++    var id = String(linha.dataset.id || '');
++    linha.dataset.buscaSeq = String((Number(linha.dataset.buscaSeq) || 0) + 1);
++    var seq = linha.dataset.buscaSeq;
++    clearTimeout(buscaTimers[id]);
++    if (linha._fotosBuscaController) linha._fotosBuscaController.abort();
++    seletor.hidden = true;
++    if (!query || query.length < 2 || (/^\d+$/.test(query) && query.length < 4)) {
++      status.textContent = query ? 'Digite 2 letras ou 4 números para buscar.' : 'Busque por nome, GM, EAN ou código.';
++      return;
++    }
++    status.textContent = 'Buscando no catálogo…';
++    buscaTimers[id] = setTimeout(function () {
++      var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
++      linha._fotosBuscaController = controller;
++      fetch('/api/buscar/?q=' + encodeURIComponent(query) + '&limit=300&contexto=cadastro&incluir_saldo=0', {
++        credentials: 'same-origin',
++        signal: controller ? controller.signal : undefined
++      }).then(function (r) {
++        return r.json().then(function (data) {
++          if (!r.ok || (data && data.erro)) throw new Error((data && data.erro) || 'Falha na busca.');
++          return data;
++        });
++      }).then(function (data) {
++        if (linha.dataset.buscaSeq !== seq) return;
++        mostrarResultadosBusca(linha, data.produtos || []);
++      }).catch(function (err) {
++        if (err && err.name === 'AbortError') return;
++        if (linha.dataset.buscaSeq !== seq) return;
++        seletor.hidden = true;
++        status.textContent = 'Busca indisponível. Use a lista manual logo abaixo.';
++        var listaManual = linha.querySelector('.fotos-lote-manual');
++        if (listaManual) listaManual.open = true;
++      });
++    }, 220);
++  }
++
++  function vincularProduto(linha, produtoId, seletor) {
++    if (!produtoId || !loteId) return;
++    var chk = linha.querySelector('input[type="checkbox"]');
++    var detalhe = linha.querySelector('.fotos-lote-detalhe');
++    var vinculado = linha.querySelector('.fotos-lote-vinculado');
++    var anterior = String(linha.dataset.produtoId || '');
++    chk.checked = false;
++    chk.disabled = true;
++    seletor.disabled = true;
++    chaveGravar = '';
++    gravarBtn.disabled = true;
++    var confirma = document.getElementById('fotos-lote-confirma');
++    if (confirma) confirma.checked = false;
++    fetch('/api/produtos/cadastro/fotos-lote/' + loteId + '/escolher/', {
++      method: 'POST', credentials: 'same-origin',
++      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf() },
++      body: JSON.stringify({ item_id: Number(linha.dataset.id), produto_id: produtoId })
++    }).then(function (r) { return r.json(); }).then(function (data) {
++      if (!data || data.ok === false) throw new Error((data && data.erro) || 'Não consegui escolher esse produto.');
++      var item = data.item || {};
++      linha.dataset.produtoId = String(item.produto_id || produtoId);
++      chk.disabled = false;
++      if (detalhe) detalhe.textContent = detalheItem(item);
++      if (vinculado) vinculado.textContent = 'Vinculado: ' + (item.produto_nome || rotuloProduto(produtoDaCategoria(produtoId)));
++      var buscaStatus = linha.querySelector('.fotos-lote-busca-status');
++      if (buscaStatus) buscaStatus.textContent = 'Produto vinculado a esta foto.';
++      seletor.value = String(item.produto_id || produtoId);
++      var manual = linha.querySelector('.fotos-lote-manual-selecao');
++      if (manual && manual.dataset.carregada) manual.value = String(item.produto_id || produtoId);
++    }).catch(function (err) {
++      if (seletor) seletor.value = (seletor.classList.contains('fotos-lote-manual-selecao') && anterior) ? anterior : '';
++      chk.disabled = !anterior;
++      aviso((err && err.message) || 'Não consegui escolher esse produto.');
++    }).then(function () {
++      seletor.disabled = false;
++    });
++  }
++
+   function limparPrevia() {
+     pedido += 1;
+     loteId = null;
+@@ -278,41 +378,43 @@
+       linha.className = 'fotos-lote-item';
+       linha.dataset.id = String(item.id);
+       linha.dataset.status = item.status || '';
++      linha.dataset.produtoId = String(item.produto_id || '');
++      var buscaId = 'fotos-lote-busca-' + String(item.id);
++      var resultadosId = 'fotos-lote-resultados-' + String(item.id);
++      var manualId = 'fotos-lote-manual-' + String(item.id);
+       linha.innerHTML =
+         '<label><input type="checkbox"' + (item.produto_id ? '' : ' disabled') + '> Vai gravar</label>' +
+         (item.miniatura ? '<img alt="Miniatura" src="' + item.miniatura + '">' : '<img alt="" src="">') +
+         '<div><strong>' + escapar(item.arquivo) + '</strong><div class="fotos-lote-motivo">' + escapar(item.motivo || '') + '</div>' +
+         '<div class="fotos-lote-detalhe">' + escapar(detalheItem(item)) + '</div>' +
+-        '<select>' + opcoes(item.produto_id) + '</select></div>';
+-      var sel = linha.querySelector('select');
++        '<div class="fotos-lote-vinculado" aria-live="polite">' + (item.produto_id ? 'Vinculado: ' + escapar(nomeDoProduto(item.produto_id, item.produto_nome)) : 'Sem produto vinculado.') + '</div>' +
++        '<label class="sr-only" for="' + escapar(buscaId) + '">Buscar produto para ' + escapar(item.arquivo) + '</label>' +
++        '<input id="' + escapar(buscaId) + '" class="fotos-lote-busca" type="search" autocomplete="off" placeholder="Nome, GM, EAN ou código" aria-controls="' + escapar(resultadosId) + '">' +
++        '<p class="fotos-lote-busca-status" aria-live="polite">Busque por nome, GM, EAN ou código.</p>' +
++        '<label class="sr-only" for="' + escapar(resultadosId) + '">Resultados da busca para ' + escapar(item.arquivo) + '</label>' +
++        '<select id="' + escapar(resultadosId) + '" class="fotos-lote-resultados" hidden><option value="">Escolha um resultado</option></select>' +
++        '<details class="fotos-lote-manual"><summary>Lista manual completa</summary>' +
++        '<label class="sr-only" for="' + escapar(manualId) + '">Escolher manualmente para ' + escapar(item.arquivo) + '</label>' +
++        '<select id="' + escapar(manualId) + '" class="fotos-lote-manual-selecao"></select></details></div>';
+       var chk = linha.querySelector('input');
+       var img = linha.querySelector('img');
+-      sel.addEventListener('change', function () {
+-        chk.checked = false;
+-        chk.disabled = true;
+-        chaveGravar = '';
+-        gravarBtn.disabled = true;
+-        var confirma = document.getElementById('fotos-lote-confirma');
+-        if (confirma) confirma.checked = false;
+-        if (!sel.value || !loteId) return;
+-        fetch('/api/produtos/cadastro/fotos-lote/' + loteId + '/escolher/', {
+-          method: 'POST', credentials: 'same-origin',
+-          headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf() },
+-          body: JSON.stringify({ item_id: Number(linha.dataset.id), produto_id: sel.value })
+-        }).then(function (r) { return r.json(); }).then(function (data) {
+-          if (!data || data.ok === false) {
+-            sel.value = '';
+-            aviso((data && data.erro) || 'Não consegui escolher esse produto.');
+-            return;
+-          }
+-          chk.disabled = false;
+-          var det = linha.querySelector('.fotos-lote-detalhe');
+-          if (det && data.item) det.textContent = detalheItem(data.item);
+-        }).catch(function () {
+-          sel.value = '';
+-          aviso('Não consegui escolher esse produto.');
+-        });
++      var campoBusca = linha.querySelector('.fotos-lote-busca');
++      var resultados = linha.querySelector('.fotos-lote-resultados');
++      var manual = linha.querySelector('.fotos-lote-manual-selecao');
++      var detalhesManual = linha.querySelector('.fotos-lote-manual');
++      function carregarListaManual() {
++        if (manual.dataset.carregada) return;
++        manual.innerHTML = opcoes(linha.dataset.produtoId);
++        manual.dataset.carregada = '1';
++      }
++      detalhesManual.addEventListener('toggle', function () {
++        if (detalhesManual.open) carregarListaManual();
++      });
++      campoBusca.addEventListener('input', function () {
++        buscarProdutosDaLinha(linha);
+       });
++      resultados.addEventListener('change', function () { vincularProduto(linha, resultados.value, resultados); });
++      manual.addEventListener('change', function () { vincularProduto(linha, manual.value, manual); });
+       chk.addEventListener('change', function () {
+         chaveGravar = '';
+         gravarBtn.disabled = true;
+@@ -390,9 +492,9 @@
+     var itens = [];
+     listaEl.querySelectorAll('.fotos-lote-item').forEach(function (linha) {
+       var chk = linha.querySelector('input');
+-      var sel = linha.querySelector('select');
+-      if (!chk || !chk.checked || !sel || !sel.value) return;
+-      itens.push({ id: Number(linha.dataset.id), produto_id: sel.value });
++      var produtoId = String(linha.dataset.produtoId || '');
++      if (!chk || !chk.checked || !produtoId) return;
++      itens.push({ id: Number(linha.dataset.id), produto_id: produtoId });
+     });
+     if (!itens.length) { mostrarResultado('erro', '<p>Marque quem vai receber a foto.</p>'); return; }
+     if (!chaveGravar) chaveGravar = String(Date.now()) + '-' + Math.random().toString(16).slice(2);
+@@ -518,18 +620,6 @@
+       aviso(planilhaArquivo ? 'Planilha pronta. Agora confira.' : 'Planilha retirada.', 'ok');
+     });
+   }
+-  var buscaEl = document.getElementById('fotos-lote-busca');
+-  if (buscaEl) {
+-    buscaEl.addEventListener('input', function () {
+-      if (listaEl.querySelector('.fotos-lote-item')) {
+-        listaEl.querySelectorAll('.fotos-lote-item select').forEach(function (sel) {
+-          var atual = sel.value;
+-          sel.innerHTML = opcoes(atual);
+-          sel.value = atual;
+-        });
+-      }
+-    });
+-  }
+   ['fotos-lote-pasta', 'fotos-lote-fotos', 'fotos-lote-zip'].forEach(function (id) {
+     var el = document.getElementById(id);
+     if (!el) return;
+diff --git a/produtos/templates/produtos/includes/fotos_lote_modal.html b/produtos/templates/produtos/includes/fotos_lote_modal.html
+index 94439057..c0c137aa 100644
+--- a/produtos/templates/produtos/includes/fotos_lote_modal.html
++++ b/produtos/templates/produtos/includes/fotos_lote_modal.html
+@@ -31,9 +31,6 @@
+       </div>
+       <p id="fotos-lote-ajuda-planilha" class="fotos-lote-fase-seguinte text-sm font-semibold text-slate-600">A planilha só liga o nome do arquivo ao produto. Não mexe em preço nem estoque. Nada grava antes de você conferir.</p>
+       <p id="fotos-lote-ajuda-manual" class="hidden text-sm font-semibold text-slate-600">Escolha o produto na lista para cada foto. Não mexe em preço nem estoque. Só grava em ficha sem foto, depois da confirmação.</p>
+-      <label class="text-xs font-black uppercase text-slate-500" for="fotos-lote-busca">Achar produto
+-        <input id="fotos-lote-busca" type="search" placeholder="Nome, GM ou código de barras" class="mt-1 block w-full min-h-[2.75rem] rounded-xl border-2 border-slate-300 bg-white px-3 text-base font-bold text-slate-900">
+-      </label>
+       <div id="fotos-lote-lista" class="fotos-lote-lista"></div>
+       <div id="fotos-lote-hist" class="fotos-lote-hist hidden"></div>
+     </div>
+@@ -71,6 +68,14 @@
+     width: 100%; min-height: 2.75rem; border: 2px solid #cbd5e1; border-radius: 0.75rem;
+     font-weight: 800; color: #0f172a; background: #fff; padding: 0 0.6rem;
+   }
++  .fotos-lote-item input[type="search"] {
++    width: 100%; min-height: 2.75rem; border: 2px solid #cbd5e1; border-radius: 0.75rem;
++    font-weight: 700; color: #0f172a; background: #fff; padding: 0 0.6rem;
++  }
++  .fotos-lote-item details { margin-top: 0.3rem; }
++  .fotos-lote-item summary { min-height: 2.5rem; display: flex; align-items: center; cursor: pointer; font-weight: 800; color: #334155; }
++  .fotos-lote-busca-status { margin: 0.2rem 0; font-size: 0.8rem; font-weight: 700; color: #334155; }
++  .fotos-lote-item :focus-visible { outline: 3px solid #047857; outline-offset: 2px; }
+   .fotos-lote-item label { font-weight: 800; font-size: 0.75rem; text-transform: uppercase; color: #064e3b; }
+   .fotos-lote-item input[type="checkbox"] { width: 1.15rem; height: 1.15rem; accent-color: #059669; }
+   .fotos-lote-motivo { font-size: 0.85rem; font-weight: 700; color: #334155; }
+@@ -79,4 +84,10 @@
+   #fotos-lote-resultado ul { margin: 0.2rem 0 0.35rem 1.1rem; }
+   #fotos-lote-resultado li { margin: 0.1rem 0; }
+   #fotos-lote-gravar:disabled, #fotos-lote-conferir:disabled { cursor: wait; }
++  @media (max-width: 600px) {
++    .fotos-lote-item { grid-template-columns: minmax(0, 1fr) 4.5rem; }
++    .fotos-lote-item > label { grid-column: 1; grid-row: 1; }
++    .fotos-lote-item > img { grid-column: 2; grid-row: 1; }
++    .fotos-lote-item > div { grid-column: 1 / -1; min-width: 0; overflow-wrap: anywhere; }
++  }
+ </style>
+diff --git a/produtos/templates/produtos/produtos_cadastro_erp.html b/produtos/templates/produtos/produtos_cadastro_erp.html
+index 67bea56c..8690df0a 100644
+--- a/produtos/templates/produtos/produtos_cadastro_erp.html
++++ b/produtos/templates/produtos/produtos_cadastro_erp.html
+@@ -760,7 +760,7 @@
+ 
+   {% if cadastro_erp_modo == 'lista' %}
+   {% include "produtos/includes/fotos_lote_modal.html" %}
+-  <script src="{% static 'produtos/js/fotos_lote.js' %}?v=9"></script>
++  <script src="{% static 'produtos/js/fotos_lote.js' %}?v=10"></script>
+   {% endif %}
+   <script src="{% static 'produtos/js/agro_print_bridge.js' %}?v=2"></script>
+   <script src="{% static 'produtos/js/produtos_etiquetas_core.js' %}?v=35"></script>
+diff --git a/produtos/tests_fotos_lote.py b/produtos/tests_fotos_lote.py
+index a02807bc..1d3720c7 100644
+--- a/produtos/tests_fotos_lote.py
++++ b/produtos/tests_fotos_lote.py
+@@ -18,6 +18,7 @@ from produtos.fotos_lote_util import (
+     avaliar_galeria,
+     criar_lote,
+     desfazer_lote,
++    escolher_produto,
+     gerar_planilha,
+     gravar_lote,
+     ler_planilha,
+@@ -492,10 +493,62 @@ class GravacaoTests(TestCase):
+         self.assertContains(pagina, 'id="cadastro-btn-fotos-lote"')
+         self.assertContains(pagina, 'id="fotos-lote-modal"')
+         self.assertContains(pagina, 'id="fotos-lote-resultado"')
+-        self.assertContains(pagina, "fotos_lote.js?v=9")
++        self.assertContains(pagina, "fotos_lote.js?v=10")
++        fonte_js = Path("produtos/static/produtos/js/fotos_lote.js").read_text(encoding="utf-8")
++        self.assertIn("/api/buscar/?q=", fonte_js)
++        self.assertIn("&limit=300&contexto=cadastro&incluir_saldo=0", fonte_js)
++        self.assertIn("linha.dataset.produtoId", fonte_js)
++        self.assertIn("fotos-lote-manual-selecao", fonte_js)
+         detalhe = self.client.get("/produtos/cadastro-erp/produto/u1/")
+         self.assertNotContains(detalhe, "cadastro-btn-fotos-lote")
+ 
++    def test_busca_canonica_por_gm_e_vinculo_manual_na_foto(self):
++        produto = _produto(
++            "foto-busca-gm",
++            "Ração Fictícia Cão Adulto 15kg",
++            marca="Marca de teste",
++            codigo="GM12345",
++        )
++        produto.codigo_barras = "7891234567890"
++        produto.save(update_fields=["codigo_barras"])
++        lote = criar_lote(
++            categoria="Racoes",
++            pares=self._par("adulto.jpg"),
++            mapa_planilha=None,
++            usuario=self.user,
++        )
++
++        with override_settings(AGRO_FONTE_CATALOGO="agro_pg"), patch(
++            "produtos.views.obter_conexao_mongo", return_value=(None, None)
++        ):
++            for termo in ("GM12345", "7891234567890", "Racao Ficticia Cao Adulto"):
++                resposta = self.client.get(
++                    "/api/buscar/",
++                    {
++                        "q": termo,
++                        "contexto": "cadastro",
++                        "limit": 300,
++                        "incluir_saldo": 0,
++                    },
++                )
++                self.assertEqual(resposta.status_code, 200)
++                encontrados = resposta.json().get("produtos", [])
++                corresponde = any(
++                    str(row.get("id")) == produto.produto_externo_id
++                    for row in encontrados
++                )
++                self.assertTrue(corresponde, f"Busca não encontrou pelo termo {termo!r}")
++
++        vinculo = escolher_produto(
++            lote_id=lote["lote_id"],
++            item_id=lote["itens"][0]["id"],
++            produto_id=produto.produto_externo_id,
++            usuario=self.user,
++        )
++        self.assertTrue(vinculo["ok"])
++        self.assertEqual(vinculo["item"]["produto_id"], produto.produto_externo_id)
++        self.assertEqual(vinculo["item"]["produto_nome"], produto.nome)
++
+     def test_modal_antigo_nao_apaga_a_foto_nova(self):
+         _produto("u4", "Areia Pipicat 4kg", marca="Pipicat")
+         jpeg = _jpeg()
