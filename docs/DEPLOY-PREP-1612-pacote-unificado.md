@@ -1,4 +1,4 @@
-# Deploy loja — pacote unificado 16/12 · v27.26.229
+# Deploy loja — pacote unificado 16/12 · v27.26.230
 
 Preparação (passo 2). **Ainda não é loja** até frase + senha (passo 3).
 
@@ -6,9 +6,10 @@ Preparação (passo 2). **Ainda não é loja** até frase + senha (passo 3).
 
 1. **Fotos em lote** — busca igual Gestão, lista estilo PDV, família GM, PNG na conferência, categorias no modal (`fotos_lote.js?v=20`).
 2. **Entrega antiga (#39)** — data escolhida vale para qualquer forma paga; aviso no fechar caixa; botões **RECEBIDO HOJE** / **RECEBIDO ONTEM**.
-3. **Cupom em Dinheiro automático** — código já existia no pacote NFC; na Render **manter `NFC_E_AUTO_DINHEIRO` desligado** até combinar com Renan.
+3. **Via do entregador (#44)** — aviso **PEGAR LOCALIZAÇÃO DO CLIENTE** na via/reimpressão quando não há Plus Code (`b24eaaf8` / `pdv_wizard.js` + painel Entregas).
+4. **Cupom em Dinheiro automático** — código já existia no pacote NFC; na Render **manter `NFC_E_AUTO_DINHEIRO` desligado** até combinar com Renan.
 
-**Não sobe:** #44 via do entregador · catálogo/frete (0164–0165) · Zap · resto do `teste`.
+**Não sobe:** catálogo/frete (0164–0165) · Zap · FISCAL-PDF massa · resto do `teste`.
 
 ## Antes do push (Renan na loja)
 
@@ -34,9 +35,10 @@ git fetch origin producao teste
 ## Smoke (Renan)
 
 1. `https://www.sistvale.com.br/healthz` → ok.
-2. Home ou `/consulta/` → badge **v27.26.229** (Ctrl+F5).
+2. Home ou `/consulta/` → badge **v27.26.230** (Ctrl+F5).
 3. Cadastro → **Fotos em lote** → buscar nome/GM · vincular linha.
 4. PDV → retomar entrega de dia anterior paga → **RECEBIDO ONTEM** → fechar venda → fechar caixa: aviso com data.
-5. Retomar vendas nos PDVs.
+5. PDV / Entregas → via do entregador **sem** Plus Code → aviso amarelo; **com** Plus Code → sem aviso.
+6. Retomar vendas nos PDVs.
 
 **Rollback:** `docs/ROLLBACK-CHECKLIST-1612-pacote-unificado.md`

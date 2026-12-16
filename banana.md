@@ -1735,32 +1735,32 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 | - | ------------------------- | ------- | ------ |
 | 1 | **Fotos em lote** — busca igual Gestão, lista estilo PDV, família GM, PNG na conferência, categorias no modal (`fotos_lote.js?v=20`) | **NÃO** nova (0166+0167 **já na loja**) | **aguarda senha** |
 | 2 | **Entrega antiga (#39)** — data escolhida vale para **qualquer** forma paga; **RECEBIDO HOJE/ONTEM** no PDV e aviso no fechar caixa | **NÃO** | **aguarda senha** |
-| 3 | **Cupom em Dinheiro** — código no corte; Render **`NFC_E_AUTO_DINHEIRO` off** até combinar | **NÃO** | **aguarda senha** |
-| 4 | **Cadastro no PC de teste** — `agro_pg` + espelho + static DEBUG | **NÃO** (só PC) | fora do corte loja |
+| 3 | **Via entregador (#44)** — aviso **PEGAR LOCALIZAÇÃO DO CLIENTE** na via/reimpressão sem Plus Code (`b24eaaf8`) | **NÃO** | **aguarda senha** |
+| 4 | **Cupom em Dinheiro** — código no corte; Render **`NFC_E_AUTO_DINHEIRO` off** até combinar | **NÃO** | **aguarda senha** |
+| 5 | **Cadastro no PC de teste** — `agro_pg` + espelho + static DEBUG | **NÃO** (só PC) | fora do corte loja |
 
 | Campo | Valor |
 | ----- | ----- |
-| **`teste` git** | VERSION **27.26.229** · tip **`2da2e539`** (kit PREP; código pacote `d0ff1632`) |
+| **`teste` git** | VERSION **27.26.230** · código #44 **`b24eaaf8`** |
 | **Loja hoje** | **v27.26.212** @ `fc2fcea9` |
-| **Corte isolado (PREP)** | **`2051b168`** · VERSION **27.26.229** · pai `fc2fcea9` |
+| **Corte isolado (PREP)** | **`935de04c`** · VERSION **27.26.230** · pai `fc2fcea9` |
 | **Volta** | `git push origin fc2fcea9:producao` · `docs/ROLLBACK-CHECKLIST-1612-pacote-unificado.md` |
 | **Risco** | **Médio-baixo** — fotos + regra de caixa em entrega antiga; **pausar PDVs** antes do build (~5–10 min) |
 | **Kit** | `prep_patch_checklist_1612_pacote_unificado.patch` · `prep_ready_1612_pacote_unificado.{base,sha}` · `cutover_loja_checklist_1612_pacote_unificado.sh` · `prep_checkpoint_checklist_1612_pacote_unificado.sh` (**PREP_CHECKPOINT_OK** 16/12 nuvem) |
 | **Runbook** | `docs/DEPLOY-PREP-1612-pacote-unificado.md` |
 
-**Prova nuvem (prep 16/12):** `verify_nfce_auto_dinheiro_path.py` **VERIFY_OK 5** · `verify_cartao_entrega_dia_anterior.py` **81/81** · `node --check fotos_lote.js` · cutover dry **DRY_OK** + **VERIFY_CARTAO_OK**.
+**Prova nuvem (prep 16/12 · #44 no pacote):** `verify_nfce_auto_dinheiro_path.py` **VERIFY_OK 5** · `verify_cartao_entrega_dia_anterior.py` **81/81** · `verify_entrega_aviso_localizacao_path.js` **6/6** · `node --check` fotos_lote + pdv_wizard · cutover **DRY_OK** + **PREP_CHECKPOINT_OK**.
 
 **Renan antes da loja:** pausar vendas nos dois PDVs · no chat seguinte: frase explícita de subir **+ senha** (topo deste arquivo) na **mesma mensagem**.
 
-**Frase modelo (próximo chat):** *«Pausa feita nos PDVs. Pode subir para produção o pacote de fotos e entrega de ontem»* + senha.
+**Frase modelo (próximo chat):** *«Pausa feita nos PDVs. Pode subir para produção o pacote unificado: fotos em lote, entrega ontem/hoje, aviso de localização na via e o resto do prep»* + senha.
 
-**Fora deste pacote (continua só no teste):** #44 via entregador · catálogo/frete · Zap · FISCAL-PDF massa · PDV inativo (**já Live** v27.26.184).
+**Fora deste pacote (continua só no teste):** catálogo/frete · Zap · FISCAL-PDF massa · autocomplete fotos v224+ · migrate merge 0168 só PC.
 
 ### Só no teste · fora do pacote · 16/12
 
 | Pacote | Migrate | Nota |
 | ------ | ------- | ---- |
-| **PDV-ENT-VIA-LOCALIZACAO** (#44) | **NÃO** | v27.26.214 |
 | **FISCAL-PDF-CSOSN-MASSA** | **NÃO** | 15/12 |
 | Catálogo / frete / Zap | **0164–0165** etc. | ver roteiro «Fora do pacote» |
 
@@ -1795,13 +1795,13 @@ O registro anterior cobria somente cartão/Pix. A correção mantém a regra ant
 
 | Pacote | Status | Migrate | O quê |
 | ------ | ------ | ------- | ----- |
-| **PDV-ENT-VIA-LOCALIZACAO** | 🟡 Só no teste · VERSION **27.26.214** | **NÃO** | Via do entregador no PDV e na reimpressão mostra aviso grande **“ATENÇÃO — PEGAR LOCALIZAÇÃO DO CLIENTE”** quando `plus_code` estiver vazio ou só com espaços. Não aparece quando há Plus Code salvo; separação e cupom não mudam. |
+| **PDV-ENT-VIA-LOCALIZACAO** | 🟢 **PACOTE PRONTO** · prep **27.26.230** (`b24eaaf8`) | **NÃO** | Via do entregador no PDV e na reimpressão mostra aviso grande **“ATENÇÃO — PEGAR LOCALIZAÇÃO DO CLIENTE”** quando `plus_code` estiver vazio ou só com espaços. Não aparece quando há Plus Code salvo; separação e cupom não mudam. |
 
 O Plus Code já existe em `ClienteAgro.plus_code` e `PedidoEntrega.plus_code`, e chega ao payload de impressão. O aviso depende somente desse campo; link do Maps/endereço preenchidos não o suprimem. A página do relato em `https://www.sistvale.com.br/gestao/bugs/44/print/` recusou o acesso (403); implementação conferida pelo código existente.
 
 **Prova:** `node scripts/verify_entrega_aviso_localizacao_path.js` **VERIFY_OK 6/6** · `node --check produtos/static/produtos/js/pdv_wizard.js` OK. Sem migração.
 **Conferir no PC:** Ctrl+F5 · `/pdv/?agro_dual=1&agro_app_role=pdv` · imprimir via do entregador com cliente sem Plus Code e com Plus Code; primeiro mostra o aviso, segundo não. Repetir na reimpressão em Entregas se necessário.
-**Produção:** não enviado.
+**Produção:** entra no **pacote unificado PREP v27.26.230** · **aguarda senha**.
 
 ### 🟡 Só no teste — Correção da busca em Fotos em lote · 16/12
 

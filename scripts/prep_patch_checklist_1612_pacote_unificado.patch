@@ -1253,7 +1253,7 @@ index 1c110d80..2678bd80 100644
                  /** ISO yyyy-mm-dd quando a escolha é outro dia */
                  cartaoMaquinaData: '',
 diff --git a/produtos/static/produtos/js/pdv_wizard.js b/produtos/static/produtos/js/pdv_wizard.js
-index 049c767f..13bbab50 100644
+index 049c767f..b6bb4249 100644
 --- a/produtos/static/produtos/js/pdv_wizard.js
 +++ b/produtos/static/produtos/js/pdv_wizard.js
 @@ -2740,18 +2740,18 @@
@@ -1279,6 +1279,30 @@ index 049c767f..13bbab50 100644
      }
  
      function entregaCartaoDiaEscolha(state) {
+@@ -16391,6 +16391,15 @@
+         return parts.join('');
+     }
+ 
++    function wizardPrintHtmlAvisoLocalizacaoClienteEntregador(e) {
++        return String((e || {}).plus_code || '').trim()
++            ? ''
++            : '<div style="margin:10px 0;padding:9px 5px;text-align:center;border:3px double #000;background:#fff;color:#000;line-height:1.15;">' +
++                '<div style="font-size:17px;font-weight:900;letter-spacing:0.04em;">ATENÇÃO</div>' +
++                '<div style="font-size:19px;font-weight:900;margin-top:3px;">PEGAR LOCALIZAÇÃO DO CLIENTE</div>' +
++            '</div>';
++    }
++
+     function wizardPrintHtmlEntregador(e) {
+         var nomeCli = String(e.cliente_nome || '');
+         var primeiro = (nomeCli.split(/\s+/)[0] || nomeCli || '—').toUpperCase();
+@@ -16419,6 +16428,7 @@
+             h += '<div style="font-size:12px;font-weight:800;margin-top:4px;">Tel ' + escapeHtml(e.telefone) + '</div>';
+         }
+         h += wizardPrintHtmlFaixaPagamentoEntregador(e);
++        h += wizardPrintHtmlAvisoLocalizacaoClienteEntregador(e);
+         if (e.total_texto) {
+             h += '<div style="border-top:3px solid #000;margin:10px 0 8px;"></div>';
+             h +=
 diff --git a/produtos/templates/produtos/caixa_fechar.html b/produtos/templates/produtos/caixa_fechar.html
 index a1ffeca2..28f221fa 100644
 --- a/produtos/templates/produtos/caixa_fechar.html
@@ -1325,6 +1349,34 @@ index a1ffeca2..28f221fa 100644
          aplicarAutoContadoEsperado();
          if (statusEl) {
            statusEl.textContent = 'Valores esperados atualizados';
+diff --git a/produtos/templates/produtos/entregas_painel.html b/produtos/templates/produtos/entregas_painel.html
+index f49fc777..7c37a4d2 100644
+--- a/produtos/templates/produtos/entregas_painel.html
++++ b/produtos/templates/produtos/entregas_painel.html
+@@ -1115,6 +1115,15 @@
+     return parts.join('');
+   }
+ 
++  function htmlAvisoLocalizacaoClienteEntregador(e) {
++    return String((e || {}).plus_code || '').trim()
++      ? ''
++      : '<div style="margin:10px 0;padding:9px 5px;text-align:center;border:3px double #000;background:#fff;color:#000;line-height:1.15;">' +
++          '<div style="font-size:17px;font-weight:900;letter-spacing:0.04em;">ATENÇÃO</div>' +
++          '<div style="font-size:19px;font-weight:900;margin-top:3px;">PEGAR LOCALIZAÇÃO DO CLIENTE</div>' +
++        '</div>';
++  }
++
+   function codigoBarrasEntrega(e) {
+     var c = String(e.retomar_codigo || '').trim();
+     if (c) return c;
+@@ -1197,6 +1206,7 @@
+     h += '<div style="font-size:10px;">' + esc(dh) + '</div>';
+     h += '<div style="margin-top:8px;line-height:1.3;"><b>Cliente</b> ' + esc(nomeCli) + '</div>';
+     h += htmlFaixaPagamentoEntregador(e);
++    h += htmlAvisoLocalizacaoClienteEntregador(e);
+     h += '<div style="border-top:1px dashed #000;margin:8px 0;"></div>';
+     h += entItems;
+     h += '<div style="margin-top:8px;"><b>Endereço</b></div>';
 diff --git a/produtos/templates/produtos/includes/fotos_lote_modal.html b/produtos/templates/produtos/includes/fotos_lote_modal.html
 index c0c137aa..fc0b17e5 100644
 --- a/produtos/templates/produtos/includes/fotos_lote_modal.html
@@ -2416,3 +2468,85 @@ index e2962873..9be6e951 100644
      check("migrate 0134", "cartao_maquina_dia_anterior" in mig and "0133_pedido_entrega_data_prevista" in mig)
      check("migrate 0135", "cartao_maquina_dia" in mig135 and "0134_vendaagro_cartao_maquina_dia_anterior" in mig135)
  
+diff --git a/scripts/verify_entrega_aviso_localizacao_path.js b/scripts/verify_entrega_aviso_localizacao_path.js
+new file mode 100644
+index 00000000..7b615086
+--- /dev/null
++++ b/scripts/verify_entrega_aviso_localizacao_path.js
+@@ -0,0 +1,76 @@
++#!/usr/bin/env node
++'use strict';
++
++const assert = require('node:assert/strict');
++const fs = require('node:fs');
++const path = require('node:path');
++const vm = require('node:vm');
++
++const root = path.resolve(__dirname, '..');
++const files = [
++  {
++    label: 'painel Entregas',
++    path: 'produtos/templates/produtos/entregas_painel.html',
++    helper: 'htmlAvisoLocalizacaoClienteEntregador',
++    separacao: 'htmlPagSeparacao',
++    via: 'htmlPagEntregador',
++    cupom: 'htmlPagCupom',
++  },
++  {
++    label: 'PDV',
++    path: 'produtos/static/produtos/js/pdv_wizard.js',
++    helper: 'wizardPrintHtmlAvisoLocalizacaoClienteEntregador',
++    separacao: 'wizardPrintHtmlSeparacao',
++    via: 'wizardPrintHtmlEntregador',
++    cupom: 'wizardPrintHtmlCupom',
++  },
++];
++
++let checks = 0;
++function check(name, fn) {
++  fn();
++  checks += 1;
++  console.log(`  OK  ${name}`);
++}
++
++function functionSource(source, name) {
++  const match = source.match(new RegExp(`function ${name}\\(e\\) \\{[\\s\\S]*?\\n\\s*\\}`));
++  assert.ok(match, `Função ${name} não encontrada`);
++  return match[0];
++}
++
++function region(source, start, end) {
++  const from = source.indexOf(`function ${start}(`);
++  const to = source.indexOf(`function ${end}(`, from + 1);
++  assert.ok(from >= 0 && to > from, `Trecho ${start} → ${end} não encontrado`);
++  return source.slice(from, to);
++}
++
++for (const item of files) {
++  const source = fs.readFileSync(path.join(root, item.path), 'utf8');
++  const helper = vm.runInNewContext(`(${functionSource(source, item.helper)})`);
++  const via = region(source, item.via, item.cupom);
++  const sep = region(source, item.separacao, item.via);
++  const cupomStart = source.indexOf(`function ${item.cupom}(`);
++  const cupomEnd = source.indexOf('\n  function ', cupomStart + 1);
++  const cupom = source.slice(cupomStart, cupomEnd < 0 ? undefined : cupomEnd);
++
++  check(`${item.label}: avisa quando Plus Code ausente`, () => {
++    for (const data of [{}, { plus_code: '' }, { plus_code: '   ' }]) {
++      const html = helper(data);
++      assert.match(html, /ATENÇÃO/);
++      assert.match(html, /PEGAR LOCALIZAÇÃO DO CLIENTE/);
++    }
++  });
++  check(`${item.label}: não avisa quando Plus Code salvo`, () => {
++    assert.equal(helper({ plus_code: '8X5R+7M9 Jacupiranga' }), '');
++  });
++  check(`${item.label}: aviso só entra na via do entregador`, () => {
++    const renderCall = `h += ${item.helper}(e);`;
++    assert.ok(via.includes(renderCall));
++    assert.ok(!sep.includes(renderCall));
++    assert.ok(!cupom.includes(renderCall));
++  });
++}
++
++console.log(`VERIFY_OK ${checks}/${checks}`);

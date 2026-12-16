@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Corte 16/12 — pacote unificado: Fotos em lote (busca) + Entrega pagamento-data (#39) + NFC dinheiro (código; flag off)
+# Corte 16/12 — pacote unificado: Fotos em lote (busca) + Entrega #39 + #44 via entregador + NFC dinheiro (código; flag off)
 # Base loja v27.26.212 @ fc2fcea9. Não é merge do teste. Sem migrate nova (0166+0167 já na loja).
 # Sem --exec só confere. Com --exec + frase + senha: push producao.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 PROD_BASE="fc2fcea9f32df30a1bc4fe58893e0a980922d2ce"
-VER="27.26.229"
+VER="27.26.230"
 PATCH="$ROOT/scripts/prep_patch_checklist_1612_pacote_unificado.patch"
 READY_SHA_FILE="$ROOT/scripts/prep_ready_1612_pacote_unificado.sha"
 READY_BASE_FILE="$ROOT/scripts/prep_ready_1612_pacote_unificado.base"
@@ -52,9 +52,11 @@ cleanup
 git grep -q 'fotos-lote/buscar' "$NOVO" -- produtos/urls.py
 git grep -q 'data_recebimento_entrega' "$NOVO" -- produtos/views.py produtos/caixa_util.py
 git cat-file -e "${NOVO}:produtos/tests_fotos_lote_regressao.py"
+git cat-file -e "${NOVO}:scripts/verify_entrega_aviso_localizacao_path.js"
+git grep -q 'PEGAR LOCALIZAÇÃO DO CLIENTE' "$NOVO" -- produtos/static/produtos/js/pdv_wizard.js
 
 FORBIDDEN=$(
-  git diff --name-only "$BASE" "$NOVO" | grep -E '0164|0165|0168|catalogo_operacao|entrega_aviso_localizacao|verify_entrega_aviso' || true
+  git diff --name-only "$BASE" "$NOVO" | grep -E '0164|0165|0168|catalogo_operacao' || true
 )
 [[ -z "$FORBIDDEN" ]] || { echo "FAIL: arquivos proibidos no corte:"; echo "$FORBIDDEN"; exit 2; }
 
@@ -73,6 +75,13 @@ elif [[ -f /tmp/cutover-1612-uni-verify.log ]] && grep -q '81 ok' /tmp/cutover-1
   echo "VERIFY_CARTAO_OK"
 else
   echo "VERIFY_SKIP: conferir scripts/verify_cartao_entrega_dia_anterior.py no PC"
+fi
+if command -v node >/dev/null 2>&1 && node "$ROOT/scripts/verify_entrega_aviso_localizacao_path.js" >/tmp/cutover-1612-uni-via.log 2>&1; then
+  echo "VERIFY_VIA_LOCALIZACAO_OK"
+elif [[ -f /tmp/cutover-1612-uni-via.log ]] && grep -q 'VERIFY_OK' /tmp/cutover-1612-uni-via.log; then
+  echo "VERIFY_VIA_LOCALIZACAO_OK"
+else
+  echo "VERIFY_SKIP: conferir scripts/verify_entrega_aviso_localizacao_path.js"
 fi
 
 EXEC=0
