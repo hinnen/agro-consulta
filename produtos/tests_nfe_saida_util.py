@@ -467,6 +467,14 @@ class NfeSaidaTributacaoMotorTests(SimpleTestCase):
             g, _, bl = _apurar_icms_sn(cs, "0", Decimal("10"))
             self.assertEqual(g, "ICMSSN202")
             self.assertTrue(bl)
+        g, campos, bl = _apurar_icms_sn("900", "0", Decimal("10"))
+        self.assertEqual(g, "ICMSSN900")
+        self.assertEqual(campos["CSOSN"], "900")
+        self.assertEqual(bl, [])
+        g, campos, bl = _apurar_icms_sn("500", "0", Decimal("10"))
+        self.assertEqual(g, "ICMSSN500")
+        self.assertEqual(campos["CSOSN"], "500")
+        self.assertEqual(bl, [])
 
     def test_cfop_interestadual_bloqueia_5102_na_linha(self):
         from produtos.nfe_saida_tributacao_util import apurar_nfe_saida

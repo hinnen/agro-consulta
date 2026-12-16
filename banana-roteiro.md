@@ -12,6 +12,8 @@
 
 **Fora do pacote:** catálogo pedidos online · frete 0165 · operação 0164 · GPS catálogo · WhatsApp catálogo · RT-SN · Zap horário · resto do `teste`.
 
+**Só no teste (16/12):** **NFCE-CSOSN-900-EMIT** — cupom emite/reemite com CSOSN **900** e **500** (grupo XML certo, motor NF-e 55). Sem migrate.
+
 **Só no teste (16/12):** **NFCE-REEMIT-UX-BLOQUEADO** — modal Reemitir avisa quando cupom está «em emissão» (botão bloqueado). Sem migrate.
 
 **Só no teste (15/12):** **FISCAL-PDF-CSOSN-MASSA** — CSOSN/CFOP/origem em lote pelo PDF contador (`aplicar_fiscal_pdf_em_massa`), **depois** do import NCM. Sem migrate.

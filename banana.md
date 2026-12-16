@@ -1784,11 +1784,27 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 **Kit:** `scripts/prep_patch_checklist_1512_pacote_nfc_fotos.patch` · `prep_ready_1512_pacote_nfc_fotos.sha`. Cupom dinheiro automático = `NFC_E_AUTO_DINHEIRO=true` só quando a loja quiser ligar.
 
+<<<<<<< HEAD
 ### ✅ CHECKLIST ÚNICO — **15/12** · hotfix **NFCE-CSOSN-SCHEMA225** · ✅ no ar · **v27.26.200** @ `096c003e`
 
 | Pacote | Status | Migrate | O quê |
 | ------ | ------ | ------- | ----- |
 | **NFCE-CSOSN-SCHEMA225** | ✅ Live | **NÃO** | Grupo ICMS do cupom bate com CSOSN (102/400/202…); **500/900** param antes da SEFAZ com aviso (evita **225** pós-PDF contador). |
+=======
+### 🟡 CHECKLIST ÚNICO — **16/12** · **NFCE-CSOSN-900-EMIT** · só no teste
+
+| Pacote | Status | Migrate | O quê |
+| ------ | ------ | ------- | ----- |
+| **NFCE-CSOSN-900-EMIT** | 🟡 Só no teste | **NÃO** | Cupom NFC-e com CSOSN **900** (isento) e **500** (ST mínima): grupo **ICMSSN900/500**, motor igual NF-e 55; validação se faltar campo ST no cadastro. **Substitui** bloqueio do SCHEMA225 para 500/900. |
+
+**Prova:** `manage.py test produtos.tests_nfce_loja` (XML 900 passa XSD se schema local). **Não mexe:** PDV, caixa, venda.
+
+### 🟢 CHECKLIST ÚNICO — **15/12** · hotfix **NFCE-CSOSN-SCHEMA225** · pronto para envio à produção (parcial — ver 900-EMIT)
+
+| Pacote | Status | Migrate | O quê |
+| ------ | ------ | ------- | ----- |
+| **NFCE-CSOSN-SCHEMA225** | 🟢 Pronto (102/400) | **NÃO** | Grupo ICMS certo 102/400/202; na loja **v27.26.200** ainda bloqueava 500/900 — corrigido no teste pelo pacote **NFCE-CSOSN-900-EMIT**. |
+>>>>>>> 2e87ce86 (feat(nfce): emitir cupom com CSOSN 900 e 500 via motor NF-e)
 
 | Campo | Valor |
 | ----- | ----- |
