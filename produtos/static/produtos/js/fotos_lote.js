@@ -33,9 +33,17 @@
       planilhaArquivo = null;
       var inpPlan = document.getElementById('fotos-lote-planilha');
       if (inpPlan) inpPlan.value = '';
-      histEl.classList.add('hidden');
-      histEl.innerHTML = '';
+      if (histEl) {
+        histEl.classList.add('hidden');
+        histEl.innerHTML = '';
+      }
     }
+  }
+
+  function escapar(texto) {
+    return String(texto || '').replace(/[&<>"']/g, function (ch) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch];
+    });
   }
 
   function csrf() {
@@ -165,6 +173,8 @@
     });
   }
 
+  /* ========== PAINEL_CATEGORIAS_NAO_MEXER — modal, GET /painel/, #fotos-lote-categoria ========== */
+
   function painelModalAberto() {
     return modal && !modal.classList.contains('hidden');
   }
@@ -246,11 +256,7 @@
       });
   }
 
-  function escapar(texto) {
-    return String(texto || '').replace(/[&<>"']/g, function (ch) {
-      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch];
-    });
-  }
+  /* ========== FIM PAINEL_CATEGORIAS_NAO_MEXER ========== */
 
   function opcoes(selecionado) {
     var html = '<option value="">Conferir na mão</option>';
@@ -303,6 +309,8 @@
     if (row && Array.isArray(row.index_codigos)) campos = campos.concat(row.index_codigos);
     return normalizarBuscaCompacta(campos.join(' ')).indexOf(normalizarBuscaCompacta(query)) >= 0;
   }
+
+  /* ========== BUSCA_AUTOCOMPLETE_PDV — .fotos-lote-ac-panel / .pdv-ac-* (sem select na busca) ========== */
 
   function buscarNoMotor(query, controller) {
     return fetch(
@@ -837,19 +845,22 @@
   });
 
   abrirBtn.addEventListener('click', abrir);
-  document.getElementById('fotos-lote-fechar').addEventListener('click', fechar);
+  var btnFechar = document.getElementById('fotos-lote-fechar');
+  if (btnFechar) btnFechar.addEventListener('click', fechar);
   document.addEventListener('keydown', function (ev) {
     if (ev.key === 'Escape' && !modal.classList.contains('hidden')) fechar();
   });
-  categoriaEl.addEventListener('change', function () { limparPrevia(); carregarPainel(categoriaEl.value); });
+  if (categoriaEl) {
+    categoriaEl.addEventListener('change', function () { limparPrevia(); carregarPainel(categoriaEl.value); });
+  }
   var btnBaixar = document.getElementById('fotos-lote-baixar');
   if (btnBaixar) {
     btnBaixar.addEventListener('click', function () {
       if (modoSimplificado) return;
-      if (!categoriaEl.value) {
-      avisoBanner('Escolha a categoria antes de conferir.');
-      return;
-    }
+      if (!categoriaEl || !categoriaEl.value) {
+        avisoBanner('Escolha a categoria antes de baixar a planilha.');
+        return;
+      }
       window.location.href = '/api/produtos/cadastro/fotos-lote/planilha/?categoria=' + encodeURIComponent(categoriaEl.value);
     });
   }
@@ -876,8 +887,10 @@
       gravarBtn.disabled = !confirmaEl.checked || !loteId;
     });
   }
-  document.getElementById('fotos-lote-conferir').addEventListener('click', conferir);
-  document.getElementById('fotos-lote-gravar').addEventListener('click', gravar);
+  var btnConferir = document.getElementById('fotos-lote-conferir');
+  var btnGravar = document.getElementById('fotos-lote-gravar');
+  if (btnConferir) btnConferir.addEventListener('click', conferir);
+  if (btnGravar) btnGravar.addEventListener('click', gravar);
   var btnHist = document.getElementById('fotos-lote-historico');
   if (btnHist) {
     btnHist.addEventListener('click', function () {

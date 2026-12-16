@@ -1741,8 +1741,9 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 | Fotos em lote — lista busca estilo PDV (setas/Enter) | **FOTOS-LOTE-BUSCA-AUTOCOMPLETE** | **NÃO** | **27.26.224** |
 | Fotos em lote — combo categorias + busca no legacy (pós-v224) | **FOTOS-LOTE-PAINEL-REGRESSAO** | **NÃO** | **27.26.225** |
 | Fotos em lote — listinha PDV na busca (não select) | **FOTOS-LOTE-AC-PAINEL** | **NÃO** | **27.26.226** |
+| Fotos em lote — isolamento painel categorias (pós-AC) | **FOTOS-LOTE-PAINEL-GUARDA** | **NÃO** | **27.26.227** |
 
-**Tip `teste`:** após pull · VERSION **27.26.226** · Fotos em lote → buscar nome → listinha azul/verde (Produto·Marca·Preço·GM) **abaixo** do campo · JS `fotos_lote.js?v=18` · sem «Escolha um resultado». **Produção:** não enviado (loja **v27.26.212** @ `fc2fcea9`).
+**Tip `teste`:** após pull · VERSION **27.26.227** · abrir Fotos em lote → categorias + contagem · busca com listinha PDV · JS `fotos_lote.js?v=19` · Ctrl+F5. **Produção:** não enviado (loja **v27.26.212** @ `fc2fcea9`).
 
 ### 🟡 Só no teste — Sugestão #39: pagamento de entrega em outro dia · 16/12
 
@@ -1821,6 +1822,14 @@ O Plus Code já existe em `ClienteAgro.plus_code` e `PedidoEntrega.plus_code`, e
 
 **Prova:** `test_painel_catalogo_legacy_lista_categorias` + `test_buscar_catalogo_legacy_sem_gestao_pin`.
 **Conferir no PC:** Ctrl+F5 (`v=17`) → Network `painel/` 200 com `categorias[]` → combo cheio; legacy: banner laranja só sobre gravar.
+
+### 🟡 Só no teste — Fotos em lote: listinha PDV na busca · 16/12
+
+| Pacote | Status | Migrate | O quê |
+| ------ | ------ | ------- | ----- |
+| **FOTOS-LOTE-AC-PAINEL** | 🟡 Só no teste · VERSION **27.26.226** | **NÃO** | Busca principal só painel `fotos-lote-ac-panel` / `.pdv-ac-*` (sem `<select>` «Escolha um resultado»). Lista abre em fluxo abaixo do campo; setas+Enter+clique. JS `v=18`. |
+
+**Prova:** `test_csrf_e_botao_so_na_lista` (sem «Escolha um resultado» no JS/HTML gerado).
 
 ### 🟡 Só no teste — Fotos em lote: Conferir não subia foto/pasta · 16/12
 
