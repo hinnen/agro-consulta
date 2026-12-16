@@ -292,9 +292,59 @@ class GestaoAuthPainelTests(TestCase):
         self.assertEqual(body.get("gestao_operador"), "Maria Loja")
         self.assertFalse(body.get("fresco"))
 
-    def test_painel_sem_gestao_pin_recusa(self):
+    def test_painel_staff_sem_gestao_pin_lista_categorias(self):
+        _produto("rac_sem_pin", "Ração sem PIN", categoria="Racoes")
         r = self.client.get("/api/produtos/cadastro/fotos-lote/painel/")
-        self.assertEqual(r.status_code, 403)
+        self.assertEqual(r.status_code, 200)
+<<<<<<< HEAD
+=======
+        body = r.json()
+        self.assertTrue(body.get("ok"))
+        cats = body.get("categorias") or []
+        self.assertIn("Racoes", cats)
+
+    @override_settings(AGRO_FONTE_CATALOGO="legacy")
+    def test_painel_catalogo_legacy_lista_categorias(self):
+        _produto("rac_leg", "Racao legacy", categoria="Racoes")
+        r = self.client.get("/api/produtos/cadastro/fotos-lote/painel/")
+        self.assertEqual(r.status_code, 200)
+        body = r.json()
+        self.assertTrue(body.get("ok"))
+        self.assertFalse(body.get("catalogo_grava_postgres"))
+        self.assertIn("Racoes", body.get("categorias") or [])
+
+    @override_settings(AGRO_FONTE_CATALOGO="legacy")
+    def test_buscar_catalogo_legacy_sem_gestao_pin(self):
+        _produto("rac_busca_leg", "Racao Billy Dog Adulto", categoria="Racoes", marca="Billy")
+        r = self.client.get(
+            "/api/produtos/cadastro/fotos-lote/buscar/",
+            {"q": "billy", "limit": "40"},
+        )
+        self.assertEqual(r.status_code, 200, r.content[:300])
+        body = r.json()
+        self.assertTrue(body.get("ok"))
+        self.assertFalse(body.get("catalogo_grava_postgres"))
+        self.assertIn("produtos", body)
+
+    def test_receber_http_multipart_com_gestao_pin(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        _produto("rac-upload", "Ração upload teste", categoria="Racoes")
+        session = self.client.session
+        session["gestao_pin_liberado"] = True
+        session["pdv_operador_nome"] = "Maria Loja"
+        session.save()
+        foto = SimpleUploadedFile("prova.jpg", _jpeg(), content_type="image/jpeg")
+        r = self.client.post(
+            "/api/produtos/cadastro/fotos-lote/receber/",
+            {"categoria": "Racoes", "fotos": foto},
+        )
+        self.assertEqual(r.status_code, 200, r.content[:500])
+>>>>>>> 74371cc6 (fix(fotos-lote): painel GET sem PIN; modal após carregar categorias)
+        body = r.json()
+        self.assertTrue(body.get("ok"))
+        cats = body.get("categorias") or []
+        self.assertIn("Racoes", cats)
 
 
 @FONTE_COMPLETO

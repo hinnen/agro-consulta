@@ -324,6 +324,22 @@ def pagamentos_por_linha_conferencia_venda(
     return por_forma
 
 
+def venda_tem_data_pagamento_entrega_anterior(venda) -> bool:
+    """Marca linhas de pagamento criadas pelo fluxo novo, sem reinterpretar vendas antigas."""
+    pagamentos = getattr(venda, "pagamentos_json", None)
+    if not isinstance(pagamentos, list):
+        return False
+    return any(
+        isinstance(row, dict)
+        and normalizar_forma_pagamento_caixa(
+            str(row.get("forma") or row.get("formaPagamento") or "")
+        )
+        != "Fiado"
+        and str(row.get("data_recebimento_entrega") or "").strip()
+        for row in pagamentos
+    )
+
+
 def pagamentos_por_forma_venda(venda) -> dict[str, Decimal]:
     """Totais por forma para uma venda (usa pagamentos_json quando existir)."""
     totais: dict[str, Decimal] = defaultdict(lambda: Decimal("0"))
@@ -559,11 +575,20 @@ def _agregar_resumo_turno_sessao_core(
             pk = getattr(v, "pk", None)
             if pk is not None:
                 vendas_by_pk[int(pk)] = v
-            cartao_ontem = bool(getattr(v, "cartao_maquina_dia_anterior", False))
+            pagamento_dia_anterior = bool(
+                getattr(v, "cartao_maquina_dia_anterior", False)
+            )
+            data_pagamento_generica = venda_tem_data_pagamento_entrega_anterior(v)
             for fn_caixa, val in pagamentos_por_linha_conferencia_venda(
                 v, vendas_mp_point=vendas_mp_point
             ).items():
-                if cartao_ontem and linha_passa_na_maquininha(fn_caixa):
+                if pagamento_dia_anterior and (
+                    (data_pagamento_generica and fn_caixa != "Fiado")
+                    or (
+                        not data_pagamento_generica
+                        and linha_passa_na_maquininha(fn_caixa)
+                    )
+                ):
                     continue
                 vendas_por[fn_caixa] += val
                 esperado[fn_caixa] += val
@@ -869,10 +894,10 @@ def _fmt_moeda_aviso_caixa(val: Decimal) -> str:
     return f"{_dec(val).quantize(Decimal('0.01')):,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
 
 
-def resumo_cartao_entrega_dia_anterior(
+def resumo_pagamento_entrega_dia_anterior(
     sessoes, *, prep: CaixaFecharPrep | None = None
 ) -> dict[str, Any]:
-    """Cartão de entrega marcado como dia anterior — fora do relatório da máquina de hoje."""
+    """Pagamento de entrega recebido em outro dia — fora do esperado de hoje."""
     vazio = {
         "tem": False,
         "valor": "0.00",
@@ -898,18 +923,24 @@ def resumo_cartao_entrega_dia_anterior(
                 continue
             if getattr(v, "devolvida_em", None):
                 continue
+            data_pagamento_generica = venda_tem_data_pagamento_entrega_anterior(v)
             teve = False
             for fn, val in pagamentos_por_linha_conferencia_venda(
                 v, vendas_mp_point=vendas_mp
             ).items():
-                if linha_passa_na_maquininha(fn) and val > 0:
+                entra_no_aviso = (
+                    data_pagamento_generica and fn != "Fiado"
+                ) or (
+                    not data_pagamento_generica and linha_passa_na_maquininha(fn)
+                )
+                if entra_no_aviso and val > 0:
                     por[fn] += val
                     teve = True
             if teve:
                 qtd += 1
-                dia_cartao = getattr(v, "cartao_maquina_dia", None)
-                if dia_cartao:
-                    dias.add(dia_cartao)
+                dia_pagamento = getattr(v, "cartao_maquina_dia", None)
+                if dia_pagamento:
+                    dias.add(dia_pagamento)
     total = sum(por.values(), Decimal("0"))
     if total <= 0 or qtd <= 0:
         return vazio
@@ -929,11 +960,10 @@ def resumo_cartao_entrega_dia_anterior(
     detalhe = " · ".join(partes)
     if dias:
         quando = ", ".join(d.strftime("%d/%m/%Y") for d in sorted(dias))
-        detalhe = f"{detalhe} em {quando}"
+        detalhe = f"{detalhe} · recebido em {quando}"
     br = _fmt_moeda_aviso_caixa(total)
     texto = (
-        f"{detalhe}. Não soma no esperado de hoje — "
-        "o relatório da máquina de hoje não tem essa venda."
+        f"{detalhe}. Não soma no esperado do caixa de hoje."
     )
     return {
         "tem": True,
@@ -943,6 +973,13 @@ def resumo_cartao_entrega_dia_anterior(
         "texto": texto,
         "linhas": linhas,
     }
+
+
+def resumo_cartao_entrega_dia_anterior(
+    sessoes, *, prep: CaixaFecharPrep | None = None
+) -> dict[str, Any]:
+    """Compatibilidade com consumidores legados; o aviso agora cobre pagamentos."""
+    return resumo_pagamento_entrega_dia_anterior(sessoes, prep=prep)
 
 
 def resumo_devolucao_dinheiro_maquina(
@@ -1040,13 +1077,15 @@ def serializar_estado_conferencia_fechar(
                     "linhas": c["linhas"],
                 }
             )
+    aviso_pagamento_entrega = resumo_pagamento_entrega_dia_anterior(sessoes, prep=prep)
     return {
         "qtd_caixas": len(sessoes),
         "tot_esperado_dinheiro": str(tot_esperado_din.quantize(Decimal("0.01"))),
         "linhas": linhas,
         "deposito": dep,
         "aviso_devolucao_dinheiro": resumo_devolucao_dinheiro_maquina(sessoes, prep=prep),
-        "aviso_cartao_entrega_ontem": resumo_cartao_entrega_dia_anterior(sessoes, prep=prep),
+        "aviso_pagamento_entrega_dia_anterior": aviso_pagamento_entrega,
+        "aviso_cartao_entrega_ontem": aviso_pagamento_entrega,
         "cards": cards,
     }
 

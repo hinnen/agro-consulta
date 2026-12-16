@@ -160,7 +160,7 @@ from .entrega_pdv_pendente_util import (
     adiar_entrega_caixa_um_dia,
     assumir_entrega_loja,
     cancelar_entrega_pendente_pdv,
-    data_cartao_maquina_escolhida,
+    data_pagamento_entrega_escolhida,
     concluir_entrega_paga_overlay,
     filtrar_qs_por_loja,
     iso_relogio_loja,
@@ -13994,14 +13994,18 @@ def caixa_fechar(request):
         "qtd": 0,
         "texto": "",
     }
-    aviso_cartao_entrega_ontem = estado_conf.get("aviso_cartao_entrega_ontem") or {
-        "tem": False,
-        "valor": "0.00",
-        "valor_br": "0,00",
-        "qtd": 0,
-        "texto": "",
-        "linhas": [],
-    }
+    aviso_pagamento_entrega_dia_anterior = (
+        estado_conf.get("aviso_pagamento_entrega_dia_anterior")
+        or estado_conf.get("aviso_cartao_entrega_ontem")
+        or {
+            "tem": False,
+            "valor": "0.00",
+            "valor_br": "0,00",
+            "qtd": 0,
+            "texto": "",
+            "linhas": [],
+        }
+    )
     aviso_reserva_vila = estado_conf.get("aviso_reserva_vila") or {
         "tem": False,
         "valor": "0.00",
@@ -14045,7 +14049,7 @@ def caixa_fechar(request):
             "linhas_visiveis": linhas_visiveis,
             "linhas_ocultas": linhas_ocultas,
             "aviso_devolucao_dinheiro": aviso_devolucao_dinheiro,
-            "aviso_cartao_entrega_ontem": aviso_cartao_entrega_ontem,
+            "aviso_pagamento_entrega_dia_anterior": aviso_pagamento_entrega_dia_anterior,
             "aviso_reserva_vila": aviso_reserva_vila,
             "linhas_com_movimento": [L for L in linhas_conferencia if L.get("com_movimento")],
             "linhas_sem_movimento": [L for L in linhas_conferencia if not L.get("com_movimento")],
@@ -30436,8 +30440,17 @@ def _persistir_venda_agro(
     pagamentos_json = pagamentos_json_com_metadados_de_payload(data)
     if not pagamentos_json and total > 0:
         pagamentos_json = [{"forma": forma or "Outro", "valor": float(total.quantize(Decimal("0.01")))}]
-    cartao_dia = data_cartao_maquina_escolhida(data, pagamentos_json)
-    cartao_ontem = cartao_dia is not None
+    pagamento_dia = data_pagamento_entrega_escolhida(data, pagamentos_json)
+    pagamento_dia_anterior = pagamento_dia is not None
+    if pagamento_dia is not None and isinstance(pagamentos_json, list):
+        for row in pagamentos_json:
+            if not isinstance(row, dict):
+                continue
+            forma_linha = normalizar_forma_pagamento_caixa(
+                str(row.get("forma") or row.get("formaPagamento") or "")
+            )
+            if forma_linha != "Fiado":
+                row["data_recebimento_entrega"] = pagamento_dia.isoformat()
     fiado_cron: list = []
     if isinstance(pagamentos_json, list):
         for row in pagamentos_json:
@@ -30492,8 +30505,9 @@ def _persistir_venda_agro(
                 nfce_solicitada=nfce_solicitada,
                 deposito=dep_v,
                 client_request_id=client_req or None,
-                cartao_maquina_dia_anterior=cartao_ontem,
-                cartao_maquina_dia=cartao_dia,
+                # Campos legados: armazenam a data do pagamento da entrega.
+                cartao_maquina_dia_anterior=pagamento_dia_anterior,
+                cartao_maquina_dia=pagamento_dia,
             )
             transaction.savepoint_commit(sid)
         except Exception as exc_create:

@@ -585,15 +585,27 @@ def _webp_simples(raw: bytes) -> bool:
     return raw[12:16] == b"VP8 "
 
 
+def _assinatura_imagem_binaria(raw: bytes) -> bool:
+    """PNG/JPEG/WEBP — metadado XML no meio do arquivo não vira SVG."""
+    if len(raw) < 12:
+        return False
+    if raw[:8] == b"\x89PNG\r\n\x1a\n":
+        return True
+    if raw[:3] == b"\xff\xd8\xff":
+        return True
+    return raw[:4] == b"RIFF" and raw[8:12] == b"WEBP"
+
+
 def validar_imagem(raw: bytes) -> tuple[bytes, str]:
     """JPG, PNG ou WEBP parado. Sem SVG, sem animação, sem serviço externo."""
     if not raw:
         raise FotoLoteErro("Foto vazia.")
     if len(raw) > MAX_ARQUIVO:
         raise FotoLoteErro("Foto grande demais.")
-    head = raw[:400].lstrip().lower()
-    if head.startswith(b"<") or b"<svg" in head or b"<?xml" in head:
-        raise FotoLoteErro("SVG não entra.")
+    if not _assinatura_imagem_binaria(raw):
+        head = raw[:400].lstrip().lower()
+        if head.startswith(b"<") or b"<svg" in head or b"<?xml" in head:
+            raise FotoLoteErro("SVG não entra.")
     try:
         from PIL import Image
     except Exception as exc:
@@ -867,24 +879,37 @@ def _algum_id_com_foto(ids: set[str], overlays: dict, pid_atual: str, travar: bo
     return False
 
 
-def _produtos_categoria(categoria: str, empresa_id: int | None = None) -> list[dict]:
+def _produtos_categoria(
+    categoria: str,
+    empresa_id: int | None = None,
+    *,
+    produto_ids: set[str] | None = None,
+) -> list[dict]:
     from produtos.cadastro_overlay_orfao_util import eh_id_overlay_sintetico_validade
     from produtos.catalogo_agro import queryset_catalogo_ativos
     from produtos.models import Produto, ProdutoGestaoOverlayAgro
 
     cat = str(categoria or "").strip()
-    if not cat:
+    if not cat and produto_ids is None:
         return []
-    ids = set(
-        queryset_catalogo_ativos()
-        .filter(categoria__iexact=cat)
-        .values_list("produto_externo_id", flat=True)
-    )
-    ids |= set(
-        ProdutoGestaoOverlayAgro.objects.filter(categoria__iexact=cat).values_list(
-            "produto_externo_id", flat=True
+    if produto_ids is None:
+        ids = set(
+            queryset_catalogo_ativos()
+            .filter(categoria__iexact=cat)
+            .values_list("produto_externo_id", flat=True)
         )
-    )
+        ids |= set(
+            ProdutoGestaoOverlayAgro.objects.filter(categoria__iexact=cat).values_list(
+                "produto_externo_id", flat=True
+            )
+        )
+    else:
+        solicitados = {str(x or "").strip() for x in produto_ids if str(x or "").strip()}
+        ids = set(
+            queryset_catalogo_ativos()
+            .filter(produto_externo_id__in=solicitados)
+            .values_list("produto_externo_id", flat=True)
+        )
     ids = {str(x or "").strip() for x in ids if str(x or "").strip()}
     if not ids:
         return []
@@ -911,8 +936,6 @@ def _produtos_categoria(categoria: str, empresa_id: int | None = None) -> list[d
         else:
             situacao_irma = ""
         cat_ef = (ov.categoria or "").strip() if ov and (ov.categoria or "").strip() else (prod.categoria or "").strip()
-        if cat_ef.casefold() != cat.casefold():
-            continue
         nome = (ov.nome or "").strip() if ov and (ov.nome or "").strip() else (prod.nome or "").strip()
         marca = (ov.marca or "").strip() if ov and (ov.marca or "").strip() else (prod.marca or "").strip()
         codigo = (
@@ -933,6 +956,8 @@ def _produtos_categoria(categoria: str, empresa_id: int | None = None) -> list[d
             situacao, motivo = avaliar_galeria(extras if ov else {})
         if situacao == "vazia" and situacao_irma == "tem":
             situacao, motivo = "tem", "Já tem foto em outro código deste produto"
+        if cat and cat_ef.casefold() != cat.casefold():
+            continue
         saida.append(
             {
                 "id": pid,
@@ -946,12 +971,136 @@ def _produtos_categoria(categoria: str, empresa_id: int | None = None) -> list[d
                 "codigo_barras": barras,
                 "peso": peso,
                 "unidade": (ov.unidade or "").strip() if ov and (ov.unidade or "").strip() else (prod.unidade or ""),
+                "categoria": cat_ef,
                 "situacao": situacao,
                 "motivo_foto": motivo,
             }
         )
     saida.sort(key=lambda r: (r["nome"].casefold(), r["id"]))
     return saida
+
+
+def variantes_busca_catalogo(termo: str) -> list[str]:
+    """Consultas alternativas para nome grudado (ex. billydog → billy dog)."""
+    bruto = str(termo or "").strip()
+    if not bruto:
+        return []
+    n = unicodedata.normalize("NFKD", bruto)
+    n = "".join(ch for ch in n if not unicodedata.combining(ch))
+    compacto = re.sub(r"[^a-z0-9]", "", n.casefold())
+    ordem = [bruto]
+    vistos = {bruto.casefold()}
+    if not re.fullmatch(r"[a-z]{5,}", compacto):
+        return ordem
+    for corte in (round(len(compacto) * 0.6), round(len(compacto) * 0.4)):
+        if corte < 3 or len(compacto) - corte < 2:
+            continue
+        variante = f"{compacto[:corte]} {compacto[corte:]}"
+        chave = variante.casefold()
+        if chave in vistos:
+            continue
+        vistos.add(chave)
+        ordem.append(variante)
+    return ordem
+
+
+def _row_fotos_lote_de_doc_motor(doc: dict) -> dict:
+    """Formata documento do motor unificado para o JSON do ``fotos_lote.js``."""
+    from produtos.mongo_index_codigos import INDEX_CODIGOS_CAMPO
+
+    pid = str(doc.get("Id") or doc.get("_id") or doc.get("id") or "").strip()
+    codigo_nfe = str(
+        doc.get("CodigoNFe") or doc.get("codigo_nfe") or doc.get("codigo_gm") or ""
+    ).strip()
+    codigo = str(doc.get("Codigo") or doc.get("codigo") or codigo_nfe).strip()
+    ix = doc.get(INDEX_CODIGOS_CAMPO) or doc.get("index_codigos") or []
+    nome = str(doc.get("Nome") or doc.get("nome") or "").strip()
+    marca = str(doc.get("Marca") or doc.get("marca") or "").strip()
+    barras = str(
+        doc.get("CodigoBarras") or doc.get("codigo_barras") or doc.get("EAN_NFe") or ""
+    ).strip()
+    busca = str(doc.get("BuscaTexto") or doc.get("busca_texto") or "").strip()
+    if not busca:
+        busca = " ".join(x for x in (nome, marca, codigo, codigo_nfe, barras) if x)
+    return {
+        "id": pid,
+        "nome": nome,
+        "marca": marca,
+        "codigo": codigo,
+        "codigo_nfe": codigo_nfe or codigo,
+        "codigo_gm": codigo_nfe or codigo,
+        "codigo_barras": barras,
+        "categoria": str(
+            doc.get("NomeCategoria") or doc.get("Categoria") or doc.get("categoria") or ""
+        ).strip(),
+        "busca_texto": busca,
+        "index_codigos": list(ix) if isinstance(ix, list) else [],
+    }
+
+
+def _enriquecer_rows_fotos_lote_postgres(rows: list[dict]) -> list[dict]:
+    """``busca_texto`` / índices completos vêm do overlay PG — igual Gestão / cadastro."""
+    from produtos import catalogo_agro as cat_agro
+    from produtos.agro_fonte_config import agro_catalogo_usa_postgres
+    from produtos.cadastro_busca_codigo_util import qs_produtos_catalogo_por_ids_externos
+
+    if not rows or not agro_catalogo_usa_postgres():
+        return rows
+    ids = [str(r.get("id") or "").strip() for r in rows]
+    ids = [x for x in ids if x]
+    if not ids:
+        return rows
+    qs = cat_agro.queryset_catalogo_ativos()
+    chunk = list(qs_produtos_catalogo_por_ids_externos(qs, ids))
+    if not chunk:
+        return rows
+    by_id = {str(r.get("id") or "").strip(): r for r in cat_agro._rows_de_produtos(chunk)}
+    out: list[dict] = []
+    for row in rows:
+        pid = str(row.get("id") or "").strip()
+        out.append(by_id.get(pid, row))
+    return out
+
+
+def buscar_produtos_catalogo(termo: str, *, limit: int = 80) -> list[dict]:
+    """Mesmo motor da Gestão / ``api_buscar`` (cadastro) — substring, tokens, GM/EAN."""
+    from produtos.busca_filtro_pdv_util import ordenar_rows_api_estilo_pdv
+    from produtos.motor_busca_unificado_util import buscar_documentos_unificado
+    from produtos.views import obter_conexao_mongo
+
+    lim = max(1, min(int(limit or 80), 300))
+    client, db = obter_conexao_mongo()
+    achados: list[dict] = []
+    vistos: set[str] = set()
+    for consulta in variantes_busca_catalogo(termo):
+        docs = buscar_documentos_unificado(
+            consulta,
+            db,
+            client,
+            limit=lim,
+            contexto_cadastro=True,
+        )
+        for doc in docs:
+            row = _row_fotos_lote_de_doc_motor(doc)
+            pid = str(row.get("id") or "").strip()
+            if not pid or pid in vistos:
+                continue
+            vistos.add(pid)
+            achados.append(row)
+            if len(achados) >= lim:
+                break
+        if len(achados) >= lim:
+            break
+    if not achados:
+        return []
+    achados = _enriquecer_rows_fotos_lote_postgres(achados)
+    bruto = str(termo or "").strip()
+    if bruto:
+        from produtos.busca_filtro_pdv_util import filtrar_rows_api_estilo_pdv
+
+        achados = filtrar_rows_api_estilo_pdv(achados, bruto)
+        achados = ordenar_rows_api_estilo_pdv(achados, bruto)
+    return achados[:lim]
 
 
 def listar_categorias() -> list[str]:
@@ -969,12 +1118,14 @@ def listar_categorias() -> list[str]:
 
 
 def painel(categoria: str = "", empresa_id: int | None = None) -> dict:
-    _exigir_postgres()
+    """Leitura do painel (categorias/lista). Não exige ``agro_pg`` — gravar/receber sim."""
     cat = str(categoria or "").strip()
     produtos = _produtos_categoria(cat, empresa_id=empresa_id) if cat else []
+    grava_pg = catalogo_postgres_ligado()
     return {
         "ok": True,
-        "ligado": True,
+        "ligado": grava_pg,
+        "catalogo_grava_postgres": grava_pg,
         "modo_simplificado": fotos_lote_modo_simplificado(),
         "categorias": listar_categorias(),
         "categoria": cat,
@@ -1649,10 +1800,17 @@ def escolher_produto(*, lote_id: int, item_id: int, produto_id: str, usuario, op
         item = lote.itens.select_for_update().filter(pk=item_id).first()
         if item is None or not item.imagem or item.status in {"bloqueado", "duplicata", "gravado"}:
             raise FotoLoteErro("Esta foto não pode trocar de produto.")
-        produtos = {p["id"]: p for p in _produtos_categoria(lote.categoria, empresa_id=lote.empresa_id or empresa_id)}
+        produtos = {
+            p["id"]: p
+            for p in _produtos_categoria(
+                "",
+                empresa_id=lote.empresa_id or empresa_id,
+                produto_ids={pid},
+            )
+        }
         prod = produtos.get(pid)
         if prod is None:
-            raise FotoLoteErro("Esse produto não está nesta categoria.")
+            raise FotoLoteErro("Esse produto não está no catálogo ativo desta loja.")
         if prod.get("situacao") != "vazia":
             raise FotoLoteErro("Esse produto já tem foto.")
         if lote.empresa_id not in (None, "") and prod.get("empresa_id") not in (None, "", lote.empresa_id):
@@ -1666,7 +1824,7 @@ def escolher_produto(*, lote_id: int, item_id: int, produto_id: str, usuario, op
             "sha": item.imagem_sha,
             "sha_original": item.sha_original,
             "mime": (item.confirmacao or {}).get("mime") if isinstance(item.confirmacao, dict) else "",
-        }, lote.categoria)
+        }, str(prod.get("categoria") or lote.categoria))
         item.save()
         if lote.chave_gravacao and not (lote.resultado or {}).get("fechado"):
             lote.chave_gravacao = None
@@ -1761,7 +1919,18 @@ def gravar_lote(*, lote_id: int, chave: str, escolhas: list[dict], usuario, oper
             res["processando_em"] = timezone.now().isoformat()
             lote.resultado = res
             lote.save(update_fields=["resultado", "atualizado_em"])
-    produtos = {p["id"]: p for p in _produtos_categoria(lote.categoria, empresa_id=lote.empresa_id)}
+    produtos = {
+        p["id"]: p
+        for p in _produtos_categoria(
+            "",
+            empresa_id=lote.empresa_id,
+            produto_ids={
+                str(e.get("produto_id") or "").strip()
+                for e in escolhas_ok
+                if str(e.get("produto_id") or "").strip()
+            },
+        )
+    }
     gravados = []
     pulados = []
     vistos_pid: set[str] = set()
@@ -1838,7 +2007,7 @@ def gravar_lote(*, lote_id: int, chave: str, escolhas: list[dict], usuario, oper
                         "id": item.id,
                         "arquivo": item.nome_arquivo,
                         "produto": "",
-                        "motivo": "Não está nesta categoria",
+                        "motivo": "Produto não está no catálogo ativo desta loja",
                     })
                     continue
                 mime = "image/jpeg"

@@ -1115,6 +1115,15 @@
     return parts.join('');
   }
 
+  function htmlAvisoLocalizacaoClienteEntregador(e) {
+    return String((e || {}).plus_code || '').trim()
+      ? ''
+      : '<div style="margin:10px 0;padding:9px 5px;text-align:center;border:3px double #000;background:#fff;color:#000;line-height:1.15;">' +
+          '<div style="font-size:17px;font-weight:900;letter-spacing:0.04em;">ATENÇÃO</div>' +
+          '<div style="font-size:19px;font-weight:900;margin-top:3px;">PEGAR LOCALIZAÇÃO DO CLIENTE</div>' +
+        '</div>';
+  }
+
   function codigoBarrasEntrega(e) {
     var c = String(e.retomar_codigo || '').trim();
     if (c) return c;
@@ -1197,6 +1206,7 @@
     h += '<div style="font-size:10px;">' + esc(dh) + '</div>';
     h += '<div style="margin-top:8px;line-height:1.3;"><b>Cliente</b> ' + esc(nomeCli) + '</div>';
     h += htmlFaixaPagamentoEntregador(e);
+    h += htmlAvisoLocalizacaoClienteEntregador(e);
     h += '<div style="border-top:1px dashed #000;margin:8px 0;"></div>';
     h += entItems;
     h += '<div style="margin-top:8px;"><b>Endereço</b></div>';

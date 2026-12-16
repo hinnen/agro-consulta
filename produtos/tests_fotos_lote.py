@@ -28,12 +28,28 @@ from produtos.fotos_lote_util import (
     nome_estavel,
     sugerir_produto,
     validar_imagem,
+    buscar_produtos_catalogo,
+    variantes_busca_catalogo,
 )
 from produtos.fotos_produto_util import versao_galeria
+from base.models import PerfilUsuario
 from produtos.models import FotoLoteItemAgro, Produto, ProdutoGestaoOverlayAgro
 
 FONTE = override_settings(AGRO_FONTE_CATALOGO="agro_pg", FOTOS_LOTE_MODO_SIMPLIFICADO=True)
 FONTE_COMPLETO = override_settings(AGRO_FONTE_CATALOGO="agro_pg", FOTOS_LOTE_MODO_SIMPLIFICADO=False)
+
+
+def _png(cor=(20, 140, 60)) -> bytes:
+    from PIL import Image, PngImagePlugin
+
+    im = Image.new("RGB", (90, 70), cor)
+    buf = io.BytesIO()
+    meta = PngImagePlugin.PngInfo()
+    meta.add_text("Comment", "<?xml version='1.0'?><metadata/>")
+    im.save(buf, format="PNG", pnginfo=meta)
+    dados = buf.getvalue()
+    assert b"<?xml" in dados[:400]
+    return dados
 
 
 def _jpeg(cor=(20, 140, 60)) -> bytes:
@@ -159,6 +175,8 @@ class ImagemTests(TestCase):
         jpeg, mime = validar_imagem(_jpeg())
         self.assertEqual(mime, "image/jpeg")
         self.assertTrue(jpeg.startswith(b"\xff\xd8"))
+        png_ok, _mime_png = validar_imagem(_png())
+        self.assertTrue(png_ok.startswith(b"\xff\xd8"))
 
     def test_zip_sem_extractall_recusa_caminho_e_estouro(self):
         fonte = Path("produtos/fotos_lote_util.py").read_text(encoding="utf-8")
@@ -357,8 +375,11 @@ class GravacaoTests(TestCase):
         self.assertEqual(res2["gravados"], 0)
         with override_settings(AGRO_FONTE_CATALOGO="legacy"):
             r = self.client.get("/api/produtos/cadastro/fotos-lote/painel/")
-        self.assertEqual(r.status_code, 403)
-        self.assertIn("desligado", r.json()["erro"])
+        self.assertEqual(r.status_code, 200)
+        body = r.json()
+        self.assertTrue(body.get("ok"))
+        self.assertFalse(body.get("catalogo_grava_postgres"))
+        self.assertIn("Racoes", body.get("categorias") or [])
 
     def test_categoria_do_overlay_manda(self):
         _produto("med1", "Shampoo", categoria="Racoes", marca="Vet")
@@ -493,14 +514,117 @@ class GravacaoTests(TestCase):
         self.assertContains(pagina, 'id="cadastro-btn-fotos-lote"')
         self.assertContains(pagina, 'id="fotos-lote-modal"')
         self.assertContains(pagina, 'id="fotos-lote-resultado"')
-        self.assertContains(pagina, "fotos_lote.js?v=10")
+        self.assertContains(pagina, "fotos_lote.js?v=20")
+        self.assertContains(pagina, 'id="fotos-lote-categoria"')
+        self.assertContains(pagina, 'id="fotos-lote-contagem"')
         fonte_js = Path("produtos/static/produtos/js/fotos_lote.js").read_text(encoding="utf-8")
-        self.assertIn("/api/buscar/?q=", fonte_js)
-        self.assertIn("&limit=300&contexto=cadastro&incluir_saldo=0", fonte_js)
+        self.assertIn("PAINEL_CATEGORIAS_NAO_MEXER", fonte_js)
+        inicio_painel = fonte_js.index("PAINEL_CATEGORIAS_NAO_MEXER")
+        fim_painel = fonte_js.index("FIM PAINEL_CATEGORIAS_NAO_MEXER", inicio_painel)
+        bloco_painel = fonte_js[inicio_painel:fim_painel]
+        self.assertIn("function carregarPainel", bloco_painel)
+        self.assertIn("function aplicarPainel", bloco_painel)
+        self.assertIn("fotos-lote/painel/", bloco_painel)
+        self.assertIn("fotos-lote-categoria", bloco_painel)
+        self.assertNotIn("fotos-lote-ac-panel", bloco_painel)
+        self.assertNotIn("Escolha um resultado", fonte_js)
+        self.assertNotIn("fotos-lote-resultados", fonte_js)
+        inicio_itens = fonte_js.index("function mostrarItens")
+        fim_itens = fonte_js.index("function arquivosEscolhidos", inicio_itens)
+        html_itens = fonte_js[inicio_itens:fim_itens]
+        self.assertIn('class="fotos-lote-ac-panel hidden"', html_itens)
+        self.assertIn("fotos-lote-ac-", html_itens)
+        self.assertNotIn("fotos-lote-resultados", html_itens)
+        self.assertNotIn("fotos-lote-categoria", html_itens)
+        self.assertNotIn('<select id="\' + escapar(acPainelId)', html_itens)
+        self.assertIn("/api/produtos/cadastro/fotos-lote/buscar/?q=", fonte_js)
+        self.assertIn("&limit=300", fonte_js)
         self.assertIn("linha.dataset.produtoId", fonte_js)
         self.assertIn("fotos-lote-manual-selecao", fonte_js)
+        self.assertIn("function variantesBuscaCompacta", fonte_js)
+        self.assertIn("function buscarNoMotorComPalavrasCompactadas", fonte_js)
+        self.assertIn("buscarNoMotorComPalavrasCompactadas(query, controller)", fonte_js)
+        self.assertIn("p.codigo_nfe || p.codigo_gm || p.codigo", fonte_js)
+        inicio_resultados = fonte_js.index("function mostrarResultadosBusca")
+        fim_resultados = fonte_js.index("function buscarProdutosDaLinha", inicio_resultados)
+        renderer_busca = fonte_js[inicio_resultados:fim_resultados]
+        self.assertIn("renderFotosAcPainel(linha)", renderer_busca)
+        self.assertIn("produtosBusca[id] = row", renderer_busca)
+        self.assertIn("pdv-ac-row", fonte_js)
+        self.assertIn("fotos-lote-ac-panel", fonte_js)
+        self.assertIn("escolherAcLinha", fonte_js)
+        self.assertNotIn("!p ||", renderer_busca)
+        self.assertIn("Setas", renderer_busca)
+        self.assertNotIn("Tab", renderer_busca)
+        self.assertNotIn("Escolha um resultado", renderer_busca)
+        self.assertNotIn("produtoTemFotoNaCategoria", renderer_busca)
+        self.assertIn("fotos-lote-busca-wrap", fonte_js)
         detalhe = self.client.get("/produtos/cadastro-erp/produto/u1/")
         self.assertNotContains(detalhe, "cadastro-btn-fotos-lote")
+
+    @override_settings(AGRO_FONTE_CATALOGO="agro_pg")
+    def test_busca_gm0060_retorna_variantes_familia(self):
+        p1 = _produto("gm060-var-1", "Racao teste 1kg", codigo="GM0060-1", marca="MarcaX")
+        p2 = _produto("gm060-var-15", "Racao teste 15kg", codigo="GM0060-15", marca="MarcaX")
+        ids_util = {r["id"] for r in buscar_produtos_catalogo("gm0060", limit=40)}
+        self.assertIn(p1.produto_externo_id, ids_util)
+        self.assertIn(p2.produto_externo_id, ids_util)
+        r = self.client.get(
+            "/api/produtos/cadastro/fotos-lote/buscar/",
+            {"q": "gm0060", "limit": "40"},
+        )
+        self.assertEqual(r.status_code, 200)
+        ids_api = {str(x.get("id")) for x in r.json().get("produtos", [])}
+        self.assertIn(p1.produto_externo_id, ids_api)
+        self.assertIn(p2.produto_externo_id, ids_api)
+
+    @override_settings(AGRO_FONTE_CATALOGO="legacy")
+    def test_painel_get_preenche_categorias_smoke(self):
+        _produto("rac_modal_smoke", "Racao modal smoke", categoria="Racoes")
+        r = self.client.get("/api/produtos/cadastro/fotos-lote/painel/")
+        self.assertEqual(r.status_code, 200)
+        body = r.json()
+        self.assertTrue(body.get("ok"))
+        self.assertIn("Racoes", body.get("categorias") or [])
+
+    def test_variantes_busca_catalogo_e_api_fotos_lote_buscar(self):
+        fonte_util = Path("produtos/fotos_lote_util.py").read_text(encoding="utf-8")
+        self.assertIn("buscar_documentos_unificado", fonte_util)
+        self.assertIn("contexto_cadastro=True", fonte_util)
+        variantes = variantes_busca_catalogo("billydog")
+        self.assertIn("billy dog", variantes)
+        produto = _produto(
+            "foto-busca-billy",
+            "Ração Billy Dog Adulto 15kg",
+            marca="Billy Dog",
+            codigo="GM7777",
+        )
+        produto_meio = _produto(
+            "foto-busca-tes",
+            "Ração Teste Controle Adulto 3kg",
+            marca="Marca teste",
+            codigo="GM8888",
+        )
+        with override_settings(AGRO_FONTE_CATALOGO="agro_pg"):
+            ids = {r["id"] for r in buscar_produtos_catalogo("billy", limit=40)}
+            self.assertIn(produto.produto_externo_id, ids)
+            ids_tes = {r["id"] for r in buscar_produtos_catalogo("cont", limit=40)}
+            self.assertIn(produto_meio.produto_externo_id, ids_tes)
+            PerfilUsuario.objects.get_or_create(
+                user=self.user,
+                defaults={"codigo_vendedor": "fl-billy", "senha_rapida": "x", "ativo": True},
+            )
+            session = self.client.session
+            session["gestao_pin_liberado"] = True
+            session["pdv_operador_user_id"] = self.user.id
+            session.save()
+            resposta = self.client.get(
+                "/api/produtos/cadastro/fotos-lote/buscar/",
+                {"q": "billydog", "limit": 80},
+            )
+        self.assertEqual(resposta.status_code, 200)
+        achados = {str(r.get("id")) for r in resposta.json().get("produtos", [])}
+        self.assertIn(produto.produto_externo_id, achados)
 
     def test_busca_canonica_por_gm_e_vinculo_manual_na_foto(self):
         produto = _produto(
@@ -548,6 +672,111 @@ class GravacaoTests(TestCase):
         self.assertTrue(vinculo["ok"])
         self.assertEqual(vinculo["item"]["produto_id"], produto.produto_externo_id)
         self.assertEqual(vinculo["item"]["produto_nome"], produto.nome)
+
+    def test_busca_exata_gm0066_e_billydog_nao_depende_da_categoria_do_lote(self):
+        ferragem = _produto(
+            "ferragens-gm0066",
+            "Parafuso sextavado GM0066",
+            categoria="Ferragens",
+            codigo="GM0066",
+        )
+        variantes = [
+            _produto(
+                f"racao-gm0066-{sufixo}",
+                f"Ração Billy Dog Sabor {sufixo} 15kg" if sufixo == "1" else f"Ração GM0066-{sufixo} 15kg",
+                categoria="Racoes",
+                marca="Billy Dog" if sufixo == "1" else "Marca de teste",
+                codigo=f"GM0066-{sufixo}",
+            )
+            for sufixo in ("1", "2", "3", "4", "5")
+        ]
+        from produtos.fotos_lote_util import painel
+
+        com_categoria = {p["id"] for p in painel("Racoes")["produtos"]}
+        self.assertNotIn(ferragem.produto_externo_id, com_categoria)
+        self.assertTrue({p.produto_externo_id for p in variantes}.issubset(com_categoria))
+
+        with override_settings(AGRO_FONTE_CATALOGO="agro_pg"), patch(
+            "produtos.views.obter_conexao_mongo", return_value=(None, None)
+        ):
+            por_gm = self.client.get(
+                "/api/buscar/",
+                {"q": "gm0066", "contexto": "cadastro", "limit": 300, "incluir_saldo": 0},
+            )
+            por_nome = self.client.get(
+                "/api/buscar/",
+                {"q": "billydog", "contexto": "cadastro", "limit": 300, "incluir_saldo": 0},
+            )
+            por_nome_separado = self.client.get(
+                "/api/buscar/",
+                {"q": "billy dog", "contexto": "cadastro", "limit": 300, "incluir_saldo": 0},
+            )
+
+        self.assertEqual(por_gm.status_code, 200)
+        self.assertEqual(por_nome.status_code, 200)
+        self.assertEqual(por_nome_separado.status_code, 200)
+        gm_rows = por_gm.json().get("produtos", [])
+        billy_rows = por_nome.json().get("produtos", [])
+        billy_separado_ids = {
+            str(row.get("id") or "")
+            for row in por_nome_separado.json().get("produtos", [])
+        }
+        gm_ids = {str(row.get("id") or "") for row in gm_rows}
+        billy_ids = {str(row.get("id") or "") for row in billy_rows}
+        self.assertIn(ferragem.produto_externo_id, gm_ids)
+        self.assertTrue({p.produto_externo_id for p in variantes}.issubset(gm_ids))
+        self.assertNotIn(variantes[0].produto_externo_id, billy_ids)
+        self.assertIn(variantes[0].produto_externo_id, billy_separado_ids)
+        linha_ferragem = next(
+            row for row in gm_rows if row.get("id") == ferragem.produto_externo_id
+        )
+        linha_billy = next(
+            row
+            for row in por_nome_separado.json().get("produtos", [])
+            if row.get("id") == variantes[0].produto_externo_id
+        )
+        self.assertEqual(linha_ferragem.get("nome"), "Parafuso sextavado GM0066")
+        self.assertEqual(linha_ferragem.get("codigo_nfe"), "GM0066")
+        self.assertEqual(linha_ferragem.get("categoria"), "Ferragens")
+        self.assertEqual(linha_billy.get("nome"), "Ração Billy Dog Sabor 1 15kg")
+        self.assertEqual(linha_billy.get("codigo_nfe"), "GM0066-1")
+        self.assertEqual(linha_billy.get("categoria"), "Racoes")
+
+    def test_vinculo_e_gravacao_individual_aceitam_produto_de_outra_categoria(self):
+        produto = _produto(
+            "ferragens-alvo-foto",
+            "Parafuso sextavado GM0066",
+            categoria="Ferragens",
+            codigo="GM0066",
+        )
+        lote = criar_lote(
+            categoria="Racoes",
+            pares=self._par("foto-ferragens.jpg"),
+            mapa_planilha=None,
+            usuario=self.user,
+        )
+        item_id = lote["itens"][0]["id"]
+
+        vinculo = escolher_produto(
+            lote_id=lote["lote_id"],
+            item_id=item_id,
+            produto_id=produto.produto_externo_id,
+            usuario=self.user,
+        )
+
+        self.assertTrue(vinculo["ok"])
+        self.assertEqual(vinculo["item"]["produto_id"], produto.produto_externo_id)
+        self.assertEqual(vinculo["item"]["categoria"], "Ferragens")
+        resultado = gravar_lote(
+            lote_id=lote["lote_id"],
+            chave="foto-ferragens-cross-category",
+            escolhas=[{"id": item_id, "produto_id": produto.produto_externo_id}],
+            usuario=self.user,
+        )
+        self.assertEqual(resultado["gravados"], 1)
+        self.assertEqual(resultado["itens_gravados"][0]["produto_id"], produto.produto_externo_id)
+        overlay = ProdutoGestaoOverlayAgro.objects.get(produto_externo_id=produto.produto_externo_id)
+        self.assertTrue(overlay.cadastro_extras["delivery"]["imagem_base64"])
 
     def test_modal_antigo_nao_apaga_a_foto_nova(self):
         _produto("u4", "Areia Pipicat 4kg", marca="Pipicat")

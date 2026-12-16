@@ -10,6 +10,7 @@ from django.views.decorators.http import require_GET, require_POST
 
 from produtos.fotos_lote_util import (
     FotoLoteErro,
+    buscar_produtos_catalogo,
     catalogo_postgres_ligado,
     fotos_lote_modo_simplificado,
     criar_lote,
@@ -133,21 +134,56 @@ def _json(request) -> dict:
     return data
 
 
+def _empresa_painel_leitura(request) -> int | None:
+    """Empresa do operador da Gestão, se o PIN estiver válido na sessão Django."""
+    try:
+        return _contexto(request)["empresa_id"]
+    except FotoLoteErro:
+        return None
+
+
 @login_required(login_url="/entrar/")
 @require_GET
 def api_fotos_lote_painel(request):
-    if not catalogo_postgres_ligado():
+    if _operador_ativo(request) is None:
+        return JsonResponse({"ok": False, "erro": "Entre de novo para usar fotos em lote."}, status=403)
+    empresa_id = _empresa_painel_leitura(request)
+    return JsonResponse(painel(request.GET.get("categoria") or "", empresa_id=empresa_id))
+
+
+@login_required(login_url="/entrar/")
+@require_GET
+def api_fotos_lote_buscar(request):
+    """Leitura do catálogo (motor Gestão). Login basta; PIN só em conferir/gravar."""
+    if _operador_ativo(request) is None:
         return JsonResponse(
-            {
-                "ok": False,
-                "ligado": False,
-                "erro": "Fotos em lote só grava quando o catálogo da loja está no Agro. Aqui está desligado.",
-            },
+            {"ok": False, "erro": "Entre de novo para usar fotos em lote."},
             status=403,
         )
+    grava_pg = catalogo_postgres_ligado()
+    termo = str(request.GET.get("q") or "").strip()
+    if not termo or len(termo) < 2 or (termo.isdigit() and len(termo) < 4):
+        return JsonResponse(
+            {
+                "ok": True,
+                "produtos": [],
+                "ligado": grava_pg,
+                "catalogo_grava_postgres": grava_pg,
+            }
+        )
     try:
-        ctx = _contexto(request)
-        return JsonResponse(painel(request.GET.get("categoria") or "", empresa_id=ctx["empresa_id"]))
+        lim = int(request.GET.get("limit") or 120)
+    except (TypeError, ValueError):
+        lim = 120
+    try:
+        return JsonResponse(
+            {
+                "ok": True,
+                "produtos": buscar_produtos_catalogo(termo, limit=lim),
+                "ligado": grava_pg,
+                "catalogo_grava_postgres": grava_pg,
+            }
+        )
     except FotoLoteErro as exc:
         return _erro(exc)
 
