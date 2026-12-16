@@ -1742,8 +1742,9 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 | Fotos em lote — combo categorias + busca no legacy (pós-v224) | **FOTOS-LOTE-PAINEL-REGRESSAO** | **NÃO** | **27.26.225** |
 | Fotos em lote — listinha PDV na busca (não select) | **FOTOS-LOTE-AC-PAINEL** | **NÃO** | **27.26.226** |
 | Fotos em lote — isolamento painel categorias (pós-AC) | **FOTOS-LOTE-PAINEL-GUARDA** | **NÃO** | **27.26.227** |
+| Fotos em lote — busca GM família (`gm0060` → -1 e -15) | **FOTOS-LOTE-BUSCA-GM-FAMILIA** | **NÃO** | **27.26.228** |
 
-**Tip `teste`:** após pull · VERSION **27.26.227** · abrir Fotos em lote → categorias + contagem · busca com listinha PDV · JS `fotos_lote.js?v=19` · Ctrl+F5. **Produção:** não enviado (loja **v27.26.212** @ `fc2fcea9`).
+**Tip `teste`:** após pull · VERSION **27.26.228** · Fotos em lote buscar `gm0060` → **2+** linhas (GM0060-1, GM0060-15) como PDV · JS `fotos_lote.js?v=20` · Ctrl+F5. **Produção:** não enviado (loja **v27.26.212** @ `fc2fcea9`).
 
 ### 🟡 Só no teste — Sugestão #39: pagamento de entrega em outro dia · 16/12
 
