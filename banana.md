@@ -1727,6 +1727,18 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### 🟡 Só no teste — Sugestão #39: pagamento de entrega em outro dia · 16/12
+
+| Pacote | Status | Migrate | O quê |
+| ------ | ------ | ------- | ----- |
+| **PDV-ENTREGA-PAGAMENTO-DATA** | 🟡 Só no teste · VERSION **27.26.216** | **NÃO** | Ao fechar no PDV uma entrega antiga já paga, a data escolhida vale para todas as formas pagas (exceto Fiado), não apenas cartão/Pix. Valores recebidos em outro dia não entram no esperado do caixa de hoje; o fechamento mostra o aviso com data e formas. |
+
+O registro anterior cobria somente cartão/Pix. A correção mantém a regra antiga para vendas mistas já gravadas sem a marca nova, para não retirar dinheiro do fechamento por engano; novas linhas pagas carregam `data_recebimento_entrega`. Sem alteração da data de criação da venda e sem migração.
+
+**Prova:** `python scripts/verify_cartao_entrega_dia_anterior.py` **81/81** · `node --check` nos scripts do PDV · `git diff --check` · `manage.py check` sem erros de sistema (bootstrap SQLite temporário indicou tabelas ausentes). **Sugestão #39:** busca no banana/Git sem registro anterior; print da Sistvale redirecionou ao login, sem credenciais.
+**Conferir no PC:** Ctrl+F5 · `/pdv/` · retomar entrega de dia anterior já paga · escolher forma paga e **Recebido ontem** · fechar a venda · conferir aviso no fechamento da caixa e se os valores não entram no esperado de hoje.
+**Produção:** não enviado. No registro consultado, loja estava em **v27.26.208**; essa entrega fica somente no teste.
+
 ### 🟡 Só no teste — Sugestão #44: localização na via do entregador · 16/12
 
 | Pacote | Status | Migrate | O quê |

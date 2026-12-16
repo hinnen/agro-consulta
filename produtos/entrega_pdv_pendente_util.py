@@ -12,7 +12,6 @@ from django.utils import timezone
 
 from produtos.caixa_util import (
     PONTO_CAIXA_VILA,
-    linha_passa_na_maquininha,
     normalizar_forma_pagamento_caixa,
     rotulo_operador_pin,
     validar_pin_operador,
@@ -397,8 +396,8 @@ def data_hoje_loja():
     return timezone.localdate()
 
 
-def _entrega_permite_cartao_outro_dia(data: dict | None, pagamentos_json) -> bool:
-    """Entrega já virou o dia, marca ligada e tem cartão."""
+def _entrega_permite_pagamento_outro_dia(data: dict | None, pagamentos_json) -> bool:
+    """Entrega já virou o dia, marca ligada e há pagamento efetivo (não fiado)."""
     if not isinstance(data, dict):
         return False
     raw = data.get("cartao_maquina_dia_anterior")
@@ -430,14 +429,16 @@ def _entrega_permite_cartao_outro_dia(data: dict | None, pagamentos_json) -> boo
         fn = normalizar_forma_pagamento_caixa(
             str(row.get("forma") or row.get("formaPagamento") or "")
         )
-        if linha_passa_na_maquininha(fn):
+        # Fiado não foi recebido; as demais formas podem ter sido pagas antes
+        # de a venda da entrega ser fechada no PDV.
+        if fn != "Fiado":
             return True
     return False
 
 
-def data_cartao_maquina_escolhida(data: dict | None, pagamentos_json) -> date | None:
-    """Dia do cartão, só se for antes de hoje. Sem data no payload = ontem."""
-    if not _entrega_permite_cartao_outro_dia(data, pagamentos_json):
+def data_pagamento_entrega_escolhida(data: dict | None, pagamentos_json) -> date | None:
+    """Dia do pagamento da entrega, só se for antes de hoje; sem data = ontem."""
+    if not _entrega_permite_pagamento_outro_dia(data, pagamentos_json):
         return None
     hoje = timezone.localdate()
     raw = str((data or {}).get("cartao_maquina_data") or "").strip()[:10]
@@ -452,9 +453,22 @@ def data_cartao_maquina_escolhida(data: dict | None, pagamentos_json) -> date | 
     return hoje - timedelta(days=1)
 
 
+def pagamento_entrega_dia_anterior_aceito(data: dict | None, pagamentos_json) -> bool:
+    """Valida a data passada somente para entrega antiga com algum valor pago."""
+    return data_pagamento_entrega_escolhida(data, pagamentos_json) is not None
+
+
+# Compatibilidade com nomes anteriores usados por chamadas e provas legadas.
+def _entrega_permite_cartao_outro_dia(data: dict | None, pagamentos_json) -> bool:
+    return _entrega_permite_pagamento_outro_dia(data, pagamentos_json)
+
+
+def data_cartao_maquina_escolhida(data: dict | None, pagamentos_json) -> date | None:
+    return data_pagamento_entrega_escolhida(data, pagamentos_json)
+
+
 def cartao_maquina_dia_anterior_aceito(data: dict | None, pagamentos_json) -> bool:
-    """Só grava a marca se a entrega já virou o dia, o pagamento tem cartão e o dia é passado."""
-    return data_cartao_maquina_escolhida(data, pagamentos_json) is not None
+    return pagamento_entrega_dia_anterior_aceito(data, pagamentos_json)
 
 
 def qs_excluindo_adiadas_futuras(qs, hoje=None):
