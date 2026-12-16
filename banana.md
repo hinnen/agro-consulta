@@ -1740,7 +1740,7 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 | Campo | Valor |
 | ----- | ----- |
-| **`teste` git** | VERSION **27.26.229** · tip **`d0ff1632`** |
+| **`teste` git** | VERSION **27.26.229** · tip **`2da2e539`** (kit PREP; código pacote `d0ff1632`) |
 | **Loja hoje** | **v27.26.212** @ `fc2fcea9` |
 | **Corte isolado (PREP)** | **`2051b168`** · VERSION **27.26.229** · pai `fc2fcea9` |
 | **Volta** | `git push origin fc2fcea9:producao` · `docs/ROLLBACK-CHECKLIST-1612-pacote-unificado.md` |
