@@ -18,6 +18,7 @@ from produtos.fotos_lote_util import (
     avaliar_galeria,
     criar_lote,
     desfazer_lote,
+    escolher_produto,
     gerar_planilha,
     gravar_lote,
     ler_planilha,
@@ -492,9 +493,61 @@ class GravacaoTests(TestCase):
         self.assertContains(pagina, 'id="cadastro-btn-fotos-lote"')
         self.assertContains(pagina, 'id="fotos-lote-modal"')
         self.assertContains(pagina, 'id="fotos-lote-resultado"')
-        self.assertContains(pagina, "fotos_lote.js?v=9")
+        self.assertContains(pagina, "fotos_lote.js?v=10")
+        fonte_js = Path("produtos/static/produtos/js/fotos_lote.js").read_text(encoding="utf-8")
+        self.assertIn("/api/buscar/?q=", fonte_js)
+        self.assertIn("&limit=300&contexto=cadastro&incluir_saldo=0", fonte_js)
+        self.assertIn("linha.dataset.produtoId", fonte_js)
+        self.assertIn("fotos-lote-manual-selecao", fonte_js)
         detalhe = self.client.get("/produtos/cadastro-erp/produto/u1/")
         self.assertNotContains(detalhe, "cadastro-btn-fotos-lote")
+
+    def test_busca_canonica_por_gm_e_vinculo_manual_na_foto(self):
+        produto = _produto(
+            "foto-busca-gm",
+            "Ração Fictícia Cão Adulto 15kg",
+            marca="Marca de teste",
+            codigo="GM12345",
+        )
+        produto.codigo_barras = "7891234567890"
+        produto.save(update_fields=["codigo_barras"])
+        lote = criar_lote(
+            categoria="Racoes",
+            pares=self._par("adulto.jpg"),
+            mapa_planilha=None,
+            usuario=self.user,
+        )
+
+        with override_settings(AGRO_FONTE_CATALOGO="agro_pg"), patch(
+            "produtos.views.obter_conexao_mongo", return_value=(None, None)
+        ):
+            for termo in ("GM12345", "7891234567890", "Racao Ficticia Cao Adulto"):
+                resposta = self.client.get(
+                    "/api/buscar/",
+                    {
+                        "q": termo,
+                        "contexto": "cadastro",
+                        "limit": 300,
+                        "incluir_saldo": 0,
+                    },
+                )
+                self.assertEqual(resposta.status_code, 200)
+                encontrados = resposta.json().get("produtos", [])
+                corresponde = any(
+                    str(row.get("id")) == produto.produto_externo_id
+                    for row in encontrados
+                )
+                self.assertTrue(corresponde, f"Busca não encontrou pelo termo {termo!r}")
+
+        vinculo = escolher_produto(
+            lote_id=lote["lote_id"],
+            item_id=lote["itens"][0]["id"],
+            produto_id=produto.produto_externo_id,
+            usuario=self.user,
+        )
+        self.assertTrue(vinculo["ok"])
+        self.assertEqual(vinculo["item"]["produto_id"], produto.produto_externo_id)
+        self.assertEqual(vinculo["item"]["produto_nome"], produto.nome)
 
     def test_modal_antigo_nao_apaga_a_foto_nova(self):
         _produto("u4", "Areia Pipicat 4kg", marca="Pipicat")

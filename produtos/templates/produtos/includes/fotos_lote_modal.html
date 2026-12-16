@@ -31,9 +31,6 @@
       </div>
       <p id="fotos-lote-ajuda-planilha" class="fotos-lote-fase-seguinte text-sm font-semibold text-slate-600">A planilha só liga o nome do arquivo ao produto. Não mexe em preço nem estoque. Nada grava antes de você conferir.</p>
       <p id="fotos-lote-ajuda-manual" class="hidden text-sm font-semibold text-slate-600">Escolha o produto na lista para cada foto. Não mexe em preço nem estoque. Só grava em ficha sem foto, depois da confirmação.</p>
-      <label class="text-xs font-black uppercase text-slate-500" for="fotos-lote-busca">Achar produto
-        <input id="fotos-lote-busca" type="search" placeholder="Nome, GM ou código de barras" class="mt-1 block w-full min-h-[2.75rem] rounded-xl border-2 border-slate-300 bg-white px-3 text-base font-bold text-slate-900">
-      </label>
       <div id="fotos-lote-lista" class="fotos-lote-lista"></div>
       <div id="fotos-lote-hist" class="fotos-lote-hist hidden"></div>
     </div>
@@ -71,6 +68,14 @@
     width: 100%; min-height: 2.75rem; border: 2px solid #cbd5e1; border-radius: 0.75rem;
     font-weight: 800; color: #0f172a; background: #fff; padding: 0 0.6rem;
   }
+  .fotos-lote-item input[type="search"] {
+    width: 100%; min-height: 2.75rem; border: 2px solid #cbd5e1; border-radius: 0.75rem;
+    font-weight: 700; color: #0f172a; background: #fff; padding: 0 0.6rem;
+  }
+  .fotos-lote-item details { margin-top: 0.3rem; }
+  .fotos-lote-item summary { min-height: 2.5rem; display: flex; align-items: center; cursor: pointer; font-weight: 800; color: #334155; }
+  .fotos-lote-busca-status { margin: 0.2rem 0; font-size: 0.8rem; font-weight: 700; color: #334155; }
+  .fotos-lote-item :focus-visible { outline: 3px solid #047857; outline-offset: 2px; }
   .fotos-lote-item label { font-weight: 800; font-size: 0.75rem; text-transform: uppercase; color: #064e3b; }
   .fotos-lote-item input[type="checkbox"] { width: 1.15rem; height: 1.15rem; accent-color: #059669; }
   .fotos-lote-motivo { font-size: 0.85rem; font-weight: 700; color: #334155; }
@@ -79,4 +84,10 @@
   #fotos-lote-resultado ul { margin: 0.2rem 0 0.35rem 1.1rem; }
   #fotos-lote-resultado li { margin: 0.1rem 0; }
   #fotos-lote-gravar:disabled, #fotos-lote-conferir:disabled { cursor: wait; }
+  @media (max-width: 600px) {
+    .fotos-lote-item { grid-template-columns: minmax(0, 1fr) 4.5rem; }
+    .fotos-lote-item > label { grid-column: 1; grid-row: 1; }
+    .fotos-lote-item > img { grid-column: 2; grid-row: 1; }
+    .fotos-lote-item > div { grid-column: 1 / -1; min-width: 0; overflow-wrap: anywhere; }
+  }
 </style>
