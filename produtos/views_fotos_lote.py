@@ -10,6 +10,7 @@ from django.views.decorators.http import require_GET, require_POST
 
 from produtos.fotos_lote_util import (
     FotoLoteErro,
+    buscar_produtos_catalogo,
     catalogo_postgres_ligado,
     fotos_lote_modo_simplificado,
     criar_lote,
@@ -148,6 +149,35 @@ def api_fotos_lote_painel(request):
     try:
         ctx = _contexto(request)
         return JsonResponse(painel(request.GET.get("categoria") or "", empresa_id=ctx["empresa_id"]))
+    except FotoLoteErro as exc:
+        return _erro(exc)
+
+
+@login_required(login_url="/entrar/")
+@require_GET
+def api_fotos_lote_buscar(request):
+    """Catálogo ativo (PG) — nome, GM e EAN; não depende do Mongo nem da categoria do lote."""
+    if not catalogo_postgres_ligado():
+        return JsonResponse(
+            {
+                "ok": False,
+                "ligado": False,
+                "erro": "Fotos em lote só grava quando o catálogo da loja está no Agro. Aqui está desligado.",
+            },
+            status=403,
+        )
+    try:
+        _contexto(request)
+        termo = str(request.GET.get("q") or "").strip()
+        if not termo or len(termo) < 2 or (termo.isdigit() and len(termo) < 4):
+            return JsonResponse({"ok": True, "produtos": []})
+        try:
+            lim = int(request.GET.get("limit") or 120)
+        except (TypeError, ValueError):
+            lim = 120
+        return JsonResponse(
+            {"ok": True, "produtos": buscar_produtos_catalogo(termo, limit=lim)}
+        )
     except FotoLoteErro as exc:
         return _erro(exc)
 

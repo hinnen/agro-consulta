@@ -28,12 +28,28 @@ from produtos.fotos_lote_util import (
     nome_estavel,
     sugerir_produto,
     validar_imagem,
+    buscar_produtos_catalogo,
+    variantes_busca_catalogo,
 )
 from produtos.fotos_produto_util import versao_galeria
+from base.models import PerfilUsuario
 from produtos.models import FotoLoteItemAgro, Produto, ProdutoGestaoOverlayAgro
 
 FONTE = override_settings(AGRO_FONTE_CATALOGO="agro_pg", FOTOS_LOTE_MODO_SIMPLIFICADO=True)
 FONTE_COMPLETO = override_settings(AGRO_FONTE_CATALOGO="agro_pg", FOTOS_LOTE_MODO_SIMPLIFICADO=False)
+
+
+def _png(cor=(20, 140, 60)) -> bytes:
+    from PIL import Image, PngImagePlugin
+
+    im = Image.new("RGB", (90, 70), cor)
+    buf = io.BytesIO()
+    meta = PngImagePlugin.PngInfo()
+    meta.add_text("Comment", "<?xml version='1.0'?><metadata/>")
+    im.save(buf, format="PNG", pnginfo=meta)
+    dados = buf.getvalue()
+    assert b"<?xml" in dados[:400]
+    return dados
 
 
 def _jpeg(cor=(20, 140, 60)) -> bytes:
@@ -159,6 +175,8 @@ class ImagemTests(TestCase):
         jpeg, mime = validar_imagem(_jpeg())
         self.assertEqual(mime, "image/jpeg")
         self.assertTrue(jpeg.startswith(b"\xff\xd8"))
+        png_ok, _mime_png = validar_imagem(_png())
+        self.assertTrue(png_ok.startswith(b"\xff\xd8"))
 
     def test_zip_sem_extractall_recusa_caminho_e_estouro(self):
         fonte = Path("produtos/fotos_lote_util.py").read_text(encoding="utf-8")
@@ -493,10 +511,10 @@ class GravacaoTests(TestCase):
         self.assertContains(pagina, 'id="cadastro-btn-fotos-lote"')
         self.assertContains(pagina, 'id="fotos-lote-modal"')
         self.assertContains(pagina, 'id="fotos-lote-resultado"')
-        self.assertContains(pagina, "fotos_lote.js?v=12")
+        self.assertContains(pagina, "fotos_lote.js?v=13")
         fonte_js = Path("produtos/static/produtos/js/fotos_lote.js").read_text(encoding="utf-8")
-        self.assertIn("/api/buscar/?q=", fonte_js)
-        self.assertIn("&limit=300&contexto=cadastro&incluir_saldo=0", fonte_js)
+        self.assertIn("/api/produtos/cadastro/fotos-lote/buscar/?q=", fonte_js)
+        self.assertIn("&limit=300", fonte_js)
         self.assertIn("linha.dataset.produtoId", fonte_js)
         self.assertIn("fotos-lote-manual-selecao", fonte_js)
         self.assertIn("function variantesBuscaCompacta", fonte_js)
@@ -512,6 +530,34 @@ class GravacaoTests(TestCase):
         self.assertIn("A categoria do lote não limita a busca", renderer_busca)
         detalhe = self.client.get("/produtos/cadastro-erp/produto/u1/")
         self.assertNotContains(detalhe, "cadastro-btn-fotos-lote")
+
+    def test_variantes_busca_catalogo_e_api_fotos_lote_buscar(self):
+        variantes = variantes_busca_catalogo("billydog")
+        self.assertIn("billy dog", variantes)
+        produto = _produto(
+            "foto-busca-billy",
+            "Ração Billy Dog Adulto 15kg",
+            marca="Billy Dog",
+            codigo="GM7777",
+        )
+        with override_settings(AGRO_FONTE_CATALOGO="agro_pg"):
+            ids = {r["id"] for r in buscar_produtos_catalogo("billy", limit=40)}
+            self.assertIn(produto.produto_externo_id, ids)
+            PerfilUsuario.objects.get_or_create(
+                user=self.user,
+                defaults={"codigo_vendedor": "fl-billy", "senha_rapida": "x", "ativo": True},
+            )
+            session = self.client.session
+            session["gestao_pin_liberado"] = True
+            session["pdv_operador_user_id"] = self.user.id
+            session.save()
+            resposta = self.client.get(
+                "/api/produtos/cadastro/fotos-lote/buscar/",
+                {"q": "billydog", "limit": 80},
+            )
+        self.assertEqual(resposta.status_code, 200)
+        achados = {str(r.get("id")) for r in resposta.json().get("produtos", [])}
+        self.assertIn(produto.produto_externo_id, achados)
 
     def test_busca_canonica_por_gm_e_vinculo_manual_na_foto(self):
         produto = _produto(

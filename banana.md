@@ -1733,10 +1733,11 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 | ----------- | ------ | ------- | ------ |
 | Sugestão **#39** — dinheiro/Pix/cartão com entrega recebida **ontem** | **PDV-ENTREGA-PAGAMENTO-DATA** | **NÃO** | **27.26.217** |
 | Sugestão **#44** — via do entregador sem Plus Code | **PDV-ENT-VIA-LOCALIZACAO** | **NÃO** | **27.26.214** |
+| Fotos em lote — miniatura PNG ChatGPT, busca nome/GM/EAN | **FOTOS-LOTE-PREVIEW-BUSCA** | **NÃO** | **27.26.219** |
 | Fotos em lote — `gm0066`, `billydog`, vínculo em duas linhas | **FOTOS-LOTE-BUSCA-CATEGORIA** | merge **0168** no PC | **27.26.218** |
 | Fotos em lote — Conferir sobe pasta/foto (antes da busca) | **FOTOS-LOTE-MIGRATE-MERGE** | **SIM** `0168` | **27.26.218** |
 
-**Tip `teste`:** após push deste fix · VERSION **27.26.218** · merge `0168` (frete **0165** + fotos **0166/0167**) · inclui #39/#44/busca fotos. **Produção:** não enviado (loja **v27.26.212** @ `fc2fcea9`).
+**Tip `teste`:** VERSION **27.26.219** · busca fotos no catálogo PG + PNG com metadado XML na prévia · merge `0168` no PC local. **Produção:** não enviado (loja **v27.26.212** @ `fc2fcea9`).
 
 ### 🟡 Só no teste — Sugestão #39: pagamento de entrega em outro dia · 16/12
 
@@ -1774,6 +1775,17 @@ O Plus Code já existe em `ClienteAgro.plus_code` e `PedidoEntrega.plus_code`, e
 **Prova:** testes focados de tela, consultas `gm0066` / `billydog` e vínculo/gravação entre categorias passaram (**3/3**); toda a classe `GravacaoTests` passou (**14/14**) com migrations desativadas no banco temporário. Busca GM inclui o candidato de Ferragens e variantes de Rações; a busca separada mostra Billy Dog com categoria e código. `ModoSimplificadoTests.test_gravar_manual_so_sem_foto` segue falhando: `gravados=0` (esperado `1`), porque o teste chama gravação sem antes vincular via `escolher_produto`; a resposta é **“O destino não é o da conferência”**. A mesma asserção falhou na base anterior `30c2d269`, antes da busca. É uma falha preexistente no teste/fluxo de conferência, não regressão desta correção. Nenhuma alteração na Gestão.
 **Conferir no PC:** Ctrl+F5 → Cadastro → Fotos em lote → categoria **Rações** → buscar `gm0066` e `billydog`; conferir Ferragens/Rações e Billy Dog; vincular produtos a linhas diferentes. Fechar sem marcar a confirmação final para não gravar fotos durante a prova.
 **Produção:** não enviado. Esta correção fica somente em `teste`.
+
+### 🟡 Só no teste — Fotos em lote: prévia PNG + busca por nome · 16/12
+
+| Pacote | Status | Migrate | O quê |
+| ------ | ------ | ------- | ----- |
+| **FOTOS-LOTE-PREVIEW-BUSCA** | 🟡 Só no teste · VERSION **27.26.219** | **NÃO** | PNG exportado (ex. ChatGPT) não é mais rejeitado como SVG quando a assinatura é PNG/JPEG/WEBP; a miniatura volta na conferência. Busca por foto usa `/api/produtos/cadastro/fotos-lote/buscar/` (catálogo PG: nome, GM, EAN), com `billydog` → `billy dog`; JS `v=13`. |
+
+**Causa:** `validar_imagem` barrava `<?xml` nos primeiros 400 bytes — comum em metadado PNG — e a busca da tela ainda podia falhar em nome curto ou depender do `/api/buscar/` com Mongo.
+**Prova:** `ImagemTests` PNG com metadado XML · `test_variantes_busca_catalogo_e_api_fotos_lote_buscar` · busca `gm0066`/`billydog` (**5/5** OK, migrations off).
+**Conferir no PC:** Ctrl+F5 → Cadastro → Fotos em lote → Conferir com PNG do ChatGPT (miniatura visível) → buscar `billy`, `gm0050` e EAN na linha da foto.
+**Produção:** não enviado.
 
 ### 🟡 Só no teste — Fotos em lote: Conferir não subia foto/pasta · 16/12
 

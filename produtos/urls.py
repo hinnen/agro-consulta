@@ -1389,6 +1389,11 @@ urlpatterns = [
         name='api_fotos_lote_painel',
     ),
     path(
+        'api/produtos/cadastro/fotos-lote/buscar/',
+        views_fotos_lote.api_fotos_lote_buscar,
+        name='api_fotos_lote_buscar',
+    ),
+    path(
         'api/produtos/cadastro/fotos-lote/planilha/',
         views_fotos_lote.api_fotos_lote_planilha,
         name='api_fotos_lote_planilha',

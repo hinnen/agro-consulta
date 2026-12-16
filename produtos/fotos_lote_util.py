@@ -585,15 +585,27 @@ def _webp_simples(raw: bytes) -> bool:
     return raw[12:16] == b"VP8 "
 
 
+def _assinatura_imagem_binaria(raw: bytes) -> bool:
+    """PNG/JPEG/WEBP — metadado XML no meio do arquivo não vira SVG."""
+    if len(raw) < 12:
+        return False
+    if raw[:8] == b"\x89PNG\r\n\x1a\n":
+        return True
+    if raw[:3] == b"\xff\xd8\xff":
+        return True
+    return raw[:4] == b"RIFF" and raw[8:12] == b"WEBP"
+
+
 def validar_imagem(raw: bytes) -> tuple[bytes, str]:
     """JPG, PNG ou WEBP parado. Sem SVG, sem animação, sem serviço externo."""
     if not raw:
         raise FotoLoteErro("Foto vazia.")
     if len(raw) > MAX_ARQUIVO:
         raise FotoLoteErro("Foto grande demais.")
-    head = raw[:400].lstrip().lower()
-    if head.startswith(b"<") or b"<svg" in head or b"<?xml" in head:
-        raise FotoLoteErro("SVG não entra.")
+    if not _assinatura_imagem_binaria(raw):
+        head = raw[:400].lstrip().lower()
+        if head.startswith(b"<") or b"<svg" in head or b"<?xml" in head:
+            raise FotoLoteErro("SVG não entra.")
     try:
         from PIL import Image
     except Exception as exc:
@@ -966,6 +978,49 @@ def _produtos_categoria(
         )
     saida.sort(key=lambda r: (r["nome"].casefold(), r["id"]))
     return saida
+
+
+def variantes_busca_catalogo(termo: str) -> list[str]:
+    """Consultas alternativas para nome grudado (ex. billydog → billy dog)."""
+    bruto = str(termo or "").strip()
+    if not bruto:
+        return []
+    n = unicodedata.normalize("NFKD", bruto)
+    n = "".join(ch for ch in n if not unicodedata.combining(ch))
+    compacto = re.sub(r"[^a-z0-9]", "", n.casefold())
+    ordem = [bruto]
+    vistos = {bruto.casefold()}
+    if not re.fullmatch(r"[a-z]{5,}", compacto):
+        return ordem
+    for corte in (round(len(compacto) * 0.6), round(len(compacto) * 0.4)):
+        if corte < 3 or len(compacto) - corte < 2:
+            continue
+        variante = f"{compacto[:corte]} {compacto[corte:]}"
+        chave = variante.casefold()
+        if chave in vistos:
+            continue
+        vistos.add(chave)
+        ordem.append(variante)
+    return ordem
+
+
+def buscar_produtos_catalogo(termo: str, *, limit: int = 80) -> list[dict]:
+    """Busca no catálogo ativo (nome, GM, EAN) — não limita à categoria do lote."""
+    from produtos import catalogo_agro as cat_agro
+
+    lim = max(1, min(int(limit or 80), 300))
+    achados: list[dict] = []
+    vistos: set[str] = set()
+    for consulta in variantes_busca_catalogo(termo):
+        for row in cat_agro.buscar(consulta, limit=lim):
+            pid = str(row.get("id") or row.get("Id") or "").strip()
+            if not pid or pid in vistos:
+                continue
+            vistos.add(pid)
+            achados.append(row)
+            if len(achados) >= lim:
+                return achados
+    return achados
 
 
 def listar_categorias() -> list[str]:

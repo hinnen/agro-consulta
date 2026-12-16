@@ -257,7 +257,7 @@
 
   function variantesBuscaCompacta(query) {
     var compacto = normalizarBuscaCompacta(query);
-    if (!/^[a-z]{6,}$/.test(compacto)) return [];
+    if (!/^[a-z]{5,}$/.test(compacto)) return [];
     var cortes = [Math.round(compacto.length * 0.6), Math.round(compacto.length * 0.4)];
     var vistos = Object.create(null);
     return cortes.map(function (corte) {
@@ -280,33 +280,39 @@
   }
 
   function buscarNoMotor(query, controller) {
-    return fetch('/api/buscar/?q=' + encodeURIComponent(query) + '&limit=300&contexto=cadastro&incluir_saldo=0', {
-      credentials: 'same-origin',
-      signal: controller ? controller.signal : undefined
-    }).then(function (r) {
+    return fetch(
+      '/api/produtos/cadastro/fotos-lote/buscar/?q=' + encodeURIComponent(query) + '&limit=300',
+      {
+        credentials: 'same-origin',
+        signal: controller ? controller.signal : undefined
+      }
+    ).then(function (r) {
       return r.json().then(function (data) {
-        if (!r.ok || (data && data.erro)) throw new Error((data && data.erro) || 'Falha na busca.');
+        if (!r.ok || (data && data.erro) || data.ok === false) {
+          throw new Error((data && data.erro) || 'Falha na busca.');
+        }
         return data;
       });
     });
   }
 
+  function refinarResultadosBusca(rows, query) {
+    if (!rows || !rows.length || /\s/.test(query) || query.length < 4) return rows || [];
+    var filtrado = rows.filter(function (row) {
+      return produtoBateBuscaCompacta(row, query);
+    });
+    return filtrado.length ? filtrado : rows;
+  }
+
   function buscarNoMotorComPalavrasCompactadas(query, controller) {
     return buscarNoMotor(query, controller).then(function (data) {
-      var rows = data.produtos || [];
-      if (rows.length) return rows;
-      var variantes = variantesBuscaCompacta(query);
-      function tentarVariante(pos) {
-        if (pos >= variantes.length) return Promise.resolve([]);
-        return buscarNoMotor(variantes[pos], controller).then(function (alternativa) {
-          var exatos = (alternativa.produtos || []).filter(function (row) {
-            return produtoBateBuscaCompacta(row, query);
-          });
-          return exatos.length ? exatos : tentarVariante(pos + 1);
-        });
-      }
-      return tentarVariante(0);
+      return refinarResultadosBusca(data.produtos || [], query);
     });
+  }
+
+  function produtoTemFotoNaCategoria(id) {
+    var p = produtoDaCategoria(id);
+    return p ? !!p.tem_foto : false;
   }
 
   function mostrarResultadosBusca(linha, rows) {
@@ -320,7 +326,7 @@
     (rows || []).forEach(function (row) {
       var id = String(row && (row.id || row.Id || row._id) || '').trim();
       var p = produtoDaCategoria(id);
-      if (!id || (p && p.tem_foto && id !== atual) || ids[id]) return;
+      if (!id || (produtoTemFotoNaCategoria(id) && id !== atual) || ids[id]) return;
       ids[id] = true;
       produtosBusca[id] = row;
       html += '<option value="' + escapar(id) + '">' + escapar(rotuloProduto(row)) + '</option>';
@@ -442,7 +448,9 @@
       var manualId = 'fotos-lote-manual-' + String(item.id);
       linha.innerHTML =
         '<label><input type="checkbox"' + (item.produto_id ? '' : ' disabled') + '> Vai gravar</label>' +
-        (item.miniatura ? '<img alt="Miniatura" src="' + item.miniatura + '">' : '<img alt="" src="">') +
+        (item.miniatura
+          ? '<img alt="Miniatura" src="' + item.miniatura + '">'
+          : '<span class="fotos-lote-sem-previa" role="img" aria-label="Sem prévia">—</span>') +
         '<div><strong>' + escapar(item.arquivo) + '</strong><div class="fotos-lote-motivo">' + escapar(item.motivo || '') + '</div>' +
         '<div class="fotos-lote-detalhe">' + escapar(detalheItem(item)) + '</div>' +
         '<div class="fotos-lote-vinculado" aria-live="polite">' + (item.produto_id ? 'Vinculado: ' + escapar(nomeDoProduto(item.produto_id, item.produto_nome)) : 'Sem produto vinculado.') + '</div>' +
@@ -481,7 +489,7 @@
         chaveGravar = '';
         gravarBtn.disabled = true;
       });
-      if (img && img.src) {
+      if (img && img.tagName === 'IMG' && img.src) {
         img.addEventListener('click', function () {
           var aberto = document.getElementById('fotos-lote-zoom');
           if (!aberto) return;
