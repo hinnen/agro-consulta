@@ -9,7 +9,10 @@ import makeWASocket, {
   downloadContentFromMessage,
   downloadMediaMessage,
   fetchLatestBaileysVersion,
+  generateWAMessageFromContent,
+  isJidGroup,
   normalizeMessageContent,
+  proto,
   useMultiFileAuthState,
 } from "@whiskeysockets/baileys";
 import fs from "node:fs";
@@ -33,7 +36,9 @@ carregarEnv(path.join(__dirname, "..", ".env.wa-servidor"));
 
 const BASE = (process.env.AGRO_WA_DJANGO_URL || "http://127.0.0.1:8000").replace(/\/+$/, "");
 const TOKEN = process.env.AGRO_WA_BRIDGE_TOKEN || "gm-agro-wa-ponte-local";
-const AUTH = path.join(__dirname, "auth");
+const AUTH = process.env.AGRO_WA_AUTH_DIR
+  ? path.resolve(process.env.AGRO_WA_AUTH_DIR)
+  : path.join(__dirname, "auth");
 const AGENDA_FILE = path.join(__dirname, "contatos_agenda.json");
 const LID_FILE = path.join(__dirname, "lid_map.json");
 const SYNC_FILE = path.join(__dirname, "last_agenda_foto_sync.txt");
@@ -2118,6 +2123,157 @@ async function audioParaZap(buf, mime) {
   }
 }
 
+const PRIVACY_MODE_TS_OFFSET = 77980457;
+
+function pixPrivacyModeTs() {
+  return String(Math.floor(Date.now() / 1000) - PRIVACY_MODE_TS_OFFSET);
+}
+
+function pixBizAttrs(extra) {
+  return {
+    actual_actors: "2",
+    host_storage: "2",
+    privacy_mode_ts: pixPrivacyModeTs(),
+    ...(extra || {}),
+  };
+}
+
+function buildMixedNativeFlowBizNode() {
+  return {
+    tag: "biz",
+    attrs: pixBizAttrs(),
+    content: [
+      {
+        tag: "interactive",
+        attrs: { type: "native_flow", v: "1" },
+        content: [{ tag: "native_flow", attrs: { v: "9", name: "mixed" } }],
+      },
+      { tag: "quality_control", attrs: { source_type: "third_party" } },
+    ],
+  };
+}
+
+function buildPaymentBizNode(flowName) {
+  return {
+    tag: "biz",
+    attrs: pixBizAttrs({ native_flow_name: flowName }),
+  };
+}
+
+function tipoPixKey(chave) {
+  const bruto = String(chave || "").trim();
+  if (bruto.includes("@")) return "EMAIL";
+  const dig = bruto.replace(/\D/g, "");
+  if (dig.length === 11) return "CPF";
+  if (dig.length === 14) return "EVP";
+  if (bruto.startsWith("+") || (dig.length >= 10 && dig.length <= 13)) return "PHONE";
+  return "EVP";
+}
+
+async function relayInteractivePix(jid, interactiveMessage) {
+  const userJid = sock && sock.user && sock.user.id ? sock.user.id : "";
+  const waMessage = generateWAMessageFromContent(jid, { interactiveMessage }, { userJid });
+  const bizNode = buildPaymentBizNode("payment_info");
+  const botNode = { tag: "bot", attrs: { biz_bot: "1" } };
+  const additionalNodes = isJidGroup(jid) ? [bizNode] : [botNode, bizNode];
+  await sock.relayMessage(jid, waMessage.message, {
+    messageId: waMessage.key.id,
+    additionalNodes,
+  });
+  return waMessage;
+}
+
+async function relayInteractiveCopy(jid, interactiveMessage) {
+  const userJid = sock && sock.user && sock.user.id ? sock.user.id : "";
+  const waMessage = generateWAMessageFromContent(jid, { interactiveMessage }, { userJid });
+  const bizNode = buildMixedNativeFlowBizNode();
+  const botNode = { tag: "bot", attrs: { biz_bot: "1" } };
+  const additionalNodes = isJidGroup(jid) ? [bizNode] : [botNode, bizNode];
+  await sock.relayMessage(jid, waMessage.message, {
+    messageId: waMessage.key.id,
+    additionalNodes,
+  });
+  return waMessage;
+}
+
+function nativeFlowMessage(buttons) {
+  return proto.Message.InteractiveMessage.NativeFlowMessage.create({
+    buttons: buttons.map((b) =>
+      proto.Message.InteractiveMessage.NativeFlowMessage.NativeFlowButton.create(b)
+    ),
+    messageParamsJson: "{}",
+    messageVersion: 1,
+  });
+}
+
+async function enviarPixComBotao(jidOrList, intro, chave) {
+  const destinos = Array.isArray(jidOrList)
+    ? jidOrList.filter(Boolean)
+    : [jidOrList].filter(Boolean);
+  const corpo = String(intro || "").trim() || "Chave Pix";
+  const code = String(chave || "").trim().replace(/\u200b/g, "");
+  if (!destinos.length) throw new Error("sem destino jid");
+  if (!code) {
+    return enviarComRetry(destinos, { text: corpo });
+  }
+  let lastErr = null;
+  for (const jid of destinos) {
+    try {
+      const paymentBtn = {
+        name: "payment_info",
+        buttonParamsJson: JSON.stringify({
+          payment_settings: [
+            {
+              type: "pix_static_code",
+              pix_static_code: {
+                merchant_name: "Copiar chave Pix",
+                key: code,
+                key_type: tipoPixKey(code),
+              },
+            },
+          ],
+        }),
+      };
+      const interactiveMessage = proto.Message.InteractiveMessage.create({
+        body: proto.Message.InteractiveMessage.Body.create({ text: corpo }),
+        footer: proto.Message.InteractiveMessage.Footer.create({ text: "Pix" }),
+        nativeFlowMessage: nativeFlowMessage([paymentBtn]),
+      });
+      console.log("pix payment_info ->", jid, tipoPixKey(code));
+      return await relayInteractivePix(jid, interactiveMessage);
+    } catch (e1) {
+      lastErr = e1;
+      console.error("pix payment_info:", e1.message || e1);
+    }
+    try {
+      const copyBtn = {
+        name: "cta_copy",
+        buttonParamsJson: JSON.stringify({
+          display_text: "Copiar chave Pix",
+          copy_code: code,
+        }),
+      };
+      const interactiveMessage = proto.Message.InteractiveMessage.create({
+        body: proto.Message.InteractiveMessage.Body.create({ text: corpo }),
+        footer: proto.Message.InteractiveMessage.Footer.create({ text: "Pix" }),
+        nativeFlowMessage: nativeFlowMessage([copyBtn]),
+      });
+      console.log("pix cta_copy ->", jid);
+      return await relayInteractiveCopy(jid, interactiveMessage);
+    } catch (e2) {
+      lastErr = e2;
+      console.error("pix cta_copy:", e2.message || e2);
+    }
+    try {
+      console.warn("pix fallback texto ->", jid);
+      return await enviarComRetry(jid, { text: corpo + "\n\n" + code });
+    } catch (e3) {
+      lastErr = e3;
+    }
+  }
+  throw lastErr || new Error("pix_copy falhou");
+}
+
 async function enviarComRetry(jidOrList, content) {
   const destinos = Array.isArray(jidOrList)
     ? jidOrList.filter(Boolean)
@@ -2220,7 +2376,6 @@ async function puxarSaida() {
             continue;
           }
         } else if (tipo === "pix_copy") {
-          /* legado: botão cta_copy quebrava no celular — manda texto limpo */
           if (!txt.trim()) {
             await post("/api/atendimento-whatsapp/bridge/saida-ok/", {
               ids: [item.id],
@@ -2240,10 +2395,8 @@ async function puxarSaida() {
             intro = "Chave Pix";
           }
           const dest = destinosEnvio(item);
-          const corpo =
-            (intro || "Chave Pix") +
-            (chave ? "\n\n" + chave : "");
-          const sent = await enviarComRetry(dest, { text: corpo });
+          console.log("enviando pix_copy ->", dest.join("|"), "chave_len=", chave.length);
+          const sent = await enviarPixComBotao(dest, intro, chave);
           const waId = sent && sent.key && sent.key.id;
           await post("/api/atendimento-whatsapp/bridge/saida-ok/", {
             ids: [item.id],

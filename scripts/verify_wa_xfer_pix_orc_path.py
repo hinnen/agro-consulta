@@ -80,15 +80,16 @@ def test_arquivos() -> None:
     check("util_xfer_ja_loja", "Já está nessa loja" in util)
     check("estado_xfer_api", "xfer_avisar_cliente" in views)
 
-    # Pix plain (sem cta_copy ativo)
+    # Pix com botão Copiar (ponte cta_copy ou Z-API send-button-pix)
     check("rec_feat_fiado_pix", "feat_fiado_pix" in rec)
     check("util_montar_lote_pix", "def montar_lote_pix" in util)
+    check("util_montar_pix_copy", "def montar_pix_copy_texto" in util)
     check("util_anti_link", "def _chave_pix_anti_link" in util)
     check("util_enfileirar_pix", "def enfileirar_pix_com_botao" in util)
-    check("util_pix_lote_texto", "_enviar_lote_bot(conversa, lote, c)" in util)
-    check("util_sem_tipo_pix_copy_envio", 'tipo_midia="pix_copy"' not in util.split("def enfileirar_pix_com_botao")[1][:800])
-    check("bridge_sem_generateWA_cta", "generateWAMessageFromContent" not in bridge and "Copiar chave Pix" not in bridge)
-    check("bridge_pix_legado_texto", "pix_copy" in bridge and ("legado" in bridge.lower() or "texto limpo" in bridge.lower()))
+    check("util_pix_copy_tipo", 'tipo_midia="pix_copy"' in util.split("def enfileirar_pix_com_botao")[1][:900])
+    check("util_zapi_pix_btn", "def enviar_botao_pix_zapi" in util)
+    check("bridge_pix_cta", "generateWAMessageFromContent" in bridge and "Copiar chave Pix" in bridge)
+    check("bridge_pix_copy", "enviarPixComBotao" in bridge and 'tipo === "pix_copy"' in bridge)
 
     # Orçamento PDV
     check("pdv_btn_celular", 'id="pdv-step1-enviar-whatsapp"' in step and ">Celular<" in step.replace(" ", ""))

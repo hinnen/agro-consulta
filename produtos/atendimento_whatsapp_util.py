@@ -288,7 +288,12 @@ def zapi_cfg() -> tuple[str, str, str, str, str]:
         or ""
     ).strip()
     numero = (getattr(settings, "AGRO_WA_ZAPI_NUMERO", "") or "").strip()
-    token = (getattr(settings, "AGRO_WA_ZAPI_TOKEN", "") or "").strip()
+    token = (
+        (getattr(settings, "AGRO_WA_ZAPI_TOKEN", "") or "")
+        or os.environ.get("ZAPI_OMNI_TOKEN")
+        or os.environ.get("AGRO_WA_ZAPI_INSTANCE_TOKEN")
+        or ""
+    ).strip()
     return url, canal, secret, numero, token
 
 
@@ -354,6 +359,63 @@ def corpo_botoes_loja(phone: str, message: str) -> dict:
             ],
         },
     }
+
+
+def _tipo_chave_pix_zapi(chave: str) -> str:
+    bruto = str(chave or "").strip()
+    if "@" in bruto:
+        return "EMAIL"
+    dig = re.sub(r"\D+", "", bruto)
+    if len(dig) == 11:
+        return "CPF"
+    if len(dig) == 14:
+        return "CNPJ"
+    if bruto.startswith("+") or 10 <= len(dig) <= 13:
+        return "PHONE"
+    return "EVP"
+
+
+def enviar_botao_pix_zapi(phone: str, chave: str, *, titulo_botao: str = "Copiar chave Pix") -> dict:
+    """Botão Pix nativo Z-API Omni (mesma família do menu Centro/Vila)."""
+    if not zapi_ativo():
+        return {"ok": False, "usou": False, "erro": "Z-API sem config."}
+    fone = _telefone_zapi(phone)
+    pix_key = str(chave or "").strip()
+    if not fone or not pix_key:
+        return {"ok": False, "usou": False, "erro": "Telefone ou chave Pix vazios."}
+    _url, canal, secret, _numero, token = zapi_cfg()
+    if not token:
+        return {"ok": False, "usou": False, "erro": "canal sem token"}
+    corpo = {
+        "phone": fone,
+        "pixKey": pix_key,
+        "type": _tipo_chave_pix_zapi(pix_key),
+        "merchantName": (titulo_botao or "Copiar chave Pix")[:32],
+    }
+    req = urllib.request.Request(
+        f"https://zapi.omni.z-api.io/channels/{canal}/token/{token}/send-button-pix",
+        data=json.dumps(corpo).encode("utf-8"),
+        headers={
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + secret,
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=25) as resp:
+            raw = resp.read().decode("utf-8", errors="replace")
+    except urllib.error.HTTPError as exc:
+        detalhe = exc.read().decode("utf-8", errors="replace")[:180]
+        return {"ok": False, "usou": True, "erro": detalhe or f"Z-API recusou ({int(exc.code or 0)})."}
+    except Exception:
+        return {"ok": False, "usou": True, "erro": "Z-API não respondeu."}
+    data = json.loads(raw) if raw else {}
+    if not isinstance(data, dict):
+        data = {}
+    message_id = str(data.get("messageId") or data.get("id") or "")[:80]
+    if not message_id:
+        return {"ok": False, "usou": True, "erro": "Z-API não devolveu id."}
+    return {"ok": True, "usou": True, "message_id": message_id}
 
 
 def enviar_botoes_loja(phone: str, message: str) -> dict:
@@ -936,7 +998,7 @@ def _enviar_zapi_mensagem(m: WhatsAppMensagemAgro) -> str:
     if not numero and destino.endswith("@s.whatsapp.net"):
         numero = _telefone_zapi(destino.split("@")[0])
     tipo = (m.tipo_midia or "").strip().lower()
-    if tipo and tipo not in ("", "text", "chat", "image", "audio"):
+    if tipo and tipo not in ("", "text", "chat", "image", "audio", "pix_copy"):
         raise RuntimeError("mídia pela Z-API ainda não")
     if not token:
         raise RuntimeError("canal sem token")
@@ -964,6 +1026,28 @@ def _enviar_zapi_mensagem(m: WhatsAppMensagemAgro) -> str:
     elif tipo == "audio":
         corpo = _corpo_audio_zapi(m, destino_envio)
         caminho = "send-audio"
+    elif tipo == "pix_copy":
+        intro, chave = _partir_texto_pix_copy(m.texto or "")
+        fone = numero or _telefone_zapi(destino_envio.split("@")[0])
+        if intro:
+            intro_req = urllib.request.Request(
+                f"https://zapi.omni.z-api.io/channels/{canal}/token/{token}/send-text",
+                data=json.dumps({"phone": destino_envio, "message": intro}).encode("utf-8"),
+                headers={
+                    "Content-Type": "application/json",
+                    "Authorization": "Bearer " + secret,
+                },
+                method="POST",
+            )
+            try:
+                with urllib.request.urlopen(intro_req, timeout=25):
+                    pass
+            except Exception:
+                pass
+        out = enviar_botao_pix_zapi(fone or destino_envio.split("@")[0], chave or intro)
+        if not out.get("ok"):
+            raise RuntimeError(str(out.get("erro") or "Pix Z-API falhou"))
+        return str(out.get("message_id") or "")
     else:
         corpo = {"phone": destino_envio, "message": m.texto or ""}
         caminho = "send-text"
@@ -1127,8 +1211,30 @@ def _intro_pix_limpo(cfg: dict) -> str:
     linhas = [f"Chave Pix da *{empresa}*"]
     if titular:
         linhas.append(f"Titular: *{titular}*")
-    linhas.append("Segure a mensagem de baixo e toque em *Copiar*.")
+    linhas.append("Toque em *Copiar chave Pix* abaixo.")
     return "\n".join(linhas)
+
+
+def _partir_texto_pix_copy(texto: str) -> tuple[str, str]:
+    bruto = str(texto or "")
+    if PIX_COPY_SEP in bruto:
+        intro, chave = bruto.split(PIX_COPY_SEP, 1)
+        return intro.strip(), chave.strip().replace("\u200b", "")
+    return bruto.strip(), ""
+
+
+def montar_pix_copy_texto(cfg: dict | None = None) -> str:
+    """Texto da fila com intro + separador + chave (botão na ponte ou Z-API)."""
+    from produtos.atendimento_whatsapp_bot_config import BOT_DEFAULT
+
+    c = cfg if cfg is not None else BOT_DEFAULT
+    chave = str(c.get("pix_chave") or "").strip()
+    if not chave:
+        sem = str(c.get("msg_pix_sem_chave") or BOT_DEFAULT.get("msg_pix_sem_chave") or "").strip()
+        return sem
+    lote = montar_lote_pix(c)
+    intro = lote[0] if lote else _intro_pix_limpo(c)
+    return f"{intro}\n{PIX_COPY_SEP}\n{chave}"
 
 
 def montar_lote_pix(cfg: dict | None = None) -> list[str]:
@@ -1169,14 +1275,128 @@ def _chave_pix_anti_link(chave: str) -> str:
 
 
 def enfileirar_pix_com_botao(conversa: WhatsAppConversaAgro, cfg: dict | None = None) -> None:
-    """2 msgs texto: intro + chave (sem botão Business — quebra no celular)."""
+    """1 msg pix_copy: intro + botão Copiar na ponte ou send-button-pix na Z-API."""
     from produtos.atendimento_whatsapp_bot_config import BOT_DEFAULT
 
     c = cfg if cfg is not None else BOT_DEFAULT
-    lote = montar_lote_pix(c)
-    if not lote:
+    texto = montar_pix_copy_texto(c)
+    if not str(texto or "").strip() or PIX_COPY_SEP not in texto:
+        if texto:
+            _enviar_lote_bot(conversa, [texto], c)
         return
-    _enviar_lote_bot(conversa, lote, c)
+    _enfileirar_saida(
+        conversa,
+        texto[:TEXTO_MAX],
+        direcao=WhatsAppMensagemAgro.DIRECAO_BOT,
+        autor="Bot",
+        tipo_midia="pix_copy",
+    )
+
+
+def _zapi_destino_lid(conversa: WhatsAppConversaAgro) -> str:
+    _url, canal, secret, _numero, token = zapi_cfg()
+    destino = (_jid_envio(conversa) or "").strip()
+    numero = _telefone_zapi(getattr(conversa, "telefone", "") or "")
+    if not numero and destino.endswith("@s.whatsapp.net"):
+        numero = _telefone_zapi(destino.split("@")[0])
+    destino_envio = destino if destino.endswith("@lid") else ""
+    if not destino_envio and numero and token:
+        try:
+            req_chat = urllib.request.Request(
+                f"https://zapi.omni.z-api.io/instances/{canal}/token/{token}/chats/{numero}",
+                headers={"Authorization": "Bearer " + secret, "User-Agent": "Mozilla/5.0"},
+            )
+            with urllib.request.urlopen(req_chat, timeout=10) as resp:
+                chat = json.loads(resp.read().decode("utf-8", errors="replace") or "{}")
+            lid = str((chat or {}).get("lid") or "").strip()
+            if lid.endswith("@lid"):
+                destino_envio = lid
+            elif lid.isdigit() and len(lid) >= 10:
+                destino_envio = lid + "@lid"
+        except Exception:
+            destino_envio = ""
+    return destino_envio
+
+
+def _zapi_enviar_texto_conversa(conversa: WhatsAppConversaAgro, mensagem: str) -> str:
+    _url, canal, secret, _numero, token = zapi_cfg()
+    destino_envio = _zapi_destino_lid(conversa)
+    if not destino_envio or not token:
+        return ""
+    corpo = {"phone": destino_envio, "message": str(mensagem or "").strip()}
+    req = urllib.request.Request(
+        f"https://zapi.omni.z-api.io/channels/{canal}/token/{token}/send-text",
+        data=json.dumps(corpo).encode("utf-8"),
+        headers={
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + secret,
+        },
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=25) as resp:
+        raw = resp.read().decode("utf-8", errors="replace")
+    data = json.loads(raw) if raw else {}
+    if not isinstance(data, dict):
+        return ""
+    return str(data.get("messageId") or data.get("id") or "")[:80]
+
+
+def enviar_pix_copy_atendente(
+    *,
+    conversa_id: int,
+    autor: str = "",
+    cfg: dict | None = None,
+) -> tuple[bool, str]:
+    from produtos.atendimento_whatsapp_bot_config import carregar_bot
+    from produtos.models import WhatsAppConversaAgro
+
+    c = cfg if cfg is not None else carregar_bot()
+    if not str(c.get("pix_chave") or "").strip():
+        return False, "Chave Pix não configurada neste bot."
+    try:
+        conv = WhatsAppConversaAgro.objects.get(pk=int(conversa_id))
+    except (WhatsAppConversaAgro.DoesNotExist, TypeError, ValueError):
+        return False, "Conversa não encontrada."
+    texto = montar_pix_copy_texto(c)
+    if not texto:
+        return False, "Não foi possível montar a chave Pix."
+    intro, chave = _partir_texto_pix_copy(texto) if PIX_COPY_SEP in texto else (texto, "")
+    if zapi_ativo() and chave:
+        fone = str(conv.telefone or "").strip()
+        if fone:
+            try:
+                if intro:
+                    _zapi_enviar_texto_conversa(conv, intro)
+                out = enviar_botao_pix_zapi(fone, chave)
+                if out.get("ok"):
+                    wa_id = str(out.get("message_id") or "")[:80]
+                    responder_bot(
+                        conv,
+                        intro or "Chave Pix",
+                        ja_enviado=True,
+                        wa_id=wa_id,
+                    )
+                    return True, ""
+            except Exception:
+                pass
+    if PIX_COPY_SEP not in texto:
+        m = _enfileirar_saida(
+            conv,
+            texto[:TEXTO_MAX],
+            direcao=WhatsAppMensagemAgro.DIRECAO_OUT,
+            autor=autor or "Loja",
+        )
+        if m.pendente_envio:
+            return True, ""
+        return False, "Não enfileirou a mensagem Pix."
+    _enfileirar_saida(
+        conv,
+        texto[:TEXTO_MAX],
+        direcao=WhatsAppMensagemAgro.DIRECAO_OUT,
+        autor=autor or "Loja",
+        tipo_midia="pix_copy",
+    )
+    return True, ""
 
 
 PIX_COOLDOWN_SEG = 3600
@@ -2638,7 +2858,8 @@ def _enfileirar_saida(
         conversa.aguardando_loja = False
         conversa.save(update_fields=["aguardando_loja"])
     if not ja_enviado:
-        if zapi_ativo():
+        tipo_fila = (tipo_midia or "").strip().lower()
+        if zapi_ativo() and tipo_fila != "pix_copy":
             _agendar_envio_zapi(m)
         elif evo_ativo():
             _agendar_envio_evolution(m)
@@ -4538,8 +4759,6 @@ def _jid_envio(conv: WhatsAppConversaAgro) -> str:
 
 def listar_saida_pendente(limit: int = 20) -> list[dict]:
     """Reivindica msgs pendentes (lock via liberar_envio_em) — evita 2 pontes mandarem a mesma."""
-    if zapi_ativo():
-        return []
     lim = max(1, min(int(limit or 20), 50))
     agora = timezone.now()
     lock_ate = agora + timedelta(seconds=90)
@@ -4549,8 +4768,10 @@ def listar_saida_pendente(limit: int = 20) -> list[dict]:
             .select_related("conversa")
             .filter(pendente_envio=True, apagada=False)
             .filter(Q(liberar_envio_em__isnull=True) | Q(liberar_envio_em__lte=agora))
-            .order_by("id")[:lim]
         )
+        if zapi_ativo():
+            qs = qs.filter(tipo_midia__iexact="pix_copy")
+        qs = qs.order_by("id")[:lim]
         rows = list(qs)
         if rows:
             WhatsAppMensagemAgro.objects.filter(pk__in=[m.pk for m in rows]).update(liberar_envio_em=lock_ate)
