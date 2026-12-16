@@ -3359,12 +3359,40 @@
     text-align: center;
   }
   .pdv-payment-fechar-modal-panel {
-    width: min(92vw, 78rem) !important;
-    max-width: min(92vw, 78rem) !important;
+    width: min(96vw, 82rem) !important;
+    max-width: min(96vw, 82rem) !important;
     min-height: min(72dvh, 42rem) !important;
     height: auto !important;
     padding: clamp(1.5rem, 3.2vh, 2.75rem) clamp(1.5rem, 3.5vw, 3rem) !important;
     gap: clamp(1.15rem, 2.4vh, 1.85rem) !important;
+  }
+  #pdv-cartao-dia-anterior {
+    max-width: 100%;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  #pdv-cartao-dia-anterior .pdv-cartao-dia-choices {
+    width: 100%;
+    max-width: min(100%, 76rem);
+    margin-left: auto;
+    margin-right: auto;
+  }
+  #pdv-cartao-dia-anterior .pdv-cartao-dia-choice-btn {
+    width: 100%;
+    font-size: clamp(0.62rem, 1.15vw, 0.95rem);
+    line-height: 1.15;
+    letter-spacing: 0.02em;
+    padding-left: clamp(0.65rem, 1.5vw, 1.25rem);
+    padding-right: clamp(0.65rem, 1.5vw, 1.25rem);
+    min-height: clamp(3rem, 7vh, 3.75rem);
+  }
+  .pdv-payment-fechar-modal-panel:has(#pdv-cartao-dia-anterior:not(.hidden)) {
+    min-height: min(78dvh, 46rem) !important;
+    gap: clamp(0.85rem, 1.8vh, 1.35rem) !important;
+  }
+  .pdv-payment-fechar-modal-panel:has(#pdv-cartao-dia-anterior:not(.hidden)) .pdv-payment-fechar-actions {
+    min-height: clamp(6.5rem, 16vh, 9.5rem);
+    margin-top: 0.15rem;
   }
   .pdv-payment-fechar-kicker {
     font-size: clamp(1rem, 1.8vw, 1.25rem);

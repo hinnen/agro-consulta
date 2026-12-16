@@ -467,9 +467,9 @@
         <p class="text-center text-[11px] font-black uppercase tracking-wide text-amber-800">Entrega de outro dia</p>
         <p class="mt-1 text-center text-lg font-black leading-tight text-amber-950 sm:text-xl">Em que dia o pagamento desta entrega foi recebido?</p>
         <p class="mx-auto mt-1 max-w-md text-center text-sm font-bold leading-snug text-amber-900">A data vale para todas as formas pagas nesta venda. Se escolher outro dia, esses valores ficam fora do esperado do caixa de hoje. Fiado não é alterado.</p>
-        <div class="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-          <button type="button" id="pdv-cartao-dia-hoje" class="pdv-action-btn min-h-[3.25rem] rounded-xl border-2 border-emerald-600 bg-white px-3 text-sm font-black uppercase text-emerald-900">Recebido hoje</button>
-          <button type="button" id="pdv-cartao-dia-ontem" class="pdv-action-btn min-h-[3.25rem] rounded-xl border-2 border-amber-600 bg-white px-3 text-sm font-black uppercase text-amber-950">Recebido ontem</button>
+        <div class="pdv-cartao-dia-choices mt-3 grid grid-cols-1 gap-2">
+          <button type="button" id="pdv-cartao-dia-hoje" class="pdv-cartao-dia-choice-btn pdv-action-btn min-h-[3.25rem] rounded-xl border-2 border-emerald-600 bg-white px-3 font-black uppercase text-emerald-900 whitespace-nowrap">RECEBIDO HOJE - CONTARÁ NO CAIXA DE HOJE</button>
+          <button type="button" id="pdv-cartao-dia-ontem" class="pdv-cartao-dia-choice-btn pdv-action-btn min-h-[3.25rem] rounded-xl border-2 border-amber-600 bg-white px-3 font-black uppercase text-amber-950 whitespace-nowrap">RECEBIDO ONTEM - CONTARÁ NO CAIXA DE ONTEM</button>
         </div>
         <div class="mt-2 flex justify-center">
           <button type="button" id="pdv-cartao-dia-outro" class="pdv-action-btn min-h-[2.25rem] rounded-lg border-2 border-slate-500 bg-white px-3 text-xs font-black uppercase tracking-wide text-slate-800">Outra data</button>

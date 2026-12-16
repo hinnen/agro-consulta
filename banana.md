@@ -1731,25 +1731,25 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 | Renan testa | Pacote | Migrate | Versão |
 | ----------- | ------ | ------- | ------ |
-| Sugestão **#39** — dinheiro/Pix/cartão com entrega recebida **ontem** | **PDV-ENTREGA-PAGAMENTO-DATA** | **NÃO** | **27.26.217** |
+| Sugestão **#39** — dinheiro/Pix/cartão com entrega recebida **ontem** | **PDV-ENTREGA-PAGAMENTO-DATA** | **NÃO** | **27.26.220** |
 | Sugestão **#44** — via do entregador sem Plus Code | **PDV-ENT-VIA-LOCALIZACAO** | **NÃO** | **27.26.214** |
 | Fotos em lote — miniatura PNG ChatGPT, busca nome/GM/EAN | **FOTOS-LOTE-PREVIEW-BUSCA** | **NÃO** | **27.26.219** |
 | Fotos em lote — `gm0066`, `billydog`, vínculo em duas linhas | **FOTOS-LOTE-BUSCA-CATEGORIA** | merge **0168** no PC | **27.26.218** |
 | Fotos em lote — Conferir sobe pasta/foto (antes da busca) | **FOTOS-LOTE-MIGRATE-MERGE** | **SIM** `0168` | **27.26.218** |
 
-**Tip `teste`:** VERSION **27.26.219** · busca fotos no catálogo PG + PNG com metadado XML na prévia · merge `0168` no PC local. **Produção:** não enviado (loja **v27.26.212** @ `fc2fcea9`).
+**Tip `teste`:** VERSION **27.26.220** · #39 rótulos **RECEBIDO HOJE/ONTEM — CONTARÁ NO CAIXA** no overlay fechar · fotos prévia/busca **27.26.219** · merge `0168` no PC local. **Produção:** não enviado (loja **v27.26.212** @ `fc2fcea9`).
 
 ### 🟡 Só no teste — Sugestão #39: pagamento de entrega em outro dia · 16/12
 
 | Pacote | Status | Migrate | O quê |
 | ------ | ------ | ------- | ----- |
-| **PDV-ENTREGA-PAGAMENTO-DATA** | 🟡 Só no teste · VERSION **27.26.217** | **NÃO** | Ao fechar no PDV uma entrega antiga já paga, a data escolhida vale para todas as formas pagas (exceto Fiado), não apenas cartão/Pix. Valores recebidos em outro dia não entram no esperado do caixa de hoje; o fechamento mostra o aviso com data e formas. |
+| **PDV-ENTREGA-PAGAMENTO-DATA** | 🟡 Só no teste · VERSION **27.26.220** | **NÃO** | Ao fechar no PDV uma entrega antiga já paga, a data escolhida vale para todas as formas pagas (exceto Fiado), não apenas cartão/Pix. Valores recebidos em outro dia não entram no esperado do caixa de hoje; o fechamento mostra o aviso com data e formas. Botões do overlay: **RECEBIDO HOJE - CONTARÁ NO CAIXA DE HOJE** / **RECEBIDO ONTEM - CONTARÁ NO CAIXA DE ONTEM** (Renan OK fluxo 16/12). |
 
 O registro anterior cobria somente cartão/Pix. A correção mantém a regra antiga para vendas mistas já gravadas sem a marca nova, para não retirar dinheiro do fechamento por engano; novas linhas pagas carregam `data_recebimento_entrega`. Sem alteração da data de criação da venda e sem migração.
 
 **Integração:** PR **#504** mergeado em `teste` (merge local na nuvem · 16/12; `gh pr merge` sem credencial). Código **`58fb9610`**.
 **Prova (nuvem 16/12):** `python scripts/verify_cartao_entrega_dia_anterior.py` **81/81** · `node --check` nos scripts do PDV · `git diff --check`. `manage.py test` fotos: bloqueado por conflito de migrations **0165** × **0167** (já conhecido no teste).
-**Conferir no PC:** Ctrl+F5 · `/pdv/` · retomar entrega de dia anterior já paga · escolher forma paga e **Recebido ontem** · fechar a venda · conferir aviso no fechamento da caixa e se os valores não entram no esperado de hoje.
+**Conferir no PC:** Ctrl+F5 · `/pdv/` · retomar entrega de dia anterior já paga · escolher forma paga e **RECEBIDO ONTEM - CONTARÁ NO CAIXA DE ONTEM** · fechar a venda · conferir aviso no fechamento da caixa e se os valores não entram no esperado de hoje.
 **Produção:** não enviado. No registro consultado, loja estava em **v27.26.208**; essa entrega fica somente no teste.
 
 ### 🟡 Só no teste — Sugestão #44: localização na via do entregador · 16/12
