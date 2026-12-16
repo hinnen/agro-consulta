@@ -80,35 +80,47 @@
   .fotos-lote-item details { margin-top: 0.3rem; }
   .fotos-lote-item summary { min-height: 2.5rem; display: flex; align-items: center; cursor: pointer; font-weight: 800; color: #334155; }
   .fotos-lote-busca-status { margin: 0.2rem 0; font-size: 0.8rem; font-weight: 700; color: #334155; }
-  .fotos-lote-busca-wrap { position: relative; margin-top: 0.25rem; }
-  .fotos-lote-busca-wrap .fotos-lote-ac-panel {
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: calc(100% + 0.25rem);
-    z-index: 40;
+  .fotos-lote-busca-col {
     display: flex;
     flex-direction: column;
-    max-height: min(16rem, 52dvh);
+    gap: 0.35rem;
+    width: 100%;
+    margin-top: 0.25rem;
+  }
+  .fotos-lote-busca-wrap { width: 100%; }
+  .fotos-lote-busca-col .fotos-lote-ac-panel {
+    position: static;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-height: min(18rem, 56dvh);
     overflow: hidden;
     border: 2px solid #0ea5e9;
     border-radius: 0.75rem;
     background: #bfdbfe;
     box-shadow: 0 16px 40px rgba(14, 116, 144, 0.22);
   }
-  .fotos-lote-busca-wrap .fotos-lote-ac-panel.hidden {
+  .fotos-lote-busca-col .fotos-lote-ac-panel.hidden {
     display: none !important;
     pointer-events: none !important;
+    max-height: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    overflow: hidden !important;
   }
-  .fotos-lote-busca-wrap .pdv-ac-scroll {
+  .fotos-lote-busca-col .fotos-lote-ac-panel:not(.hidden) {
+    display: flex !important;
+  }
+  .fotos-lote-busca-col .pdv-ac-scroll {
     flex: 1 1 auto;
     min-height: 0;
     overflow-x: hidden;
     overflow-y: auto;
     background: #bfdbfe;
   }
-  .fotos-lote-busca-wrap .pdv-ac-head,
-  .fotos-lote-busca-wrap .pdv-ac-row {
+  .fotos-lote-busca-col .pdv-ac-head,
+  .fotos-lote-busca-col .pdv-ac-row {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 4.5rem 4.75rem 6.5rem;
     align-items: center;
@@ -116,7 +128,7 @@
     padding-left: 0.45rem;
     padding-right: 0.45rem;
   }
-  .fotos-lote-busca-wrap .pdv-ac-head {
+  .fotos-lote-busca-col .pdv-ac-head {
     position: sticky;
     top: 0;
     z-index: 2;
@@ -130,9 +142,9 @@
     text-transform: uppercase;
     color: #0c4a6e;
   }
-  .fotos-lote-busca-wrap .pdv-ac-head span:nth-child(3),
-  .fotos-lote-busca-wrap .pdv-ac-head span:nth-child(4) { text-align: right; }
-  .fotos-lote-busca-wrap .pdv-ac-row {
+  .fotos-lote-busca-col .pdv-ac-head span:nth-child(3),
+  .fotos-lote-busca-col .pdv-ac-head span:nth-child(4) { text-align: right; }
+  .fotos-lote-busca-col .pdv-ac-row {
     width: 100%;
     border: 0;
     border-bottom: 1px solid #86efac;
@@ -143,13 +155,13 @@
     cursor: pointer;
     transition: background 0.1s ease;
   }
-  .fotos-lote-busca-wrap .pdv-ac-row:last-child { border-bottom: none; }
-  .fotos-lote-busca-wrap .pdv-ac-row:hover,
-  .fotos-lote-busca-wrap .pdv-ac-row.pdv-ac-row-selected {
+  .fotos-lote-busca-col .pdv-ac-row:last-child { border-bottom: none; }
+  .fotos-lote-busca-col .pdv-ac-row:hover,
+  .fotos-lote-busca-col .pdv-ac-row.pdv-ac-row-selected {
     background: #93c5fd;
     box-shadow: inset 3px 0 0 #10b981;
   }
-  .fotos-lote-busca-wrap .pdv-ac-nome {
+  .fotos-lote-busca-col .pdv-ac-nome {
     min-width: 0;
     overflow-wrap: anywhere;
     word-break: break-word;
@@ -158,7 +170,7 @@
     line-height: 1.2;
     color: #0f172a;
   }
-  .fotos-lote-busca-wrap .pdv-ac-marca {
+  .fotos-lote-busca-col .pdv-ac-marca {
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -168,7 +180,7 @@
     color: #64748b;
     text-transform: uppercase;
   }
-  .fotos-lote-busca-wrap .pdv-ac-gm {
+  .fotos-lote-busca-col .pdv-ac-gm {
     display: flex;
     align-items: center;
     justify-content: flex-end;
@@ -185,8 +197,8 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .fotos-lote-busca-wrap .pdv-ac-preco { text-align: right; min-width: 0; }
-  .fotos-lote-busca-wrap .pdv-ac-preco-box {
+  .fotos-lote-busca-col .pdv-ac-preco { text-align: right; min-width: 0; }
+  .fotos-lote-busca-col .pdv-ac-preco-box {
     display: inline-flex;
     align-items: center;
     justify-content: center;

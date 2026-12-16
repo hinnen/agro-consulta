@@ -1740,8 +1740,9 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 | Fotos em lote — busca parcial no meio do nome (`billy`, `cont`) | **FOTOS-LOTE-BUSCA-MOTOR** | **NÃO** | **27.26.223** |
 | Fotos em lote — lista busca estilo PDV (setas/Enter) | **FOTOS-LOTE-BUSCA-AUTOCOMPLETE** | **NÃO** | **27.26.224** |
 | Fotos em lote — combo categorias + busca no legacy (pós-v224) | **FOTOS-LOTE-PAINEL-REGRESSAO** | **NÃO** | **27.26.225** |
+| Fotos em lote — listinha PDV na busca (não select) | **FOTOS-LOTE-AC-PAINEL** | **NÃO** | **27.26.226** |
 
-**Tip `teste`:** após pull · VERSION **27.26.225** · abrir Fotos em lote → Network `painel/` JSON com `categorias[]` (login basta; sem PIN) · busca `buscar/` no legacy sem 403 · JS `fotos_lote.js?v=17`. **Produção:** não enviado (loja **v27.26.212** @ `fc2fcea9`).
+**Tip `teste`:** após pull · VERSION **27.26.226** · Fotos em lote → buscar nome → listinha azul/verde (Produto·Marca·Preço·GM) **abaixo** do campo · JS `fotos_lote.js?v=18` · sem «Escolha um resultado». **Produção:** não enviado (loja **v27.26.212** @ `fc2fcea9`).
 
 ### 🟡 Só no teste — Sugestão #39: pagamento de entrega em outro dia · 16/12
 
@@ -1811,6 +1812,15 @@ O Plus Code já existe em `ClienteAgro.plus_code` e `PedidoEntrega.plus_code`, e
 **Prova:** `node --check fotos_lote.js` · `test_csrf_e_botao_so_na_lista` OK.
 **Conferir no PC:** Ctrl+F5 (`v=16`) → Fotos em lote → buscar produto → lista aparece sob o campo; setas destacam; Enter vincula.
 **Produção:** não enviado.
+
+### 🟡 Só no teste — Fotos em lote: categorias vazias após v224 · 16/12
+
+| Pacote | Status | Migrate | O quê |
+| ------ | ------ | ------- | ----- |
+| **FOTOS-LOTE-PAINEL-REGRESSAO** | 🟡 Só no teste · VERSION **27.26.225** | **NÃO** | `08d96b41` não mexeu no painel. «Com foto: —» = painel não aplicou. `buscar/` devolvia 403 no legacy (PIN + `agro_pg`); aviso do **Conferir** sem categoria ia pro rodapé. Fix: busca com login só; JS `v=17` carrega banner/erro no topo. |
+
+**Prova:** `test_painel_catalogo_legacy_lista_categorias` + `test_buscar_catalogo_legacy_sem_gestao_pin`.
+**Conferir no PC:** Ctrl+F5 (`v=17`) → Network `painel/` 200 com `categorias[]` → combo cheio; legacy: banner laranja só sobre gravar.
 
 ### 🟡 Só no teste — Fotos em lote: Conferir não subia foto/pasta · 16/12
 
