@@ -301,6 +301,16 @@ class GestaoAuthPainelTests(TestCase):
         cats = body.get("categorias") or []
         self.assertIn("Racoes", cats)
 
+    @override_settings(AGRO_FONTE_CATALOGO="legacy")
+    def test_painel_catalogo_legacy_lista_categorias(self):
+        _produto("rac_leg", "Racao legacy", categoria="Racoes")
+        r = self.client.get("/api/produtos/cadastro/fotos-lote/painel/")
+        self.assertEqual(r.status_code, 200)
+        body = r.json()
+        self.assertTrue(body.get("ok"))
+        self.assertFalse(body.get("catalogo_grava_postgres"))
+        self.assertIn("Racoes", body.get("categorias") or [])
+
     def test_receber_http_multipart_com_gestao_pin(self):
         from django.core.files.uploadedfile import SimpleUploadedFile
 

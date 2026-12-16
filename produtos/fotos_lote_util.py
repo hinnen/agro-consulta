@@ -1038,12 +1038,14 @@ def listar_categorias() -> list[str]:
 
 
 def painel(categoria: str = "", empresa_id: int | None = None) -> dict:
-    _exigir_postgres()
+    """Leitura do painel (categorias/lista). Não exige ``agro_pg`` — gravar/receber sim."""
     cat = str(categoria or "").strip()
     produtos = _produtos_categoria(cat, empresa_id=empresa_id) if cat else []
+    grava_pg = catalogo_postgres_ligado()
     return {
         "ok": True,
-        "ligado": True,
+        "ligado": grava_pg,
+        "catalogo_grava_postgres": grava_pg,
         "modo_simplificado": fotos_lote_modo_simplificado(),
         "categorias": listar_categorias(),
         "categoria": cat,

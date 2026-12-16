@@ -145,15 +145,6 @@ def _empresa_painel_leitura(request) -> int | None:
 @login_required(login_url="/entrar/")
 @require_GET
 def api_fotos_lote_painel(request):
-    if not catalogo_postgres_ligado():
-        return JsonResponse(
-            {
-                "ok": False,
-                "ligado": False,
-                "erro": "Fotos em lote só grava quando o catálogo da loja está no Agro. Aqui está desligado.",
-            },
-            status=403,
-        )
     if _operador_ativo(request) is None:
         return JsonResponse({"ok": False, "erro": "Entre de novo para usar fotos em lote."}, status=403)
     empresa_id = _empresa_painel_leitura(request)

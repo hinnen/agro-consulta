@@ -52,6 +52,27 @@
     mostrarResultado(tipo || 'erro', '<p>' + escapar(texto) + '</p>');
   }
 
+  function avisoBanner(texto) {
+    if (!avisoEl) return;
+    if (!texto) {
+      avisoEl.textContent = '';
+      avisoEl.classList.add('hidden');
+      return;
+    }
+    avisoEl.textContent = texto;
+    avisoEl.className = 'rounded-xl border-2 border-orange-600 bg-orange-50 px-3 py-2 text-sm font-bold text-slate-900';
+    avisoEl.classList.remove('hidden');
+  }
+
+  function garantirPinGestao(fn) {
+    if (typeof fn !== 'function') return;
+    if (window.gmSspinGarantirOperador) {
+      window.gmSspinGarantirOperador(fn, { titulo: 'PIN da Gestão' });
+      return;
+    }
+    fn();
+  }
+
   function nomeArquivo(f) {
     var bruto = (f && (f.webkitRelativePath || f.name)) || '';
     var partes = String(bruto).split(/[/\\]/);
@@ -160,15 +181,10 @@
   }
 
   function abrir() {
-    function carregarAntesDeMostrar() {
-      carregarPainel(categoriaEl.value || '', false, mostrarModalPainel);
-    }
-    /* Sempre valida no servidor — sessionStorage «gestao ok» sozinho não abre o modal vazio. */
-    if (window.gmSspinGarantirOperador) {
-      window.gmSspinGarantirOperador(carregarAntesDeMostrar, { titulo: 'PIN da Gestão' });
-      return;
-    }
-    carregarAntesDeMostrar();
+    resultadoEl.classList.add('hidden');
+    avisoBanner('');
+    mostrarModalPainel();
+    carregarPainel(categoriaEl.value || '');
   }
 
   function fechar() {
@@ -179,50 +195,44 @@
 
   function aplicarPainel(data, categoria) {
     var atual = categoria;
-    categoriaEl.innerHTML = '<option value="">Escolha a categoria</option>' + (data.categorias || []).map(function (c) {
+    var cats = data.categorias || [];
+    categoriaEl.innerHTML = '<option value="">Escolha a categoria</option>' + cats.map(function (c) {
       return '<option value="' + escapar(c) + '">' + escapar(c) + '</option>';
     }).join('');
     categoriaEl.value = data.categoria || atual || '';
     produtos = data.produtos || [];
     contagemEl.textContent = 'Com foto: ' + (data.com_foto || 0) + ' · Sem foto: ' + (data.sem_foto || 0);
     aplicarModoSimplificado(data.modo_simplificado !== false);
+    avisoBanner('');
+    if (!cats.length) {
+      avisoBanner('Nenhuma categoria no cadastro. Confira produtos ativos com categoria preenchida.');
+    } else if (data.catalogo_grava_postgres === false || data.ligado === false) {
+      avisoBanner('Lista ok neste PC. Gravar fotos no lote precisa do catálogo Agro (agro_pg) na configuração.');
+    }
   }
 
-  function carregarPainel(categoria, tentouPin, aoOk) {
+  function carregarPainel(categoria) {
     var url = '/api/produtos/cadastro/fotos-lote/painel/' + (categoria ? ('?categoria=' + encodeURIComponent(categoria)) : '');
     fetch(url, { credentials: 'same-origin' })
       .then(function (r) {
         return r.json().then(function (data) {
           return { status: r.status, data: data };
+        }).catch(function () {
+          return { status: r.status, data: { ok: false, erro: 'Resposta inválida do servidor.' } };
         });
       })
       .then(function (res) {
-        var data = res.data;
+        var data = res.data || {};
         if (!data.ok) {
-          var msg = data.erro || 'Fotos em lote está desligado.';
-          if (
-            !tentouPin &&
-            res.status === 403 &&
-            /pin/i.test(msg) &&
-            painelModalAberto() &&
-            window.gmSspinGarantirOperador
-          ) {
-            limparGestaoLocalSeExistir();
-            window.gmSspinGarantirOperador(function () {
-              carregarPainel(categoria, true, aoOk);
-            }, { titulo: 'PIN da Gestão' });
-            return;
-          }
-          if (res.status === 403 && /pin/i.test(msg)) {
-            limparGestaoLocalSeExistir();
-          }
-          aviso(msg);
+          var msg = data.erro || (res.status === 403 ? 'Sem permissão. Entre de novo ou peça ao administrador.' : 'Não consegui carregar as categorias.');
+          mostrarResultado('erro', '<p>' + escapar(msg) + '</p>');
           return;
         }
         aplicarPainel(data, categoria);
-        if (typeof aoOk === 'function') aoOk();
       })
-      .catch(function () { aviso('Não consegui abrir as categorias.'); });
+      .catch(function () {
+        mostrarResultado('erro', '<p>Não consegui abrir as categorias. Veja se está logado e atualize a página (Ctrl+F5).</p>');
+      });
   }
 
   function escapar(texto) {
@@ -513,7 +523,7 @@
     return fotos;
   }
 
-  function conferir() {
+  function conferirAgora() {
     if (ocupado) return;
     if (!categoriaEl.value) { aviso('Escolha a categoria.'); return; }
     var fotos = arquivosEscolhidos();
@@ -555,7 +565,11 @@
       });
   }
 
-  function gravar() {
+  function conferir() {
+    garantirPinGestao(conferirAgora);
+  }
+
+  function gravarAgora() {
     if (ocupado || gravarBtn.disabled) return;
     var confirma = document.getElementById('fotos-lote-confirma');
     if (!confirma || !confirma.checked) {
@@ -604,6 +618,10 @@
       gravarBtn.removeAttribute('aria-busy');
       gravarBtn.textContent = rotulo;
     });
+  }
+
+  function gravar() {
+    garantirPinGestao(gravarAgora);
   }
 
   function historico(silencioso) {

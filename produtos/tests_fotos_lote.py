@@ -375,8 +375,11 @@ class GravacaoTests(TestCase):
         self.assertEqual(res2["gravados"], 0)
         with override_settings(AGRO_FONTE_CATALOGO="legacy"):
             r = self.client.get("/api/produtos/cadastro/fotos-lote/painel/")
-        self.assertEqual(r.status_code, 403)
-        self.assertIn("desligado", r.json()["erro"])
+        self.assertEqual(r.status_code, 200)
+        body = r.json()
+        self.assertTrue(body.get("ok"))
+        self.assertFalse(body.get("catalogo_grava_postgres"))
+        self.assertIn("Racoes", body.get("categorias") or [])
 
     def test_categoria_do_overlay_manda(self):
         _produto("med1", "Shampoo", categoria="Racoes", marca="Vet")
@@ -511,7 +514,7 @@ class GravacaoTests(TestCase):
         self.assertContains(pagina, 'id="cadastro-btn-fotos-lote"')
         self.assertContains(pagina, 'id="fotos-lote-modal"')
         self.assertContains(pagina, 'id="fotos-lote-resultado"')
-        self.assertContains(pagina, "fotos_lote.js?v=13")
+        self.assertContains(pagina, "fotos_lote.js?v=14")
         fonte_js = Path("produtos/static/produtos/js/fotos_lote.js").read_text(encoding="utf-8")
         self.assertIn("/api/produtos/cadastro/fotos-lote/buscar/?q=", fonte_js)
         self.assertIn("&limit=300", fonte_js)
