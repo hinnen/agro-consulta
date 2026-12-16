@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.test import Client, SimpleTestCase, TestCase
@@ -1544,3 +1545,11 @@ class PdfNaConversaTests(TestCase):
         self.assertEqual(err2, "")
         self.assertEqual(m2.pk, m.pk)
         self.assertTrue(str(m2.arquivo.name).endswith(".pdf"))
+
+
+class PixZapiModoServicoTests(SimpleTestCase):
+    @patch("produtos.atendimento_whatsapp_util.zapi_modo_servico", return_value=True)
+    def test_ponte_nao_poll_pix_na_loja_zapi(self, _mock):
+        from produtos.atendimento_whatsapp_util import listar_saida_pendente
+
+        self.assertEqual(listar_saida_pendente(limit=5), [])

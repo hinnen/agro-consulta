@@ -429,15 +429,20 @@ def enviar_botao_pix_zapi(phone: str, chave: str, *, titulo_botao: str = "Copiar
     """Botão Pix nativo Z-API Omni (mesma família do menu Centro/Vila)."""
     if not zapi_ativo():
         return {"ok": False, "usou": False, "erro": "Z-API sem config."}
-    fone = _telefone_zapi(phone)
-    pix_key = str(chave or "").strip()
-    if not fone or not pix_key:
+    bruto = str(phone or "").strip()
+    if bruto.endswith("@lid"):
+        destino = bruto
+    else:
+        fone = _telefone_zapi(bruto)
+        destino = fone
+    pix_key = str(chave or "").strip().replace("\u200b", "")
+    if not destino or not pix_key:
         return {"ok": False, "usou": False, "erro": "Telefone ou chave Pix vazios."}
     _url, canal, secret, _numero, token = zapi_cfg()
     if not token:
         return {"ok": False, "usou": False, "erro": "canal sem token"}
     corpo = {
-        "phone": fone,
+        "phone": destino,
         "pixKey": pix_key,
         "type": _tipo_chave_pix_zapi(pix_key),
         "merchantName": (titulo_botao or "Copiar chave Pix")[:32],
@@ -1077,24 +1082,10 @@ def _enviar_zapi_mensagem(m: WhatsAppMensagemAgro) -> str:
         corpo = _corpo_audio_zapi(m, destino_envio)
         caminho = "send-audio"
     elif tipo == "pix_copy":
-        intro, chave = _partir_texto_pix_copy(m.texto or "")
-        fone = numero or _telefone_zapi(destino_envio.split("@")[0])
-        if intro:
-            intro_req = urllib.request.Request(
-                f"https://zapi.omni.z-api.io/channels/{canal}/token/{token}/send-text",
-                data=json.dumps({"phone": destino_envio, "message": intro}).encode("utf-8"),
-                headers={
-                    "Content-Type": "application/json",
-                    "Authorization": "Bearer " + secret,
-                },
-                method="POST",
-            )
-            try:
-                with urllib.request.urlopen(intro_req, timeout=25):
-                    pass
-            except Exception:
-                pass
-        out = enviar_botao_pix_zapi(fone or destino_envio.split("@")[0], chave or intro)
+        _intro, chave = _partir_texto_pix_copy(m.texto or "")
+        if not str(chave or "").strip():
+            raise RuntimeError("Pix sem chave.")
+        out = enviar_botao_pix_zapi(destino_envio, chave)
         if not out.get("ok"):
             raise RuntimeError(str(out.get("erro") or "Pix Z-API falhou"))
         return str(out.get("message_id") or "")
@@ -1410,25 +1401,6 @@ def enviar_pix_copy_atendente(
     texto = montar_pix_copy_texto(c)
     if not texto:
         return False, "Não foi possível montar a chave Pix."
-    intro, chave = _partir_texto_pix_copy(texto) if PIX_COPY_SEP in texto else (texto, "")
-    if zapi_modo_servico() and chave:
-        fone = str(conv.telefone or "").strip()
-        if fone:
-            try:
-                if intro:
-                    _zapi_enviar_texto_conversa(conv, intro)
-                out = enviar_botao_pix_zapi(fone, chave)
-                if out.get("ok"):
-                    wa_id = str(out.get("message_id") or "")[:80]
-                    responder_bot(
-                        conv,
-                        intro or "Chave Pix",
-                        ja_enviado=True,
-                        wa_id=wa_id,
-                    )
-                    return True, ""
-            except Exception:
-                pass
     if PIX_COPY_SEP not in texto:
         m = _enfileirar_saida(
             conv,
@@ -2911,7 +2883,7 @@ def _enfileirar_saida(
         conversa.save(update_fields=["aguardando_loja"])
     if not ja_enviado:
         tipo_fila = (tipo_midia or "").strip().lower()
-        if zapi_modo_servico() and tipo_fila != "pix_copy":
+        if zapi_modo_servico():
             _agendar_envio_zapi(m)
         elif evo_ativo():
             _agendar_envio_evolution(m)
@@ -4829,6 +4801,8 @@ def _jid_envio(conv: WhatsAppConversaAgro) -> str:
 
 def listar_saida_pendente(limit: int = 20) -> list[dict]:
     """Reivindica msgs pendentes (lock via liberar_envio_em) — evita 2 pontes mandarem a mesma."""
+    if zapi_modo_servico():
+        return []
     lim = max(1, min(int(limit or 20), 50))
     agora = timezone.now()
     lock_ate = agora + timedelta(seconds=90)
@@ -4839,8 +4813,6 @@ def listar_saida_pendente(limit: int = 20) -> list[dict]:
             .filter(pendente_envio=True, apagada=False)
             .filter(Q(liberar_envio_em__isnull=True) | Q(liberar_envio_em__lte=agora))
         )
-        if zapi_modo_servico():
-            qs = qs.filter(tipo_midia__iexact="pix_copy")
         qs = qs.order_by("id")[:lim]
         rows = list(qs)
         if rows:

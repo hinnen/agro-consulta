@@ -88,6 +88,21 @@ def test_arquivos() -> None:
     check("util_enfileirar_pix", "def enfileirar_pix_com_botao" in util)
     check("util_pix_copy_tipo", 'tipo_midia="pix_copy"' in util.split("def enfileirar_pix_com_botao")[1][:900])
     check("util_zapi_pix_btn", "def enviar_botao_pix_zapi" in util)
+    zapi_pix = util.split('elif tipo == "pix_copy":', 1)[1].split("else:", 1)[0]
+    check(
+        "util_zapi_pix_so_botao",
+        "send-button-pix" in zapi_pix or "enviar_botao_pix_zapi" in zapi_pix,
+    )
+    check(
+        "util_zapi_pix_sem_intro_texto",
+        "send-text" not in zapi_pix,
+        "Pix loja: sem send-text separado",
+    )
+    check(
+        "util_zapi_ponte_vazia",
+        "if zapi_modo_servico():" in util.split("def listar_saida_pendente", 1)[1][:280]
+        and "return []" in util.split("def listar_saida_pendente", 1)[1][:280],
+    )
     check("bridge_pix_cta", "generateWAMessageFromContent" in bridge and "Copiar chave Pix" in bridge)
     check("bridge_pix_copy", "enviarPixComBotao" in bridge and 'tipo === "pix_copy"' in bridge)
 
