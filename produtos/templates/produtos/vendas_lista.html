@@ -451,7 +451,14 @@
               if (cpfIn) cpfIn.value = p.dest_cpf || '';
               if (chk) chk.checked = !!p.consumidor_sem_identificacao;
               var btnRe = document.getElementById('modal-nfce-reemitir');
-              if (btnRe) btnRe.disabled = !p.pode_reemitir || !!p.autorizada || !!p.processando;
+              if (btnRe) {
+                var bloqueado = !p.pode_reemitir || !!p.autorizada || !!p.processando;
+                btnRe.disabled = bloqueado;
+                btnRe.textContent = p.processando ? 'Aguarde emissão…' : 'Reemitir NFC-e';
+                btnRe.title = bloqueado
+                  ? (p.erro || 'Reemissão indisponível — atualize a página (F5) e tente de novo.')
+                  : '';
+              }
             })
             .catch(function (err) {
               var aborted = err && (err.name === 'AbortError' || /abort/i.test(String(err.message || '')));
@@ -467,6 +474,14 @@
         modal.addEventListener('click', function (e) { /* Fundo nao fecha — so X / FECHAR / Esc */ void e; });
         document.getElementById('modal-nfce-reemitir').onclick = function () {
           if (!vendaIdAtual) return;
+          var btn0 = document.getElementById('modal-nfce-reemitir');
+          if (btn0 && btn0.disabled) {
+            alert(
+              btn0.title ||
+                'Cupom em emissão ou bloqueado — aguarde 1 minuto, atualize (F5) e tente de novo.'
+            );
+            return;
+          }
           var cpf = (document.getElementById('modal-nfce-cpf').value || '').replace(/\D/g, '');
           var semId = document.getElementById('modal-nfce-sem-id').checked;
           if (!cpf && !semId) {

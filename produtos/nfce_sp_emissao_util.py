@@ -625,7 +625,7 @@ def _montar_xml_nfce(
         if v_tot_trib_item > 0:
             _sub(imposto, "vTotTrib", _q2(v_tot_trib_item))
         icms = _sub(imposto, "ICMS")
-        _anexar_icms_sn_item_nfce(icms, fis)
+        _anexar_icms_sn_item_nfce(icms, fis, v_prod=vt)
         pis = _sub(imposto, "PIS")
         pisnt = _sub(pis, "PISNT")
         _sub(pisnt, "CST", "07")
@@ -931,23 +931,29 @@ def _csosn_nfce_digitos(fis: dict[str, str]) -> str:
     return re.sub(r"\D", "", str(fis.get("csosn") or ""))[:3].zfill(3)
 
 
-def _anexar_icms_sn_item_nfce(icms: ET.Element, fis: dict[str, str]) -> None:
-    """Grupo XML ICMS-SN conforme CSOSN (evita SEFAZ 225 por ICMSSN102 + CSOSN 500/900/202)."""
-    from produtos.nfe_saida_tributacao_util import _grupo_xml_icms_csosn
+def _anexar_icms_sn_item_nfce(icms: ET.Element, fis: dict[str, str], *, v_prod) -> None:
+    """Monta grupo ICMS-SN pelo mesmo motor da NF-e 55 (layout + campos por CSOSN)."""
+    from decimal import Decimal
 
-    cs = _csosn_nfce_digitos(fis)
-    grupo = _grupo_xml_icms_csosn(cs) or "ICMSSN102"
-    icmssn = _sub(icms, grupo)
+    from produtos.nfe_saida_sp_emissao_util import _montar_grupo_tributo
+    from produtos.nfe_saida_tributacao_util import _apurar_icms_sn
+
+    vt = Decimal(str(v_prod or 0)).quantize(Decimal("0.01"))
     origem = re.sub(r"\D", "", str(fis.get("origem") or "0"))[:1] or "0"
-    _sub(icmssn, "orig", origem)
-    _sub(icmssn, "CSOSN", cs)
+    cs = _csosn_nfce_digitos(fis)
+    grupo, campos, bl = _apurar_icms_sn(cs, origem, vt, fiscal_extra=fis)
+    if bl:
+        raise ValueError(bl[0])
+    _montar_grupo_tributo(icms, grupo, campos)
 
 
-_CSOSN_NFCE_EXIGE_CADASTRO_SIMPLES = frozenset({"101", "201", "500", "900"})
+_CSOSN_NFCE_EXIGE_CADASTRO_SIMPLES = frozenset({"101", "201"})
 
 
 def _validar_fiscal_itens_nfce(itens: list, fiscal_rows: list[dict[str, str]]) -> str | None:
-    from produtos.nfe_saida_tributacao_util import _grupo_xml_icms_csosn
+    from decimal import Decimal
+
+    from produtos.nfe_saida_tributacao_util import _apurar_icms_sn, _grupo_xml_icms_csosn
 
     for idx, item in enumerate(itens, start=1):
         fis = fiscal_rows[idx - 1] if idx - 1 < len(fiscal_rows) else {}
@@ -969,6 +975,18 @@ def _validar_fiscal_itens_nfce(itens: list, fiscal_rows: list[dict[str, str]]) -
                 f"Produto «{nome}» com CSOSN {cs} não suportado no cupom. "
                 "Use CSOSN 102 no cadastro fiscal."
             )
+        try:
+            vt = Decimal(str(getattr(item, "valor_total", None) or 0))
+        except Exception:
+            vt = Decimal("0")
+        if vt <= 0:
+            qtd = Decimal(str(getattr(item, "quantidade", None) or 0))
+            vu = Decimal(str(getattr(item, "valor_unitario", None) or 0))
+            vt = (qtd * vu).quantize(Decimal("0.01"))
+        origem = re.sub(r"\D", "", str(fis.get("origem") or "0"))[:1] or "0"
+        _grupo, _campos, bl = _apurar_icms_sn(cs, origem, vt, fiscal_extra=fis)
+        if bl:
+            return f"Produto «{nome}» — {bl[0]}"
     return None
 
 

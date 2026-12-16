@@ -119,7 +119,7 @@ def fiscal_por_produto_id(
     cst_ibs = _so_digitos(fonte.get("cst_ibs_cbs") or bruto.get("cst_ibs_cbs"), 3)
     c_class = _so_digitos(fonte.get("c_class_trib") or bruto.get("c_class_trib"), 6)
     c_ativ = _so_digitos(fonte.get("c_ativ_sn") or bruto.get("c_ativ_sn"), 2)
-    return {
+    out: dict[str, str] = {
         "ncm": ncm,
         "cfop": cfop,
         "csosn": csosn,
@@ -130,3 +130,26 @@ def fiscal_por_produto_id(
         "c_class_trib": c_class,
         "c_ativ_sn": c_ativ,
     }
+    # Parâmetros opcionais ICMS-SN (overlay fiscal / manual) — CSOSN 500/900 na NFC-e e NF-e.
+    for k in (
+        "mod_bc",
+        "v_bc",
+        "p_red_bc",
+        "p_icms",
+        "v_icms",
+        "mod_bc_st",
+        "p_mvast",
+        "p_red_bc_st",
+        "v_bc_st",
+        "p_icms_st",
+        "v_icms_st",
+        "p_cred_sn",
+        "v_cred_icms_sn",
+        "v_bc_st_ret",
+        "p_st",
+        "v_icms_st_ret",
+    ):
+        v = str(overlay_fis.get(k) or bruto.get(k) or "").strip()
+        if v:
+            out[k] = v
+    return out

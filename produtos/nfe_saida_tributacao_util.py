@@ -34,7 +34,7 @@ _CSOSN_GRUPO_DIRETO = {
     "900": "ICMSSN900",
 }
 
-_CSOSN_EXIGE_PARAM_EXTRA = frozenset({"201", "202", "203", "500", "900"})
+_CSOSN_EXIGE_PARAM_EXTRA = frozenset({"201", "202", "203"})
 
 
 def _grupo_xml_icms_csosn(cs: str) -> str:
@@ -72,16 +72,17 @@ def _q2(v: Decimal) -> str:
 
 
 def _dec(v: Any) -> Decimal:
-    """Valor monetário (2 casas). Quantidade usa `_dec_qtd`."""
-    from produtos.nfe_saida_util import decimal_moeda
-
-    return decimal_moeda(v)
+    try:
+        return Decimal(str(v or 0)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    except Exception:
+        return Decimal("0.00")
 
 
 def _dec_qtd(v: Any) -> Decimal:
-    from produtos.nfe_saida_util import decimal_qtd
-
-    return decimal_qtd(v)
+    try:
+        return Decimal(str(v or 0)).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
+    except Exception:
+        return Decimal("0.0000")
 
 
 def _digits(s: Any, n: int = 20) -> str:
@@ -257,6 +258,157 @@ class ApuracaoNfeSaida:
             raise FiscalBloqueio(self.bloqueios[0])
 
 
+def _fiscal_extra_str(extra: dict[str, Any] | None, *keys: str) -> str:
+    if not isinstance(extra, dict):
+        return ""
+    for k in keys:
+        v = str(extra.get(k) or "").strip()
+        if v:
+            return v
+    return ""
+
+
+def _fiscal_extra_moeda(extra: dict[str, Any] | None, *keys: str) -> str | None:
+    raw = _fiscal_extra_str(extra, *keys)
+    if not raw:
+        return None
+    try:
+        return _q2(_dec(raw))
+    except Exception:
+        return None
+
+
+def _exigir_grupo_completo(
+    bloqueios: list[str],
+    *,
+    csosn: str,
+    nome_grupo: str,
+    presentes: list[str],
+    obrigatorios: list[str],
+) -> bool:
+    """Se qualquer tag do grupo foi informada, exige o conjunto mínimo do layout."""
+    tem_algum = bool(presentes)
+    if not tem_algum:
+        return True
+    faltam = [t for t in obrigatorios if t not in presentes]
+    if faltam:
+        bloqueios.append(
+            f"CSOSN {csosn} ({nome_grupo}): faltam no cadastro fiscal do produto: "
+            + ", ".join(faltam)
+            + ". Peça ao contador ou preencha na aba Fiscal (overlay)."
+        )
+        return False
+    return True
+
+
+def _montar_campos_icmssn500(extra: dict[str, Any] | None, bloqueios: list[str], cs: str) -> dict[str, str]:
+    """ICMSSN500 — ST retida anteriormente; sequência opcional no XSD."""
+    v_bc = _fiscal_extra_moeda(extra, "v_bc_st_ret", "vBCSTRet")
+    p_st = _fiscal_extra_str(extra, "p_st", "pST")
+    v_st = _fiscal_extra_moeda(extra, "v_icms_st_ret", "vICMSSTRet")
+    tags: list[str] = []
+    campos: dict[str, str] = {}
+    if v_bc:
+        campos["vBCSTRet"] = v_bc
+        tags.append("vBCSTRet")
+    if p_st:
+        campos["pST"] = p_st.replace(",", ".")
+        tags.append("pST")
+    if v_st:
+        campos["vICMSSTRet"] = v_st
+        tags.append("vICMSSTRet")
+    _exigir_grupo_completo(
+        bloqueios,
+        csosn=cs,
+        nome_grupo="ST retida",
+        presentes=tags,
+        obrigatorios=["vBCSTRet", "pST", "vICMSSTRet"],
+    )
+    return campos
+
+
+def _montar_campos_icmssn900(
+    extra: dict[str, Any] | None,
+    bloqueios: list[str],
+    cs: str,
+    v_prod: Decimal,
+) -> dict[str, str]:
+    """ICMSSN900 — ICMS próprio, ST e/ou crédito SN (sequências opcionais no XSD)."""
+    out: dict[str, str] = {}
+
+    mod_bc = _fiscal_extra_str(extra, "mod_bc", "modBC")
+    v_bc = _fiscal_extra_moeda(extra, "v_bc", "vBC")
+    p_red = _fiscal_extra_str(extra, "p_red_bc", "pRedBC")
+    p_icms = _fiscal_extra_str(extra, "p_icms", "pICMS")
+    v_icms = _fiscal_extra_moeda(extra, "v_icms", "vICMS")
+    icms_tags: list[str] = []
+    if mod_bc:
+        out["modBC"] = mod_bc[:1]
+        icms_tags.append("modBC")
+    if v_bc:
+        out["vBC"] = v_bc
+        icms_tags.append("vBC")
+    if p_red:
+        out["pRedBC"] = p_red.replace(",", ".")
+    if p_icms:
+        out["pICMS"] = p_icms.replace(",", ".")
+        icms_tags.append("pICMS")
+    if v_icms:
+        out["vICMS"] = v_icms
+        icms_tags.append("vICMS")
+    if _exigir_grupo_completo(
+        bloqueios,
+        csosn=cs,
+        nome_grupo="ICMS próprio",
+        presentes=icms_tags,
+        obrigatorios=["modBC", "vBC", "pICMS", "vICMS"],
+    ):
+        pass
+
+    mod_st = _fiscal_extra_str(extra, "mod_bc_st", "modBCST")
+    v_bc_st = _fiscal_extra_moeda(extra, "v_bc_st", "vBCST")
+    p_icms_st = _fiscal_extra_str(extra, "p_icms_st", "pICMSST")
+    v_icms_st = _fiscal_extra_moeda(extra, "v_icms_st", "vICMSST")
+    st_tags: list[str] = []
+    if mod_st:
+        out["modBCST"] = mod_st[:1]
+        st_tags.append("modBCST")
+    if v_bc_st:
+        out["vBCST"] = v_bc_st
+        st_tags.append("vBCST")
+    if p_icms_st:
+        out["pICMSST"] = p_icms_st.replace(",", ".")
+        st_tags.append("pICMSST")
+    if v_icms_st:
+        out["vICMSST"] = v_icms_st
+        st_tags.append("vICMSST")
+    _exigir_grupo_completo(
+        bloqueios,
+        csosn=cs,
+        nome_grupo="ICMS ST",
+        presentes=st_tags,
+        obrigatorios=["modBCST", "vBCST", "pICMSST", "vICMSST"],
+    )
+
+    p_cred_raw = _fiscal_extra_str(extra, "p_cred_sn", "pCredSN")
+    aliq = None
+    if p_cred_raw:
+        try:
+            aliq = Decimal(p_cred_raw.replace(",", "."))
+        except Exception:
+            bloqueios.append("CSOSN 900: p_cred_sn inválido no cadastro fiscal.")
+    else:
+        aliq = _cfg_cred_sn_aliquota()
+    if aliq is not None and p_cred_raw:
+        v_cred = _fiscal_extra_moeda(extra, "v_cred_icms_sn", "vCredICMSSN")
+        if v_cred is None:
+            v_cred = _q2((v_prod * aliq / Decimal("100")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
+        out["pCredSN"] = str(aliq)
+        out["vCredICMSSN"] = v_cred
+
+    return out
+
+
 def _apurar_icms_sn(
     csosn: str,
     origem: str,
@@ -264,6 +416,7 @@ def _apurar_icms_sn(
     *,
     p_cred: Decimal | None = None,
     erro_cred: str | None = None,
+    fiscal_extra: dict[str, Any] | None = None,
 ) -> tuple[str, dict[str, str], list[str]]:
     cs = _digits(csosn, 3)
     bloqueios: list[str] = []
@@ -284,6 +437,12 @@ def _apurar_icms_sn(
             v_cred = (v_prod * p_cred / Decimal("100")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
             campos["pCredSN"] = str(p_cred)
             campos["vCredICMSSN"] = _q2(v_cred)
+
+    elif cs == "500":
+        campos.update(_montar_campos_icmssn500(fiscal_extra, bloqueios, cs))
+
+    elif cs == "900":
+        campos.update(_montar_campos_icmssn900(fiscal_extra, bloqueios, cs, v_prod))
 
     elif cs in _CSOSN_EXIGE_PARAM_EXTRA:
         bloqueios.append(
@@ -442,7 +601,7 @@ def apurar_nfe_saida(
 
         origem = _digits(fis.get("origem"), 1) or "0"
         icms_grupo, icms_campos, bl_icms = _apurar_icms_sn(
-            csosn, origem, vt, p_cred=p_cred, erro_cred=err_cred
+            csosn, origem, vt, p_cred=p_cred, erro_cred=err_cred, fiscal_extra=fis
         )
         cst_p, cst_c = "", ""
         extra_pis: list[str] = []

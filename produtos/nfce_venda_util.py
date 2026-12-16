@@ -162,13 +162,17 @@ def painel_nfce_venda(venda: VendaAgro, *, _cfg: dict[str, Any] | None = None) -
         out["status_label"] = "Emitindo"
         msg = (nfce.mensagem_sefaz if nfce else "") or ""
         out["erro"] = msg if msg.startswith("Em emissão") else "Em emissão na SEFAZ — aguarde…"
+        if not msg.startswith("Em emissão"):
+            out["erro"] += " Atualize (F5) em até 1 minuto; se continuar, feche e abra de novo."
         out["pode_reemitir"] = False
         out["pode_imprimir_fiscal"] = False
         return out
 
     if venda_nfce_pendente(venda):
         out["pendente"] = True
-        out["erro"] = _erro_nfce_venda(venda, nfce)
+        out["erro"] = _erro_nfce_venda(venda, nfce) or (
+            "Cupom fiscal pendente — corrija o cadastro ou aguarde e use Reemitir."
+        )
         out["pode_reemitir"] = not venda.devolvida_em and nfce_configurada(loja=loja, warmup=False)
         if not out["status_label"]:
             out["status_label"] = "Pendente"
