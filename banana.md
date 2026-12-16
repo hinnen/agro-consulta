@@ -1739,18 +1739,20 @@ O Plus Code já existe em `ClienteAgro.plus_code` e `PedidoEntrega.plus_code`, e
 **Conferir no PC:** Ctrl+F5 · `/pdv/?agro_dual=1&agro_app_role=pdv` · imprimir via do entregador com cliente sem Plus Code e com Plus Code; primeiro mostra o aviso, segundo não. Repetir na reimpressão em Entregas se necessário.
 **Produção:** não enviado.
 
-### 🟢 PREP PRONTO — Busca em Fotos em lote · 16/12
+### ✅ CHECKLIST ÚNICO — Busca em Fotos em lote · ✅ no ar · v27.26.212
 
 | Pacote | Status | Migrate | O quê |
 | ------ | ------ | ------- | ----- |
-| **FOTOS-LOTE-BUSCA-CANONICA** | 🟢 Pronto para produção | **NÃO** | Cada foto tem busca própria pelo `/api/buscar/` canônico da Gestão/PDV (nome, GM, EAN/código), com resultado por categoria, lista manual recolhida e vínculo preservado ao buscar outra foto. Não altera gravação, estoque nem preço. |
+| **FOTOS-LOTE-BUSCA-CANONICA** | ✅ Live · **v27.26.212** | **NÃO** | Cada foto tem busca própria pelo `/api/buscar/` canônico da Gestão/PDV (nome, GM, EAN/código), com resultado por categoria, lista manual recolhida e vínculo preservado ao buscar outra foto. Não altera gravação, estoque nem preço. |
 
-**Base loja:** `origin/producao` @ **`cc38a1c18bc226c097c2d40edf09adde2099d55b`** · v27.26.208.
-**Corte isolado:** **`7f7d52520f1b5da10a1229a77dc1845675afe7d9`** · VERSION **27.26.212** · pai = base loja · sem migrate.
-**Código teste:** `3875fc32` · registro/checkpoint `debeb649`. VERSION da branch após registrar o PREP: **27.26.213**; o corte isolado permanece **27.26.212**. **Prova repetida:** os dois testes focados de tela/API passaram (**2/2**) com migrations desativadas no banco temporário. A execução Django normal parou antes dos testes por conflito existente entre `0165_catalogo_frete_bairro` e `0167_fotos_lote_auditoria`; não foi feita validação de migrations.
+**Base antes do corte:** **`cc38a1c18bc226c097c2d40edf09adde2099d55b`** · v27.26.208.
+**Corte preparado:** `7f7d52520f1b5da10a1229a77dc1845675afe7d9`. **Enviado:** `fc2fcea9f32df30a1bc4fe58893e0a980922d2ce` · VERSION **27.26.212** · pai = base loja `cc38a1c1` · patch isolado · sem migrate.
+**Código teste da busca:** `3875fc32` · registro/checkpoint `debeb649`. Depois, `teste` avançou para Sugestão **#44** (`b24eaaf8`, VERSION **27.26.214**), mantida fora deste corte. **Prova repetida:** os dois testes focados de tela/API passaram (**2/2**) com migrations desativadas no banco temporário. A execução Django normal parou antes dos testes por conflito existente entre `0165_catalogo_frete_bairro` e `0167_fotos_lote_auditoria`; não foi feita validação de migrations.
 **Kit:** `scripts/prep_patch_checklist_1612_fotos_lote_busca.patch` · `scripts/prep_ready_1612_fotos_lote_busca.{base,sha}` · `scripts/prep_checkpoint_checklist_1612_fotos_lote_busca.sh` · `scripts/cutover_loja_checklist_1612_fotos_lote_busca.sh` · `docs/ROLLBACK-CHECKLIST-1612-fotos-lote-busca.md`.
-**Na autorização:** `./scripts/cutover_loja_checklist_1612_fotos_lote_busca.sh --exec 'pode subir para produção' 99738595`. **Reversão:** `git push origin cc38a1c18bc226c097c2d40edf09adde2099d55b:producao`.
-**Fora do corte:** recursos já Live no .208 (AUTH2, QUEM do PDV e vale NFC-e), frete/catálogo, resto do `teste`. **Smoke no PC:** Ctrl+F5 → Cadastro → **Fotos em lote** → categoria → enviar fotos → buscar por nome, GM e EAN; selecionar em duas linhas e confirmar que cada vínculo continua independente.
+**Live:** 16/12/2026 às **12:23 BRT** · Render `dep-dchap9942hec73ch35i0` **Live** · `/healthz` **200** (`www.sistvale.com.br` e `agro-consulta.onrender.com`) · `/consulta/` **200**, versão **27.26.212**. Build executou migrate sem alterações: **nenhuma migration a aplicar**.
+**Teste do corte:** `TEST_DJANGO_OK`; buscas por nome, GM e EAN e escolha de vínculo passaram nos testes focados. **Falta smoke visual no PC autenticado:** Ctrl+F5 → Cadastro → **Fotos em lote** → buscar por nome, GM e EAN; vincular duas linhas diferentes e conferir que cada vínculo permanece independente.
+**Reversão:** `git push origin cc38a1c18bc226c097c2d40edf09adde2099d55b:producao`.
+**Fora do corte:** AUTH2, QUEM do PDV e vale NFC-e já Live no .208; Sugestão **#44** / aviso de localização na via do entregador (`b24eaaf8`) continua só no teste; frete/catálogo e resto do `teste`.
 
 ### ✅ CHECKLIST ÚNICO — **16/12** · **LOTE FOTOS-AUTH2 + PDV-HIST + NFC-e vale** · ✅ no ar · **v27.26.208** @ `cc38a1c1`
 

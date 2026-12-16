@@ -4,9 +4,9 @@
 
 **Renan:** anexe `@banana-roteiro` (ou só descreva a tarefa — a rule Cursor já puxa este arquivo).
 
-**Loja (16/12):** **LOTE FOTOS-AUTH2 + PDV-HIST + NFC-e vale** · **v27.26.208** @ `cc38a1c1` (árvore = prep `0c5b140c`) · base **`9cd033bf`** (v27.26.205). Volta: `git push origin 9cd033bf:producao` · `docs/ROLLBACK-CHECKLIST-1612-lote-fotos-pdv-nfce.md`.
+**Loja (16/12):** **Busca rápida em Fotos em lote** · **v27.26.212** @ `fc2fcea9` · Live às **12:23 BRT**, Render `dep-dchap9942hec73ch35i0`; `/healthz` 200 · rollback: `git push origin cc38a1c18bc226c097c2d40edf09adde2099d55b:producao` · `docs/ROLLBACK-CHECKLIST-1612-fotos-lote-busca.md`.
 
-**PREP (16/12):** **Busca rápida em Fotos em lote** · **v27.26.212** · corte isolado `7f7d5252` sobre loja **v27.26.208** @ `cc38a1c1` · `docs/ROLLBACK-CHECKLIST-1612-fotos-lote-busca.md`.
+**Loja (16/12 · base anterior):** **LOTE FOTOS-AUTH2 + PDV-HIST + NFC-e vale** · **v27.26.208** @ `cc38a1c1` (árvore = prep `0c5b140c`) · base **`9cd033bf`** (v27.26.205). Volta do corte .212: `cc38a1c1`.
 
 **Loja (16/12 · base):** **FOTOS-LOTE-GESTAO-AUTH** · **v27.26.205** @ `9cd033bf` · base **`2a5f3b65`**. Volta do lote 208: `9cd033bf`.
 
@@ -24,7 +24,7 @@
 
 **Fora deste pacote:** merge `teste` · catálogo/frete/Zap · FISCAL-PDF-CSOSN-MASSA · resto do checklist só-teste.
 
-**Só no teste (16/12):** **PDV-ENT-VIA-LOCALIZACAO** — aviso grande na via do entregador somente sem Plus Code salvo · **v27.26.214**. **FOTOS-LOTE-BUSCA-CANONICA** passou para PREP v27.26.212; **PDV-HIST-QUEM** subiu no lote **v27.26.208**.
+**Só no teste (16/12):** **PDV-ENT-VIA-LOCALIZACAO** — aviso grande na via do entregador somente sem Plus Code salvo · **v27.26.214**. **FOTOS-LOTE-BUSCA-CANONICA** está Live v27.26.212; **PDV-HIST-QUEM** subiu no lote **v27.26.208**.
 
 **Só no teste (15/12):** **FISCAL-PDF-CSOSN-MASSA** — CSOSN/CFOP/origem em lote pelo PDF contador (`aplicar_fiscal_pdf_em_massa`), **depois** do import NCM. Sem migrate.
 
