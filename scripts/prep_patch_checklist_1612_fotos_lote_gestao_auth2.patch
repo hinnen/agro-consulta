@@ -1,0 +1,160 @@
+diff --git a/produtos/static/produtos/js/fotos_lote.js b/produtos/static/produtos/js/fotos_lote.js
+index 9c2a54b1..e9e35046 100644
+--- a/produtos/static/produtos/js/fotos_lote.js
++++ b/produtos/static/produtos/js/fotos_lote.js
+@@ -146,6 +146,12 @@
+     return modal && !modal.classList.contains('hidden');
+   }
+ 
++  function limparGestaoLocalSeExistir() {
++    if (typeof window.gmSspinLimparGestaoLocal === 'function') {
++      try { window.gmSspinLimparGestaoLocal(); } catch (eClr) {}
++    }
++  }
++
+   function abrir() {
+     function abrirPainel() {
+       modal.classList.remove('hidden');
+@@ -153,7 +159,8 @@
+       categoriaEl.focus();
+       carregarPainel(categoriaEl.value || '');
+     }
+-    if (window.gmSspinGestaoLiberado && !window.gmSspinGestaoLiberado() && window.gmSspinGarantirOperador) {
++    /* Sempre valida no servidor — sessionStorage «gestao ok» sozinho não libera o painel. */
++    if (window.gmSspinGarantirOperador) {
+       window.gmSspinGarantirOperador(abrirPainel, { titulo: 'PIN da Gestão' });
+       return;
+     }
+@@ -196,11 +203,15 @@
+             painelModalAberto() &&
+             window.gmSspinGarantirOperador
+           ) {
++            limparGestaoLocalSeExistir();
+             window.gmSspinGarantirOperador(function () {
+               carregarPainel(categoria, true);
+             }, { titulo: 'PIN da Gestão' });
+             return;
+           }
++          if (res.status === 403 && /pin/i.test(msg)) {
++            limparGestaoLocalSeExistir();
++          }
+           aviso(msg);
+           return;
+         }
+diff --git a/produtos/templates/produtos/_screensaver_pin.html b/produtos/templates/produtos/_screensaver_pin.html
+index 43df0e52..7a10d51b 100644
+--- a/produtos/templates/produtos/_screensaver_pin.html
++++ b/produtos/templates/produtos/_screensaver_pin.html
+@@ -344,6 +344,10 @@
+     return gestaoOkLocal();
+   };
+ 
++  window.gmSspinLimparGestaoLocal = function () {
++    limparGestaoOk();
++  };
++
+   window.gmSspinMarcarGestaoOk = function (nonce) {
+     marcarGestaoOk(nonce);
+   };
+@@ -930,24 +934,25 @@
+   window.gmSspinGarantirOperador = function (onSuccess, opts) {
+     opts = opts || {};
+     if (typeof onSuccess !== 'function') return;
+-    if (gestaoOkLocal()) {
+-      var nomeGestao = '';
+-      try { nomeGestao = (localStorage.getItem(LS_OPERADOR) || '').trim(); } catch (eGg) {}
+-      if (nomeGestao) {
+-        try { onSuccess(nomeGestao); } catch (eOkG) {}
+-        return;
+-      }
+-    }
+     if (gestaoMode) {
+       sincronizarGestaoServidor(function (ok, nomeSrv) {
+         if (ok && nomeSrv) {
+           try { onSuccess(nomeSrv); } catch (eOkS) {}
+           return;
+         }
++        if (gestaoOkLocal()) limparGestaoOk();
+         continuarGarantirOperador(onSuccess, opts);
+       });
+       return;
+     }
++    if (gestaoOkLocal()) {
++      var nomeGestao = '';
++      try { nomeGestao = (localStorage.getItem(LS_OPERADOR) || '').trim(); } catch (eGg) {}
++      if (nomeGestao) {
++        try { onSuccess(nomeGestao); } catch (eOkG) {}
++        return;
++      }
++    }
+     continuarGarantirOperador(onSuccess, opts);
+   };
+ 
+@@ -1001,6 +1006,17 @@
+     fetch(urlGet, { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+       .then(function (r) { return r.json(); })
+       .then(function (data) {
++        if (gestaoMode) {
++          if (data && data.ok && data.gestao_pin_liberado && (data.gestao_operador || '').trim()) {
++            var nomeG = String(data.gestao_operador).trim();
++            setOperador(nomeG);
++            marcarGestaoOk(data.gestao_nonce || '');
++            finish(nomeG);
++            return;
++          }
++          pedirPin();
++          return;
++        }
+         if (data && data.ok && data.fresco && data.operador) {
+           var bodyRen = { renovar: true };
+           if (maxFrescoS > 0) bodyRen.ttl_s = maxFrescoS;
+diff --git a/produtos/templates/produtos/produtos_cadastro_erp.html b/produtos/templates/produtos/produtos_cadastro_erp.html
+index d9a41a86..67bea56c 100644
+--- a/produtos/templates/produtos/produtos_cadastro_erp.html
++++ b/produtos/templates/produtos/produtos_cadastro_erp.html
+@@ -760,7 +760,7 @@
+ 
+   {% if cadastro_erp_modo == 'lista' %}
+   {% include "produtos/includes/fotos_lote_modal.html" %}
+-  <script src="{% static 'produtos/js/fotos_lote.js' %}?v=8"></script>
++  <script src="{% static 'produtos/js/fotos_lote.js' %}?v=9"></script>
+   {% endif %}
+   <script src="{% static 'produtos/js/agro_print_bridge.js' %}?v=2"></script>
+   <script src="{% static 'produtos/js/produtos_etiquetas_core.js' %}?v=35"></script>
+diff --git a/produtos/tests_fotos_lote.py b/produtos/tests_fotos_lote.py
+index a6f895b8..a02807bc 100644
+--- a/produtos/tests_fotos_lote.py
++++ b/produtos/tests_fotos_lote.py
+@@ -492,7 +492,7 @@ class GravacaoTests(TestCase):
+         self.assertContains(pagina, 'id="cadastro-btn-fotos-lote"')
+         self.assertContains(pagina, 'id="fotos-lote-modal"')
+         self.assertContains(pagina, 'id="fotos-lote-resultado"')
+-        self.assertContains(pagina, "fotos_lote.js?v=8")
++        self.assertContains(pagina, "fotos_lote.js?v=9")
+         detalhe = self.client.get("/produtos/cadastro-erp/produto/u1/")
+         self.assertNotContains(detalhe, "cadastro-btn-fotos-lote")
+ 
+diff --git a/produtos/tests_fotos_lote_regressao.py b/produtos/tests_fotos_lote_regressao.py
+index b2db0b57..37917759 100644
+--- a/produtos/tests_fotos_lote_regressao.py
++++ b/produtos/tests_fotos_lote_regressao.py
+@@ -279,6 +279,19 @@ class GestaoAuthPainelTests(TestCase):
+         self.assertTrue(r.json().get("ok"))
+         self.assertEqual(int(self.client.session.get("pdv_operador_user_id")), self.op.id)
+ 
++    def test_api_operador_expoe_gestao_sem_pdv_fresco(self):
++        session = self.client.session
++        session["gestao_pin_liberado"] = True
++        session["pdv_operador_nome"] = "Maria Loja"
++        session["pdv_operador_user_id"] = self.op.id
++        session.save()
++        r = self.client.get(reverse("api_pdv_registrar_operador"))
++        self.assertEqual(r.status_code, 200)
++        body = r.json()
++        self.assertTrue(body.get("gestao_pin_liberado"))
++        self.assertEqual(body.get("gestao_operador"), "Maria Loja")
++        self.assertFalse(body.get("fresco"))
++
+     def test_painel_sem_gestao_pin_recusa(self):
+         r = self.client.get("/api/produtos/cadastro/fotos-lote/painel/")
+         self.assertEqual(r.status_code, 403)

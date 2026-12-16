@@ -1727,7 +1727,20 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### ✅ CHECKLIST ÚNICO — **16/12** · **FOTOS-LOTE-GESTAO-AUTH** · ✅ no ar · **v27.26.205** @ `9cd033bf`
+### 🟡 CHECKLIST — **16/12** · **FOTOS-LOTE-GESTAO-AUTH-2** · só no teste · 🟢 **pronto para produção**
+
+| Pacote | Status | Migrate | O quê |
+| ------ | ------ | ------- | ----- |
+| **FOTOS-LOTE-GESTAO-AUTH-2** | 🟡 **só no teste** | **NÃO** | **v27.26.205 no ar não bastou:** `sessionStorage` «gestao ok» abria o modal sem `gestao_pin_liberado` na sessão Django → painel **403** e categorias vazias. Agora abre só após sync/PIN no servidor; `fotos_lote.js?v=9`. |
+
+| Campo | Valor |
+| ----- | ----- |
+| **Teste** | `teste` @ **`60f5845b`** · VERSION **27.26.206** |
+| **Corte** | `./scripts/cutover_loja_checklist_1612_fotos_lote_gestao_auth2.sh --exec «frase» 99738595` · base **`9cd033bf`** (v27.26.205) |
+| **Volta** | `git push origin 9cd033bf:producao` (senha) |
+| **Validar Renan** | Ctrl+F5 cadastro → **Fotos em lote** → se pedir PIN, digitar → categorias (Rações) · DevTools: GET painel **200** `ok:true` (não 403) |
+
+### ✅ CHECKLIST ÚNICO — **16/12** · **FOTOS-LOTE-GESTAO-AUTH** · ✅ no ar (parcial) · **v27.26.205** @ `9cd033bf`
 
 | Pacote | Status | Migrate | O quê |
 | ------ | ------ | ------- | ----- |

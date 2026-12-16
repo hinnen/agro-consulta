@@ -4,7 +4,9 @@
 
 **Renan:** anexe `@banana-roteiro` (ou só descreva a tarefa — a rule Cursor já puxa este arquivo).
 
-**Loja (16/12):** **FOTOS-LOTE-GESTAO-AUTH** no ar · **v27.26.205** @ `9cd033bf` · base **`2a5f3b65`** · sem migrate. Render `dep-dch6togn74is73b3qka0` **Live** · `srv-d6rhp8ua2pns73aht0eg`. Volta: `git push origin 2a5f3b65:producao` (senha) · `docs/ROLLBACK-CHECKLIST-1612-fotos-lote-gestao-auth.md`.
+**Só no teste (16/12):** **FOTOS-LOTE-GESTAO-AUTH-2** · **v27.26.206** @ `60f5845b` · prep cutover **auth2** aguarda senha (base loja **`9cd033bf`**).
+
+**Loja (16/12 · parcial):** **FOTOS-LOTE-GESTAO-AUTH** · **v27.26.205** @ `9cd033bf` — backend; **JS v8** ainda confia `sessionStorage` sem `gestao_pin_liberado`.
 
 **Loja (16/12 · anterior):** **NFCE-REEMIT-DINHEIRO-CFOP386** · **v27.26.203** @ `2a5f3b65` · base **`5e125e74`**. Volta do corte fotos: `2a5f3b65`.
 
