@@ -1759,6 +1759,12 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 | **FISCAL-PDF-CSOSN-MASSA** | **NÃO** | 15/12 |
 | Catálogo / frete / Zap | **0164–0165** etc. | ver roteiro «Fora do pacote» |
 
+### 🟡 Só no teste — NFC-e NCM após duplicar cadastro · 16/12
+
+| Pacote | Migrate | O quê |
+| ------ | ------- | ----- |
+| **NFCE-NCM-DUP-CADASTRO** | **NÃO** | Cupom só usa NCM se `Produto.ncm` + overlay `ncm_comprovacao`/`ncm_aprovado` batem com fiscal (`fiscal_por_produto_id`). Duplicar copiava só `fiscal.ncm` na tela — GM4420 falhou reemitir venda **#15190**. Fix: ao **Salvar** cadastro com NCM 8 dígitos, grava comprovação + ficha PG; duplicar herda comprovação do pai se NCM igual. **Loja:** GM4420 — SQL pontual ou abrir cadastro e Salvar de novo **depois** do deploy. |
+
 ### ✅ Live — Cupom NFC-e automático em **Dinheiro** · 16/12
 
 | Pacote | Status | Migrate | O quê |
