@@ -228,6 +228,8 @@ class NfceReemitProcessandoTests(SimpleTestCase):
         self.assertFalse(venda_nfce_processando(VendaFake()))
 
     def test_painel_processando_bloqueia_reemitir_com_mensagem(self):
+        from unittest.mock import patch
+
         from django.core.cache import cache
         from django.utils import timezone
 

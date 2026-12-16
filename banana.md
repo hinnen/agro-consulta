@@ -1784,45 +1784,33 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 **Kit:** `scripts/prep_patch_checklist_1512_pacote_nfc_fotos.patch` · `prep_ready_1512_pacote_nfc_fotos.sha`. Cupom dinheiro automático = `NFC_E_AUTO_DINHEIRO=true` só quando a loja quiser ligar.
 
-<<<<<<< HEAD
 ### ✅ CHECKLIST ÚNICO — **15/12** · hotfix **NFCE-CSOSN-SCHEMA225** · ✅ no ar · **v27.26.200** @ `096c003e`
 
 | Pacote | Status | Migrate | O quê |
 | ------ | ------ | ------- | ----- |
-| **NFCE-CSOSN-SCHEMA225** | ✅ Live | **NÃO** | Grupo ICMS do cupom bate com CSOSN (102/400/202…); **500/900** param antes da SEFAZ com aviso (evita **225** pós-PDF contador). |
-=======
-### 🟡 CHECKLIST ÚNICO — **16/12** · **NFCE-CSOSN-900-EMIT** · só no teste
-
-| Pacote | Status | Migrate | O quê |
-| ------ | ------ | ------- | ----- |
-| **NFCE-CSOSN-900-EMIT** | 🟡 Só no teste | **NÃO** | Cupom NFC-e com CSOSN **900** (isento) e **500** (ST mínima): grupo **ICMSSN900/500**, motor igual NF-e 55; validação se faltar campo ST no cadastro. **Substitui** bloqueio do SCHEMA225 para 500/900. |
-
-**Prova:** `manage.py test produtos.tests_nfce_loja` (XML 900 passa XSD se schema local). **Não mexe:** PDV, caixa, venda.
-
-### 🟢 CHECKLIST ÚNICO — **15/12** · hotfix **NFCE-CSOSN-SCHEMA225** · pronto para envio à produção (parcial — ver 900-EMIT)
-
-| Pacote | Status | Migrate | O quê |
-| ------ | ------ | ------- | ----- |
-| **NFCE-CSOSN-SCHEMA225** | 🟢 Pronto (102/400) | **NÃO** | Grupo ICMS certo 102/400/202; na loja **v27.26.200** ainda bloqueava 500/900 — corrigido no teste pelo pacote **NFCE-CSOSN-900-EMIT**. |
->>>>>>> 2e87ce86 (feat(nfce): emitir cupom com CSOSN 900 e 500 via motor NF-e)
+| **NFCE-CSOSN-SCHEMA225** | ✅ Live | **NÃO** | Grupo ICMS 102/400/202…; **500/900** na loja ainda bloqueados até o corte abaixo. |
 
 | Campo | Valor |
 | ----- | ----- |
-| **Loja git** | `producao` @ **`096c003e215fbf88b46f132ce142e5b9d79f4033`** · VERSION **27.26.200** · base **`c61e4f3b`** (v27.26.196) |
-| **Render** | `dep-dch50fon74is73b11e4g` **Live** · ~1 min build (16/12 ~05:49 Brasília) · `srv-d6rhp8ua2pns73aht0eg` |
-| **Prova nuvem** | cutover `--exec` PUSH_OK · `/healthz` ok · `tests_nfce_loja` **21/21** |
 | **Volta** | `git push origin c61e4f3b:producao` (senha) · `docs/ROLLBACK-CHECKLIST-1512-nfce-csosn-schema225.md` |
-| **Smoke Renan** | Ctrl+F5 **Vendas** · **reemitir venda #15154** (ou outra com erro 225) · cupom **102** segue autorizando |
 
-**Causa loja:** import CSOSN do contador (188×900, 2×500) + cupom sempre mandava `ICMSSN102` com número errado → SEFAZ **225**. Venda e caixa **não** mudam.
-
-### 🟡 Só no teste — **16/12** · **NFCE-REEMIT-UX-BLOQUEADO**
+### 🟢 CHECKLIST ÚNICO — **16/12** · **NFCE-CSOSN-900-EMIT** + **NFCE-REEMIT-UX** · pronto para produção
 
 | Pacote | Status | Migrate | O quê |
 | ------ | ------ | ------- | ----- |
-| **NFCE-REEMIT-UX-BLOQUEADO** | 🟡 só no teste | **NÃO** | Modal **Reemitir** com cupom «em emissão» (lock SEFAZ): botão desabilitado **explica** ao clicar · detalhe venda atualiza painel fiscal ao abrir modal · sem «Sem detalhe» vazio em pendente. |
+| **NFCE-CSOSN-900-EMIT** | 🟢 Pronto | **NÃO** | Cupom **900/500** com **ICMSSN900/500** (motor NF-e 55); valida cadastro ST se faltar campo. |
+| **NFCE-REEMIT-UX** | 🟢 Pronto (no lote) | **NÃO** | Reemitir com cupom «em emissão»: botão cinza **avisa** ao clicar · painel fiscal atualiza no modal. |
 
-**Caso loja #15146:** não é CSOSN — estado **processando** (outra aba/POST em voo ou janela 2 min pós-venda sem doc). **Não é bug de emissão**; era **UX** (clique no botão cinza sem aviso). **Operação:** F5, aguardar 1 min, reemitir; se travar, conferir lock Redis some em até 2 min.
+| Campo | Valor |
+| ----- | ----- |
+| **Loja hoje** | `producao` @ **`096c003e`** · **v27.26.200** |
+| **Alvo corte** | **`56eacfeb`** · **v27.26.202** · base **`096c003e`** |
+| **Prova** | `PREP_CHECKPOINT_OK` · `verify_nfce_auto_dinheiro_path` **VERIFY_OK 5** · `tests_nfce_loja` **24/24** |
+| **Comando loja** | `./scripts/cutover_loja_checklist_1512_nfce_csosn_900_emit.sh --exec` + frase + senha |
+| **Volta** | `git push origin 096c003e:producao` (senha) · `docs/ROLLBACK-CHECKLIST-1512-nfce-csosn-900-emit.md` |
+| **Smoke** | Ctrl+F5 **Vendas** · reemitir venda com CSOSN **900** (ex. pós-contador) · testar **#15146** (lock → aviso no botão) |
+
+**Kit:** `prep_patch_checklist_1512_nfce_csosn_900_emit.patch` · `prep_ready_1512_nfce_csosn_900_emit.sha`. **Não mexe:** PDV, caixa, finalizar venda, Point.
 
 ### ✅ Dados loja (Postgres) — **15/12** · planilha contador NCM + CSOSN PDF
 

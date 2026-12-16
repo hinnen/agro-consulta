@@ -4,7 +4,9 @@
 
 **Renan:** anexe `@banana-roteiro` (ou só descreva a tarefa — a rule Cursor já puxa este arquivo).
 
-**Loja (16/12):** hotfix **NFCE-CSOSN-SCHEMA225** no ar · **v27.26.200** @ `096c003e` · sem migrate. Render `dep-dch50fon74is73b11e4g` **Live** · `srv-d6rhp8ua2pns73aht0eg`. Volta: `git push origin c61e4f3b:producao` (senha) · `docs/ROLLBACK-CHECKLIST-1512-nfce-csosn-schema225.md`.
+**🟢 Pronto para envio (16/12):** **NFCE-CSOSN-900-EMIT** + **NFCE-REEMIT-UX** · alvo **v27.26.202** @ `56eacfeb` em cima da loja **v27.26.200** @ `096c003e` · sem migrate · `./scripts/cutover_loja_checklist_1512_nfce_csosn_900_emit.sh --exec` + frase + senha.
+
+**Loja (16/12):** hotfix **NFCE-CSOSN-SCHEMA225** no ar · **v27.26.200** @ `096c003e` · sem migrate. Render `dep-dch50fon74is73b11e4g` **Live** · `srv-d6rhp8ua2pns73aht0eg`. Volta SCHEMA225: `git push origin c61e4f3b:producao` (senha) · `docs/ROLLBACK-CHECKLIST-1512-nfce-csosn-schema225.md`.
 
 **Loja (15/12):** **PACOTE NFC + fotos Gestão** (base do hotfix) · **v27.26.196** @ `c61e4f3b`. Volta do hotfix NFC-e CSOSN: `c61e4f3b`. Pacote anterior: **v27.26.184** @ `6c9bc7c3`.
 
@@ -12,9 +14,7 @@
 
 **Fora do pacote:** catálogo pedidos online · frete 0165 · operação 0164 · GPS catálogo · WhatsApp catálogo · RT-SN · Zap horário · resto do `teste`.
 
-**Só no teste (16/12):** **NFCE-CSOSN-900-EMIT** — cupom emite/reemite com CSOSN **900** e **500** (grupo XML certo, motor NF-e 55). Sem migrate.
-
-**Só no teste (16/12):** **NFCE-REEMIT-UX-BLOQUEADO** — modal Reemitir avisa quando cupom está «em emissão» (botão bloqueado). Sem migrate.
+**Fora deste pacote:** merge `teste` · catálogo/frete/Zap · FISCAL-PDF-CSOSN-MASSA · resto do checklist só-teste.
 
 **Só no teste (15/12):** **FISCAL-PDF-CSOSN-MASSA** — CSOSN/CFOP/origem em lote pelo PDF contador (`aplicar_fiscal_pdf_em_massa`), **depois** do import NCM. Sem migrate.
 

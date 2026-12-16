@@ -1,0 +1,627 @@
+diff --git a/VERSION b/VERSION
+index 399c1cd6..638e9544 100644
+--- a/VERSION
++++ b/VERSION
+@@ -1 +1 @@
+-27.26.200
++27.26.202
+diff --git a/produtos/nfce_fiscal_produto_util.py b/produtos/nfce_fiscal_produto_util.py
+index e1d52295..dc74445e 100644
+--- a/produtos/nfce_fiscal_produto_util.py
++++ b/produtos/nfce_fiscal_produto_util.py
+@@ -119,7 +119,7 @@ def fiscal_por_produto_id(
+     cst_ibs = _so_digitos(fonte.get("cst_ibs_cbs") or bruto.get("cst_ibs_cbs"), 3)
+     c_class = _so_digitos(fonte.get("c_class_trib") or bruto.get("c_class_trib"), 6)
+     c_ativ = _so_digitos(fonte.get("c_ativ_sn") or bruto.get("c_ativ_sn"), 2)
+-    return {
++    out: dict[str, str] = {
+         "ncm": ncm,
+         "cfop": cfop,
+         "csosn": csosn,
+@@ -130,3 +130,26 @@ def fiscal_por_produto_id(
+         "c_class_trib": c_class,
+         "c_ativ_sn": c_ativ,
+     }
++    # Parâmetros opcionais ICMS-SN (overlay fiscal / manual) — CSOSN 500/900 na NFC-e e NF-e.
++    for k in (
++        "mod_bc",
++        "v_bc",
++        "p_red_bc",
++        "p_icms",
++        "v_icms",
++        "mod_bc_st",
++        "p_mvast",
++        "p_red_bc_st",
++        "v_bc_st",
++        "p_icms_st",
++        "v_icms_st",
++        "p_cred_sn",
++        "v_cred_icms_sn",
++        "v_bc_st_ret",
++        "p_st",
++        "v_icms_st_ret",
++    ):
++        v = str(overlay_fis.get(k) or bruto.get(k) or "").strip()
++        if v:
++            out[k] = v
++    return out
+diff --git a/produtos/nfce_sp_emissao_util.py b/produtos/nfce_sp_emissao_util.py
+index 5fa85ed1..fd231e67 100644
+--- a/produtos/nfce_sp_emissao_util.py
++++ b/produtos/nfce_sp_emissao_util.py
+@@ -625,7 +625,7 @@ def _montar_xml_nfce(
+         if v_tot_trib_item > 0:
+             _sub(imposto, "vTotTrib", _q2(v_tot_trib_item))
+         icms = _sub(imposto, "ICMS")
+-        _anexar_icms_sn_item_nfce(icms, fis)
++        _anexar_icms_sn_item_nfce(icms, fis, v_prod=vt)
+         pis = _sub(imposto, "PIS")
+         pisnt = _sub(pis, "PISNT")
+         _sub(pisnt, "CST", "07")
+@@ -931,23 +931,29 @@ def _csosn_nfce_digitos(fis: dict[str, str]) -> str:
+     return re.sub(r"\D", "", str(fis.get("csosn") or ""))[:3].zfill(3)
+ 
+ 
+-def _anexar_icms_sn_item_nfce(icms: ET.Element, fis: dict[str, str]) -> None:
+-    """Grupo XML ICMS-SN conforme CSOSN (evita SEFAZ 225 por ICMSSN102 + CSOSN 500/900/202)."""
+-    from produtos.nfe_saida_tributacao_util import _grupo_xml_icms_csosn
++def _anexar_icms_sn_item_nfce(icms: ET.Element, fis: dict[str, str], *, v_prod) -> None:
++    """Monta grupo ICMS-SN pelo mesmo motor da NF-e 55 (layout + campos por CSOSN)."""
++    from decimal import Decimal
+ 
+-    cs = _csosn_nfce_digitos(fis)
+-    grupo = _grupo_xml_icms_csosn(cs) or "ICMSSN102"
+-    icmssn = _sub(icms, grupo)
++    from produtos.nfe_saida_sp_emissao_util import _montar_grupo_tributo
++    from produtos.nfe_saida_tributacao_util import _apurar_icms_sn
++
++    vt = Decimal(str(v_prod or 0)).quantize(Decimal("0.01"))
+     origem = re.sub(r"\D", "", str(fis.get("origem") or "0"))[:1] or "0"
+-    _sub(icmssn, "orig", origem)
+-    _sub(icmssn, "CSOSN", cs)
++    cs = _csosn_nfce_digitos(fis)
++    grupo, campos, bl = _apurar_icms_sn(cs, origem, vt, fiscal_extra=fis)
++    if bl:
++        raise ValueError(bl[0])
++    _montar_grupo_tributo(icms, grupo, campos)
+ 
+ 
+-_CSOSN_NFCE_EXIGE_CADASTRO_SIMPLES = frozenset({"101", "201", "500", "900"})
++_CSOSN_NFCE_EXIGE_CADASTRO_SIMPLES = frozenset({"101", "201"})
+ 
+ 
+ def _validar_fiscal_itens_nfce(itens: list, fiscal_rows: list[dict[str, str]]) -> str | None:
+-    from produtos.nfe_saida_tributacao_util import _grupo_xml_icms_csosn
++    from decimal import Decimal
++
++    from produtos.nfe_saida_tributacao_util import _apurar_icms_sn, _grupo_xml_icms_csosn
+ 
+     for idx, item in enumerate(itens, start=1):
+         fis = fiscal_rows[idx - 1] if idx - 1 < len(fiscal_rows) else {}
+@@ -969,6 +975,18 @@ def _validar_fiscal_itens_nfce(itens: list, fiscal_rows: list[dict[str, str]]) -
+                 f"Produto «{nome}» com CSOSN {cs} não suportado no cupom. "
+                 "Use CSOSN 102 no cadastro fiscal."
+             )
++        try:
++            vt = Decimal(str(getattr(item, "valor_total", None) or 0))
++        except Exception:
++            vt = Decimal("0")
++        if vt <= 0:
++            qtd = Decimal(str(getattr(item, "quantidade", None) or 0))
++            vu = Decimal(str(getattr(item, "valor_unitario", None) or 0))
++            vt = (qtd * vu).quantize(Decimal("0.01"))
++        origem = re.sub(r"\D", "", str(fis.get("origem") or "0"))[:1] or "0"
++        _grupo, _campos, bl = _apurar_icms_sn(cs, origem, vt, fiscal_extra=fis)
++        if bl:
++            return f"Produto «{nome}» — {bl[0]}"
+     return None
+ 
+ 
+diff --git a/produtos/nfce_venda_util.py b/produtos/nfce_venda_util.py
+index 2e63de3a..98aa1e45 100644
+--- a/produtos/nfce_venda_util.py
++++ b/produtos/nfce_venda_util.py
+@@ -162,13 +162,17 @@ def painel_nfce_venda(venda: VendaAgro, *, _cfg: dict[str, Any] | None = None) -
+         out["status_label"] = "Emitindo"
+         msg = (nfce.mensagem_sefaz if nfce else "") or ""
+         out["erro"] = msg if msg.startswith("Em emissão") else "Em emissão na SEFAZ — aguarde…"
++        if not msg.startswith("Em emissão"):
++            out["erro"] += " Atualize (F5) em até 1 minuto; se continuar, feche e abra de novo."
+         out["pode_reemitir"] = False
+         out["pode_imprimir_fiscal"] = False
+         return out
+ 
+     if venda_nfce_pendente(venda):
+         out["pendente"] = True
+-        out["erro"] = _erro_nfce_venda(venda, nfce)
++        out["erro"] = _erro_nfce_venda(venda, nfce) or (
++            "Cupom fiscal pendente — corrija o cadastro ou aguarde e use Reemitir."
++        )
+         out["pode_reemitir"] = not venda.devolvida_em and nfce_configurada(loja=loja, warmup=False)
+         if not out["status_label"]:
+             out["status_label"] = "Pendente"
+diff --git a/produtos/nfe_saida_tributacao_util.py b/produtos/nfe_saida_tributacao_util.py
+index a3026c28..8a6276ef 100644
+--- a/produtos/nfe_saida_tributacao_util.py
++++ b/produtos/nfe_saida_tributacao_util.py
+@@ -34,7 +34,7 @@ _CSOSN_GRUPO_DIRETO = {
+     "900": "ICMSSN900",
+ }
+ 
+-_CSOSN_EXIGE_PARAM_EXTRA = frozenset({"201", "202", "203", "500", "900"})
++_CSOSN_EXIGE_PARAM_EXTRA = frozenset({"201", "202", "203"})
+ 
+ 
+ def _grupo_xml_icms_csosn(cs: str) -> str:
+@@ -72,16 +72,17 @@ def _q2(v: Decimal) -> str:
+ 
+ 
+ def _dec(v: Any) -> Decimal:
+-    """Valor monetário (2 casas). Quantidade usa `_dec_qtd`."""
+-    from produtos.nfe_saida_util import decimal_moeda
+-
+-    return decimal_moeda(v)
++    try:
++        return Decimal(str(v or 0)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
++    except Exception:
++        return Decimal("0.00")
+ 
+ 
+ def _dec_qtd(v: Any) -> Decimal:
+-    from produtos.nfe_saida_util import decimal_qtd
+-
+-    return decimal_qtd(v)
++    try:
++        return Decimal(str(v or 0)).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
++    except Exception:
++        return Decimal("0.0000")
+ 
+ 
+ def _digits(s: Any, n: int = 20) -> str:
+@@ -257,6 +258,157 @@ class ApuracaoNfeSaida:
+             raise FiscalBloqueio(self.bloqueios[0])
+ 
+ 
++def _fiscal_extra_str(extra: dict[str, Any] | None, *keys: str) -> str:
++    if not isinstance(extra, dict):
++        return ""
++    for k in keys:
++        v = str(extra.get(k) or "").strip()
++        if v:
++            return v
++    return ""
++
++
++def _fiscal_extra_moeda(extra: dict[str, Any] | None, *keys: str) -> str | None:
++    raw = _fiscal_extra_str(extra, *keys)
++    if not raw:
++        return None
++    try:
++        return _q2(_dec(raw))
++    except Exception:
++        return None
++
++
++def _exigir_grupo_completo(
++    bloqueios: list[str],
++    *,
++    csosn: str,
++    nome_grupo: str,
++    presentes: list[str],
++    obrigatorios: list[str],
++) -> bool:
++    """Se qualquer tag do grupo foi informada, exige o conjunto mínimo do layout."""
++    tem_algum = bool(presentes)
++    if not tem_algum:
++        return True
++    faltam = [t for t in obrigatorios if t not in presentes]
++    if faltam:
++        bloqueios.append(
++            f"CSOSN {csosn} ({nome_grupo}): faltam no cadastro fiscal do produto: "
++            + ", ".join(faltam)
++            + ". Peça ao contador ou preencha na aba Fiscal (overlay)."
++        )
++        return False
++    return True
++
++
++def _montar_campos_icmssn500(extra: dict[str, Any] | None, bloqueios: list[str], cs: str) -> dict[str, str]:
++    """ICMSSN500 — ST retida anteriormente; sequência opcional no XSD."""
++    v_bc = _fiscal_extra_moeda(extra, "v_bc_st_ret", "vBCSTRet")
++    p_st = _fiscal_extra_str(extra, "p_st", "pST")
++    v_st = _fiscal_extra_moeda(extra, "v_icms_st_ret", "vICMSSTRet")
++    tags: list[str] = []
++    campos: dict[str, str] = {}
++    if v_bc:
++        campos["vBCSTRet"] = v_bc
++        tags.append("vBCSTRet")
++    if p_st:
++        campos["pST"] = p_st.replace(",", ".")
++        tags.append("pST")
++    if v_st:
++        campos["vICMSSTRet"] = v_st
++        tags.append("vICMSSTRet")
++    _exigir_grupo_completo(
++        bloqueios,
++        csosn=cs,
++        nome_grupo="ST retida",
++        presentes=tags,
++        obrigatorios=["vBCSTRet", "pST", "vICMSSTRet"],
++    )
++    return campos
++
++
++def _montar_campos_icmssn900(
++    extra: dict[str, Any] | None,
++    bloqueios: list[str],
++    cs: str,
++    v_prod: Decimal,
++) -> dict[str, str]:
++    """ICMSSN900 — ICMS próprio, ST e/ou crédito SN (sequências opcionais no XSD)."""
++    out: dict[str, str] = {}
++
++    mod_bc = _fiscal_extra_str(extra, "mod_bc", "modBC")
++    v_bc = _fiscal_extra_moeda(extra, "v_bc", "vBC")
++    p_red = _fiscal_extra_str(extra, "p_red_bc", "pRedBC")
++    p_icms = _fiscal_extra_str(extra, "p_icms", "pICMS")
++    v_icms = _fiscal_extra_moeda(extra, "v_icms", "vICMS")
++    icms_tags: list[str] = []
++    if mod_bc:
++        out["modBC"] = mod_bc[:1]
++        icms_tags.append("modBC")
++    if v_bc:
++        out["vBC"] = v_bc
++        icms_tags.append("vBC")
++    if p_red:
++        out["pRedBC"] = p_red.replace(",", ".")
++    if p_icms:
++        out["pICMS"] = p_icms.replace(",", ".")
++        icms_tags.append("pICMS")
++    if v_icms:
++        out["vICMS"] = v_icms
++        icms_tags.append("vICMS")
++    if _exigir_grupo_completo(
++        bloqueios,
++        csosn=cs,
++        nome_grupo="ICMS próprio",
++        presentes=icms_tags,
++        obrigatorios=["modBC", "vBC", "pICMS", "vICMS"],
++    ):
++        pass
++
++    mod_st = _fiscal_extra_str(extra, "mod_bc_st", "modBCST")
++    v_bc_st = _fiscal_extra_moeda(extra, "v_bc_st", "vBCST")
++    p_icms_st = _fiscal_extra_str(extra, "p_icms_st", "pICMSST")
++    v_icms_st = _fiscal_extra_moeda(extra, "v_icms_st", "vICMSST")
++    st_tags: list[str] = []
++    if mod_st:
++        out["modBCST"] = mod_st[:1]
++        st_tags.append("modBCST")
++    if v_bc_st:
++        out["vBCST"] = v_bc_st
++        st_tags.append("vBCST")
++    if p_icms_st:
++        out["pICMSST"] = p_icms_st.replace(",", ".")
++        st_tags.append("pICMSST")
++    if v_icms_st:
++        out["vICMSST"] = v_icms_st
++        st_tags.append("vICMSST")
++    _exigir_grupo_completo(
++        bloqueios,
++        csosn=cs,
++        nome_grupo="ICMS ST",
++        presentes=st_tags,
++        obrigatorios=["modBCST", "vBCST", "pICMSST", "vICMSST"],
++    )
++
++    p_cred_raw = _fiscal_extra_str(extra, "p_cred_sn", "pCredSN")
++    aliq = None
++    if p_cred_raw:
++        try:
++            aliq = Decimal(p_cred_raw.replace(",", "."))
++        except Exception:
++            bloqueios.append("CSOSN 900: p_cred_sn inválido no cadastro fiscal.")
++    else:
++        aliq = _cfg_cred_sn_aliquota()
++    if aliq is not None and p_cred_raw:
++        v_cred = _fiscal_extra_moeda(extra, "v_cred_icms_sn", "vCredICMSSN")
++        if v_cred is None:
++            v_cred = _q2((v_prod * aliq / Decimal("100")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
++        out["pCredSN"] = str(aliq)
++        out["vCredICMSSN"] = v_cred
++
++    return out
++
++
+ def _apurar_icms_sn(
+     csosn: str,
+     origem: str,
+@@ -264,6 +416,7 @@ def _apurar_icms_sn(
+     *,
+     p_cred: Decimal | None = None,
+     erro_cred: str | None = None,
++    fiscal_extra: dict[str, Any] | None = None,
+ ) -> tuple[str, dict[str, str], list[str]]:
+     cs = _digits(csosn, 3)
+     bloqueios: list[str] = []
+@@ -285,6 +438,12 @@ def _apurar_icms_sn(
+             campos["pCredSN"] = str(p_cred)
+             campos["vCredICMSSN"] = _q2(v_cred)
+ 
++    elif cs == "500":
++        campos.update(_montar_campos_icmssn500(fiscal_extra, bloqueios, cs))
++
++    elif cs == "900":
++        campos.update(_montar_campos_icmssn900(fiscal_extra, bloqueios, cs, v_prod))
++
+     elif cs in _CSOSN_EXIGE_PARAM_EXTRA:
+         bloqueios.append(
+             f"CSOSN {cs} exige parametrização fiscal adicional (ST/operação especial). "
+@@ -442,7 +601,7 @@ def apurar_nfe_saida(
+ 
+         origem = _digits(fis.get("origem"), 1) or "0"
+         icms_grupo, icms_campos, bl_icms = _apurar_icms_sn(
+-            csosn, origem, vt, p_cred=p_cred, erro_cred=err_cred
++            csosn, origem, vt, p_cred=p_cred, erro_cred=err_cred, fiscal_extra=fis
+         )
+         cst_p, cst_c = "", ""
+         extra_pis: list[str] = []
+diff --git a/produtos/templates/produtos/venda_agro_detalhe.html b/produtos/templates/produtos/venda_agro_detalhe.html
+index 9c830d53..0cd33533 100644
+--- a/produtos/templates/produtos/venda_agro_detalhe.html
++++ b/produtos/templates/produtos/venda_agro_detalhe.html
+@@ -992,7 +992,29 @@
+   }
+   var modal = document.getElementById('modal-nfce-detalhe');
+   function abrirModal() {
+-    if (modal) modal.classList.remove('hidden');
++    if (!modal) return;
++    modal.classList.remove('hidden');
++    var elErro = document.getElementById('nfce-detalhe-erro-text');
++    var btnReModal = document.getElementById('nfce-detalhe-reemitir');
++    if (!elErro && !btnReModal) return;
++    fetch('/venda/{{ v.pk }}/nfce/', { credentials: 'same-origin', headers: { Accept: 'application/json' } })
++      .then(function (r) { return r.json(); })
++      .then(function (d) {
++        if (!d.ok || !d.nfce_painel) return;
++        var p = d.nfce_painel;
++        if (elErro) {
++          elErro.textContent = p.erro || 'Sem detalhe registrado.';
++        }
++        if (btnReModal) {
++          var bloqueado = !p.pode_reemitir || !!p.autorizada || !!p.processando;
++          btnReModal.disabled = bloqueado;
++          btnReModal.textContent = p.processando ? 'Aguarde emissão…' : 'Reemitir NFC-e';
++          btnReModal.title = bloqueado
++            ? (p.erro || 'Aguarde 1 minuto, atualize (F5) e tente de novo.')
++            : '';
++        }
++      })
++      .catch(function () {});
+   }
+   function fecharModal() {
+     if (modal) modal.classList.add('hidden');
+@@ -1019,6 +1041,13 @@
+   var btnRe = document.getElementById('nfce-detalhe-reemitir');
+   if (btnRe) {
+     btnRe.addEventListener('click', function () {
++      if (btnRe.disabled) {
++        alert(
++          btnRe.title ||
++            'Cupom em emissão ou bloqueado — aguarde 1 minuto, atualize (F5) e tente de novo.'
++        );
++        return;
++      }
+       var cpf = (document.getElementById('nfce-detalhe-cpf').value || '').replace(/\D/g, '');
+       var semId = document.getElementById('nfce-detalhe-sem-id').checked;
+       if (!cpf && !semId) {
+diff --git a/produtos/templates/produtos/vendas_lista.html b/produtos/templates/produtos/vendas_lista.html
+index 4b2302ec..ab9da159 100644
+--- a/produtos/templates/produtos/vendas_lista.html
++++ b/produtos/templates/produtos/vendas_lista.html
+@@ -451,7 +451,14 @@
+               if (cpfIn) cpfIn.value = p.dest_cpf || '';
+               if (chk) chk.checked = !!p.consumidor_sem_identificacao;
+               var btnRe = document.getElementById('modal-nfce-reemitir');
+-              if (btnRe) btnRe.disabled = !p.pode_reemitir || !!p.autorizada || !!p.processando;
++              if (btnRe) {
++                var bloqueado = !p.pode_reemitir || !!p.autorizada || !!p.processando;
++                btnRe.disabled = bloqueado;
++                btnRe.textContent = p.processando ? 'Aguarde emissão…' : 'Reemitir NFC-e';
++                btnRe.title = bloqueado
++                  ? (p.erro || 'Reemissão indisponível — atualize a página (F5) e tente de novo.')
++                  : '';
++              }
+             })
+             .catch(function (err) {
+               var aborted = err && (err.name === 'AbortError' || /abort/i.test(String(err.message || '')));
+@@ -467,6 +474,14 @@
+         modal.addEventListener('click', function (e) { /* Fundo nao fecha — so X / FECHAR / Esc */ void e; });
+         document.getElementById('modal-nfce-reemitir').onclick = function () {
+           if (!vendaIdAtual) return;
++          var btn0 = document.getElementById('modal-nfce-reemitir');
++          if (btn0 && btn0.disabled) {
++            alert(
++              btn0.title ||
++                'Cupom em emissão ou bloqueado — aguarde 1 minuto, atualize (F5) e tente de novo.'
++            );
++            return;
++          }
+           var cpf = (document.getElementById('modal-nfce-cpf').value || '').replace(/\D/g, '');
+           var semId = document.getElementById('modal-nfce-sem-id').checked;
+           if (!cpf && !semId) {
+diff --git a/produtos/tests_nfce_loja.py b/produtos/tests_nfce_loja.py
+index ad264eca..3ca254ba 100644
+--- a/produtos/tests_nfce_loja.py
++++ b/produtos/tests_nfce_loja.py
+@@ -227,6 +227,33 @@ class NfceReemitProcessandoTests(SimpleTestCase):
+             cache.delete("nfce_emit_lock_6478")
+         self.assertFalse(venda_nfce_processando(VendaFake()))
+ 
++    def test_painel_processando_bloqueia_reemitir_com_mensagem(self):
++        from unittest.mock import patch
++
++        from django.core.cache import cache
++        from django.utils import timezone
++
++        from produtos.nfce_venda_util import painel_nfce_venda
++
++        class VendaFake:
++            pk = 15146
++            nfce_solicitada = True
++            nfce = None
++            devolvida_em = None
++            cliente_documento = ""
++            deposito = "centro"
++            criado_em = timezone.now() - timezone.timedelta(hours=2)
++
++        cache.set("nfce_emit_lock_15146", "1", 30)
++        try:
++            with patch("produtos.nfce_venda_util.nfce_configurada", return_value=True):
++                p = painel_nfce_venda(VendaFake(), _cfg={"ativo": True})
++        finally:
++            cache.delete("nfce_emit_lock_15146")
++        self.assertTrue(p["processando"])
++        self.assertFalse(p["pode_reemitir"])
++        self.assertIn("Em emissão", p["erro"])
++
+     def test_reemit_api_nao_prende_http_apos_timeout(self):
+         """Contrato: após FuturesTimeout o HTTP não espera o worker (shutdown wait=False)."""
+         from pathlib import Path
+@@ -555,18 +582,115 @@ class NfceDescontoRateioTests(SimpleTestCase):
+             ok_xsd, det_xsd = validar_xml_nfe_xsd(xml_body)
+             self.assertTrue(ok_xsd, det_xsd)
+ 
+-    def test_validar_fiscal_bloqueia_csosn_500_antes_sefaz(self):
++    def test_validar_fiscal_permite_csosn_500_minimo(self):
++        from decimal import Decimal
++
+         from produtos.nfce_sp_emissao_util import _validar_fiscal_itens_nfce
+ 
+         class Item:
+             descricao = "Ração ST"
++            valor_total = Decimal("10")
++            quantidade = Decimal("1")
++            valor_unitario = Decimal("10")
+ 
+         err = _validar_fiscal_itens_nfce(
+             [Item()],
+             [{"ncm": "23099020", "cfop": "5405", "csosn": "500", "origem": "0"}],
+         )
++        self.assertIsNone(err)
++
++    def test_xml_csosn_900_usa_icmssn900(self):
++        import xml.etree.ElementTree as ET
++        from datetime import datetime
++        from decimal import Decimal
++        from unittest.mock import patch
++
++        from produtos.nfce_sp_emissao_util import NS, _montar_xml_nfce
++
++        class Item:
++            quantidade = Decimal("1")
++            valor_unitario = Decimal("10")
++            valor_total = Decimal("10")
++            codigo = "G1"
++            produto_id_externo = "1"
++            descricao = "Isento"
++            unidade = "UN"
++
++        class Venda:
++            pk = 4
++            total = Decimal("10")
++            frete = Decimal("0")
++            pagamentos_json = [{"forma": "Pix", "valor": 10}]
++            cliente_nome = ""
++
++        cfg = {
++            "tp_amb": 2,
++            "cnpj": "48900774000103",
++            "razao_social": "TESTE",
++            "fantasia": "TESTE",
++            "logradouro": "RUA",
++            "numero": "1",
++            "bairro": "CENTRO",
++            "cmun": "3524600",
++            "cidade": "JACUPIRANGA",
++            "uf": "SP",
++            "cep": "11940000",
++            "fone": "",
++            "ie": "123456789012",
++            "csc_id": "1",
++            "csc_token": "abc",
++        }
++        fis = {"ncm": "01012100", "cfop": "5102", "origem": "0", "csosn": "900", "cest": ""}
++        with patch("produtos.nfce_sp_emissao_util.ibpt_valor_item", return_value=Decimal("0")), patch(
++            "produtos.nfce_sp_emissao_util.calcular_ibpt_venda_itens",
++            return_value={"ibpt_texto": "ok"},
++        ), patch("produtos.nfce_sp_emissao_util._qr_code_url", return_value="https://x"):
++            xml_body, _ = _montar_xml_nfce(
++                cfg,
++                Venda(),
++                [Item()],
++                serie=21,
++                numero=5,
++                chave="35" + "0" * 42,
++                dh_emi=datetime(2026, 12, 16, 12, 0, 0),
++                cpf_dest="",
++                fiscal_itens=[fis],
++            )
++        self.assertIn("<ICMSSN900>", xml_body)
++        self.assertIn("<CSOSN>900</CSOSN>", xml_body)
++        self.assertIsNone(re.search(r"<ICMSSN102>.*?<CSOSN>900</CSOSN>", xml_body, re.DOTALL))
++        from produtos.nfe_saida_xml_validate_util import validar_xml_nfe_xsd, xsd_nfe_disponivel
++
++        if xsd_nfe_disponivel():
++            ok_xsd, det_xsd = validar_xml_nfe_xsd(xml_body)
++            self.assertTrue(ok_xsd, det_xsd)
++
++    def test_validar_fiscal_csosn_500_exige_st_ret_se_parcial(self):
++        from decimal import Decimal
++
++        from produtos.nfce_sp_emissao_util import _validar_fiscal_itens_nfce
++
++        class Item:
++            descricao = "ST parcial"
++            valor_total = Decimal("10")
++            quantidade = Decimal("1")
++            valor_unitario = Decimal("10")
++
++        err = _validar_fiscal_itens_nfce(
++            [Item()],
++            [
++                {
++                    "ncm": "23099020",
++                    "cfop": "5405",
++                    "csosn": "500",
++                    "origem": "0",
++                    "v_bc_st_ret": "100.00",
++                }
++            ],
++        )
+         self.assertIsNotNone(err)
+-        self.assertIn("CSOSN 500", err)
++        self.assertIn("pST", err)
++        self.assertIn("vICMSSTRet", err)
+ 
+ 
+ class DistDfeCnpjsDestinoTests(SimpleTestCase):
+diff --git a/produtos/tests_nfe_saida_util.py b/produtos/tests_nfe_saida_util.py
+index bc332d1e..32ddc177 100644
+--- a/produtos/tests_nfe_saida_util.py
++++ b/produtos/tests_nfe_saida_util.py
+@@ -548,6 +548,14 @@ class NfeSaidaTributacaoMotorTests(SimpleTestCase):
+             g, _, bl = _apurar_icms_sn(cs, "0", Decimal("10"))
+             self.assertEqual(g, "ICMSSN202")
+             self.assertTrue(bl)
++        g, campos, bl = _apurar_icms_sn("900", "0", Decimal("10"))
++        self.assertEqual(g, "ICMSSN900")
++        self.assertEqual(campos["CSOSN"], "900")
++        self.assertEqual(bl, [])
++        g, campos, bl = _apurar_icms_sn("500", "0", Decimal("10"))
++        self.assertEqual(g, "ICMSSN500")
++        self.assertEqual(campos["CSOSN"], "500")
++        self.assertEqual(bl, [])
+ 
+     def test_cfop_interestadual_bloqueia_5102_na_linha(self):
+         from produtos.nfe_saida_tributacao_util import apurar_nfe_saida
