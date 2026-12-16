@@ -1738,8 +1738,9 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 | Fotos em lote — Conferir sobe pasta/foto (antes da busca) | **FOTOS-LOTE-MIGRATE-MERGE** | **SIM** `0168` | **27.26.218** |
 | Fotos em lote — categorias vazias (PC legacy / Ctrl+F5) | **FOTOS-LOTE-PAINEL-LEITURA** | **NÃO** | **27.26.222** |
 | Fotos em lote — busca parcial no meio do nome (`billy`, `cont`) | **FOTOS-LOTE-BUSCA-MOTOR** | **NÃO** | **27.26.223** |
+| Fotos em lote — lista busca estilo PDV (setas/Enter) | **FOTOS-LOTE-BUSCA-AUTOCOMPLETE** | **NÃO** | **27.26.224** |
 
-**Tip `teste`:** após pull · VERSION **27.26.223** · busca fotos-lote = motor cadastro (`contexto_cadastro`) · JS `fotos_lote.js?v=15`. **Produção:** não enviado (loja **v27.26.212** @ `fc2fcea9`).
+**Tip `teste`:** após pull · VERSION **27.26.224** · busca fotos-lote com painel `.pdv-ac-*` · JS `fotos_lote.js?v=16`. **Produção:** não enviado (loja **v27.26.212** @ `fc2fcea9`).
 
 ### 🟡 Só no teste — Sugestão #39: pagamento de entrega em outro dia · 16/12
 
@@ -1798,6 +1799,16 @@ O Plus Code já existe em `ClienteAgro.plus_code` e `PedidoEntrega.plus_code`, e
 **Causa:** `catalogo_agro.buscar` sozinho + filtro JS `refinarResultadosBusca` não equivaliam ao motor da gestão; termo no meio do nome (ex. `billy`) podia zerar na tela.
 **Prova:** `test_variantes_busca_catalogo_e_api_fotos_lote_buscar` (`billy`, `cont`, `billydog`, GM) · `test_busca_canonica_por_gm_e_vinculo_manual_na_foto` — **2/2** OK (migrations off).
 **Conferir no PC:** `git pull origin teste` → Ctrl+F5 (`fotos_lote.js?v=15`) → Fotos em lote → buscar palavra do meio do nome na linha da foto.
+**Produção:** não enviado.
+
+### 🟡 Só no teste — Fotos em lote: autocomplete na busca · 16/12
+
+| Pacote | Status | Migrate | O quê |
+| ------ | ------ | ------- | ----- |
+| **FOTOS-LOTE-BUSCA-AUTOCOMPLETE** | 🟡 Só no teste · VERSION **27.26.224** | **NÃO** | Troca o `<select>` de resultados por lista dropdown estilo PDV (colunas nome · marca · preço · GM), abaixo do campo, com setas, Enter e clique. Mesma API `buscarNoMotor` e vínculo `escolher`. CSS `.fotos-lote-*` + classes `.pdv-ac-*`. JS `v=16`. |
+
+**Prova:** `node --check fotos_lote.js` · `test_csrf_e_botao_so_na_lista` OK.
+**Conferir no PC:** Ctrl+F5 (`v=16`) → Fotos em lote → buscar produto → lista aparece sob o campo; setas destacam; Enter vincula.
 **Produção:** não enviado.
 
 ### 🟡 Só no teste — Fotos em lote: Conferir não subia foto/pasta · 16/12
