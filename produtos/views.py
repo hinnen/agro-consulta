@@ -28720,6 +28720,10 @@ def api_pdv_registrar_operador(request):
         restante = operador_pdv_restante_fresco_s(request, ttl_s)
         fresco = restante > 0
         op = str(request.session.get("pdv_operador_nome") or "").strip() if fresco else ""
+        gestao_pin = bool(request.session.get("gestao_pin_liberado"))
+        gestao_op = (
+            str(request.session.get("pdv_operador_nome") or "").strip() if gestao_pin else ""
+        )
         return JsonResponse(
             {
                 "ok": True,
@@ -28727,6 +28731,9 @@ def api_pdv_registrar_operador(request):
                 "fresco": fresco,
                 "restante_s": restante,
                 "ttl_s": int(ttl_s) if ttl_s is not None else None,
+                "gestao_pin_liberado": gestao_pin,
+                "gestao_operador": gestao_op[:120],
+                "gestao_nonce": str(request.session.get("gestao_pin_nonce") or "")[:40],
             }
         )
 

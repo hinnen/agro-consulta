@@ -78,14 +78,18 @@ def _perfil_operador_gestao(request):
     if not request.session.get("gestao_pin_liberado"):
         raise FotoLoteErro("Identifique-se na Gestão com o PIN.", 403)
 
+    nome_sess = str(request.session.get("pdv_operador_nome") or "").strip()
+    perfil = None
+    if nome_sess:
+        perfil = _perfil_gestao_por_rotulo(nome_sess)
+
     uid = 0
     try:
         uid = int(request.session.get("pdv_operador_user_id") or 0)
     except (TypeError, ValueError):
         uid = 0
 
-    perfil = None
-    if uid > 0:
+    if perfil is None and uid > 0:
         perfil = (
             PerfilUsuario.objects.select_related("user", "funcionario")
             .filter(user_id=uid, ativo=True)
@@ -95,10 +99,9 @@ def _perfil_operador_gestao(request):
             perfil = None
 
     if perfil is None:
-        nome = str(request.session.get("pdv_operador_nome") or "").strip()
-        perfil = _perfil_gestao_por_rotulo(nome)
-        if perfil is None:
-            raise FotoLoteErro("Identifique-se na Gestão com o PIN.", 403)
+        raise FotoLoteErro("Identifique-se na Gestão com o PIN.", 403)
+
+    if uid != int(perfil.user_id):
         request.session["pdv_operador_user_id"] = int(perfil.user_id)
         request.session.modified = True
 

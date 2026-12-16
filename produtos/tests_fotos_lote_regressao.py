@@ -264,6 +264,21 @@ class GestaoAuthPainelTests(TestCase):
         self.assertIn("Racoes", body.get("categorias") or [])
         self.assertEqual(int(self.client.session.get("pdv_operador_user_id")), self.op.id)
 
+    def test_painel_prioriza_nome_sobre_user_id_antigo(self):
+        outro = User.objects.create_user(
+            "joao_fl", password="op-teste", first_name="Joao", last_name="PDV"
+        )
+        PerfilUsuario.objects.create(user=outro, senha_rapida="1111", ativo=True)
+        session = self.client.session
+        session["gestao_pin_liberado"] = True
+        session["pdv_operador_nome"] = "Maria Loja"
+        session["pdv_operador_user_id"] = outro.id
+        session.save()
+        r = self.client.get("/api/produtos/cadastro/fotos-lote/painel/")
+        self.assertEqual(r.status_code, 200)
+        self.assertTrue(r.json().get("ok"))
+        self.assertEqual(int(self.client.session.get("pdv_operador_user_id")), self.op.id)
+
     def test_painel_sem_gestao_pin_recusa(self):
         r = self.client.get("/api/produtos/cadastro/fotos-lote/painel/")
         self.assertEqual(r.status_code, 403)

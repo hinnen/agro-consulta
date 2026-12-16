@@ -542,11 +542,12 @@
       var ae = document.activeElement;
       if (ae && typeof ae.blur === 'function') ae.blur();
     } catch (e) {}
-    /* Limpa nome no Chrome; frescor no servidor expira sozinho (~45s) ou no próximo PIN.
-       Não limpar async aqui — corrida apagaria o PIN novo. */
-    setOperador('');
-    try { sessionStorage.removeItem(SS_PIN_SESSION); } catch (ePinSess) {}
-    limparGestaoOk();
+    /* Descanso por inatividade: zera identidade local. PIN de ação (forcado) não apaga Gestão já liberada. */
+    if (!forcado) {
+      setOperador('');
+      try { sessionStorage.removeItem(SS_PIN_SESSION); } catch (ePinSess) {}
+      limparGestaoOk();
+    }
     locked = true;
     root.classList.remove('opacity-0', 'pointer-events-none', 'hidden', 'invisible');
     forcarVisibilidadeLock();
@@ -903,6 +904,29 @@
    * opts.maxFrescoS — janela curta (ex.: 45 no fechar venda). Default = TTL do servidor (~45s).
    * Se fresco → renova TTL e chama onSuccess(nome). Senão abre PIN.
    */
+  function sincronizarGestaoServidor(done) {
+    if (!gestaoMode || typeof done !== 'function') return;
+    fetch(API_OPERADOR, { credentials: 'same-origin', headers: { Accept: 'application/json' } })
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        if (data && data.ok && data.gestao_pin_liberado && (data.gestao_operador || '').trim()) {
+          var nome = String(data.gestao_operador).trim();
+          setOperador(nome);
+          marcarGestaoOk(data.gestao_nonce || '');
+          done(true, nome);
+          return;
+        }
+        done(false, '');
+      })
+      .catch(function () { done(false, ''); });
+  }
+
+  if (gestaoMode && !gestaoOkLocal()) {
+    sincronizarGestaoServidor(function (ok) {
+      /* melhor esforço: alinha sessionStorage com sessão Django ao abrir Gestão/cadastro */
+    });
+  }
+
   window.gmSspinGarantirOperador = function (onSuccess, opts) {
     opts = opts || {};
     if (typeof onSuccess !== 'function') return;
@@ -914,6 +938,20 @@
         return;
       }
     }
+    if (gestaoMode) {
+      sincronizarGestaoServidor(function (ok, nomeSrv) {
+        if (ok && nomeSrv) {
+          try { onSuccess(nomeSrv); } catch (eOkS) {}
+          return;
+        }
+        continuarGarantirOperador(onSuccess, opts);
+      });
+      return;
+    }
+    continuarGarantirOperador(onSuccess, opts);
+  };
+
+  function continuarGarantirOperador(onSuccess, opts) {
     var tituloAcao = (opts.titulo || 'Identifique-se').trim();
     var maxFrescoS = 0;
     try {
@@ -985,7 +1023,7 @@
         pedirPin();
       })
       .catch(function () { pedirPin(); });
-  };
+  }
 
   window.gmSspinProtegerAcao = function (onSuccess) {
     if (typeof window.gmSspinGarantirOperador === 'function') {
