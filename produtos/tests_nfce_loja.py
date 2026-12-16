@@ -227,6 +227,31 @@ class NfceReemitProcessandoTests(SimpleTestCase):
             cache.delete("nfce_emit_lock_6478")
         self.assertFalse(venda_nfce_processando(VendaFake()))
 
+    def test_painel_processando_bloqueia_reemitir_com_mensagem(self):
+        from django.core.cache import cache
+        from django.utils import timezone
+
+        from produtos.nfce_venda_util import painel_nfce_venda
+
+        class VendaFake:
+            pk = 15146
+            nfce_solicitada = True
+            nfce = None
+            devolvida_em = None
+            cliente_documento = ""
+            deposito = "centro"
+            criado_em = timezone.now() - timezone.timedelta(hours=2)
+
+        cache.set("nfce_emit_lock_15146", "1", 30)
+        try:
+            with patch("produtos.nfce_venda_util.nfce_configurada", return_value=True):
+                p = painel_nfce_venda(VendaFake(), _cfg={"ativo": True})
+        finally:
+            cache.delete("nfce_emit_lock_15146")
+        self.assertTrue(p["processando"])
+        self.assertFalse(p["pode_reemitir"])
+        self.assertIn("Em emissão", p["erro"])
+
     def test_reemit_api_nao_prende_http_apos_timeout(self):
         """Contrato: após FuturesTimeout o HTTP não espera o worker (shutdown wait=False)."""
         from pathlib import Path
