@@ -1727,6 +1727,17 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### 🟡 Só no teste — **16/12** · **NFCE-REEMIT-DINHEIRO-CFOP386** · **v27.26.203**
+
+| Pacote | Status | Migrate | O quê |
+| ------ | ------ | ------- | ----- |
+| **NFCE-REEMIT-DINHEIRO-CFOP386** | 🟡 só no teste | **NÃO** | Dinheiro sem auto: **Emitir/Reemitir** destrava no modal · texto legível no painel · motor ajusta **CFOP×CSOSN** (evita SEFAZ **386**, ex. item CSOSN 900 com CFOP 5405 → 5102). |
+
+| Campo | Valor |
+| ----- | ----- |
+| **Prova** | `produtos.tests_nfce_loja` **27/27** OK |
+| **Smoke Renan** | **Ctrl+F5** **Vendas** · **#15147** dinheiro: Emitir NFC-e → CPF ou sem ID → autoriza · **#15143** reemitir sem rejeição **386** (item 4) |
+
 ### ✅ CHECKLIST ÚNICO — **10/12** · Relatórios por fornecedor · ✅ no ar · **v27.26.167** @ `f81e0328`
 
 | Pacote | Status | Migração | Prova |
