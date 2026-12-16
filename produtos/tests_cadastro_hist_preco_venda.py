@@ -1,6 +1,9 @@
 """Aba 10 registra mudança do preço de venda (nota e cadastro)."""
+import time
 from decimal import Decimal
+from types import SimpleNamespace
 
+from django.contrib.auth import get_user_model
 from django.test import TestCase
 
 from produtos.cadastro_alteracao_historico_util import (
@@ -8,8 +11,10 @@ from produtos.cadastro_alteracao_historico_util import (
     enriquecer_snapshot_antes_com_catalogo,
     moeda_br_para_decimal,
     registrar_diffs_cadastro,
+    usuario_auditoria_cadastro_request,
 )
 from produtos.models import Produto, ProdutoCadastroAlteracaoAgro, ProdutoGestaoOverlayAgro
+from produtos.pdv_transf_loja_util import PDV_OPERADOR_FRESCO_KEY
 
 
 class HistPrecoVendaTests(TestCase):
@@ -84,3 +89,22 @@ class HistPrecoVendaTests(TestCase):
         )
         self.assertEqual(n, 1)
         self.assertEqual(campos, {"preco_venda"})
+
+    def test_pdv_historico_usa_operador_pin_nao_login_chrome(self):
+        User = get_user_model()
+        chrome = User.objects.create_user("chrome_admin", password="x", first_name="Renan")
+        op = User.objects.create_user("operador_loja", password="x", first_name="Maria")
+        req = SimpleNamespace(
+            user=chrome,
+            session={
+                "pdv_operador_nome": "Maria",
+                "pdv_operador_user_id": op.pk,
+                PDV_OPERADOR_FRESCO_KEY: time.time(),
+            },
+        )
+        u_pdv = usuario_auditoria_cadastro_request(
+            req, payload={"pdv_edicao_rapida": True}, origem="pdv"
+        )
+        self.assertEqual(u_pdv, op)
+        u_gestao = usuario_auditoria_cadastro_request(req, payload={}, origem="gestao")
+        self.assertEqual(u_gestao, chrome)

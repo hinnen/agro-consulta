@@ -1979,7 +1979,10 @@ def api_pdv_cadastro_rapido_criar(request):
         logger.warning("pdv cadastro rápido: sync modelo overlay", exc_info=True)
 
     try:
-        from produtos.cadastro_alteracao_historico_util import registrar_diffs_cadastro
+        from produtos.cadastro_alteracao_historico_util import (
+            registrar_diffs_cadastro,
+            usuario_auditoria_cadastro_request,
+        )
 
         registrar_diffs_cadastro(
             produto_id=str(novo_id)[:64],
@@ -1991,7 +1994,7 @@ def api_pdv_cadastro_rapido_criar(request):
                 "preco_venda": preco_venda,
                 "preco_custo": preco_custo,
             },
-            usuario=request.user if request.user.is_authenticated else None,
+            usuario=usuario_auditoria_cadastro_request(request, origem="pdv"),
             origem="pdv",
         )
     except Exception:
@@ -2806,6 +2809,7 @@ def _api_produtos_gestao_overlay_salvar_core(request):
         registrar_diffs_cadastro,
         snapshot_overlay,
         snapshot_variacoes_resumo,
+        usuario_auditoria_cadastro_request,
     )
     from produtos.models import ProdutoMarcaVariacaoAgro as _PMVA_hist
 
@@ -3555,7 +3559,9 @@ def _api_produtos_gestao_overlay_salvar_core(request):
                 produto_id=pid,
                 antes=hist_antes,
                 depois=hist_depois,
-                usuario=request.user if request.user.is_authenticated else None,
+                usuario=usuario_auditoria_cadastro_request(
+                    request, payload=payload, origem=inferir_origem_payload(payload)
+                ),
                 origem=inferir_origem_payload(payload),
             )
         except Exception:
