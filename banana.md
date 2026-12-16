@@ -1800,6 +1800,14 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 **Causa loja:** import CSOSN do contador (188×900, 2×500) + cupom sempre mandava `ICMSSN102` com número errado → SEFAZ **225**. Venda e caixa **não** mudam.
 
+### 🟡 Só no teste — **16/12** · **NFCE-REEMIT-UX-BLOQUEADO**
+
+| Pacote | Status | Migrate | O quê |
+| ------ | ------ | ------- | ----- |
+| **NFCE-REEMIT-UX-BLOQUEADO** | 🟡 só no teste | **NÃO** | Modal **Reemitir** com cupom «em emissão» (lock SEFAZ): botão desabilitado **explica** ao clicar · detalhe venda atualiza painel fiscal ao abrir modal · sem «Sem detalhe» vazio em pendente. |
+
+**Caso loja #15146:** não é CSOSN — estado **processando** (outra aba/POST em voo ou janela 2 min pós-venda sem doc). **Não é bug de emissão**; era **UX** (clique no botão cinza sem aviso). **Operação:** F5, aguardar 1 min, reemitir; se travar, conferir lock Redis some em até 2 min.
+
 ### ✅ Dados loja (Postgres) — **15/12** · planilha contador NCM + CSOSN PDF
 
 | Etapa | Lote | Resultado |
