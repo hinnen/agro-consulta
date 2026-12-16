@@ -1729,24 +1729,28 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### ✅ CHECKLIST ÚNICO — **16/12** · **PACOTE unificado (fotos + entrega #39 + #44)** · ✅ **no ar / Live** · **v27.26.230** @ `cb96a2cd`
+### ✅ CHECKLIST ÚNICO — **16/12** · **PACOTE unificado** · ✅ **Live v27.26.230** @ `cb96a2cd`
 
 | # | Pacote (palavras de loja) | Migrate | Status |
 | - | ------------------------- | ------- | ------ |
 | 1 | **Fotos em lote** — busca igual Gestão, lista estilo PDV, família GM, PNG na conferência, categorias no modal (`fotos_lote.js?v=20`) | **NÃO** nova | ✅ Live |
 | 2 | **Entrega antiga (#39)** — data escolhida vale para **qualquer** forma paga; **RECEBIDO HOJE/ONTEM** no PDV e aviso no fechar caixa | **NÃO** | ✅ Live |
 | 3 | **Via entregador (#44)** — aviso **PEGAR LOCALIZAÇÃO DO CLIENTE** na via/reimpressão sem Plus Code | **NÃO** | ✅ Live |
-| 4 | **Cupom em Dinheiro** — código no corte; Render **`NFC_E_AUTO_DINHEIRO` off** (inalterado) | **NÃO** | ✅ código no ar · flag **off** |
+| 4 | **Cupom em Dinheiro** — código + Render **`NFC_E_AUTO_DINHEIRO=true`** (16/12 tarde) | **NÃO** | ✅ Live (flag **on**) |
 | 5 | **Cadastro no PC de teste** — `agro_pg` + espelho | **NÃO** (só PC) | fora do corte loja |
 
 | Campo | Valor |
 | ----- | ----- |
-| **`producao` git** | **`cb96a2cd877a63cc17fa723564c92ecd6f723fd9`** · pai `fc2fcea9` |
-| **Render** | `dep-dchdk23tqb8s73eaesqg` **Live** ~**15:37 BRT** 16/12 · migrate build: **nenhuma nova** |
-| **Volta** | `git push origin fc2fcea9:producao` · `docs/ROLLBACK-CHECKLIST-1612-pacote-unificado.md` |
-| **Prova deploy** | cutover **VERIFY_CARTAO_OK** · **VERIFY_VIA_LOCALIZACAO_OK** · `/healthz` sistvale **200** |
+| **`producao` git** | **`cb96a2cd877a63cc17fa723564c92ecd6f723fd9`** · VERSION **27.26.230** · pai `fc2fcea9` |
+| **Render** | Pacote `dep-dchdk23tqb8s73eaesqg` **Live** ~**15:37 BRT** · flag `dep-dche2i8473hc73d2108g` **Live** ~**16:08 BRT** · `srv-d6rhp8ua2pns73aht0eg` · migrate: **nenhuma nova** |
+| **Volta** | `git push origin fc2fcea9:producao` · flag off no Render se precisar · `docs/ROLLBACK-CHECKLIST-1612-pacote-unificado.md` |
+| **Prova deploy** | cutover **VERIFY_CARTAO_OK** · **VERIFY_VIA_LOCALIZACAO_OK** · `/healthz` **200** (pacote + pós-flag) · `verify_nfce_auto_dinheiro_path.py` **VERIFY_OK 5** |
 
-**Fora deste pacote (continua só no teste):** catálogo/frete · Zap · FISCAL-PDF massa · autocomplete fotos v224+ · migrate merge 0168 só PC.
+**Smoke Renan:** **Ctrl+F5** · fotos lote · entrega ontem/hoje · via sem Plus Code · **Dinheiro** + **F9** sem popup (logado: `/api/nfce/status/` → `Dinheiro` em `formas_auto`).
+
+**Downtime:** ~1 min restart flag (~16:08 BRT); ~1 min no corte pacote (~15:37 BRT).
+
+**Fora deste pacote (continua só no teste):** catálogo/frete · Zap · FISCAL-PDF massa · autocomplete fotos v224+.
 
 ### Só no teste · fora do pacote · 16/12
 
@@ -1755,19 +1759,19 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 | **FISCAL-PDF-CSOSN-MASSA** | **NÃO** | 15/12 |
 | Catálogo / frete / Zap | **0164–0165** etc. | ver roteiro «Fora do pacote» |
 
-### 🟡 Só no teste — Cupom NFC-e automático em **Dinheiro** · 16/12
+### ✅ Live — Cupom NFC-e automático em **Dinheiro** · 16/12
 
 | Pacote | Status | Migrate | O quê |
 | ------ | ------ | ------- | ----- |
-| **NFC-E-AUTO-DINHEIRO** | 🟡 Só no teste (flag no PC) | **NÃO** | Com `NFC_E_AUTO_DINHEIRO=true` no `.env` local: **Dinheiro** entra em `formas_auto` (backend + bootstrap PDV) · `nfce_solicitada` na gravação · sem popup Cupom fiscal / Venda comum no F9 (igual PIX/cartão). Padrão **false** na loja (pacote **v27.26.196** já no ar com interruptor off). |
+| **NFC-E-AUTO-DINHEIRO** | ✅ **Live** · Render **`NFC_E_AUTO_DINHEIRO=true`** · restart **`dep-dche2i8473hc73d2108g`** | **NÃO** | **Dinheiro** em `formas_auto` (backend + bootstrap PDV) · `nfce_solicitada` na gravação · F9 **sem** popup Cupom fiscal / Venda comum (igual PIX/cartão). Código desde 15/12; flag ligada 16/12 no pacote **v27.26.230**. |
 
-**Código:** já em `teste`/`producao` desde 15/12 — `nfce_auto_dinheiro_habilitado()` · `produtos/views_nfce.nfce_emissao_solicitada` · PDV `nfceFormasAutoLista()` / `confirmSale`. **Sem commit de lógica nesta sessão** (só doc + verify path).
+**Código:** `nfce_auto_dinheiro_habilitado()` · `produtos/views_nfce` · PDV `nfceFormasAutoLista()` / `confirmSale`.
 
-**Prova (nuvem 16/12):** `python scripts/verify_nfce_auto_dinheiro_path.py` **VERIFY_OK** · `NfceFormasAutoDinheiroTests` **2/2** OK.
+**Prova:** `scripts/verify_nfce_auto_dinheiro_path.py` **VERIFY_OK** · `/healthz` 200 pós-restart.
 
-**Renan no PC:** `git pull origin teste` → `.env` **`NFC_E_AUTO_DINHEIRO=true`** → reiniciar runserver → **Ctrl+F5** PDV → `/api/nfce/status/` com `Dinheiro` em `formas_auto` → venda teste **Dinheiro** + F9: vai direto no fiscal (homologação se `NFC_E_TP_AM=2`). Detalhe: `docs/TESTE-LOCAL.md` (cupom dinheiro).
+**Renan:** **Ctrl+F5** PDV → venda teste **Dinheiro** + **F9** (produção SEFAZ) · conferir sem popup. API `/api/nfce/status/` exige login — `Dinheiro` em `formas_auto`.
 
-**Só na loja (ainda não feito):** Render **`NFC_E_AUTO_DINHEIRO=true`** + restart — **não** exige `--exec`/corte se já estiver no pacote Live. Deploy git novo = frase + senha na mesma mensagem. **Não** subimos produção nesta tarefa.
+**PC local:** `docs/TESTE-LOCAL.md` — `.env` com a mesma flag para homologação.
 
 ### 🟡 Só no teste — Sugestão #39: pagamento de entrega em outro dia · 16/12
 
@@ -1792,7 +1796,7 @@ O Plus Code já existe em `ClienteAgro.plus_code` e `PedidoEntrega.plus_code`, e
 
 **Prova:** `node scripts/verify_entrega_aviso_localizacao_path.js` **VERIFY_OK 6/6** · `node --check produtos/static/produtos/js/pdv_wizard.js` OK. Sem migração.
 **Conferir no PC:** Ctrl+F5 · `/pdv/?agro_dual=1&agro_app_role=pdv` · imprimir via do entregador com cliente sem Plus Code e com Plus Code; primeiro mostra o aviso, segundo não. Repetir na reimpressão em Entregas se necessário.
-**Produção:** entra no **pacote unificado PREP v27.26.230** · **aguarda senha**.
+**Produção:** ✅ no pacote unificado **v27.26.230** (16/12).
 
 ### 🟡 Só no teste — Correção da busca em Fotos em lote · 16/12
 

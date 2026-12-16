@@ -4,9 +4,9 @@
 
 **Renan:** anexe `@banana-roteiro` (ou só descreva a tarefa — a rule Cursor já puxa este arquivo).
 
-**Loja (16/12):** **PACOTE unificado** — fotos lote + entrega #39 + **#44** via entregador + NFC dinheiro (flag off) · **v27.26.230** @ `cb96a2cd` · Live ~**15:37 BRT**, Render `dep-dchdk23tqb8s73eaesqg`; `/healthz` 200 · rollback: `git push origin fc2fcea9:producao` · `docs/ROLLBACK-CHECKLIST-1612-pacote-unificado.md`.
+**Loja (16/12 · pacote unificado):** fotos lote + entrega #39 + **#44** via entregador + cupom **Dinheiro** auto · **v27.26.230** @ `cb96a2cd` · Live **~15:37 BRT**, Render `dep-dchdk23tqb8s73eaesqg` · **`NFC_E_AUTO_DINHEIRO=true`** (restart `dep-dche2i8473hc73d2108g` **Live ~16:08 BRT**) · `/healthz` 200 · rollback: `git push origin fc2fcea9:producao` · `docs/ROLLBACK-CHECKLIST-1612-pacote-unificado.md`.
 
-**Loja (16/12 · base anterior):** **Busca rápida em Fotos em lote** · **v27.26.212** @ `fc2fcea9` · Render `dep-dchap9942hec73ch35i0`. Volta do pacote .230: `fc2fcea9`.
+**Loja (16/12 · base anterior):** **Busca rápida em Fotos em lote** · **v27.26.212** @ `fc2fcea9` · substituído pelo pacote .230 · Render `dep-dchap9942hec73ch35i0` desativado.
 
 **Loja (16/12 · base anterior):** **LOTE FOTOS-AUTH2 + PDV-HIST + NFC-e vale** · **v27.26.208** @ `cc38a1c1` (árvore = prep `0c5b140c`) · base **`9cd033bf`** (v27.26.205). Volta do corte .212: `cc38a1c1`.
 
@@ -26,7 +26,7 @@
 
 **Fora deste pacote:** merge `teste` · catálogo/frete/Zap · FISCAL-PDF-CSOSN-MASSA · resto do checklist só-teste.
 
-**Só no teste (16/12 · fora do pacote unificado):** catálogo/frete/0164–0165 · Zap · **FISCAL-PDF-CSOSN-MASSA** · autocomplete fotos v224+.
+**Só no teste (16/12 · fora do pacote unificado):** catálogo/frete/0164–0165 · Zap · **FISCAL-PDF-CSOSN-MASSA** · autocomplete fotos v224+. **Loja Live:** pacote **v27.26.230** + flag dinheiro — CHECKPOINT 16/12.
 
 **Só no teste (15/12):** **FISCAL-PDF-CSOSN-MASSA** — CSOSN/CFOP/origem em lote pelo PDF contador (`aplicar_fiscal_pdf_em_massa`), **depois** do import NCM. Sem migrate.
 
