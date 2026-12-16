@@ -1436,6 +1436,7 @@ def api_atendimento_whatsapp_recursos(request):
 def api_atendimento_whatsapp_recurso_acao(request):
     """Ações dos recursos — recusam se a flag estiver off."""
     from produtos.atendimento_whatsapp_recursos import (
+        acao_enviar_chave_pix,
         acao_comprovante_venda,
         acao_entrega_status,
         acao_lembrete_fiado,
@@ -1467,7 +1468,11 @@ def api_atendimento_whatsapp_recurso_acao(request):
             return 0, err_ab or "Não achou o chat."
         return int(conv.pk), ""
 
-    if acao == "comprovante":
+    if acao == "pix":
+        if cid <= 0:
+            return JsonResponse({"ok": False, "erro": "Abra um chat antes de enviar a chave Pix."}, status=400)
+        ok, err = acao_enviar_chave_pix(conversa_id=cid, autor=autor)
+    elif acao == "comprovante":
         cid, err_ab = _cid_pelo_telefone()
         if err_ab:
             return JsonResponse({"ok": False, "erro": err_ab}, status=400)

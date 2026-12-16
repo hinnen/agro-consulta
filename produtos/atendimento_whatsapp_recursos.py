@@ -144,6 +144,28 @@ def enviar_texto_cliente(conversa_id: int, texto: str, *, autor: str = "Sistema"
     return True, ""
 
 
+def acao_enviar_chave_pix(*, conversa_id: int, autor: str = "") -> tuple[bool, str]:
+    """Envia a introdução e a chave Pix configurada como duas mensagens."""
+    from produtos.atendimento_whatsapp_bot_config import carregar_bot
+    from produtos.atendimento_whatsapp_util import enviar_loja, montar_lote_pix
+
+    cfg = carregar_bot()
+    if not str(cfg.get("pix_chave") or "").strip():
+        return False, "Chave Pix não configurada neste bot."
+    lote = montar_lote_pix(cfg)
+    if len(lote) != 2 or any(not str(texto or "").strip() for texto in lote):
+        return False, "Não foi possível montar as mensagens da chave Pix."
+    for texto in lote:
+        msg, err = enviar_loja(
+            conversa_id=int(conversa_id),
+            texto=texto,
+            autor=autor or "Loja",
+        )
+        if err or msg is None:
+            return False, err or "Não enviou a chave Pix."
+    return True, ""
+
+
 def acao_comprovante_venda(
     *,
     conversa_id: int,

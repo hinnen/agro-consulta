@@ -2117,6 +2117,13 @@
     if (box) box.classList.add('hidden');
     if (txt) txt.value = '';
   }
+  function pintarAcoesCompositor() {
+    var box = $('wa-compose-actions');
+    if (!box) return;
+    var mostrar = !!convId && !convArquivada;
+    box.classList.toggle('hidden', !mostrar);
+    box.classList.toggle('flex', mostrar);
+  }
 
   var convAbreSeq = 0;
   var abrindoConversa = false;
@@ -2187,6 +2194,7 @@
     } else if ($('wa-move')) {
       $('wa-move').classList.add('hidden');
     }
+    pintarAcoesCompositor();
     fecharRecado();
     telaCel(true);
     pintarBotaoMudo();
@@ -2279,6 +2287,7 @@
       $('wa-quick').innerHTML = '';
     }
     if ($('wa-move')) $('wa-move').classList.add('hidden');
+    pintarAcoesCompositor();
     fecharRecado();
     pintarLojaTag();
     pintarBotaoMudo();
@@ -3600,6 +3609,31 @@
       });
     });
   });
+
+  var pixBtn = $('wa-send-pix');
+  if (pixBtn) {
+    pixBtn.addEventListener('click', function () {
+      if (!convId) return;
+      if (!nomeOperadorPin()) {
+        avisarEnvio('Digite o PIN para atender.');
+        trocarOperadorPin();
+        return;
+      }
+      var cid = convId;
+      pixBtn.disabled = true;
+      postRecurso({ acao: 'pix', conversa_id: cid }).then(function (j) {
+        if (!j || !j.ok) {
+          waAlert((j && j.erro) || 'Não enviou a chave Pix.', 'Chave Pix');
+          return;
+        }
+        if (convId === cid) pollMsgs();
+        carregarLista();
+        waToast('Chave Pix enviada em duas mensagens.', true);
+      }).finally(function () {
+        pixBtn.disabled = false;
+      });
+    });
+  }
 
   var quickBox = $('wa-quick');
   if (quickBox) {
