@@ -1729,6 +1729,14 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### 🟡 Só no teste — Repasse: abertura e aviso de falha · 17/12
+
+| Entrega | Status | Migração |
+| --- | --- | --- |
+| PDV → Mais → Repasse: menos consultas repetidas, histórico depois do cálculo e aviso que distingue rede, sessão e resposta do servidor | 🟡 Só no teste · **27.26.237** | Não |
+
+Mantém o maior percentual dos envios de cada dia, os saldos e a chave de repetição. Se não chega confirmação, orienta consultar o histórico antes de repetir. Provas: respostas simuladas no código do navegador (sem chamadas reais), caminho Vila 280/280 e transferência em banco SQLite descartável, com esquema dos modelos atuais e reversão da transação. Não confirmado: causa do relato da loja, tempo no Render ou concorrência no Postgres. O HTML do PDV público já servia o JS de `f5b65ceb`, mas a versão exibida não diferenciava esse corte do anterior.
+
 ### ENVIO À PRODUÇÃO — Repasse visual original — `f5b65ceb`
 
 **Atualização pós-envio:** código novo confirmado no JavaScript servido por `https://www.sistvale.com.br/static/produtos/js/pdv_repasse_vila.js` (helper `prepararTransferencia`, rota `transferir-caixa`, meta `sem_calculo=1`). `/healthz` HTTP 200 `ok`. Serviço publicou os assets novos após a espera do build. Não houve lançamento real nos caixas; não foi inspecionada diretamente a tabela de migrações nem o painel Render. Conferência operacional: Ctrl+F5, PDV → Mais → Repasse, cofres zerados para transferência simples; validar saída e reforço nos dois sentidos durante a operação autorizada da loja.

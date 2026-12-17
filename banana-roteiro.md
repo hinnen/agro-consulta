@@ -1,5 +1,7 @@
 # BANANA ROTEIRO — ler isto **antes** do `banana.md`
 
+**Só no teste (17/12 · v27.26.237):** Repasse no PDV com menos consultas na abertura e aviso que distingue rede, sessão e resposta do servidor. Sem migração nova e sem alteração na loja. Ver CHECKPOINT.
+
 **Produção — Repasse (17/12):** corte isolado `f5b65ceb` enviado com autorização. HTML/CSS original preservado. Código novo servido no site e `/healthz` 200 confirmados. Conferência operacional dos caixas ainda não realizada; ver CHECKPOINT. Reversão `rollback/pre-repasse-original-1712`.
 
 **Comportamento do agente:** `AGENTS.md` (preferências e regras; o nome não muda). **Este arquivo** só diz o que ler. **`banana.md`** é a memória da loja — não ler inteiro salvo a §5 daqui.

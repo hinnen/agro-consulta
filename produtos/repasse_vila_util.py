@@ -1680,28 +1680,35 @@ def reconstruir_deltas_acumulado(
     *,
     lookback_days: int = REPASSE_MAX_DIAS_ATRASO,
     ate: date | None = None,
+    incluir_acumulado: bool = True,
 ) -> dict[str, Any]:
     """Repara cache de acumulado: cada dia com envio volta ao % daquele envio."""
+    from django.db.models import Max
+
     ate = ate or timezone.localdate()
     d0 = ate - timedelta(days=lookback_days)
     n = 0
-    for d in (
+    for d, percentual in (
         RepasseVilaCentroAgro.objects.filter(data_ref__gte=d0, data_ref__lte=ate)
-        .values_list("data_ref", flat=True)
-        .distinct()
+        .values("data_ref")
+        .annotate(percentual=Max("percentual_lucro"))
         .order_by("data_ref")
+        .values_list("data_ref", "percentual")
     ):
-        _atualizar_delta_cache(d, percentual_lucro=_percentual_para_delta_dia(d))
+        if percentual is None:
+            percentual = obter_config().percentual_lucro_padrao
+        _atualizar_delta_cache(d, percentual_lucro=_dec(percentual))
         n += 1
     _preencher_cache_faltante(d0, ate, forcar=False)
-    bruto = acumulado_anterior(ate)
-    return {
+    resultado = {
         "ok": True,
         "dias_com_envio_refeitos": n,
         "de": d0.isoformat(),
         "ate": ate.isoformat(),
-        "acumulado_bruto": float(bruto),
     }
+    if incluir_acumulado:
+        resultado["acumulado_bruto"] = float(acumulado_anterior(ate))
+    return resultado
 
 def _sum_delta_cache(d0: date, d1: date) -> Decimal:
     return _dec(

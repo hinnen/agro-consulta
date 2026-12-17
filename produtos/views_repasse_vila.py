@@ -206,7 +206,8 @@ def api_repasse_vila_calc(request):
         pct_v = None
     # Repara cache: dias antigos não podem ficar com o % padrão de hoje (crédito fantasma).
     try:
-        reconstruir_deltas_acumulado(ate=dia)
+        # calcular_disponivel abaixo já consulta o acumulado reparado.
+        reconstruir_deltas_acumulado(ate=dia, incluir_acumulado=False)
     except Exception:
         pass
     out = calcular_disponivel(dia, percentual_lucro=pct_v, modo_dia_cheio=modo)

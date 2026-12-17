@@ -19,6 +19,28 @@
   var pctFromPadraoApplied = false;
   var modoSentido = 'vila_centro'; // vila_centro | centro_vila
   var tentativaEmMemoria = null;
+  function fetchRepasseJson(url, options) {
+    return fetch(url, options).then(function (r) {
+      if (r.redirected || r.status === 401 || r.status === 403) {
+        throw new Error('Sessão ou acesso inválido. Abra o PDV novamente.');
+      }
+      var falha = 'Resposta inesperada do servidor (' + r.status + ').';
+      if (r.status >= 500 || (r.headers.get('Content-Type') || '').indexOf('application/json') === -1) {
+        throw new Error(falha);
+      }
+      return r.json().then(function (j) {
+        if (!j || typeof j.ok !== 'boolean' || (!r.ok && j.ok)) throw new Error(falha);
+        return j;
+      }, function () { throw new Error(falha); });
+    }, function () {
+      throw new Error('Falha de rede: não recebemos resposta.');
+    });
+  }
+
+  function avisarConfirmacaoIncerta(erro) {
+    openAvisoModal(erro.message + ' Confira o histórico antes de repetir o repasse.');
+  }
+
   function prepararTransferencia(body, sentido, valor) {
     var assinatura = JSON.stringify([sentido, valor, body.quem_levou]);
     var tentativa = tentativaEmMemoria;
@@ -779,7 +801,7 @@
     var pct = pctAtual();
     var cheio = dom.cheio && dom.cheio.checked ? '1' : '0';
     var data = dataRef();
-    return fetch(
+    return fetchRepasseJson(
       '/api/repasse-vila/calc/?pct=' +
         encodeURIComponent(pct) +
         '&dia_cheio=' +
@@ -788,9 +810,6 @@
         encodeURIComponent(data),
       { credentials: 'same-origin' }
     )
-      .then(function (r) {
-        return r.json();
-      })
       .then(function (j) {
           if (j && j.ok) {
           calc = j;
@@ -799,6 +818,8 @@
         } else {
           setStatus((j && j.erro) || 'Falha ao calcular', 'error');
         }
+      }, function (erro) {
+        setStatus(erro.message, 'error');
       });
   }
 
@@ -971,7 +992,7 @@
     busy = true;
     setStatus('Transferindo Centro → Vila…', 'busy');
     prepararTransferencia(body, 'centro_vila', body.valor);
-    fetch('/api/repasse-vila/transferir-caixa/', {
+    fetchRepasseJson('/api/repasse-vila/transferir-caixa/', {
       method: 'POST',
       credentials: 'same-origin',
       headers: {
@@ -980,14 +1001,8 @@
       },
       body: JSON.stringify(body),
     })
-      .then(function (r) {
-        return r.json().then(function (j) {
-          return { okHttp: r.ok, j: j };
-        });
-      })
-      .then(function (pack) {
+      .then(function (j) {
         busy = false;
-        var j = pack.j || {};
         if (!j.ok) {
           hideStatusFlash();
           openAvisoModal(j.erro || 'Não foi possível transferir');
@@ -1003,11 +1018,10 @@
         updateMetaCentroVila(j);
         notifyParentFecharAtualizar();
         setTimeout(closeOverlay, 1100);
-      })
-      .catch(function () {
+      }, function (erro) {
         busy = false;
         hideStatusFlash();
-        openAvisoModal('Falha de rede');
+        avisarConfirmacaoIncerta(erro);
       });
   }
 
@@ -1043,10 +1057,7 @@
     sanitizeManualField();
     updateDataHint();
     setStatus('Carregando…', 'line');
-    fetch('/api/repasse-vila/meta/?sem_calculo=1', { credentials: 'same-origin' })
-      .then(function (r) {
-        return r.json();
-      })
+    fetchRepasseJson('/api/repasse-vila/meta/?sem_calculo=1', { credentials: 'same-origin' })
       .then(function (j) {
         if (!j || !j.ok) {
           setStatus('Falha ao carregar', 'error');
@@ -1103,8 +1114,7 @@
         }
         renderQuem();
         renderForma();
-        fetchHistoricoMes();
-        return fetchCalc();
+        return fetchCalc().finally(fetchHistoricoMes);
       })
       .then(function () {
         sanitizeManualField();
@@ -1112,8 +1122,8 @@
         if (statusFlashKind !== 'error') setStatus('');
         focusSoon(dom.manual);
       })
-      .catch(function () {
-        setStatus('Falha de rede', 'error');
+      .catch(function (erro) {
+        setStatus(erro.message, 'error');
       });
   }
 
@@ -1407,7 +1417,7 @@
     setStatus('Transferindo…', 'busy');
     var simples = Number(body.valor_cofre_salario || 0) === 0 && Number(body.valor_cofre_vila_elias || 0) === 0;
     if (simples) prepararTransferencia(body, 'vila_centro', body.valor_manual);
-    fetch(simples ? '/api/repasse-vila/transferir-caixa/' : '/api/repasse-vila/confirmar/', {
+    fetchRepasseJson(simples ? '/api/repasse-vila/transferir-caixa/' : '/api/repasse-vila/confirmar/', {
       method: 'POST',
       credentials: 'same-origin',
       headers: {
@@ -1416,14 +1426,8 @@
       },
       body: JSON.stringify(body),
     })
-      .then(function (r) {
-        return r.json().then(function (j) {
-          return { okHttp: r.ok, j: j };
-        });
-      })
-      .then(function (pack) {
+      .then(function (j) {
         busy = false;
-        var j = pack.j || {};
         if (!j.ok) {
           hideStatusFlash();
           if (j.precisa_forcar_manual && !body.forcar_manual_zerado) {
@@ -1449,11 +1453,10 @@
         fetchHistoricoMes();
         fetchCalc();
         setTimeout(closeOverlay, 1100);
-      })
-      .catch(function () {
+      }, function (erro) {
         busy = false;
         hideStatusFlash();
-        openAvisoModal('Falha de rede');
+        avisarConfirmacaoIncerta(erro);
       });
   }
 
@@ -1464,7 +1467,7 @@
   if (dom.toggleSentido) {
     dom.toggleSentido.addEventListener('click', function () {
       setModoSentido(modoSentido === 'centro_vila' ? 'vila_centro' : 'centro_vila');
-      fetch('/api/repasse-vila/meta/', { credentials: 'same-origin' })
+      fetch('/api/repasse-vila/meta/?sem_calculo=1', { credentials: 'same-origin' })
         .then(function (r) {
           return r.json();
         })
