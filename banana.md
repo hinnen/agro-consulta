@@ -1729,11 +1729,13 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 🟡 Só no teste — Repasse: abertura e aviso de falha · 17/12
+### 🟢 Pronto para produção — Repasse: abertura e aviso de falha · 17/12
 
 | Entrega | Status | Migração |
 | --- | --- | --- |
-| PDV → Mais → Repasse: menos consultas repetidas, histórico depois do cálculo e aviso que distingue rede, sessão e resposta do servidor | 🟡 Só no teste · **27.26.237** | Não |
+| PDV → Mais → Repasse: menos consultas repetidas, histórico depois do cálculo e aviso que distingue rede, sessão e resposta do servidor | 🟢 Pronto para produção · **27.26.238**, ainda não enviado | Não |
+
+**Corte isolado:** `6504e6d1` sobre `f5b65ceb`, somente a correção `401e75c8`. Reproduzir com `bash scripts/prep_repasse_pdv_1712.sh` (bloqueia se a base mudar, não envia); janela, smoke sem movimentação, provas e volta em `docs/PREP-REPASSE-PDV-1712.md`. A loja continua v27.26.234. A migração `0169` já está no código da base e a aplicação na loja ainda deve ser conferida em leitura. Aguardar autorização explícita com senha antes de qualquer envio.
 
 Mantém o maior percentual dos envios de cada dia, os saldos e a chave de repetição. Se não chega confirmação, orienta consultar o histórico antes de repetir. Provas: respostas simuladas no código do navegador (sem chamadas reais), caminho Vila 280/280 e transferência em banco SQLite descartável, com esquema dos modelos atuais e reversão da transação. Não confirmado: causa do relato da loja, tempo no Render ou concorrência no Postgres. O HTML do PDV público já servia o JS de `f5b65ceb`, mas a versão exibida não diferenciava esse corte do anterior.
 
