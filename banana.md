@@ -1729,6 +1729,10 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### ENVIO À PRODUÇÃO — Repasse visual original — `f5b65ceb`
+
+Renan autorizou envio com frase + senha nesta conversa. Push `producao` de `f676789a` para `f5b65cebfd7355ac269c60cb6de45eacfda2c372` concluído. Reversão preservada em `rollback/pre-repasse-original-1712`. Provas no corte: transferência dois sentidos, repetição, conflito, saldo, caixa fechado, rollback OK; overlay 190/190. HTML/CSS igual à base. `/healthz` público responde `ok`, mas o JavaScript novo ainda não apareceu na conferência pública inicial: **Live do corte e aplicação da migração 0169 ainda não confirmados**. Não confundir push Git com deploy concluído.
+
 ### 🟡 SÓ NO TESTE — revisão do Repasse com visual original (17/12)
 
 **Novo preparo isolado:** `deploy/prep-repasse-original-1712` @ `f5b65ceb`, base produção `f676789a`. Dry-run `bash scripts/cutover_repasse_original_1712.sh` OK; prova funcional e overlay 190/190 repetidos no próprio corte. Diff final não contém HTML/CSS nem lógica de vendas. Migração `0169` adaptada para as folhas `0163` e `0167` existentes na produção, sem levar catálogo `0164/0165`. Comando de envio preparado, pendente frase + senha e pausa das vendas. Conferir Render Live, migração `0169`, `/healthz` e operação manual do overlay antes de liberar. Preparado tecnicamente; inspeção visual Chrome e concorrência Postgres continuam não comprovadas neste ambiente. Corte antigo `9d3413f0` continua proibido.
