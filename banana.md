@@ -1729,7 +1729,9 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 🟡 SÓ NO TESTE — transferência de dinheiro entre Vila e Centro no PDV (17/12)
+### 🟢 PRONTO PARA PRODUÇÃO — transferência de dinheiro entre Vila e Centro no PDV (17/12)
+
+**Corte isolado preparado:** `deploy/prep-repasse-caixa-1712` @ `9d3413f0`, baseado em `producao` @ `f676789a`. Diferença: só 7 arquivos da correção (modelo, migração `0169`, API, rota, tela, JS e verificador). Para voltar, repor `f676789a` em `producao` após autorização. Ainda não houve push na loja nem reinício do Render. O build do Render executa `migrate` antes de iniciar; conferir Live e `/healthz` após o envio. A pausa das vendas e a autorização ficam para a janela escolhida pelo Renan.
 
 | Item | Resultado |
 | - | - |

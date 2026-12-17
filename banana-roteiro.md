@@ -4,7 +4,7 @@
 
 **Renan:** anexe `@banana-roteiro` (ou só descreva a tarefa — a rule Cursor já puxa este arquivo).
 
-**Só no teste (17/12):** transferência de dinheiro entre Vila e Centro no Repasse do PDV, nos dois sentidos. Saída e reforço atômicos, repetição segura após falha de rede, abertura mais rápida. Migração `produtos.0169`. Ver CHECKPOINT do `banana.md`. Produção aguarda janela de pausa e autorização.
+**Pronto para produção (17/12):** transferência de dinheiro entre Vila e Centro no Repasse do PDV, nos dois sentidos. Corte isolado `deploy/prep-repasse-caixa-1712` @ `9d3413f0`; base loja `f676789a`. Migração `produtos.0169`. Ver CHECKPOINT do `banana.md`. Produção aguarda janela de pausa e autorização.
 
 **Loja (16/12 · pacote NCM + holerite 13º):** NCM cadastro/duplicar + holerite **13º** (parcela/ano) · **v27.26.234** @ `f676789a` · Live **~17:11 BRT**, Render `dep-dchf0jjncjis739lmfgg` · `/healthz` 200 · volta: `git push origin cb96a2cd:producao` · `docs/ROLLBACK-CHECKLIST-1612-pacote-ncm-holerite.md`.
 
