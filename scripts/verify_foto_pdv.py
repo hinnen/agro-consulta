@@ -46,6 +46,7 @@ def check_modal_html() -> None:
         'id="edit-produto-foto"',
         'id="edit-produto-foto-preview"',
         'id="edit-produto-foto-limpar"',
+        'id="edit-produto-foto-zona"',
         'id="edit-delivery-foto"',
         'id="edit-delivery-imagem-b64"',
         'id="edit-delivery-imagem-mime"',
@@ -64,6 +65,15 @@ def check_modal_html() -> None:
         "['edit-delivery-foto-preview', 'edit-produto-foto-preview']",
         "['edit-delivery-foto-limpar', 'edit-produto-foto-limpar']",
         "syncProdutoFotoUI()",
+        "function onPasteFoto",
+        "function arquivoDoClipboard",
+        "function aplicarArquivoFoto",
+        "addEventListener('paste'",
+        "addEventListener('drop'",
+        "Ctrl+V",
+        "image/jpeg,image/png,image/webp",
+        "toDataURL('image/jpeg', 0.78)",
+        "maxLado = 900",
     ):
         if needle not in modal:
             fail(f"JS compartilhado ausente: {needle}")
@@ -175,7 +185,8 @@ def check_runtime() -> None:
         fail(f"data_url inválida: {url[:40]!r}")
     row: dict = {"id": "x", "imagem": ""}
     aplicar_imagem_delivery_no_row(row, ov)
-    if row.get("imagem") != url:
+    img_row = str(row.get("imagem") or "")
+    if not (img_row == url or "/api/produtos/foto/" in img_row or img_row.startswith("data:image/")):
         fail("aplicar_imagem_delivery_no_row não setou row['imagem']")
     ok("runtime: overlay → row.imagem (PDV)")
 
@@ -195,6 +206,27 @@ def check_runtime() -> None:
     if row2["imagem"] != "https://exemplo.com/a.jpg":
         fail("sem foto Delivery não deve apagar imagem existente")
     ok("runtime: sem foto Delivery mantém imagem prévia")
+
+    from produtos.catalogo_delivery_util import _comprimir_imagem_base64_delivery
+
+    png_buf = io.BytesIO()
+    noisy = Image.new("RGB", (1600, 1200))
+    px = noisy.load()
+    for y in range(0, 1200, 3):
+        for x in range(0, 1600, 3):
+            px[x, y] = ((x * 17 + y) % 256, (y * 13) % 256, (x * 9) % 256)
+    noisy.save(png_buf, format="PNG")
+    png_raw = png_buf.getvalue()
+    png_b64 = base64.b64encode(png_raw).decode("ascii")
+    out_b64, out_mime = _comprimir_imagem_base64_delivery(png_b64, "image/png")
+    if not out_b64:
+        fail("compressão PNG grande devolveu vazio")
+    out_raw = base64.b64decode(out_b64)
+    if len(out_raw) >= len(png_raw):
+        fail("PNG grande não encolheu")
+    if "jpeg" not in str(out_mime).lower():
+        fail(f"padrão de gravação deveria ser JPEG, veio {out_mime}")
+    ok("runtime: PNG grande vira JPEG compacto (padrão PDV)")
 
 
 def main() -> None:

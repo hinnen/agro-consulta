@@ -512,11 +512,14 @@
         </label>
 
         <div class="block sm:col-span-2 md:col-span-3">
-          <span class="text-base font-black uppercase text-slate-600 mb-1 block">Foto do produto (opcional)</span>
-          <p class="text-xs font-semibold text-slate-500 mb-1.5 leading-snug">Anexe aqui ou na aba Delivery — é a <strong>mesma foto</strong> (PDV e catálogo).</p>
-          <input type="file" id="edit-produto-foto" accept="image/*" class="w-full text-sm font-semibold" />
-          <img id="edit-produto-foto-preview" alt="" class="mt-2 max-h-28 rounded-lg border border-slate-200 hidden object-contain bg-slate-50" />
-          <button type="button" id="edit-produto-foto-limpar" class="mt-1.5 text-xs font-bold text-red-700 underline hidden">Remover foto</button>
+          <span class="text-base font-black uppercase text-slate-600 mb-1 block">Foto do produto</span>
+          <p class="text-xs font-semibold text-slate-500 mb-1.5 leading-snug">Anexe aqui ou na aba Delivery — é a <strong>mesma foto</strong> (PDV e catálogo). Cole com <strong>Ctrl+V</strong> ou escolha o arquivo. JPEG, PNG, WEBP, GIF ou BMP — o sistema reduz para ficar leve, como no PDV.</p>
+          <div id="edit-produto-foto-zona" tabindex="0" class="rounded-xl border-2 border-dashed border-emerald-300 bg-emerald-50/60 px-3 py-2.5 focus:outline-none focus:border-emerald-500">
+            <p class="text-xs font-bold text-emerald-900 mb-1.5 leading-snug">Clique aqui e cole a imagem (Ctrl+V), ou arraste o arquivo.</p>
+            <input type="file" id="edit-produto-foto" accept="image/jpeg,image/png,image/webp,image/gif,image/bmp,.jpg,.jpeg,.png,.webp,.gif,.bmp" class="w-full text-sm font-semibold" />
+            <img id="edit-produto-foto-preview" alt="" class="mt-2 max-h-28 rounded-lg border border-slate-200 hidden object-contain bg-white" />
+            <button type="button" id="edit-produto-foto-limpar" class="mt-1.5 text-xs font-bold text-red-700 underline hidden">Remover foto</button>
+          </div>
         </div>
       </div>
 
@@ -1252,8 +1255,8 @@
             </label>
             <div class="block min-w-0 flex-1">
               <span class="text-[0.65rem] font-black uppercase text-slate-500 mb-0.5 block">Foto do produto (opcional)</span>
-              <p class="text-[0.6rem] font-semibold text-slate-500 mb-0.5 leading-snug">Mesma da aba Gerais · PDV. Capa da categoria fica no bloco verde acima.</p>
-              <input type="file" id="edit-delivery-foto" accept="image/*" class="w-full text-xs" />
+              <p class="text-[0.6rem] font-semibold text-slate-500 mb-0.5 leading-snug">Mesma da aba Gerais · PDV. Cole com Ctrl+V. Capa da categoria fica no bloco verde acima.</p>
+              <input type="file" id="edit-delivery-foto" accept="image/jpeg,image/png,image/webp,image/gif,image/bmp,.jpg,.jpeg,.png,.webp,.gif,.bmp" class="w-full text-xs" />
               <input type="hidden" id="edit-delivery-imagem-b64" value="" />
               <input type="hidden" id="edit-delivery-imagem-mime" value="image/jpeg" />
               <img id="edit-delivery-foto-preview" alt="" class="mt-1 max-h-16 rounded-lg border border-slate-200 hidden object-contain bg-slate-50" />
@@ -4281,6 +4284,11 @@
   (function bindProdutoFotoCompartilhada() {
     var b64 = document.getElementById('edit-delivery-imagem-b64');
     var mime = document.getElementById('edit-delivery-imagem-mime');
+    var FOTO_MIMES = {
+      'image/jpeg': 1, 'image/jpg': 1, 'image/pjpeg': 1,
+      'image/png': 1, 'image/webp': 1, 'image/gif': 1,
+      'image/bmp': 1, 'image/x-ms-bmp': 1, 'image/x-windows-bmp': 1
+    };
 
     function aplicarDataUrl(dataUrl) {
       var m = String(dataUrl || '').match(/^data:([^;]+);base64,(.+)$/);
@@ -4288,6 +4296,15 @@
       if (mime) mime.value = m[1] || 'image/jpeg';
       if (b64) b64.value = m[2] || '';
       syncProdutoFotoUI();
+    }
+
+    function arquivoEhImagem(f) {
+      if (!f) return false;
+      var t = String(f.type || '').toLowerCase();
+      if (FOTO_MIMES[t]) return true;
+      if (t.indexOf('image/') === 0 && t.indexOf('svg') === -1) return true;
+      var n = String(f.name || '').toLowerCase();
+      return /\.(jpe?g|png|webp|gif|bmp)$/.test(n);
     }
 
     function comprimirParaJpeg(file, cb) {
@@ -4332,12 +4349,16 @@
       img.src = url;
     }
 
-    function onFileChange(inp) {
-      var f = inp.files && inp.files[0];
+    function aplicarArquivoFoto(f, inpReset) {
       if (!f) return;
+      if (!arquivoEhImagem(f) && String(f.type || '')) {
+        if (typeof alert !== 'undefined') alert('Use JPEG, PNG, WEBP, GIF ou BMP.');
+        if (inpReset) inpReset.value = '';
+        return;
+      }
       if (f.size > 5 * 1024 * 1024) {
         if (typeof alert !== 'undefined') alert('Foto muito grande (máx. ~5 MB).');
-        inp.value = '';
+        if (inpReset) inpReset.value = '';
         return;
       }
       comprimirParaJpeg(f, function (dataUrl) {
@@ -4345,10 +4366,63 @@
           aplicarDataUrl(dataUrl);
           return;
         }
-        var reader = new FileReader();
-        reader.onload = function () { aplicarDataUrl(String(reader.result || '')); };
-        reader.readAsDataURL(f);
+        if (typeof alert !== 'undefined') alert('Não deu para ler essa imagem. Tente JPEG, PNG ou WEBP.');
+        if (inpReset) inpReset.value = '';
       });
+    }
+
+    function onFileChange(inp) {
+      var f = inp.files && inp.files[0];
+      if (!f) return;
+      aplicarArquivoFoto(f, inp);
+    }
+
+    function arquivoDoClipboard(e) {
+      var cd = e.clipboardData;
+      if (!cd) return null;
+      var i;
+      if (cd.files && cd.files.length) {
+        for (i = 0; i < cd.files.length; i++) {
+          if (arquivoEhImagem(cd.files[i]) || !cd.files[i].type) return cd.files[i];
+        }
+      }
+      var items = cd.items;
+      if (items) {
+        for (i = 0; i < items.length; i++) {
+          var it = items[i];
+          if (!it || it.kind !== 'file') continue;
+          if (String(it.type || '').indexOf('image/') !== 0) continue;
+          var f = it.getAsFile();
+          if (f) return f;
+        }
+      }
+      return null;
+    }
+
+    function modalFotoAberto() {
+      var m = document.getElementById('modal-editar-produto');
+      return !!(m && !m.classList.contains('hidden'));
+    }
+
+    function alvoEhCampoTexto(t) {
+      if (!t) return false;
+      var el = t.nodeType === 1 ? t : t.parentElement;
+      if (!el || !el.closest) return false;
+      var campo = el.closest('input, textarea, select, [contenteditable="true"]');
+      if (!campo) return false;
+      if (campo.id === 'edit-produto-foto' || campo.id === 'edit-delivery-foto') return false;
+      var type = String(campo.type || '').toLowerCase();
+      if (type === 'file' || type === 'checkbox' || type === 'radio' || type === 'button' || type === 'submit') return false;
+      return true;
+    }
+
+    function onPasteFoto(e) {
+      if (!modalFotoAberto()) return;
+      var f = arquivoDoClipboard(e);
+      if (!f) return;
+      if (alvoEhCampoTexto(e.target)) return;
+      e.preventDefault();
+      aplicarArquivoFoto(f, null);
     }
 
     ['edit-delivery-foto', 'edit-produto-foto'].forEach(function (id) {
@@ -4363,6 +4437,28 @@
       limpar.dataset.fotoBound = '1';
       limpar.addEventListener('click', function () { limparProdutoFotoCompartilhada(); });
     });
+
+    var zona = document.getElementById('edit-produto-foto-zona');
+    if (zona && !zona.dataset.fotoBound) {
+      zona.dataset.fotoBound = '1';
+      zona.addEventListener('dragover', function (e) {
+        e.preventDefault();
+        zona.classList.add('border-emerald-600', 'bg-emerald-100');
+      });
+      zona.addEventListener('dragleave', function () {
+        zona.classList.remove('border-emerald-600', 'bg-emerald-100');
+      });
+      zona.addEventListener('drop', function (e) {
+        e.preventDefault();
+        zona.classList.remove('border-emerald-600', 'bg-emerald-100');
+        var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        aplicarArquivoFoto(f, null);
+      });
+    }
+    if (!document.documentElement.dataset.fotoPasteBound) {
+      document.documentElement.dataset.fotoPasteBound = '1';
+      document.addEventListener('paste', onPasteFoto);
+    }
   })();
 
   var _deliveryCatsCache = null;

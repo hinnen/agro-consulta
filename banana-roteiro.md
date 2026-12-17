@@ -10,7 +10,9 @@
 
 **Renan:** anexe `@banana-roteiro` (ou só descreva a tarefa — a rule Cursor já puxa este arquivo).
 
-**Só no teste (17/12):** Repasse com HTML/CSS original restaurado; transferência sem cofres nos dois sentidos, repetição segura, histórico preservado e abertura sem cálculo duplicado. Prova funcional local e overlay 190/190 OK. Corte antigo `9d3413f0` suspenso. Ver CHECKPOINT do `banana.md` para limites da prova e novo preparo.
+**Só no teste (17/12):** **CAD-FOTO-COLAR** — colar (Ctrl+V) a foto na aba Gerais do cadastro; mesmo JPEG leve do PDV. Sem migrate. Ver CHECKPOINT.
+
+**Só no teste (17/12 · Repasse):** Repasse com HTML/CSS original restaurado; transferência sem cofres nos dois sentidos, repetição segura, histórico preservado e abertura sem cálculo duplicado. Prova funcional local e overlay 190/190 OK. Corte antigo `9d3413f0` suspenso. Ver CHECKPOINT do `banana.md` para limites da prova e novo preparo.
 
 **Novo corte preparado (17/12):** `deploy/prep-repasse-original-1712` @ `f5b65ceb`, base `f676789a`; dry-run e provas locais OK, HTML/CSS idênticos à loja. Migrate `0169`. Aguardar frase + senha e pausa; Chrome visual e concorrência Postgres ainda sem prova. Ver CHECKPOINT.
 

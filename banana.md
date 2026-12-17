@@ -1729,6 +1729,15 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### 🟡 Só no teste — Colar foto no cadastro (aba Gerais) · 17/12
+
+| Pacote | Status | Migrate | O quê |
+| ------ | ------ | ------- | ----- |
+| **CAD-FOTO-COLAR** | 🟡 Só no teste · VERSION **27.26.242** | **NÃO** | No modal **Editar produto (SisVale)** → aba **Gerais** → foto: dá para **colar (Ctrl+V)** ou arrastar. Continua **Escolher arquivo** e **Remover foto**. JPEG/PNG/WEBP/GIF/BMP. Grava no mesmo lugar de sempre (foto do PDV), JPEG leve (lado 900, qualidade 78). |
+
+**Conferir no PC:** Ctrl+F5 → Gestão/Cadastro → abrir produto → aba Gerais → copiar imagem → Ctrl+V no bloco da foto → Salvar. Conferir no PDV (ex. **GM0050-15**).
+**Produção:** não enviado.
+
 ### 🟢 Pronto para envio à produção — cofrinhos só no botão · 17/12
 
 | # | Pacote (palavras de loja) | Migrate | Status |
