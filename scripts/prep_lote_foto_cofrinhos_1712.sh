@@ -122,7 +122,7 @@ expected=$(printf '%s\n' VERSION produtos/models.py produtos/urls.py "${copy_pat
   git diff --name-only "$base" "$tree" >&2
   fail 'O corte contém arquivos fora do escopo.'
 }
-stamp=$(git show -s --format=%cI "$src")
+stamp=2026-12-17T18:37:19+00:00
 candidate=$(
   GIT_AUTHOR_DATE="$stamp" GIT_COMMITTER_DATE="$stamp" \
     git -c user.name='Agro Consulta' -c user.email='prep@agro-consulta.invalid' \

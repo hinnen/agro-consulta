@@ -2,7 +2,7 @@
 
 **Ainda não enviado.** Loja hoje **v27.26.238** @ `6504e6d1a77e872a53e64df75fbc701a9add12d1`. Alvo **v27.26.243**.
 
-Ponta `origin/producao` conferida neste preparo: **igual** à base. Árvore do candidato = a do `ec7e237f` (só o SHA do commit mudou).
+Ponta `origin/producao` conferida neste preparo: **igual** à base. Candidato estável `ec7e237f` (timestamp do corte travado no script).
 
 | # | Palavras de loja | Migrate |
 | - | ---------------- | ------- |
@@ -19,7 +19,7 @@ bash scripts/prep_lote_foto_cofrinhos_1712.sh
 bash scripts/cutover_loja_checklist_1712b_foto_cofrinhos.sh
 ```
 
-Candidato atual: **`fa034a2c8297efca06e7b1e234fce9e5b21953be`**. Se a ponta da loja mudar, o prep **para** — refazer.
+Candidato atual: **`ec7e237fcdae9106aa12b724dae0d9c1b112bad7`**. Se a ponta da loja mudar, o prep **para** — refazer.
 
 Provas VM (não loja): foto 14/14 · job cofrinho OK · overlay 190/190 · vila 308/308.
 
@@ -30,12 +30,12 @@ Provas VM (não loja): foto 14/14 · job cofrinho OK · overlay 190/190 · vila 
 3. `bash scripts/cutover_loja_checklist_1712b_foto_cofrinhos.sh --exec` **com a frase e a senha na mesma chamada**, ou:
 
 ```bash
-git push origin fa034a2c8297efca06e7b1e234fce9e5b21953be:refs/heads/producao
+git push origin ec7e237fcdae9106aa12b724dae0d9c1b112bad7:refs/heads/producao
 ```
 
 Sem force. Sem merge `teste`. Sem outra branch remota.
 
-4. Aguardar Render **Live** no SHA `fa034a2c`. 0170 entra no build.
+4. Aguardar Render **Live** no SHA `ec7e237f`. 0170 entra no build.
 5. Smoke **só leitura** (não abre Repasse, não calcula cofre):
 
 ```bash

@@ -1,6 +1,6 @@
 # BANANA ROTEIRO — ler isto **antes** do `banana.md`
 
-**PACOTE PRONTO (17/12b · v27.26.243):** colar foto + cofrinhos. Base loja `6504e6d1` intacta. Candidato **`fa034a2c`**. Dry `scripts/cutover_loja_checklist_1712b_foto_cofrinhos.sh`. 0170 no build. Loja **não** sobe neste passo.
+**PACOTE PRONTO (17/12b · v27.26.243):** colar foto + cofrinhos. Base loja `6504e6d1` intacta. Candidato **`ec7e237f`**. Dry `scripts/cutover_loja_checklist_1712b_foto_cofrinhos.sh`. 0170 no build. Loja **não** sobe neste passo.
 
 **No ar (17/12 · v27.26.238):** só o ajuste de abertura e aviso do Repasse no PDV. Corte `6504e6d1` sobre `f5b65ceb`, sem migração nova; Render `dep-dci1qt8n74is73bi8ea0` Live, smoke público OK sem movimentação. Ver CHECKPOINT e `docs/PREP-REPASSE-PDV-1712.md`.
 
