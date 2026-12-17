@@ -15,7 +15,9 @@ django.setup()
 from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.test import RequestFactory
-from produtos.models import MovimentoCaixa, SessaoCaixa, TransferenciaCaixaLojasAgro
+from django.utils import timezone
+from produtos.models import MovimentoCaixa, RepasseVilaCentroAgro, SessaoCaixa, TransferenciaCaixaLojasAgro
+from produtos.repasse_vila_util import reconstruir_deltas_acumulado
 from produtos.views_repasse_vila import api_transferencia_caixa_lojas
 
 with transaction.atomic():
@@ -63,5 +65,17 @@ with transaction.atomic():
             else:
                 raise AssertionError('Falha não foi simulada')
         assert MovimentoCaixa.objects.count() == base + 4
+        # A abertura mantém o maior percentual histórico sem consultar o
+        # acumulado duas vezes; a confirmação e seus movimentos não mudam.
+        dia = timezone.localdate()
+        RepasseVilaCentroAgro.objects.filter(data_ref=dia).update(percentual_lucro=50)
+        assert enviar('vila_centro', str(uuid.uuid4()), '10')[0] == 200
+        with patch('produtos.repasse_vila_util._atualizar_delta_cache') as atualizar, \
+             patch('produtos.repasse_vila_util._preencher_cache_faltante'), \
+             patch('produtos.repasse_vila_util.acumulado_anterior') as acumulado:
+            resultado = reconstruir_deltas_acumulado(ate=dia, incluir_acumulado=False)
+            atualizar.assert_called_once_with(dia, percentual_lucro=50)
+            acumulado.assert_not_called()
+            assert 'acumulado_bruto' not in resultado
     transaction.set_rollback(True)
 print('VERIFY_TRANSFERENCIA_OK: dois sentidos, saldo real, repetição, conflito, saldo insuficiente, caixa fechado e rollback')
