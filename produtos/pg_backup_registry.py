@@ -72,6 +72,7 @@ PG_BACKUP_CATEGORIES: tuple[PgBackupCategory, ...] = (
             "produtos.RepasseVilaConfigAgro",
             "produtos.RepasseVilaCentroAgro",
             "produtos.RepasseCentroVilaAgro",
+            "produtos.TransferenciaCaixaLojasAgro",
             "produtos.RepasseVilaAcumuladoAjusteAgro",
             "produtos.RepasseVilaDeltaDiaAgro",
         ),

@@ -18,8 +18,20 @@
   var pendingConfirmar = false;
   var pctFromPadraoApplied = false;
   var modoSentido = 'vila_centro'; // vila_centro | centro_vila
-  var modoDiario = false;
-  var tentativaTransferencia = null;
+  var tentativaEmMemoria = null;
+  function prepararTransferencia(body, sentido, valor) {
+    var assinatura = JSON.stringify([sentido, valor, body.quem_levou]);
+    var tentativa = tentativaEmMemoria;
+    try { tentativa = JSON.parse(sessionStorage.getItem('repasse_tentativa') || 'null'); } catch (_) {}
+    if (!tentativa || tentativa.assinatura !== assinatura) {
+      tentativa = { assinatura: assinatura, chave: crypto.randomUUID() };
+      try { sessionStorage.setItem('repasse_tentativa', JSON.stringify(tentativa)); } catch (_) {}
+    }
+    tentativaEmMemoria = tentativa;
+    body.chave = tentativa.chave;
+    body.sentido = sentido;
+    body.valor = valor;
+  }
 
   function pctAtual() {
     if (!dom.pct) return '0';
@@ -854,13 +866,16 @@
       return;
     }
     pendingConfirmar = false;
-    if (modoDiario && modoSentido === 'vila_centro') confirmar();
-    else confirmarCentroVila();
+    if (modoSentido === 'centro_vila') {
+      confirmarCentroVila();
+      return;
+    }
+    confirmar();
   }
 
   function setModoSentido(modo) {
     modoSentido = modo === 'centro_vila' ? 'centro_vila' : 'vila_centro';
-    overlay.classList.toggle('rp-modo-centro-vila', !modoDiario || modoSentido === 'centro_vila');
+    overlay.classList.toggle('rp-modo-centro-vila', modoSentido === 'centro_vila');
     if (dom.title) {
       dom.title.textContent =
         modoSentido === 'centro_vila' ? 'Repasse Centro → Vila' : 'Repasse Vila → Centro';
@@ -879,56 +894,50 @@
           ? 'Confirmar envio à Vila'
           : 'Confirmar transferência';
     }
-    if (dom.dataWrap) dom.dataWrap.style.display = modoDiario && modoSentido === 'vila_centro' ? '' : 'none';
-    var cvLabel = document.getElementById('pdv-rp-cv-label');
-    if (cvLabel) cvLabel.textContent = modoSentido === 'centro_vila' ? 'Valor a levar para a Vila' : 'Valor a levar para o Centro';
-    var cvExplica = document.getElementById('pdv-rp-cv-explica');
-    if (cvExplica) cvExplica.textContent = modoSentido === 'centro_vila' ? 'Sai do caixa aberto do Centro e entra como reforço na Vila.' : 'Sai do caixa aberto da Vila e entra como reforço no Centro.';
+    if (dom.dataWrap) {
+      dom.dataWrap.style.display = modoSentido === 'centro_vila' ? 'none' : '';
+    }
     if (modoSentido === 'centro_vila') {
       hideStatusFlash();
       setStatus('');
       focusSoon(dom.cvValor);
     } else {
-      focusSoon(modoDiario ? dom.manual : dom.cvValor);
+      focusSoon(dom.manual);
     }
   }
 
   function updateMetaCentroVila(j) {
     if (!j) return;
     var cc = j.caixa_centro || {};
-    var origem = modoSentido === 'centro_vila' ? cc : (j.caixa_vila || {});
-    var labelOrigem = modoSentido === 'centro_vila' ? 'Centro' : 'Vila';
-    var caixaLabel = document.getElementById('pdv-rp-cv-caixa-label');
-    if (caixaLabel) caixaLabel.textContent = 'Caixa ' + labelOrigem + ' · dinheiro agora';
     if (dom.cvCaixaDin) {
-      if (origem.aberto) {
-        dom.cvCaixaDin.textContent = money(origem.saldo_dinheiro);
+      if (cc.aberto) {
+        dom.cvCaixaDin.textContent = money(cc.saldo_dinheiro);
         dom.cvCaixaDin.className = 'text-3xl font-black tabular-nums text-slate-950';
         if (dom.cvCaixaHint) {
-          dom.cvCaixaHint.textContent = 'Caixa ' + labelOrigem + ' aberto · dinheiro esperado agora';
+          dom.cvCaixaHint.textContent = 'Gaveta Centro aberta · dinheiro esperado agora';
         }
       } else {
         dom.cvCaixaDin.textContent = 'Fechado';
         dom.cvCaixaDin.className = 'text-3xl font-black tabular-nums text-red-800';
         if (dom.cvCaixaHint) {
-          dom.cvCaixaHint.textContent = 'Abra o caixa ' + labelOrigem + ' para transferir.';
+          dom.cvCaixaHint.textContent =
+            'Gaveta Centro fechada na loja — abra no Centro (pode fazer o repasse da Vila depois)';
         }
       }
     }
     if (dom.cvVilaStatus) {
-      var destinoLabel = document.getElementById('pdv-rp-cv-destino-label');
-      if (destinoLabel) destinoLabel.textContent = modoSentido === 'centro_vila' ? 'Caixa Vila' : 'Caixa Centro';
-      var destinoAberto = modoSentido === 'centro_vila' ? j.caixa_vila_aberto : cc.aberto;
-      dom.cvVilaStatus.textContent = destinoAberto ? 'Aberto' : 'Fechado — abra antes de transferir';
+      dom.cvVilaStatus.textContent = j.caixa_vila_aberto
+        ? 'Aberto — reforço na hora'
+        : 'Fechado — entra ao abrir o caixa Vila';
     }
     if (dom.sub && modoSentido === 'centro_vila') {
       if (!cc.aberto) {
         dom.sub.textContent =
-          'Abra os caixas do Centro e da Vila para transferir';
+          'Gaveta Centro fechada — abra no Centro; pode usar este PDV na Vila ou no Centro';
         dom.sub.classList.add('text-red-700');
       } else {
         dom.sub.textContent =
-          'Sai do Centro · entra como reforço na Vila';
+          'Sai da Gaveta Centro · entra na Vila — vale na Vila ou no Centro';
         dom.sub.classList.remove('text-red-700');
       }
     }
@@ -949,20 +958,10 @@
     }
     var v = parseMoneyInput(dom.cvValor);
     if (!isFinite(v) || v <= 0) {
-      openAvisoModal('Informe o valor a transferir.');
+      openAvisoModal('Informe o valor a levar para a Vila.');
       return;
     }
-    var dadosTentativa = modoSentido + ':' + v + ':' + q;
-    if (!tentativaTransferencia || tentativaTransferencia.dados !== dadosTentativa) {
-      try { tentativaTransferencia = JSON.parse(sessionStorage.getItem('pdv_transferencia_pendente') || 'null'); } catch (_) { tentativaTransferencia = null; }
-      if (!tentativaTransferencia || tentativaTransferencia.dados !== dadosTentativa) {
-        tentativaTransferencia = { dados: dadosTentativa, chave: crypto.randomUUID() };
-        try { sessionStorage.setItem('pdv_transferencia_pendente', JSON.stringify(tentativaTransferencia)); } catch (_) {}
-      }
-    }
     var body = {
-      chave: tentativaTransferencia.chave,
-      sentido: modoSentido,
       quem_levou: q,
       pin: pin,
       valor: String(v),
@@ -970,7 +969,8 @@
     };
     if (busy) return;
     busy = true;
-    setStatus('Transferindo…', 'busy');
+    setStatus('Transferindo Centro → Vila…', 'busy');
+    prepararTransferencia(body, 'centro_vila', body.valor);
     fetch('/api/repasse-vila/transferir-caixa/', {
       method: 'POST',
       credentials: 'same-origin',
@@ -993,18 +993,21 @@
           openAvisoModal(j.erro || 'Não foi possível transferir');
           return;
         }
-        tentativaTransferencia = null;
-        try { sessionStorage.removeItem('pdv_transferencia_pendente'); } catch (_) {}
-        setStatus((j.ja_registrada ? 'Já registrada — ' : 'OK — transferido ') + money(j.valor), 'ok');
+        tentativaEmMemoria = null;
+        try { sessionStorage.removeItem('repasse_tentativa'); } catch (_) {}
+        var tot = (j.repasse && j.repasse.valor_total) || 0;
+        var pend = j.pendente_vila ? ' (entrada na Vila ao abrir o caixa)' : '';
+        setStatus('OK — enviado ' + money(tot) + ' à Vila' + pend, 'ok');
         if (dom.pin) dom.pin.value = '';
         if (dom.cvValor) dom.cvValor.value = '';
+        updateMetaCentroVila(j);
         notifyParentFecharAtualizar();
         setTimeout(closeOverlay, 1100);
       })
       .catch(function () {
         busy = false;
         hideStatusFlash();
-        openAvisoModal('Não foi possível confirmar a resposta. Confira o caixa ou tente novamente: a mesma transferência não será duplicada.');
+        openAvisoModal('Falha de rede');
       });
   }
 
@@ -1012,9 +1015,6 @@
     overlay.classList.remove('hidden');
     overlay.classList.add('flex');
     document.body.classList.add('modal-open');
-    modoDiario = false;
-    var diarioBtn = document.getElementById('pdv-rp-modo-diario');
-    if (diarioBtn) diarioBtn.textContent = 'Cálculo diário';
     setModoSentido('vila_centro');
     try {
       if (window.AgroOverlayStack) window.AgroOverlayStack.setOpen(overlay, true);
@@ -1043,7 +1043,7 @@
     sanitizeManualField();
     updateDataHint();
     setStatus('Carregando…', 'line');
-    fetch('/api/repasse-vila/meta/?somente_transferencia=1', { credentials: 'same-origin' })
+    fetch('/api/repasse-vila/meta/?sem_calculo=1', { credentials: 'same-origin' })
       .then(function (r) {
         return r.json();
       })
@@ -1056,7 +1056,7 @@
         if (Array.isArray(j.formas_pagamento) && j.formas_pagamento.length) {
           formasPagamento = j.formas_pagamento;
         }
-        if (dom.pct && !pctFromPadraoApplied && !qs().get('pct') && j.percentual_padrao != null) {
+        if (dom.pct && !pctFromPadraoApplied && !qs().get('pct')) {
           // 0% é válido — não usar `|| 50` (zero falsy voltava sempre pra 50).
           dom.pct.value = String(pctPadraoDeMeta(j));
           pctFromPadraoApplied = true;
@@ -1103,13 +1103,14 @@
         }
         renderQuem();
         renderForma();
-        return;
+        fetchHistoricoMes();
+        return fetchCalc();
       })
       .then(function () {
         sanitizeManualField();
         renderCalc();
         if (statusFlashKind !== 'error') setStatus('');
-        focusSoon(dom.cvValor);
+        focusSoon(dom.manual);
       })
       .catch(function () {
         setStatus('Falha de rede', 'error');
@@ -1404,7 +1405,9 @@
     if (busy) return;
     busy = true;
     setStatus('Transferindo…', 'busy');
-    fetch('/api/repasse-vila/confirmar/', {
+    var simples = Number(body.valor_cofre_salario || 0) === 0 && Number(body.valor_cofre_vila_elias || 0) === 0;
+    if (simples) prepararTransferencia(body, 'vila_centro', body.valor_manual);
+    fetch(simples ? '/api/repasse-vila/transferir-caixa/' : '/api/repasse-vila/confirmar/', {
       method: 'POST',
       credentials: 'same-origin',
       headers: {
@@ -1431,6 +1434,7 @@
           return;
         }
         var tot = (j.repasse && j.repasse.valor_total) || 0;
+        if (simples) { tentativaEmMemoria = null; try { sessionStorage.removeItem('repasse_tentativa'); } catch (_) {} }
         var saldoCofre = j.cofrinho ? money(j.cofrinho.saldo) : '—';
         var saldoVe = j.cofre_vila_elias ? money(j.cofre_vila_elias.saldo) : '—';
         var okMsg = j.somente_cofres
@@ -1457,35 +1461,10 @@
     document.getElementById('pdv-topbar-repasse-btn') ||
     document.getElementById('crh-btn-repasse');
   if (btnOpen) btnOpen.addEventListener('click', openOverlay);
-  var diarioBtn = document.getElementById('pdv-rp-modo-diario');
-  if (diarioBtn) diarioBtn.addEventListener('click', function () {
-    modoDiario = !modoDiario;
-    diarioBtn.textContent = modoDiario ? 'Transferir dinheiro' : 'Cálculo diário';
-    setModoSentido('vila_centro');
-    if (modoDiario) {
-      setStatus('Carregando cálculo diário…', 'line');
-      fetch('/api/repasse-vila/meta/', { credentials: 'same-origin' })
-        .then(function (r) { return r.json(); })
-        .then(function (j) {
-          if (!j || !j.ok) throw new Error('Falha ao carregar');
-          if (dom.pct && j.percentual_padrao != null) dom.pct.value = String(j.percentual_padrao);
-          calc = j.calc || null;
-          if (calc) {
-            calc.cofrinho = j.cofrinho;
-            calc.cofre_vila_elias = j.cofre_vila_elias;
-            calc.caixa_vila = j.caixa_vila;
-          }
-          renderCalc();
-          fetchHistoricoMes();
-          return fetchCalc();
-        })
-        .catch(function () { setStatus('Falha ao carregar cálculo diário', 'error'); });
-    }
-  });
   if (dom.toggleSentido) {
     dom.toggleSentido.addEventListener('click', function () {
       setModoSentido(modoSentido === 'centro_vila' ? 'vila_centro' : 'centro_vila');
-      fetch('/api/repasse-vila/meta/?somente_transferencia=1', { credentials: 'same-origin' })
+      fetch('/api/repasse-vila/meta/', { credentials: 'same-origin' })
         .then(function (r) {
           return r.json();
         })
