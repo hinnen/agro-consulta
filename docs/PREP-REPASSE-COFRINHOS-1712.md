@@ -2,7 +2,7 @@
 
 **Ainda não enviado.** Abrir o Repasse não calcula cofre. O botão **Atualizar cofrinhos** enfileira o cálculo fora do PDV. `GET /api/repasse-vila/calc/` lê o snapshot. Migração **0170** é obrigatória.
 
-Base obrigatória: `6504e6d1a77e872a53e64df75fbc701a9add12d1` (loja v27.26.238).
+Base obrigatória: `6504e6d1a77e872a53e64df75fbc701a9add12d1` (loja v27.26.238). Alvo de versão no corte: **v27.26.241** (arquivo `VERSION` da `teste`).
 Não usar o `models.py` nem o `urls.py` inteiros da `teste` (catálogo / WhatsApp / NF-e).
 
 ## Antes da janela

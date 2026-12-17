@@ -1735,7 +1735,7 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 | - | ------------------------- | ------- | ------ |
 | 1 | **Cofrinhos no Repasse** — abrir a tela **não** calcula cofre; botão **Atualizar cofrinhos** calcula fora do PDV; histórico da tela não recalcula obrigação | **SIM `0170`** | 🟢 **pronto para envio à produção** |
 
-**Ainda não na loja.** Base `6504e6d1` (v27.26.238). Corte isolado: `bash scripts/prep_repasse_cofrinhos_1712.sh` · `docs/PREP-REPASSE-COFRINHOS-1712.md`. **Não** levar `models.py`/`urls.py` inteiros da `teste`. Prova VM: job OK · path **308/308** · overlay **190/190**. Overlay na loja **não** foi aberto. Sem frase+senha = não sobe.
+**Ainda não na loja.** Base `6504e6d1` (v27.26.238). Alvo **v27.26.241**. Corte isolado: `bash scripts/prep_repasse_cofrinhos_1712.sh` · `docs/PREP-REPASSE-COFRINHOS-1712.md`. **Não** levar `models.py`/`urls.py` inteiros da `teste`. Prova VM: job OK · path **308/308** · overlay **190/190**. Overlay na loja **não** foi aberto. Sem frase+senha = não sobe.
 
 ### ✅ No ar — Repasse: abertura e aviso de falha · 17/12
 
