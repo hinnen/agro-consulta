@@ -1729,24 +1729,22 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 🟢 CHECKLIST ÚNICO — **17/12b** · PACOTE PRONTO · colar foto + cofrinhos · v27.26.243
+### ✅ CHECKLIST ÚNICO — **17/12b** · no ar · colar foto + cofrinhos · v27.26.243
 
 | # | Pacote (palavras de loja) | Migrate | Status |
 | - | ------------------------- | ------- | ------ |
-| 1 | **Colar foto no cadastro** — Ctrl+V / arrastar na aba Gerais; escolher arquivo e remover ficam; JPEG leve como no PDV | **NÃO** | 🟢 **pronto para envio à produção** |
-| 2 | **Cofrinhos no Repasse** — abrir **não** calcula cofre; botão **Atualizar cofrinhos** calcula fora do PDV | **SIM `0170`** (só campos; **sem tabela nova**) | 🟢 **pronto para envio à produção** |
+| 1 | **Colar foto no cadastro** — Ctrl+V / arrastar na aba Gerais; escolher arquivo e remover ficam; JPEG leve como no PDV | **NÃO** | ✅ **no ar** |
+| 2 | **Cofrinhos no Repasse** — abrir **não** calcula cofre; botão **Atualizar cofrinhos** calcula fora do PDV | **SIM `0170`** (só campos; **sem tabela nova**) | ✅ **no ar** |
 
-**Ainda não na loja.** Base `6504e6d1` (v27.26.238) **= ponta atual** de `origin/producao`. Alvo **v27.26.243**. Candidato **`ec7e237f`**. Corte: `bash scripts/cutover_loja_checklist_1712b_foto_cofrinhos.sh` (dry) · prep `scripts/prep_lote_foto_cofrinhos_1712.sh` · `docs/PREP-LOTE-FOTO-COFRINHOS-1712.md`. **Não** merge `teste`. **Não** levar `models.py`/`urls.py` inteiros. 0170 no build. Sem frase+senha = não sobe. Fora: Zap, catálogo/frete, PDF fiscal.
+**Live** `ec7e237f` sobre `6504e6d1` · Render `dep-dci31mrl550s73eih600` **15:59 (São Paulo)**. Build: `Applying produtos.0170_cofrinhos_calc_job... OK`. Smoke só leitura: `/healthz` ok · `/pdv/` **v27.26.243** em `www.sistvale.com.br`. Sem merge `teste`. Sem overlay/Repasse e sem calc de cofre neste envio. Volta (só se precisar e **sem** desfazer 0170): tratar no chat — 0170 **já rodou**.
 
-**Na senha (próximo chat):** pausa curta Centro+Vila → push do candidato (sem force) → Live → smoke só leitura `/healthz` + `/pdv/` + **Ctrl+F5** · **não** abrir overlay/Repasse nem chamar calc de cofre. Volta: `git push origin 6504e6d1:producao` se 0170 ainda não rodou.
-
-**Conferir no PC:** Ctrl+F5 · cadastro → colar foto · PDV → Mais → Repasse abre; cofres só no botão. Overlay na loja **não** foi aberto.
+**Renan:** **Ctrl+F5** nos dois PDVs. Conferir colar foto no cadastro. Repasse: abrir **não** calcula; cofre só no botão.
 
 ### 🟢 Pronto para envio à produção — cofrinhos só no botão · 17/12 (absorvido no lote 17/12b)
 
 | # | Pacote (palavras de loja) | Migrate | Status |
 | - | ------------------------- | ------- | ------ |
-| 1 | **Cofrinhos no Repasse** | **SIM `0170`** | 🟢 absorvido no lote **v27.26.243** |
+| 1 | **Cofrinhos no Repasse** | **SIM `0170`** | ✅ no ar no lote **v27.26.243** |
 
 Corte só-cofrinhos ainda existe: `bash scripts/prep_repasse_cofrinhos_1712.sh` · `docs/PREP-REPASSE-COFRINHOS-1712.md`. Preferir o lote 17/12b.
 

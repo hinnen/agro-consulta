@@ -1,6 +1,6 @@
 # BANANA ROTEIRO — ler isto **antes** do `banana.md`
 
-**PACOTE PRONTO (17/12b · v27.26.243):** colar foto + cofrinhos. Base loja `6504e6d1` intacta. Candidato **`ec7e237f`**. Dry `scripts/cutover_loja_checklist_1712b_foto_cofrinhos.sh`. 0170 no build. Loja **não** sobe neste passo.
+**No ar (17/12b · v27.26.243):** colar foto + cofrinhos. Corte `ec7e237f` sobre `6504e6d1`. Render `dep-dci31mrl550s73eih600` Live **15:59 (São Paulo)**. 0170 OK no build. Smoke `/healthz` + PDV versão. Ctrl+F5. Sem overlay/Repasse neste envio.
 
 **No ar (17/12 · v27.26.238):** só o ajuste de abertura e aviso do Repasse no PDV. Corte `6504e6d1` sobre `f5b65ceb`, sem migração nova; Render `dep-dci1qt8n74is73bi8ea0` Live, smoke público OK sem movimentação. Ver CHECKPOINT e `docs/PREP-REPASSE-PDV-1712.md`.
 
@@ -10,7 +10,7 @@
 
 **Renan:** anexe `@banana-roteiro` (ou só descreva a tarefa — a rule Cursor já puxa este arquivo).
 
-**PACOTE PRONTO (17/12b):** colar foto + cofrinhos — ver CHECKLIST ÚNICO no `banana.md`. Já **não** é só-teste.
+**No ar (17/12b):** colar foto + cofrinhos — CHECKLIST ÚNICO no `banana.md`.
 
 **Só no teste (17/12 · Repasse):** Repasse com HTML/CSS original restaurado; transferência sem cofres nos dois sentidos, repetição segura, histórico preservado e abertura sem cálculo duplicado. Prova funcional local e overlay 190/190 OK. Corte antigo `9d3413f0` suspenso. Ver CHECKPOINT do `banana.md` para limites da prova e novo preparo.
 

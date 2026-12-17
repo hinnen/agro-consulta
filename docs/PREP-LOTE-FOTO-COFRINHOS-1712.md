@@ -1,6 +1,6 @@
 # Lote 17/12b — colar foto + cofrinhos no Repasse
 
-**Ainda não enviado.** Loja hoje **v27.26.238** @ `6504e6d1a77e872a53e64df75fbc701a9add12d1`. Alvo **v27.26.243**.
+**Enviado.** Loja **v27.26.243** @ `ec7e237fcdae9106aa12b724dae0d9c1b112bad7` (base `6504e6d1`). Render `dep-dci31mrl550s73eih600` Live **15:59 (São Paulo)**. `produtos.0170` OK no build. Smoke leitura: healthz + PDV versão. Overlay/Repasse **não** aberto neste envio.
 
 Ponta `origin/producao` conferida neste preparo: **igual** à base. Candidato estável `ec7e237f` (timestamp do corte travado no script).
 
