@@ -3,12 +3,15 @@
 Conversas do Zap continuam no banco `default` deste PC.
 PIN, cliente, fiado, vale e cashback vão para `loja` quando
 `AGRO_LOJA_DATABASE_URL` existe.
+Relatos do botão 🐞 também vão para `loja` para aparecerem na Gestão
+principal; essa tabela já existe na loja e não é migrada por este PC.
 """
 
 _APP_MODELOS = {
     ("produtos", "ClienteAgro"),
     ("produtos", "ClienteAgroEventoAgro"),
     ("produtos", "FiadoTituloAgro"),
+    ("produtos", "BugReportAgro"),
     ("base", "PerfilUsuario"),
 }
 
