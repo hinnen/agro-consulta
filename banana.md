@@ -1736,7 +1736,9 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 | 1 | **Colar foto no cadastro** — Ctrl+V / arrastar na aba Gerais; escolher arquivo e remover ficam; JPEG leve como no PDV | **NÃO** | 🟢 **pronto para envio à produção** |
 | 2 | **Cofrinhos no Repasse** — abrir **não** calcula cofre; botão **Atualizar cofrinhos** calcula fora do PDV | **SIM `0170`** (só campos; **sem tabela nova**) | 🟢 **pronto para envio à produção** |
 
-**Ainda não na loja.** Base `6504e6d1` (v27.26.238). Alvo **v27.26.243**. Candidato `ec7e237f`. Corte: `bash scripts/prep_lote_foto_cofrinhos_1712.sh` · `docs/PREP-LOTE-FOTO-COFRINHOS-1712.md`. **Não** merge `teste`. **Não** levar `models.py`/`urls.py` inteiros. Sem frase+senha = não sobe. Fora: Zap, catálogo/frete, PDF fiscal.
+**Ainda não na loja.** Base `6504e6d1` (v27.26.238) **= ponta atual** de `origin/producao`. Alvo **v27.26.243**. Candidato **`fa034a2c`** (árvore = `ec7e237f`). Corte: `bash scripts/cutover_loja_checklist_1712b_foto_cofrinhos.sh` (dry) · prep `scripts/prep_lote_foto_cofrinhos_1712.sh` · `docs/PREP-LOTE-FOTO-COFRINHOS-1712.md`. **Não** merge `teste`. **Não** levar `models.py`/`urls.py` inteiros. 0170 no build. Sem frase+senha = não sobe. Fora: Zap, catálogo/frete, PDF fiscal.
+
+**Na senha (próximo chat):** pausa curta Centro+Vila → push do candidato (sem force) → Live → smoke só leitura `/healthz` + `/pdv/` + **Ctrl+F5** · **não** abrir overlay/Repasse nem chamar calc de cofre. Volta: `git push origin 6504e6d1:producao` se 0170 ainda não rodou.
 
 **Conferir no PC:** Ctrl+F5 · cadastro → colar foto · PDV → Mais → Repasse abre; cofres só no botão. Overlay na loja **não** foi aberto.
 

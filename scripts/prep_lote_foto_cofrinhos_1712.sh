@@ -5,7 +5,7 @@ cd "$(git rev-parse --show-toplevel)"
 
 base=6504e6d1a77e872a53e64df75fbc701a9add12d1
 src=$(git rev-parse HEAD)
-version=$(tr -d ' \n' < VERSION)
+version=27.26.243
 ref=refs/heads/producao
 copy_paths=(
   produtos/cofrinho_calc_job_util.py
