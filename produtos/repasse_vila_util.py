@@ -503,14 +503,19 @@ def resumo_cofrinho_vila(
     cofre: str = COFRE_SALARIO,
     de: date | None = None,
     ate: date | None = None,
+    skip_obrigacao: bool = False,
 ) -> dict[str, Any]:
     dia = dia or timezone.localdate()
     cfg = obter_config()
     cofre_n = _norm_cofre(cofre)
-    calc = calcular_disponivel(dia, _skip_acumulado=True)
-    prevista = _obrigacao_dia_cofre(calc, cofre_n)
     realizada = separacao_realizada_no_dia(dia, cofre=cofre_n)
-    acum = pendente_reserva_cofrinho_ate(dia, cfg, cofre=cofre_n)
+    if skip_obrigacao:
+        prevista = ZERO
+        acum = {"pendente": ZERO, "adiantado": ZERO, "obrigacao": ZERO, "credito": ZERO}
+    else:
+        calc = calcular_disponivel(dia, _skip_acumulado=True)
+        prevista = _obrigacao_dia_cofre(calc, cofre_n)
+        acum = pendente_reserva_cofrinho_ate(dia, cfg, cofre=cofre_n)
     movimentos = []
     lim = max(1, min(int(limit or 60), 500))
     qs = RepasseVilaReservaMovimentoAgro.objects.filter(cofre=cofre_n)

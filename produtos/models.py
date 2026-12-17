@@ -3416,6 +3416,13 @@ class RepasseVilaConfigAgro(models.Model):
             "Só aviso — não bloqueia. Prioridade: Salário → Vila Elias → Centro."
         ),
     )
+    cofrinhos_status = models.CharField(max_length=16, blank=True, default="idle")
+    cofrinhos_pedido_em = models.DateTimeField(null=True, blank=True)
+    cofrinhos_iniciado_em = models.DateTimeField(null=True, blank=True)
+    cofrinhos_atualizado_em = models.DateTimeField(null=True, blank=True)
+    cofrinhos_erro = models.CharField(max_length=240, blank=True, default="")
+    cofrinho_resumo = models.JSONField(default=dict, blank=True)
+    cofre_vila_elias_resumo = models.JSONField(default=dict, blank=True)
     atualizado_em = models.DateTimeField(auto_now=True)
     atualizado_por = models.CharField(max_length=120, blank=True, default="")
 
