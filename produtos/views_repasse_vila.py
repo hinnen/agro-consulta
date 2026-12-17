@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 from datetime import date
 from decimal import Decimal
 
@@ -12,6 +13,7 @@ from django.shortcuts import render
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
+from django.db import transaction
 
 from produtos.caixa_util import (
     obter_caixa_vila_aberto,
@@ -19,7 +21,7 @@ from produtos.caixa_util import (
     operador_label_de_pin,
     usuario_django_de_pin,
 )
-from produtos.models import RepasseCentroVilaAgro
+from produtos.models import MovimentoCaixa, RepasseCentroVilaAgro, TransferenciaCaixaLojasAgro
 from produtos.repasse_vila_util import (
     calcular_disponivel,
     confirmar_repasse,
@@ -53,6 +55,61 @@ from produtos.repasse_vila_util import (
 )
 
 logger = logging.getLogger(__name__)
+
+
+@login_required(login_url="/entrar/")
+@require_POST
+def api_transferencia_caixa_lojas(request):
+    """Dois movimentos atômicos; mesma chave retorna o resultado já gravado."""
+    from produtos.caixa_util import (
+        obter_caixa_gaveta_aberto, obter_caixa_vila_aberto,
+        obter_sessao_caixa_aberta_request, resumo_esperado_por_forma,
+    )
+
+    dados = _payload(request)
+    if dados is None:
+        return JsonResponse({"ok": False, "erro": "JSON inválido"}, status=400)
+    chave = str(dados.get("chave") or "")
+    sentido = str(dados.get("sentido") or "")
+    quem = str(dados.get("quem_levou") or "").strip()
+    try:
+        valor = Decimal(str(dados.get("valor"))).quantize(Decimal("0.01"))
+    except Exception:
+        return JsonResponse({"ok": False, "erro": "Valor inválido"}, status=400)
+    if not re.fullmatch(r"[a-f0-9-]{36}", chave) or sentido not in ("vila_centro", "centro_vila") or not 2 <= len(quem) <= 120 or not valor.is_finite() or valor <= 0 or valor > Decimal("99999.99"):
+        return JsonResponse({"ok": False, "erro": "Confira o sentido, valor e quem levou."}, status=400)
+    pin = str(dados.get("pin") or "").strip()
+    ok_pin, _label, err_pin = operador_label_de_pin(pin)
+    if not pin or not ok_pin:
+        return JsonResponse({"ok": False, "erro": err_pin or "PIN inválido"}, status=400)
+
+    with transaction.atomic():
+        anterior = TransferenciaCaixaLojasAgro.objects.filter(chave=chave).first()
+        if anterior:
+            if anterior.sentido != sentido or anterior.valor != valor or anterior.quem_levou != quem:
+                return JsonResponse({"ok": False, "erro": "Chave já usada para outra transferência."}, status=409)
+            return JsonResponse({"ok": True, "id": anterior.pk, "ja_registrada": True, "valor": float(anterior.valor)})
+        sessao_req = obter_sessao_caixa_aberta_request(request)
+        if not sessao_req or sessao_req.ponto_caixa == "teste":
+            return JsonResponse({"ok": False, "erro": "Abra um caixa de loja neste computador."}, status=400)
+        origem = obter_caixa_vila_aberto() if sentido == "vila_centro" else obter_caixa_gaveta_aberto()
+        destino = obter_caixa_gaveta_aberto() if sentido == "vila_centro" else obter_caixa_vila_aberto()
+        if not origem or not destino:
+            return JsonResponse({"ok": False, "erro": "Os caixas da Vila e do Centro precisam estar abertos."}, status=400)
+        if sessao_req.ponto_caixa not in (origem.ponto_caixa, "notebook"):
+            return JsonResponse({"ok": False, "erro": "Use o caixa da loja que envia o dinheiro."}, status=400)
+        if sessao_req.ponto_caixa == "notebook" and sessao_req.sessao_principal_id != origem.pk:
+            return JsonResponse({"ok": False, "erro": "Notebook precisa estar vinculado ao caixa de origem."}, status=400)
+        # Serializa transferências simultâneas da mesma gaveta antes de conferir o saldo.
+        type(origem).objects.select_for_update().get(pk=origem.pk)
+        saldo = Decimal(str(resumo_esperado_por_forma(origem).get("Dinheiro") or 0))
+        if valor > saldo:
+            return JsonResponse({"ok": False, "erro": f"Dinheiro insuficiente no caixa de origem (R$ {saldo})."}, status=400)
+        obs = f"Transferência {sentido} · {quem}"[:500]
+        saida = MovimentoCaixa.objects.create(sessao_caixa=origem, tipo=MovimentoCaixa.Tipo.RETIRADA, forma_pagamento="Dinheiro", valor=valor, observacao=obs, usuario=request.user)
+        entrada = MovimentoCaixa.objects.create(sessao_caixa=destino, tipo=MovimentoCaixa.Tipo.REFORCO, forma_pagamento="Dinheiro", valor=valor, observacao=obs, usuario=request.user)
+        rep = TransferenciaCaixaLojasAgro.objects.create(chave=chave, sentido=sentido, valor=valor, quem_levou=quem[:120], sessao_origem=origem, sessao_destino=destino, movimento_saida=saida, movimento_entrada=entrada)
+    return JsonResponse({"ok": True, "id": rep.pk, "ja_registrada": False, "valor": float(valor)})
 
 
 def _payload(request) -> dict | None:
@@ -504,7 +561,8 @@ def api_repasse_vila_cofrinho_estornar(request):
 def api_repasse_vila_meta(request):
     from rh.models import Funcionario
 
-    cfg = obter_config()
+    leve = request.GET.get("somente_transferencia") == "1"
+    cfg = None if leve else obter_config()
     caixa = obter_sessao_caixa_aberta_request(request)
     vila = obter_caixa_vila_aberto()
     caixa_centro = saldo_dinheiro_caixa_centro()
@@ -517,6 +575,8 @@ def api_repasse_vila_meta(request):
         ap = (getattr(f, "apelido_interno", None) or "").strip()
         label = f"{nome} ({ap})" if ap else nome
         funcionarios.append({"id": f.pk, "nome": label})
+    if leve:
+        return JsonResponse({"ok": True, "funcionarios": funcionarios, "caixa_vila": saldo_dinheiro_caixa_vila(), "caixa_centro": caixa_centro, "caixa_vila_aberto": bool(vila)})
     calc = calcular_disponivel(timezone.localdate(), _skip_acumulado=True)
     from produtos.caixa_util import FORMAS_PAGAMENTO_CAIXA
 

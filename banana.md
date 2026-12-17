@@ -1729,6 +1729,18 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### 🟡 SÓ NO TESTE — transferência de dinheiro entre Vila e Centro no PDV (17/12)
+
+| Item | Resultado |
+| - | - |
+| Fluxo | Vila → Centro e Centro → Vila: valor sai do caixa aberto da origem como retirada e entra no caixa aberto do destino como reforço, na mesma transação Postgres. Os dois caixas devem estar abertos. |
+| Lentidão | A abertura normal do Repasse carrega somente funcionários e saldos dos caixas; cálculo diário e cofres carregam apenas ao escolher **Cálculo diário**. A tela **Gestão** continua disponível. |
+| Falha de rede | Cada tentativa recebe chave única guardada na guia. Se a resposta falhar após a gravação, repetir com o mesmo sentido, valor e pessoa retorna o registro já salvo, sem duplicar movimentos. |
+| Banco | Migração `produtos.0169` cria a tabela de transferências manuais. Rodar a migração antes de usar a rota nova. |
+| Prova local | SQLite isolado: dois sentidos, duas saídas, dois reforços, repetição sem duplicar e chave com valor diferente bloqueada. `verify_repasse_centro_vila_path.py` OK; `manage.py check` sem problemas; sintaxe Python/JS e `git diff --check` OK. Migração completa legada da base falhou no SQLite pela dependência existente `NfceNumeracaoAgro`; a prova usou banco isolado com tabelas atuais. |
+| Loja | **Ainda não enviada à produção.** Fazer corte isolado após autorização e janela de pausa das vendas. Vendas do PDV não foram alteradas. |
+
+
 ### ✅ CHECKLIST ÚNICO — **16/12** · **PACOTE NCM + holerite 13º** · ✅ **Live v27.26.234** @ `f676789a`
 
 | # | Pacote (palavras de loja) | Migrate | Status |
