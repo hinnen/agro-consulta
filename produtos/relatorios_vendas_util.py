@@ -484,15 +484,26 @@ def mapa_produtos_meta(pids: list[str]) -> dict[str, dict]:
     from produtos.catalogo_agro import produto_agro_para_row
     from produtos.models import Produto
 
+    from produtos.models import ProdutoGestaoOverlayAgro
+
     out: dict[str, dict] = {}
     clean = [str(x).strip() for x in pids if str(x).strip()]
     for i in range(0, len(clean), 500):
         slice_ids = clean[i : i + 500]
+        ov_ids = [x[:64] for x in slice_ids]
+        ov_map = {
+            str(o.produto_externo_id): o
+            for o in ProdutoGestaoOverlayAgro.objects.filter(produto_externo_id__in=ov_ids)
+        }
         for p in Produto.objects.filter(produto_externo_id__in=slice_ids):
             pid = str(p.produto_externo_id or "").strip()
             if not pid:
                 continue
-            row = produto_agro_para_row(p)
+            row = produto_agro_para_row(
+                p,
+                ov=ov_map.get(pid[:64]),
+                resolver_overlay_faltante=False,
+            )
             out[pid] = {
                 "nome": (row.get("nome") or p.nome or pid).strip(),
                 "codigo": _codigo_gm_preferido(

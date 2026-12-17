@@ -1729,6 +1729,10 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### 🟡 Só no teste — cofrinhos fora da abertura do Repasse · 17/12
+
+Abrir o Repasse (PDV) não recalcula cofrinhos; a transferência manual continua. Botão **Atualizar cofrinhos** enfileira o cálculo fora do pedido do PDV (thread + trava no Postgres, timeout 90s). Overlay em lote no mapa de produtos. Histórico de movimentos da tela não recalcula obrigação. Migração **0170** (campos de status/snapshot na config). Prova `VERIFY_COFRINHO_CALC_JOB_OK` · overlay 190/190 · path 280/280. **Não enviado à loja.** Abrir o Repasse na loja atual ainda pode travar até este corte subir.
+
 ### ✅ No ar — Repasse: abertura e aviso de falha · 17/12
 
 | Entrega | Status | Migração |

@@ -748,6 +748,16 @@ urlpatterns = [
     ),
     path('api/repasse-vila/transferir-caixa/', views_repasse_vila.api_transferencia_caixa_lojas, name='api_transferencia_caixa_lojas'),
     path(
+        'api/repasse-vila/cofrinhos/status/',
+        views_repasse_vila.api_repasse_vila_cofrinhos_status,
+        name='api_repasse_vila_cofrinhos_status',
+    ),
+    path(
+        'api/repasse-vila/cofrinhos/atualizar/',
+        views_repasse_vila.api_repasse_vila_cofrinhos_atualizar,
+        name='api_repasse_vila_cofrinhos_atualizar',
+    ),
+    path(
         'api/repasse-vila/acumulado/',
         views_repasse_vila.api_repasse_vila_acumulado,
         name='api_repasse_vila_acumulado',

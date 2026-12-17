@@ -15,6 +15,7 @@
   var quem = '';
   var formaPag = 'Dinheiro';
   var busy = false;
+  var pollCofrinhosTimer = null;
   var pendingConfirmar = false;
   var pctFromPadraoApplied = false;
   var modoSentido = 'vila_centro'; // vila_centro | centro_vila
@@ -100,6 +101,7 @@
     quemOutros: document.getElementById('pdv-rp-quem-outros'),
     formaGrid: document.getElementById('pdv-rp-forma-grid'),
     title: document.getElementById('pdv-repasse-title'),
+    atualizarCofrinhos: document.getElementById('pdv-rp-atualizar-cofrinhos'),
     toggleSentido: document.getElementById('pdv-rp-toggle-sentido'),
     corpoVc: document.getElementById('pdv-rp-corpo-vila-centro'),
     corpoCv: document.getElementById('pdv-rp-corpo-centro-vila'),
@@ -823,6 +825,85 @@
       });
   }
 
+  function aplicarCofrinhosStatus(j) {
+    if (!j) return;
+    if (j.cofrinho) {
+      calc = calc || {};
+      calc.cofrinho = j.cofrinho;
+    }
+    if (j.cofre_vila_elias) {
+      calc = calc || {};
+      calc.cofre_vila_elias = j.cofre_vila_elias;
+    }
+    var el = document.getElementById('pdv-rp-cofrinhos-quando');
+    if (el) {
+      if (j.status === 'running' || j.status === 'queued') {
+        el.textContent = 'Calculando cofrinhos… o PDV permanece livre';
+      } else if (j.atualizado_em) {
+        el.textContent = 'Último cálculo: ' + j.atualizado_em;
+      } else {
+        el.textContent = 'Não atualizado nesta tela';
+      }
+    }
+    if (dom.atualizarCofrinhos) {
+      var ocupado = j.status === 'running' || j.status === 'queued';
+      dom.atualizarCofrinhos.disabled = ocupado;
+      dom.atualizarCofrinhos.textContent = ocupado ? 'Calculando…' : 'Atualizar cofrinhos';
+    }
+    if (j.status === 'error' && j.erro) {
+      setStatus(j.erro, 'error');
+    }
+    renderCalc();
+  }
+
+  function pararPollCofrinhos() {
+    if (pollCofrinhosTimer) {
+      clearInterval(pollCofrinhosTimer);
+      pollCofrinhosTimer = null;
+    }
+  }
+
+  function pollCofrinhosSePreciso(j) {
+    pararPollCofrinhos();
+    if (!j || (j.status !== 'running' && j.status !== 'queued')) return;
+    pollCofrinhosTimer = setInterval(function () {
+      fetchRepasseJson('/api/repasse-vila/cofrinhos/status/', { credentials: 'same-origin' })
+        .then(function (st) {
+          aplicarCofrinhosStatus(st);
+          if (!st || (st.status !== 'running' && st.status !== 'queued')) pararPollCofrinhos();
+        }, function () {});
+    }, 2500);
+  }
+
+  function fetchCofrinhosStatus() {
+    return fetchRepasseJson('/api/repasse-vila/cofrinhos/status/', { credentials: 'same-origin' }).then(
+      function (j) {
+        aplicarCofrinhosStatus(j);
+        pollCofrinhosSePreciso(j);
+      },
+      function () {}
+    );
+  }
+
+  function pedirAtualizarCofrinhos() {
+    if (dom.atualizarCofrinhos) dom.atualizarCofrinhos.disabled = true;
+    fetchRepasseJson('/api/repasse-vila/cofrinhos/atualizar/', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf() },
+      body: '{}',
+    }).then(
+      function (j) {
+        aplicarCofrinhosStatus(j);
+        pollCofrinhosSePreciso(j);
+      },
+      function (erro) {
+        if (dom.atualizarCofrinhos) dom.atualizarCofrinhos.disabled = false;
+        setStatus(erro.message, 'error');
+      }
+    );
+  }
+
   function pickQuem(nome) {
     quem = String(nome || '').trim();
     if (dom.quemOutros) {
@@ -1114,7 +1195,10 @@
         }
         renderQuem();
         renderForma();
-        return fetchCalc().finally(fetchHistoricoMes);
+        return fetchCalc().finally(function () {
+          fetchHistoricoMes();
+          return fetchCofrinhosStatus();
+        });
       })
       .then(function () {
         sanitizeManualField();
@@ -1136,6 +1220,7 @@
   }
 
   function closeOverlay() {
+    pararPollCofrinhos();
     pendingConfirmar = false;
     pctFromPadraoApplied = false;
     busy = false;
@@ -1451,7 +1536,7 @@
         manualAutoFmt = '';
         notifyParentFecharAtualizar();
         fetchHistoricoMes();
-        fetchCalc();
+        fetchCofrinhosStatus();
         setTimeout(closeOverlay, 1100);
       }, function (erro) {
         busy = false;
@@ -1464,6 +1549,9 @@
     document.getElementById('pdv-topbar-repasse-btn') ||
     document.getElementById('crh-btn-repasse');
   if (btnOpen) btnOpen.addEventListener('click', openOverlay);
+  if (dom.atualizarCofrinhos) {
+    dom.atualizarCofrinhos.addEventListener('click', pedirAtualizarCofrinhos);
+  }
   if (dom.toggleSentido) {
     dom.toggleSentido.addEventListener('click', function () {
       setModoSentido(modoSentido === 'centro_vila' ? 'vila_centro' : 'centro_vila');

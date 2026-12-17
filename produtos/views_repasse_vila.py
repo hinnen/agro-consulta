@@ -22,6 +22,7 @@ from produtos.caixa_util import (
     usuario_django_de_pin,
 )
 from produtos.models import MovimentoCaixa, RepasseCentroVilaAgro, RepasseVilaCentroAgro, TransferenciaCaixaLojasAgro
+from produtos.cofrinho_calc_job_util import solicitar_atualizacao, snapshot_status
 from produtos.repasse_vila_util import (
     calcular_disponivel,
     confirmar_repasse,
@@ -171,6 +172,7 @@ def repasse_vila_view(request):
     calc = calcular_disponivel(hoje, _skip_acumulado=True)
     hist = historico_mes(hoje.year, hoje.month)
     url_pdv = reverse("pdv_home") + "?repasse=1"
+    snap = snapshot_status()
     return render(
         request,
         "produtos/repasse_vila.html",
@@ -185,8 +187,8 @@ def repasse_vila_view(request):
             "hist": hist,
             "url_pdv_repasse": url_pdv,
             "caixa_vila_aberto": bool(obter_caixa_vila_aberto()),
-            "cofrinho": resumo_cofrinho_vila(hoje, cofre="salario"),
-            "cofre_vila_elias": resumo_cofrinho_vila(hoje, cofre="vila_elias"),
+            "cofrinho": snap.get("cofrinho") or {},
+            "cofre_vila_elias": snap.get("cofre_vila_elias") or {},
         },
     )
 
@@ -204,15 +206,16 @@ def api_repasse_vila_calc(request):
         pct_v = Decimal(str(pct).replace(",", ".")) if pct not in (None, "") else None
     except Exception:
         pct_v = None
-    # Repara cache: dias antigos não podem ficar com o % padrão de hoje (crédito fantasma).
-    try:
-        # calcular_disponivel abaixo já consulta o acumulado reparado.
-        reconstruir_deltas_acumulado(ate=dia, incluir_acumulado=False)
-    except Exception:
-        pass
+    if request.GET.get("reparar") == "1":
+        try:
+            reconstruir_deltas_acumulado(ate=dia, incluir_acumulado=False)
+        except Exception:
+            pass
     out = calcular_disponivel(dia, percentual_lucro=pct_v, modo_dia_cheio=modo)
-    out["cofrinho"] = resumo_cofrinho_vila(dia, limit=10, cofre="salario")
-    out["cofre_vila_elias"] = resumo_cofrinho_vila(dia, limit=10, cofre="vila_elias")
+    snap = snapshot_status()
+    out["cofrinho"] = snap.get("cofrinho")
+    out["cofre_vila_elias"] = snap.get("cofre_vila_elias")
+    out["cofrinhos_status"] = snap
     out["caixa_vila"] = saldo_dinheiro_caixa_vila()
     out["fundo_troco_vila"] = float(fundo_troco_vila_config())
     out["ok"] = True
@@ -430,7 +433,14 @@ def api_repasse_vila_cofrinho(request):
     except Exception:
         limit = 90
     return JsonResponse(
-        resumo_cofrinho_vila(dia, cofre=cofre, de=de, ate=ate, limit=limit)
+        resumo_cofrinho_vila(
+            dia,
+            cofre=cofre,
+            de=de,
+            ate=ate,
+            limit=limit,
+            skip_obrigacao=bool(de or ate),
+        )
     )
 
 
@@ -478,8 +488,8 @@ def api_repasse_vila_cofrinho_separar(request):
         "ok": True,
         "criado": criado,
         "movimento_id": mov.pk if mov else None,
-        "cofrinho": resumo_cofrinho_vila(dia, cofre=cofre),
-        "cofre_vila_elias": resumo_cofrinho_vila(dia, cofre="vila_elias"),
+        "cofrinho": snapshot_status().get("cofrinho"),
+        "cofre_vila_elias": snapshot_status().get("cofre_vila_elias"),
     })
 
 
@@ -535,8 +545,8 @@ def api_repasse_vila_cofrinho_movimento(request):
         "criado": criado,
         "movimento_id": mov.pk if mov else None,
         "aviso": aviso,
-        "cofrinho": resumo_cofrinho_vila(cofre=cofre),
-        "cofre_vila_elias": resumo_cofrinho_vila(cofre="vila_elias"),
+        "cofrinho": snapshot_status().get("cofrinho"),
+        "cofre_vila_elias": snapshot_status().get("cofre_vila_elias"),
     })
 
 
@@ -570,8 +580,8 @@ def api_repasse_vila_cofrinho_estornar(request):
         "criado": criado,
         "movimento_id": mov.pk if mov else None,
         "aviso": aviso,
-        "cofrinho": resumo_cofrinho_vila(cofre=cofre or "salario"),
-        "cofre_vila_elias": resumo_cofrinho_vila(cofre="vila_elias"),
+        "cofrinho": snapshot_status().get("cofrinho"),
+        "cofre_vila_elias": snapshot_status().get("cofre_vila_elias"),
     })
 
 
@@ -616,8 +626,8 @@ def api_repasse_vila_meta(request):
             "funcionarios": funcionarios,
             "formas_pagamento": formas,
             "calc": calc,
-            "cofrinho": None if sem_calculo else resumo_cofrinho_vila(timezone.localdate(), limit=10, cofre="salario"),
-            "cofre_vila_elias": None if sem_calculo else resumo_cofrinho_vila(timezone.localdate(), limit=10, cofre="vila_elias"),
+            "cofrinho": None if sem_calculo else snapshot_status().get("cofrinho"),
+            "cofre_vila_elias": None if sem_calculo else snapshot_status().get("cofre_vila_elias"),
             "url_tela": reverse("repasse_vila"),
         }
     )
@@ -714,14 +724,14 @@ def api_repasse_vila_confirmar(request):
             "ok": True,
             "somente_cofres": True,
             "repasse": None,
-            "cofrinho": resumo_cofrinho_vila(dia_out, limit=10, cofre="salario"),
-            "cofre_vila_elias": resumo_cofrinho_vila(dia_out, limit=10, cofre="vila_elias"),
+            "cofrinho": snapshot_status().get("cofrinho"),
+            "cofre_vila_elias": snapshot_status().get("cofre_vila_elias"),
         })
     return JsonResponse({
         "ok": True,
         "repasse": serializar_repasse(rep),
-        "cofrinho": resumo_cofrinho_vila(dia_out, limit=10, cofre="salario"),
-        "cofre_vila_elias": resumo_cofrinho_vila(dia_out, limit=10, cofre="vila_elias"),
+        "cofrinho": snapshot_status().get("cofrinho"),
+        "cofre_vila_elias": snapshot_status().get("cofre_vila_elias"),
     })
 
 
@@ -769,3 +779,16 @@ def api_repasse_centro_vila_confirmar(request):
         "caixa_centro": saldo_dinheiro_caixa_centro(),
         "caixa_vila": saldo_dinheiro_caixa_vila(),
     })
+
+
+@login_required(login_url="/entrar/")
+@require_GET
+def api_repasse_vila_cofrinhos_status(request):
+    return JsonResponse(snapshot_status())
+
+
+@login_required(login_url="/entrar/")
+@require_POST
+def api_repasse_vila_cofrinhos_atualizar(request):
+    return JsonResponse(solicitar_atualizacao())
+
