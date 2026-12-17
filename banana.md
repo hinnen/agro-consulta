@@ -1729,9 +1729,13 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 🟡 Só no teste — cofrinhos fora da abertura do Repasse · 17/12
+### 🟢 Pronto para envio à produção — cofrinhos só no botão · 17/12
 
-Abrir o Repasse (PDV) não recalcula cofrinhos; a transferência manual continua. Botão **Atualizar cofrinhos** enfileira o cálculo fora do pedido do PDV (thread + trava no Postgres, timeout 90s). Overlay em lote no mapa de produtos. Histórico de movimentos da tela não recalcula obrigação. Migração **0170** (campos de status/snapshot na config). Prova `VERIFY_COFRINHO_CALC_JOB_OK` · overlay 190/190 · path 280/280. **Não enviado à loja.** Abrir o Repasse na loja atual ainda pode travar até este corte subir.
+| # | Pacote (palavras de loja) | Migrate | Status |
+| - | ------------------------- | ------- | ------ |
+| 1 | **Cofrinhos no Repasse** — abrir a tela **não** calcula cofre; botão **Atualizar cofrinhos** calcula fora do PDV; histórico da tela não recalcula obrigação | **SIM `0170`** | 🟢 **pronto para envio à produção** |
+
+**Ainda não na loja.** Base `6504e6d1` (v27.26.238). Corte isolado: `bash scripts/prep_repasse_cofrinhos_1712.sh` · `docs/PREP-REPASSE-COFRINHOS-1712.md`. **Não** levar `models.py`/`urls.py` inteiros da `teste`. Prova VM: job OK · path **308/308** · overlay **190/190**. Overlay na loja **não** foi aberto. Sem frase+senha = não sobe.
 
 ### ✅ No ar — Repasse: abertura e aviso de falha · 17/12
 

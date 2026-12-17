@@ -791,4 +791,3 @@ def api_repasse_vila_cofrinhos_status(request):
 @require_POST
 def api_repasse_vila_cofrinhos_atualizar(request):
     return JsonResponse(solicitar_atualizacao())
-

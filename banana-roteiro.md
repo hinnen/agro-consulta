@@ -1,6 +1,6 @@
 # BANANA ROTEIRO — ler isto **antes** do `banana.md`
 
-**Só no teste (17/12):** botão **Atualizar cofrinhos** e abertura do Repasse sem recalcular cofre. Migração **0170**. Loja ainda **v27.26.238**. Ver CHECKPOINT.
+**Pronto para envio (17/12):** cofrinhos só no botão **Atualizar cofrinhos**; abertura do Repasse não recalcula cofre. Migração **0170** obrigatória. Loja ainda **v27.26.238**. Corte isolado `docs/PREP-REPASSE-COFRINHOS-1712.md`. Loja **não** sobe neste passo.
 
 **No ar (17/12 · v27.26.238):** só o ajuste de abertura e aviso do Repasse no PDV. Corte `6504e6d1` sobre `f5b65ceb`, sem migração nova; Render `dep-dci1qt8n74is73bi8ea0` Live, smoke público OK sem movimentação. Ver CHECKPOINT e `docs/PREP-REPASSE-PDV-1712.md`.
 
