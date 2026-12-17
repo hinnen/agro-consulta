@@ -1729,7 +1729,11 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 🟢 PRONTO PARA PRODUÇÃO — transferência de dinheiro entre Vila e Centro no PDV (17/12)
+### 🟡 SÓ NO TESTE — revisão do Repasse com visual original (17/12)
+
+**Revisão concluída localmente:** HTML/CSS original restaurado byte a byte. Transferência sem cofres usa saída e reforço atômicos, chave persistida na guia e histórico existente, nos dois sentidos. Recursos de cofres seguem no fluxo antigo. A abertura evita calcular o dia/cofres duas vezes (`sem_calculo=1` no meta, cálculo completo na API calc). `verify_transferencia_caixa_lojas.py`: dois sentidos com saldo real, repetição, conflito, insuficiente, caixa fechado e rollback OK; overlay 190/190. Prova em SQLite descartável; não houve comprovação visual em Chrome nem teste de concorrência em Postgres. Corte antigo suspenso; substituir por novo corte desta revisão antes de produção.
+
+**Corte `9d3413f0` suspenso: NÃO enviar à produção.** Renan reforçou que o visual e o acesso PDV → Mais → Repasse devem permanecer originais. HTML/CSS e JavaScript de apresentação estão sendo restaurados; a correção funcional precisa ser reconferida antes de fechar outra entrega. As provas anteriores não comprovaram o overlay no navegador.
 
 **Corte isolado preparado:** `deploy/prep-repasse-caixa-1712` @ `9d3413f0`, baseado em `producao` @ `f676789a`. Diferença: só 7 arquivos da correção (modelo, migração `0169`, API, rota, tela, JS e verificador). Para voltar, repor `f676789a` em `producao` após autorização. Ainda não houve push na loja nem reinício do Render. O build do Render executa `migrate` antes de iniciar; conferir Live e `/healthz` após o envio. A pausa das vendas e a autorização ficam para a janela escolhida pelo Renan.
 

@@ -21,7 +21,7 @@ from produtos.caixa_util import (
     operador_label_de_pin,
     usuario_django_de_pin,
 )
-from produtos.models import MovimentoCaixa, RepasseCentroVilaAgro, TransferenciaCaixaLojasAgro
+from produtos.models import MovimentoCaixa, RepasseCentroVilaAgro, RepasseVilaCentroAgro, TransferenciaCaixaLojasAgro
 from produtos.repasse_vila_util import (
     calcular_disponivel,
     confirmar_repasse,
@@ -88,7 +88,7 @@ def api_transferencia_caixa_lojas(request):
         if anterior:
             if anterior.sentido != sentido or anterior.valor != valor or anterior.quem_levou != quem:
                 return JsonResponse({"ok": False, "erro": "Chave já usada para outra transferência."}, status=409)
-            return JsonResponse({"ok": True, "id": anterior.pk, "ja_registrada": True, "valor": float(anterior.valor)})
+            return JsonResponse({"ok": True, "id": anterior.pk, "ja_registrada": True, "valor": float(anterior.valor), "repasse": {"valor_total": float(anterior.valor)}})
         sessao_req = obter_sessao_caixa_aberta_request(request)
         if not sessao_req or sessao_req.ponto_caixa == "teste":
             return JsonResponse({"ok": False, "erro": "Abra um caixa de loja neste computador."}, status=400)
@@ -101,7 +101,14 @@ def api_transferencia_caixa_lojas(request):
         if sessao_req.ponto_caixa == "notebook" and sessao_req.sessao_principal_id != origem.pk:
             return JsonResponse({"ok": False, "erro": "Notebook precisa estar vinculado ao caixa de origem."}, status=400)
         # Serializa transferências simultâneas da mesma gaveta antes de conferir o saldo.
-        type(origem).objects.select_for_update().get(pk=origem.pk)
+        caixas = list(type(origem).objects.select_for_update().filter(pk__in=[origem.pk, destino.pk]).order_by('pk'))
+        if len(caixas) != 2 or any(c.fechado_em is not None for c in caixas):
+            return JsonResponse({"ok": False, "erro": "Um dos caixas foi fechado. Confira antes de transferir."}, status=409)
+        anterior = TransferenciaCaixaLojasAgro.objects.filter(chave=chave).first()
+        if anterior:
+            if anterior.sentido != sentido or anterior.valor != valor or anterior.quem_levou != quem:
+                return JsonResponse({"ok": False, "erro": "Chave já usada para outra transferência."}, status=409)
+            return JsonResponse({"ok": True, "id": anterior.pk, "ja_registrada": True, "repasse": {"valor_total": float(anterior.valor)}})
         saldo = Decimal(str(resumo_esperado_por_forma(origem).get("Dinheiro") or 0))
         if valor > saldo:
             return JsonResponse({"ok": False, "erro": f"Dinheiro insuficiente no caixa de origem (R$ {saldo})."}, status=400)
@@ -109,7 +116,18 @@ def api_transferencia_caixa_lojas(request):
         saida = MovimentoCaixa.objects.create(sessao_caixa=origem, tipo=MovimentoCaixa.Tipo.RETIRADA, forma_pagamento="Dinheiro", valor=valor, observacao=obs, usuario=request.user)
         entrada = MovimentoCaixa.objects.create(sessao_caixa=destino, tipo=MovimentoCaixa.Tipo.REFORCO, forma_pagamento="Dinheiro", valor=valor, observacao=obs, usuario=request.user)
         rep = TransferenciaCaixaLojasAgro.objects.create(chave=chave, sentido=sentido, valor=valor, quem_levou=quem[:120], sessao_origem=origem, sessao_destino=destino, movimento_saida=saida, movimento_entrada=entrada)
-    return JsonResponse({"ok": True, "id": rep.pk, "ja_registrada": False, "valor": float(valor)})
+        # Mantém os históricos existentes, sem criar movimentos adicionais.
+        comuns = dict(valor_total=valor, quem_levou=quem, usuario=request.user,
+                      movimento_saida=saida, movimento_entrada=entrada,
+                      forma_pagamento='Dinheiro', operador=_label)
+        if sentido == 'vila_centro':
+            RepasseVilaCentroAgro.objects.create(**comuns, data_ref=timezone.localdate(),
+                valor_cmv=valor, sessao_vila=origem, sessao_centro=destino,
+                status_centro=RepasseVilaCentroAgro.StatusCentro.APLICADO)
+        else:
+            RepasseCentroVilaAgro.objects.create(**comuns, sessao_centro=origem,
+                sessao_vila=destino, status_vila=RepasseCentroVilaAgro.StatusVila.APLICADO)
+    return JsonResponse({"ok": True, "id": rep.pk, "ja_registrada": False, "valor": float(valor), "repasse": {"valor_total": float(valor)}})
 
 
 def _payload(request) -> dict | None:
@@ -577,7 +595,8 @@ def api_repasse_vila_meta(request):
         funcionarios.append({"id": f.pk, "nome": label})
     if leve:
         return JsonResponse({"ok": True, "funcionarios": funcionarios, "caixa_vila": saldo_dinheiro_caixa_vila(), "caixa_centro": caixa_centro, "caixa_vila_aberto": bool(vila)})
-    calc = calcular_disponivel(timezone.localdate(), _skip_acumulado=True)
+    sem_calculo = request.GET.get("sem_calculo") == "1"
+    calc = None if sem_calculo else calcular_disponivel(timezone.localdate(), _skip_acumulado=True)
     from produtos.caixa_util import FORMAS_PAGAMENTO_CAIXA
 
     formas = [f for f in FORMAS_PAGAMENTO_CAIXA if f not in ("Fiado", "Vale crédito", "Cashback")]
@@ -596,8 +615,8 @@ def api_repasse_vila_meta(request):
             "funcionarios": funcionarios,
             "formas_pagamento": formas,
             "calc": calc,
-            "cofrinho": resumo_cofrinho_vila(timezone.localdate(), limit=10, cofre="salario"),
-            "cofre_vila_elias": resumo_cofrinho_vila(timezone.localdate(), limit=10, cofre="vila_elias"),
+            "cofrinho": None if sem_calculo else resumo_cofrinho_vila(timezone.localdate(), limit=10, cofre="salario"),
+            "cofre_vila_elias": None if sem_calculo else resumo_cofrinho_vila(timezone.localdate(), limit=10, cofre="vila_elias"),
             "url_tela": reverse("repasse_vila"),
         }
     )
