@@ -6,6 +6,8 @@
 
 **Só no teste (17/12):** Repasse com HTML/CSS original restaurado; transferência sem cofres nos dois sentidos, repetição segura, histórico preservado e abertura sem cálculo duplicado. Prova funcional local e overlay 190/190 OK. Corte antigo `9d3413f0` suspenso. Ver CHECKPOINT do `banana.md` para limites da prova e novo preparo.
 
+**Novo corte preparado (17/12):** `deploy/prep-repasse-original-1712` @ `f5b65ceb`, base `f676789a`; dry-run e provas locais OK, HTML/CSS idênticos à loja. Migrate `0169`. Aguardar frase + senha e pausa; Chrome visual e concorrência Postgres ainda sem prova. Ver CHECKPOINT.
+
 **Loja (16/12 · pacote NCM + holerite 13º):** NCM cadastro/duplicar + holerite **13º** (parcela/ano) · **v27.26.234** @ `f676789a` · Live **~17:11 BRT**, Render `dep-dchf0jjncjis739lmfgg` · `/healthz` 200 · volta: `git push origin cb96a2cd:producao` · `docs/ROLLBACK-CHECKLIST-1612-pacote-ncm-holerite.md`.
 
 **Loja (16/12 · pacote unificado · base):** fotos lote + entrega #39 + **#44** via entregador + cupom **Dinheiro** auto · **v27.26.230** @ `cb96a2cd` · Live **~15:37 BRT**, Render `dep-dchdk23tqb8s73eaesqg` · **`NFC_E_AUTO_DINHEIRO=true`** (restart `dep-dche2i8473hc73d2108g` **Live ~16:08 BRT**) · `/healthz` 200 · rollback: `git push origin fc2fcea9:producao` · `docs/ROLLBACK-CHECKLIST-1612-pacote-unificado.md`.
