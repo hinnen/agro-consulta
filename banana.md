@@ -1729,22 +1729,24 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 🟡 Só no teste — Colar foto no cadastro (aba Gerais) · 17/12
-
-| Pacote | Status | Migrate | O quê |
-| ------ | ------ | ------- | ----- |
-| **CAD-FOTO-COLAR** | 🟡 Só no teste · VERSION **27.26.242** | **NÃO** | No modal **Editar produto (SisVale)** → aba **Gerais** → foto: dá para **colar (Ctrl+V)** ou arrastar. Continua **Escolher arquivo** e **Remover foto**. JPEG/PNG/WEBP/GIF/BMP. Grava no mesmo lugar de sempre (foto do PDV), JPEG leve (lado 900, qualidade 78). |
-
-**Conferir no PC:** Ctrl+F5 → Gestão/Cadastro → abrir produto → aba Gerais → copiar imagem → Ctrl+V no bloco da foto → Salvar. Conferir no PDV (ex. **GM0050-15**).
-**Produção:** não enviado.
-
-### 🟢 Pronto para envio à produção — cofrinhos só no botão · 17/12
+### 🟢 CHECKLIST ÚNICO — **17/12b** · PACOTE PRONTO · colar foto + cofrinhos · v27.26.243
 
 | # | Pacote (palavras de loja) | Migrate | Status |
 | - | ------------------------- | ------- | ------ |
-| 1 | **Cofrinhos no Repasse** — abrir a tela **não** calcula cofre; botão **Atualizar cofrinhos** calcula fora do PDV; histórico da tela não recalcula obrigação | **SIM `0170`** | 🟢 **pronto para envio à produção** |
+| 1 | **Colar foto no cadastro** — Ctrl+V / arrastar na aba Gerais; escolher arquivo e remover ficam; JPEG leve como no PDV | **NÃO** | 🟢 **pronto para envio à produção** |
+| 2 | **Cofrinhos no Repasse** — abrir **não** calcula cofre; botão **Atualizar cofrinhos** calcula fora do PDV | **SIM `0170`** (só campos; **sem tabela nova**) | 🟢 **pronto para envio à produção** |
 
-**Ainda não na loja.** Base `6504e6d1` (v27.26.238). Alvo **v27.26.241**. Corte isolado: `bash scripts/prep_repasse_cofrinhos_1712.sh` · `docs/PREP-REPASSE-COFRINHOS-1712.md`. **Não** levar `models.py`/`urls.py` inteiros da `teste`. Prova VM: job OK · path **308/308** · overlay **190/190**. Overlay na loja **não** foi aberto. Sem frase+senha = não sobe.
+**Ainda não na loja.** Base `6504e6d1` (v27.26.238). Alvo **v27.26.243**. Candidato `ec7e237f`. Corte: `bash scripts/prep_lote_foto_cofrinhos_1712.sh` · `docs/PREP-LOTE-FOTO-COFRINHOS-1712.md`. **Não** merge `teste`. **Não** levar `models.py`/`urls.py` inteiros. Sem frase+senha = não sobe. Fora: Zap, catálogo/frete, PDF fiscal.
+
+**Conferir no PC:** Ctrl+F5 · cadastro → colar foto · PDV → Mais → Repasse abre; cofres só no botão. Overlay na loja **não** foi aberto.
+
+### 🟢 Pronto para envio à produção — cofrinhos só no botão · 17/12 (absorvido no lote 17/12b)
+
+| # | Pacote (palavras de loja) | Migrate | Status |
+| - | ------------------------- | ------- | ------ |
+| 1 | **Cofrinhos no Repasse** | **SIM `0170`** | 🟢 absorvido no lote **v27.26.243** |
+
+Corte só-cofrinhos ainda existe: `bash scripts/prep_repasse_cofrinhos_1712.sh` · `docs/PREP-REPASSE-COFRINHOS-1712.md`. Preferir o lote 17/12b.
 
 ### ✅ No ar — Repasse: abertura e aviso de falha · 17/12
 

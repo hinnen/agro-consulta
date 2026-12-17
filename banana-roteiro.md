@@ -1,6 +1,6 @@
 # BANANA ROTEIRO — ler isto **antes** do `banana.md`
 
-**Pronto para envio (17/12 · v27.26.241):** cofrinhos só no botão **Atualizar cofrinhos**; abertura do Repasse não recalcula cofre. Migração **0170** obrigatória. Loja ainda **v27.26.238**. Corte isolado `docs/PREP-REPASSE-COFRINHOS-1712.md`. Loja **não** sobe neste passo.
+**PACOTE PRONTO (17/12b · v27.26.243):** colar foto no cadastro (Ctrl+V) + cofrinhos só no botão **Atualizar cofrinhos**. Migração **0170** (campos, sem tabela nova). Loja ainda **v27.26.238**. Corte isolado `docs/PREP-LOTE-FOTO-COFRINHOS-1712.md`. Loja **não** sobe neste passo.
 
 **No ar (17/12 · v27.26.238):** só o ajuste de abertura e aviso do Repasse no PDV. Corte `6504e6d1` sobre `f5b65ceb`, sem migração nova; Render `dep-dci1qt8n74is73bi8ea0` Live, smoke público OK sem movimentação. Ver CHECKPOINT e `docs/PREP-REPASSE-PDV-1712.md`.
 
@@ -10,7 +10,7 @@
 
 **Renan:** anexe `@banana-roteiro` (ou só descreva a tarefa — a rule Cursor já puxa este arquivo).
 
-**Só no teste (17/12):** **CAD-FOTO-COLAR** — colar (Ctrl+V) a foto na aba Gerais do cadastro; mesmo JPEG leve do PDV. Sem migrate. Ver CHECKPOINT.
+**PACOTE PRONTO (17/12b):** colar foto + cofrinhos — ver CHECKLIST ÚNICO no `banana.md`. Já **não** é só-teste.
 
 **Só no teste (17/12 · Repasse):** Repasse com HTML/CSS original restaurado; transferência sem cofres nos dois sentidos, repetição segura, histórico preservado e abertura sem cálculo duplicado. Prova funcional local e overlay 190/190 OK. Corte antigo `9d3413f0` suspenso. Ver CHECKPOINT do `banana.md` para limites da prova e novo preparo.
 
