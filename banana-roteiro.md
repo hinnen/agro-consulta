@@ -1,5 +1,7 @@
 # BANANA ROTEIRO — ler isto **antes** do `banana.md`
 
+**Produção — Repasse (17/12):** corte isolado `f5b65ceb` enviado com autorização. HTML/CSS original preservado. Código novo servido no site e `/healthz` 200 confirmados. Conferência operacional dos caixas ainda não realizada; ver CHECKPOINT. Reversão `rollback/pre-repasse-original-1712`.
+
 **Comportamento do agente:** `AGENTS.md` (preferências e regras; o nome não muda). **Este arquivo** só diz o que ler. **`banana.md`** é a memória da loja — não ler inteiro salvo a §5 daqui.
 
 **Renan:** anexe `@banana-roteiro` (ou só descreva a tarefa — a rule Cursor já puxa este arquivo).

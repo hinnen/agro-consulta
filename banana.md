@@ -1731,6 +1731,8 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ### ENVIO À PRODUÇÃO — Repasse visual original — `f5b65ceb`
 
+**Atualização pós-envio:** código novo confirmado no JavaScript servido por `https://www.sistvale.com.br/static/produtos/js/pdv_repasse_vila.js` (helper `prepararTransferencia`, rota `transferir-caixa`, meta `sem_calculo=1`). `/healthz` HTTP 200 `ok`. Serviço publicou os assets novos após a espera do build. Não houve lançamento real nos caixas; não foi inspecionada diretamente a tabela de migrações nem o painel Render. Conferência operacional: Ctrl+F5, PDV → Mais → Repasse, cofres zerados para transferência simples; validar saída e reforço nos dois sentidos durante a operação autorizada da loja.
+
 Renan autorizou envio com frase + senha nesta conversa. Push `producao` de `f676789a` para `f5b65cebfd7355ac269c60cb6de45eacfda2c372` concluído. Reversão preservada em `rollback/pre-repasse-original-1712`. Provas no corte: transferência dois sentidos, repetição, conflito, saldo, caixa fechado, rollback OK; overlay 190/190. HTML/CSS igual à base. `/healthz` público responde `ok`, mas o JavaScript novo ainda não apareceu na conferência pública inicial: **Live do corte e aplicação da migração 0169 ainda não confirmados**. Não confundir push Git com deploy concluído.
 
 ### 🟡 SÓ NO TESTE — revisão do Repasse com visual original (17/12)
