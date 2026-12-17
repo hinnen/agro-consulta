@@ -1,6 +1,6 @@
 # BANANA ROTEIRO — ler isto **antes** do `banana.md`
 
-**Pronto para produção (17/12 · v27.26.238):** só o ajuste de abertura e aviso do Repasse no PDV. Corte `6504e6d1` sobre `f5b65ceb`, sem migração nova; loja ainda não mudou. Ver CHECKPOINT e `docs/PREP-REPASSE-PDV-1712.md`.
+**No ar (17/12 · v27.26.238):** só o ajuste de abertura e aviso do Repasse no PDV. Corte `6504e6d1` sobre `f5b65ceb`, sem migração nova; Render `dep-dci1qt8n74is73bi8ea0` Live, smoke público OK sem movimentação. Ver CHECKPOINT e `docs/PREP-REPASSE-PDV-1712.md`.
 
 **Produção — Repasse (17/12):** corte isolado `f5b65ceb` enviado com autorização. HTML/CSS original preservado. Código novo servido no site e `/healthz` 200 confirmados. Conferência operacional dos caixas ainda não realizada; ver CHECKPOINT. Reversão `rollback/pre-repasse-original-1712`.
 

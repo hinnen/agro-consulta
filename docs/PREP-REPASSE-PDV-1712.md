@@ -1,6 +1,6 @@
 # Repasse no PDV — corte isolado, pronto para produção
 
-**Ainda não enviado.** Somente o ajuste de `401e75c863e3ea1db81c34b034610a682bb22453`.
+**No ar desde 17/12 às 14:36:47 (São Paulo).** Render `dep-dci1qt8n74is73bi8ea0`. Smoke público: `/healthz` ok, PDV v27.26.238 e JavaScript idêntico ao candidato. Nenhuma movimentação. A migração `0169` foi confirmada antes do envio por consulta somente leitura. Somente o ajuste de `401e75c863e3ea1db81c34b034610a682bb22453`.
 Base obrigatória: `f5b65cebfd7355ac269c60cb6de45eacfda2c372` (loja v27.26.234).
 Candidato v27.26.238: `6504e6d1a77e872a53e64df75fbc701a9add12d1`, árvore `f27cbcdaa605d5504cb6b5a1ee2cbe7d200e7a09`.
 
