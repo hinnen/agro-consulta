@@ -3521,6 +3521,20 @@ class RepasseVilaCentroAgro(models.Model):
         return f"Repasse #{self.pk} {self.data_ref} R$ {self.valor_total}"
 
 
+class TransferenciaCaixaLojasAgro(models.Model):
+    """Transferência manual entre caixas, independente do cálculo diário."""
+
+    chave = models.CharField(max_length=64, unique=True)
+    sentido = models.CharField(max_length=16)
+    valor = models.DecimalField(max_digits=12, decimal_places=2)
+    quem_levou = models.CharField(max_length=120)
+    sessao_origem = models.ForeignKey(SessaoCaixa, on_delete=models.PROTECT, related_name="transferencias_saida")
+    sessao_destino = models.ForeignKey(SessaoCaixa, on_delete=models.PROTECT, related_name="transferencias_entrada")
+    movimento_saida = models.OneToOneField(MovimentoCaixa, on_delete=models.PROTECT, related_name="transferencia_saida")
+    movimento_entrada = models.OneToOneField(MovimentoCaixa, on_delete=models.PROTECT, related_name="transferencia_entrada")
+    criado_em = models.DateTimeField(auto_now_add=True)
+
+
 class RepasseCentroVilaAgro(models.Model):
     """Envio manual de dinheiro do Centro para a Vila (uso raro; não entra no cálculo diário)."""
 

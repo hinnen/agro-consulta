@@ -745,6 +745,7 @@ urlpatterns = [
         views_repasse_vila.api_repasse_centro_vila_confirmar,
         name='api_repasse_centro_vila_confirmar',
     ),
+    path('api/repasse-vila/transferir-caixa/', views_repasse_vila.api_transferencia_caixa_lojas, name='api_transferencia_caixa_lojas'),
     path(
         'api/repasse-vila/acumulado/',
         views_repasse_vila.api_repasse_vila_acumulado,

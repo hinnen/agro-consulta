@@ -60,7 +60,7 @@ def main() -> int:
     check("pdv-rp-corpo-centro-vila" in overlay, "corpo centro-vila")
 
     js = (ROOT / "produtos/static/produtos/js/pdv_repasse_vila.js").read_text(encoding="utf-8")
-    check("confirmar-centro-vila" in js, "js fetch confirmar-centro-vila")
+    check("transferir-caixa" in js, "js fetch transferência entre caixas")
     check("setModoSentido" in js, "js setModoSentido")
 
     mig = ROOT / "produtos/migrations/0148_repasse_centro_vila.py"
