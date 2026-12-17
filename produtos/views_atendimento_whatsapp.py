@@ -958,7 +958,7 @@ def _arquivo_midia_response(m) -> FileResponse:
             fh.close()
             raise
     resp = FileResponse(fh, content_type=ctype)
-    if ctype == "application/pdf":
+    if ctype == "application/pdf" or str(ctype).startswith("video/"):
         resp["Content-Disposition"] = "inline"
     return resp
 

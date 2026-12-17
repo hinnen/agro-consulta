@@ -1093,7 +1093,11 @@
         var textoCorpo = m.texto || '';
         if (
           !m.apagada &&
-          (textoCorpo === '[imagem]' || textoCorpo === '[áudio]' || textoCorpo === '[figurinha]')
+          (textoCorpo === '[imagem]' ||
+            textoCorpo === '[áudio]' ||
+            textoCorpo === '[figurinha]' ||
+            textoCorpo === '[vídeo]' ||
+            textoCorpo === '[video]')
         ) {
           textoCorpo = '';
         }
@@ -1131,6 +1135,16 @@
             '" />';
         } else if (!m.apagada && m.midia_url && m.tipo_midia === 'audio') {
           midia = '<audio class="wa-aud" controls src="' + escapeHtml(m.midia_url) + '"></audio>';
+        } else if (!m.apagada && m.midia_url && m.tipo_midia === 'video') {
+          midia =
+            '<div class="wa-vid">' +
+            '<video class="wa-vid-ver" controls playsinline preload="metadata" src="' +
+            escapeHtml(m.midia_url) +
+            '"></video>' +
+            '<a class="wa-vid-abre" href="' +
+            escapeHtml(m.midia_url) +
+            '" target="_blank" rel="noopener">Abrir</a>' +
+            '</div>';
         } else if (!m.apagada && m.midia_url && m.tipo_midia === 'document') {
           var nomeDoc = String(m.texto || '').trim();
           if (!nomeDoc || nomeDoc.toLowerCase() === '[arquivo]') nomeDoc = 'PDF';
@@ -1149,10 +1163,14 @@
           midia = '<span class="text-xs text-slate-500">Foto</span>';
         } else if (!m.apagada && m.midia_perdida && m.tipo_midia === 'audio') {
           midia = '<span class="text-xs text-slate-500">Áudio</span>';
+        } else if (!m.apagada && m.midia_perdida && m.tipo_midia === 'video') {
+          midia = '<span class="text-xs text-slate-500">Vídeo</span>';
         } else if (!m.apagada && (m.tipo_midia === 'image' || m.tipo_midia === 'sticker')) {
           midia = '<span class="text-xs text-slate-500">Foto (ainda baixando)</span>';
         } else if (!m.apagada && m.tipo_midia === 'audio') {
           midia = '<span class="text-xs text-slate-500">Áudio (ainda baixando)</span>';
+        } else if (!m.apagada && m.tipo_midia === 'video') {
+          midia = '<span class="text-xs text-slate-500">Vídeo (ainda baixando)</span>';
         }
         var acts = '';
         if (idOk) {
@@ -1222,13 +1240,14 @@
   function textoBolha(bubble) {
     if (!bubble) return 'Mensagem';
     var clone = bubble.cloneNode(true);
-    clone.querySelectorAll('.wa-meta,.wa-msg-acts,.wa-msg-del,.wa-reacoes,.wa-quote,.wa-pic,.wa-aud,.wa-doc,.wa-transcrever,.wa-transcrevendo,.wa-giro').forEach(function (n) {
+    clone.querySelectorAll('.wa-meta,.wa-msg-acts,.wa-msg-del,.wa-reacoes,.wa-quote,.wa-pic,.wa-aud,.wa-doc,.wa-vid,.wa-transcrever,.wa-transcrevendo,.wa-giro').forEach(function (n) {
       n.remove();
     });
     var txt = String(clone.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 120);
     if (txt) return txt;
     if (bubble.querySelector('.wa-pic')) return 'Foto';
     if (bubble.querySelector('.wa-aud')) return 'Áudio';
+    if (bubble.querySelector('.wa-vid')) return 'Vídeo';
     if (bubble.querySelector('.wa-doc')) return 'PDF';
     var q = bubble.querySelector('.wa-quote-txt');
     if (q) return String(q.textContent || '').trim().slice(0, 120) || 'Mensagem';
@@ -2366,7 +2385,15 @@
   function htmlCorpoMsg(texto, apagada) {
     var bruto = String(texto || '');
     if (apagada) return '<span class="wa-txt">' + escapeHtml(bruto) + '</span>';
-    if (bruto === '[imagem]' || bruto === '[áudio]' || bruto === '[figurinha]') bruto = '';
+    if (
+      bruto === '[imagem]' ||
+      bruto === '[áudio]' ||
+      bruto === '[figurinha]' ||
+      bruto === '[vídeo]' ||
+      bruto === '[video]'
+    ) {
+      bruto = '';
+    }
     var resto = [];
     bruto.split('\n').forEach(function (ln) {
       if (ln.trim() === 'Transcrevendo...') return;

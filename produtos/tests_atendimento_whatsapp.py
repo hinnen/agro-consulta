@@ -1547,6 +1547,44 @@ class PdfNaConversaTests(TestCase):
         self.assertTrue(str(m2.arquivo.name).endswith(".pdf"))
 
 
+class VideoNaConversaTests(TestCase):
+    def test_video_abre_inline_na_conversa(self):
+        import base64
+        import copy
+        from unittest.mock import patch
+
+        from produtos.atendimento_whatsapp_bot_config import BOT_DEFAULT
+        from produtos.atendimento_whatsapp_util import _ext_midia
+
+        cfg = copy.deepcopy(BOT_DEFAULT)
+        cfg["bot_ligado"] = False
+        self.assertEqual(_ext_midia("video", "video/mp4", ""), ".mp4")
+        self.assertEqual(_ext_midia("video", "video/webm", "clipe.webm"), ".webm")
+        webm = b"\x1aE\xdf\xa3" + b"\x00" * 32
+        b64 = base64.b64encode(webm).decode()
+        jid = "5513999000782@s.whatsapp.net"
+        with patch("produtos.atendimento_whatsapp_bot_config.carregar_bot", return_value=cfg):
+            m, err = processar_entrada(
+                jid=jid,
+                texto="[vídeo]",
+                wa_id="video-cleo",
+                tipo_midia="video",
+                midia_b64=b64,
+                mime="video/webm",
+                nome_arquivo="ensaio.webm",
+                historico=True,
+            )
+        self.assertEqual(err, "")
+        self.assertTrue(str(m.arquivo.name).endswith(".webm"))
+        User = get_user_model()
+        user = User.objects.create_user("wavideo", password="x")
+        self.client.force_login(user)
+        r = self.client.get(f"/api/atendimento-whatsapp/midia/{m.pk}/")
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r["Content-Type"], "video/webm")
+        self.assertEqual(r["Content-Disposition"], "inline")
+
+
 class PixZapiModoServicoTests(SimpleTestCase):
     @patch("produtos.atendimento_whatsapp_util.zapi_modo_servico", return_value=True)
     def test_ponte_nao_poll_pix_na_loja_zapi(self, _mock):

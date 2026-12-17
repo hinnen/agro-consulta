@@ -1114,7 +1114,7 @@ function nomeArquivoDe(m) {
 }
 
 async function baixarMidia(m) {
-  return baixarMidiaCompleta(m, ["image", "audio", "sticker", "document"]);
+  return baixarMidiaCompleta(m, ["image", "audio", "sticker", "video", "document"]);
 }
 
 function autorDeStatus(m) {

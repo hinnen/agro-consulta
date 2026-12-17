@@ -1927,6 +1927,8 @@ def _ext_midia(tipo: str, mime: str, nome: str) -> str:
         return ".jpg"
     if tipo == "audio":
         return ".ogg"
+    if tipo == "video":
+        return ".mp4"
     return ".bin"
 
 
