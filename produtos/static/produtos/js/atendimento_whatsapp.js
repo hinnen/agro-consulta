@@ -351,13 +351,36 @@
     }
   }
 
+  function reiniciarTimerBipEspera() {
+    if (ehCel || lastEsperando <= 0) return;
+    if (esperaBipTimer) {
+      window.clearInterval(esperaBipTimer);
+      esperaBipTimer = 0;
+    }
+    esperaBipTimer = window.setInterval(function () {
+      if (lastEsperando <= 0) {
+        pararBipEspera();
+        return;
+      }
+      /* Não corta o Sans no meio: espera terminar (ou tick anterior já parou). */
+      try {
+        if (esperaAudioAtual && !esperaAudioAtual.paused && !esperaAudioAtual.ended) return;
+      } catch (eBusy) {}
+      bipEsperando();
+    }, ESPERA_BIP_MS);
+  }
+
   function liberarSomEsperaPorGesto() {
     if (ehCel) return;
     var ja = esperaAudioLiberado;
     esperaAudioLiberado = true;
     pintarDicaSomEspera(false);
     if (ja) return;
-    if (!lerEsperaAviso().mudo && lastEsperando > 0) tocarMp3Espera();
+    if (!lerEsperaAviso().mudo && lastEsperando > 0) {
+      tocarMp3Espera();
+      /* Timer pode ter armado enquanto o som estava bloqueado — realinha a partir deste toque. */
+      reiniciarTimerBipEspera();
+    }
   }
 
   function amarrarUnlockSomEspera() {
@@ -559,13 +582,7 @@
       pintarDicaSomEspera(true);
       amarrarUnlockSomEspera();
     }
-    esperaBipTimer = window.setInterval(function () {
-      if (lastEsperando <= 0) {
-        pararBipEspera();
-        return;
-      }
-      bipEsperando();
-    }, ESPERA_BIP_MS);
+    reiniciarTimerBipEspera();
   }
 
   function pintarCtrlEspera() {
