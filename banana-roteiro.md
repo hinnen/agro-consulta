@@ -1,6 +1,6 @@
 # BANANA ROTEIRO — ler isto **antes** do `banana.md`
 
-**Só no teste (18/12 · NF grade foto/largura):** **NF-GRADE-FOTO-LARGURA** — itens da nota: largura útil + miniatura antes da descrição. Sem migrate. Sem loja. Ver CHECKPOINT.
+**Só no teste (18/12 · NF grade foto/largura):** **NF-GRADE-FOTO-LARGURA** · **v27.26.270** — itens da nota: largura útil + miniatura antes da descrição. Sem migrate. Sem loja. Ver CHECKPOINT.
 
 **Só no teste (18/12 · ESC cadastro):** **CAD-ESC-FECHA** · **v27.26.268** — ESC fecha overlay/modal (Editar produto = Fechar). Sem migrate. Sem loja. Ver CHECKPOINT.
 

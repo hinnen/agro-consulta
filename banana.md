@@ -1740,7 +1740,7 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 | Pacote | Status | Migrate | O quê |
 | ------ | ------ | ------- | ----- |
-| **NF-GRADE-FOTO-LARGURA** | 🟡 **só no teste** | **NÃO** | Itens da nota (etapa 2): tela quase na largura útil; miniatura **antes da DESCRIÇÃO**; EAN um pouco maior; resto na descrição. Embalagem expandida/recolhida estável. Foto via `/api/produtos/foto/…?w=64` (lazy). |
+| **NF-GRADE-FOTO-LARGURA** | 🟡 **só no teste** · VERSION **27.26.270** | **NÃO** | Itens da nota (etapa 2): tela quase na largura útil; miniatura **antes da DESCRIÇÃO**; EAN um pouco maior; resto na descrição. Embalagem expandida/recolhida estável. Foto via `/api/produtos/foto/…?w=64` (lazy). |
 
 **Tela:** `/entrada-nota/` · `produtos/templates/produtos/entrada_nota.html`. Sem Cadastro ERP neste commit. Sem loja.
 
