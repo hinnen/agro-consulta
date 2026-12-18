@@ -1733,11 +1733,11 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 | Pacote | Status | Migrate | O quê |
 | ------ | ------ | ------- | ----- |
-| **LISTA-DELIVERY-GESTAO** | 🟡 **só no teste** | **NÃO** | Tela **Lista do Delivery** em `/produtos/gestao/delivery/`. Botão grande na Gestão. Busca igual à Gestão (nome, GM…). Lista o que está no celular: foto, nome vitrine, nome cadastro se diferente, tamanhos do card, categoria, ligado/desligado, esgotado. Dá para ligar/desligar, corrigir título da vitrine, abrir cadastro e ver o grupo de tamanhos. **Não** muda o card do celular. **Não** usa ficha Sistvale 2.0. |
+| **LISTA-DELIVERY-GESTAO** | 🟡 **só no teste** | **NÃO** | Tela **Lista do Delivery** em `/produtos/gestao/delivery/`. Botão grande no **Cadastro produtos** (`/produtos/cadastro-erp/` — a Gestão do dia a dia). **Não** fica na tela velha `/produtos/gestao/`. Busca igual ao cadastro. Lista o que está no celular. Dá para ligar/desligar, título da vitrine, abrir cadastro. **Não** muda o card do celular. |
 
 **Prova nuvem:** `manage.py test produtos.tests_lista_delivery` **8/8** · `manage.py check` OK. Sem Chrome/loja. Sem produção.
 
-**Renan:** no PC, Ctrl+F5 → Gestão de produtos → **Lista do Delivery**.
+**Renan:** Ctrl+F5 → **Cadastro Produtos** (atalho da home) → **Lista do Delivery**. Login ensaio: `renan` / `teste123`.
 
 ### ✅ CHECKLIST ÚNICO — **17/12b** · no ar · colar foto + cofrinhos · v27.26.243
 

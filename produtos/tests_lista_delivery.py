@@ -147,6 +147,8 @@ class ListaDeliveryUrlsTests(SimpleTestCase):
     def test_gestao_tem_botao(self):
         from pathlib import Path
 
-        html = Path("produtos/templates/produtos/produtos_gestao.html").read_text(encoding="utf-8")
-        self.assertIn("produtos_lista_delivery", html)
-        self.assertIn("Lista do Delivery", html)
+        cadastro = Path("produtos/templates/produtos/produtos_cadastro_erp.html").read_text(encoding="utf-8")
+        self.assertIn("produtos_lista_delivery", cadastro)
+        self.assertIn("Lista do Delivery", cadastro)
+        legado = Path("produtos/templates/produtos/produtos_gestao.html").read_text(encoding="utf-8")
+        self.assertNotIn("produtos_lista_delivery", legado)

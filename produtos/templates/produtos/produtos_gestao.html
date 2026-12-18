@@ -38,7 +38,6 @@
       </div>
       <div class="flex flex-wrap items-center gap-2 shrink-0">
         {% include "produtos/_pdv_voltar_link.html" with link_class="inline-flex items-center justify-center min-h-[40px] px-3 rounded-lg text-sm font-semibold text-slate-600 border border-slate-300 bg-white hover:bg-slate-50" %}
-        <a href="{% url 'produtos_lista_delivery' %}" class="inline-flex items-center justify-center min-h-[44px] px-4 rounded-lg text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 border border-emerald-800 shadow-sm">Lista do Delivery</a>
         <a href="{% url 'produtos_cadastro_erp' %}" class="inline-flex items-center justify-center min-h-[40px] px-3 rounded-lg text-sm font-semibold text-blue-700 border border-blue-200 bg-blue-50 hover:bg-blue-100">Cadastro ERP</a>
         <button type="button" id="gm-importar"
           class="inline-flex items-center justify-center gap-2 min-h-[40px] px-4 rounded-lg text-sm font-semibold text-slate-700 border border-slate-300 bg-white hover:bg-slate-50">
