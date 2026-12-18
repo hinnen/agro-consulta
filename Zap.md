@@ -87,7 +87,8 @@ Já está no ar. O Renan viu e fechou o assunto por agora. Depois mexe de novo.
 - Lista: hora hoje, Ontem, dia da semana nesta semana, data `05/11/26` antes disso.
 - A palavra WhatsApp saiu do topo da lista.
 - Quem e o número ficam na mesma linha, com conversa aberta ou sem nenhuma. Não cobrem a busca.
-- 18/12 na loja (`75763e89`): Enter · PIN auto · Quem à esquerda do Off (layout loja). Digite limpo.
+- 18/12 na loja (`75763e89` / HEAD `91e81109`): Enter · PIN auto · Quem à esquerda do Off (layout loja). Digite limpo.
+- 18/12 ensaio: follow-up Bugbot PIN (`cursor/zap-pin-edge-ensaio-ca39`) — cancelar solta trava; timeout 8s/20s. Ainda fora da loja.
 - Celular em faixas, sem a barra larga.
 
 Nada pendente deste pacote. A loja (`producao`) não entrou.

@@ -6,7 +6,7 @@ Vale no Cursor da nuvem e no Cursor instalado. Renan chama o detalhe com `@Zap-d
 
 Atualizado **18/12/2026**.
 
-18/12: PC2 em `75763e89` (release `zap-loja-release-20261218`). Quem à esquerda do Off · Digite limpo · PIN retoma · Enter/Shift+Enter. Fast-forward de `52bc3e2f`. Sem migrate. Ponte `iniciar.bat` (pid 5576). healthz ok. Z-API canal da loja.
+18/12: PC2 em `75763e89` (release `zap-loja-release-20261218` · HEAD docs `91e81109`). Quem à esquerda do Off · Digite limpo · PIN retoma · Enter/Shift+Enter. Fast-forward de `52bc3e2f`. Sem migrate. Ponte `iniciar.bat` (pid 5576). healthz ok. Z-API canal da loja. Ensaio wa-teste: follow-up Bugbot PIN (`cursor/zap-pin-edge-ensaio-ca39`) — cancelar solta trava; ainda fora da loja.
 
 17/12: PC2 em `52bc3e2f` (release `zap-loja-release-20261217`). Joaninha grava no banco `loja`; figurinha/vídeo/gaveta do pacote. Fast-forward de `0952d883`. Sem migrate. Ponte `iniciar.bat`. Z-API ativa. Tempo parado ~2,5 min.
 
@@ -62,7 +62,7 @@ Não colocar essa cópia dentro do Git.
 
 ## Arquivar entre aparelhos
 
-Filtros da lista (Ativas, Resolvidas, relógio, Marcar) ficam na **mesma linha**. No PC, o pill **Off/número** fica no layout da loja (absolute no topo da coluna). O chip **Quem** fica na mesma faixa, **à esquerda** do Off, sem mudar o Off. Fora do Digite e fora de Anteriores. No celular, Quem fica na barra Digite. Enter envia; Shift+Enter pula linha; depois do PIN a mensagem sai sozinha. **18/12 ensaio OK** (Enter · PIN auto · Quem): PR **#505** / `75d6b797` — sobe na loja só com «pode mudar o Zap» + senha. No SistApp o botão Zap abre `https://zap.zapsistvale.online` (o Zap deste PC). Não passa pela tela de entrar da Gestão.
+Filtros da lista (Ativas, Resolvidas, relógio, Marcar) ficam na **mesma linha**. No PC, o pill **Off/número** fica no layout da loja (absolute no topo da coluna). O chip **Quem** fica na mesma faixa, **à esquerda** do Off, sem mudar o Off. Fora do Digite e fora de Anteriores. No celular, Quem fica na barra Digite. Enter envia; Shift+Enter pula linha; depois do PIN a mensagem sai sozinha. **18/12 Live** `91e81109` / pacote `75763e89`. **Ensaio** com follow-up PIN Bugbot (`cursor/zap-pin-edge-ensaio-ca39`) — sobe na loja só com «pode mudar o Zap» + senha. No SistApp o botão Zap abre `https://zap.zapsistvale.online` (o Zap deste PC). Não passa pela tela de entrar da Gestão.
 
 Os PINs conhecidos ficam neste PC para abrir rápido. Se o PIN não está na lista, o Zap pergunta na hora para a loja. A lista sozinha não recusa ninguém. A loja é relida uma vez por dia.
 

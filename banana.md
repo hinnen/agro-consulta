@@ -1303,11 +1303,21 @@ Rotas: `backup-completo.xlsx` Â· `backup-abertos.zip` Â· `congelamento-statu
 |---|---|
 | **Onde** | PC2-Centro · branch `whatsapp` · `C:\AgroWhatsApp\repo`. |
 | **Autorizado** | «pode mudar o Zap» + senha na mesma mensagem. |
-| **Commit** | `75763e89` (`origin/zap-loja-release-20261218`) · ff de `52bc3e2f`. Sem migrate. |
+| **Commit** | `75763e89` (`origin/zap-loja-release-20261218`) · HEAD docs `91e81109`. Sem migrate. |
 | **Parado** | Ponte já off → ff-only → Django 8000 → `iniciar.bat` (node pid 5576). healthz ok. |
 | **Smoke** | healthz 200 · HEAD `75763e89` · ponte 1. |
 | **Conferir** | Ctrl+F5 · Quem à esquerda do Off · Digite limpo · PIN retoma envio · Enter envia / Shift+Enter quebra linha. |
 | **OK Renan (ensaio)** | Enter · PIN auto · Quem («ficou»). |
+
+### Zap ensaio — follow-up Bugbot PIN · 18/12/2026
+
+| | |
+|---|---|
+| **Pedido** | Renan «pode fazer tambem» — follow-up PIN no ensaio. |
+| **Base** | Live `91e81109` + arquivos de `597363af`. Branch `cursor/zap-pin-edge-ensaio-ca39`. |
+| **O quê** | Cancelar PIN solta trava; consulta operador 8s → teclado; timeout envio 20s. |
+| **Onde** | `:8011` · `https://wa-teste.zapsistvale.online/atendimento-whatsapp/?conv=28`. **Não** loja. |
+| **Loja** | Só com «pode mudar o Zap» + senha. |
 
 ### Zap ensaio — Digite + Quem ao lado do Off · 18/12/2026
 

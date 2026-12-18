@@ -898,7 +898,12 @@
       closeLock = originalCloseLock;
       var nome = '';
       try { nome = (localStorage.getItem(LS_OPERADOR) || '').trim(); } catch (eN) {}
-      if (!nome) return;
+      if (!nome) {
+        if (typeof opts.onCancel === 'function') {
+          try { opts.onCancel(); } catch (eCancel) {}
+        }
+        return;
+      }
       try { cb(nome); } catch (eCb) {}
     };
     openLock(true);
@@ -1000,31 +1005,50 @@
     if (maxFrescoS > 0) {
       urlGet += (urlGet.indexOf('?') >= 0 ? '&' : '?') + 'ttl_s=' + encodeURIComponent(String(maxFrescoS));
     }
+    var fetchSettled = false;
+    function afterOperadorFetch(fn) {
+      if (fetchSettled || done) return;
+      fetchSettled = true;
+      window.clearTimeout(fetchTimer);
+      try { fn(); } catch (eAf) {}
+    }
+    var fetchTimer = window.setTimeout(function () {
+      afterOperadorFetch(function () { pedirPin(); });
+    }, 8000);
     fetch(urlGet, { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
       .then(function (r) { return r.json(); })
       .then(function (data) {
-        if (data && data.ok && data.fresco && data.operador) {
-          var bodyRen = { renovar: true };
-          if (maxFrescoS > 0) bodyRen.ttl_s = maxFrescoS;
-          return fetch(API_OPERADOR, {
-            method: 'POST',
-            credentials: 'same-origin',
-            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf() },
-            body: JSON.stringify(bodyRen)
-          })
-            .then(function (r2) { return r2.json().then(function (d2) { return { ok: r2.ok, data: d2 }; }); })
-            .then(function (res) {
-              if (res.ok && res.data && res.data.ok && res.data.operador) {
-                setOperador(String(res.data.operador).trim());
-                finish(String(res.data.operador).trim());
-                return;
-              }
-              pedirPin();
-            });
-        }
-        pedirPin();
+        afterOperadorFetch(function () {
+          if (data && data.ok && data.fresco && data.operador) {
+            var bodyRen = { renovar: true };
+            if (maxFrescoS > 0) bodyRen.ttl_s = maxFrescoS;
+            fetch(API_OPERADOR, {
+              method: 'POST',
+              credentials: 'same-origin',
+              headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf() },
+              body: JSON.stringify(bodyRen)
+            })
+              .then(function (r2) { return r2.json().then(function (d2) { return { ok: r2.ok, data: d2 }; }); })
+              .then(function (res) {
+                if (done) return;
+                if (res.ok && res.data && res.data.ok && res.data.operador) {
+                  setOperador(String(res.data.operador).trim());
+                  finish(String(res.data.operador).trim());
+                  return;
+                }
+                pedirPin();
+              })
+              .catch(function () {
+                if (!done) pedirPin();
+              });
+            return;
+          }
+          pedirPin();
+        });
       })
-      .catch(function () { pedirPin(); });
+      .catch(function () {
+        afterOperadorFetch(function () { pedirPin(); });
+      });
   };
 
   window.gmSspinProtegerAcao = function (onSuccess) {
