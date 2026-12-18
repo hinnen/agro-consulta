@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import base64
 import json
+import logging
 import re
 import unicodedata
 
@@ -65,6 +66,8 @@ from produtos.catalogo_operacao import (
 )
 from produtos.cliente_whatsapp_util import extrair_whatsapp_digits
 from produtos.models import CatalogoDeliveryCategoria, CatalogoDeliveryConfig, PedidoEntrega
+
+logger = logging.getLogger(__name__)
 
 
 def _item_publico(i: dict) -> dict:
@@ -466,6 +469,7 @@ def api_catalogo_localizacao(request):
     except (TypeError, ValueError, OverflowError):
         return JsonResponse({"ok": False, "erro": "Coordenadas inválidas."}, status=400)
     except Exception:
+        logger.exception("catalogo GPS: falha ao obter endereço")
         return JsonResponse({"ok": False, "erro": "Não foi possível obter o endereço."}, status=502)
     loc["bairro"] = bairro_catalogo(loc["bairro"])
     try:

@@ -1,6 +1,6 @@
 # BANANA ROTEIRO — ler isto **antes** do `banana.md`
 
-**Pronto p/ produção (18/12 · Lista Delivery):** **LISTA-DELIVERY-GESTAO** · corte `c5870bff` sobre `ec7e237f` · alvo **v27.26.244**. Sem migrate. `./scripts/cutover_loja_checklist_1812_lista_delivery.sh` (`DRY_OK`). Loja só frase+senha + pausa. Ver CHECKPOINT.
+**Pronto p/ produção (18/12 · catálogo + Lista Delivery):** 4 itens catálogo (frete/0165 · GPS · Zap comprovante Jacupiranga · operação/0164) + **LISTA-DELIVERY-GESTAO**. Corte `0c3ad9a5` sobre `ec7e237f` · alvo **v27.26.244**. Migrate **0164+0165** (0164←0170). `./scripts/cutover_loja_checklist_1812_lista_delivery.sh` (`DRY_OK`). Loja só frase+senha + pausa. Ver CHECKPOINT.
 
 **Loja dados (18/12 · NCM contab):** lote `ncm-contab-20261218-delta` — **23** NCM gravados, **13** já iguais, **416** fora, CSOSN 19×900→102. Sem push `producao`. Ver CHECKPOINT e Library `docs/ncm-loja-aplicado-20261218.md`.
 
@@ -40,7 +40,7 @@
 
 **Loja (15/12 · base anterior):** **LOTE NCM + FOTOS + PDV-INATIVO** · **v27.26.184** @ `6c9bc7c3` · Render `dep-dcgoa3flot8c73fern90`. Volta do lote NCM: `git push origin f81e0328:producao` · `docs/ROLLBACK-CHECKLIST-1512-ncm-fotos-pdv.md`.
 
-**Fora do pacote:** catálogo pedidos online · frete 0165 · operação 0164 · GPS catálogo · WhatsApp catálogo · RT-SN · Zap horário · resto do `teste`.
+**Fora do pacote (16/12):** RT-SN · Zap horário · resto do `teste`. Catálogo/frete/0164–0165 + Lista Delivery: corte **18/12** (passo 2).
 
 **Fora deste pacote:** merge `teste` · catálogo/frete/Zap · FISCAL-PDF-CSOSN-MASSA · resto do checklist só-teste.
 
@@ -52,13 +52,13 @@
 
 **Loja (07/12b):** **LINK-CURTO-CENTRO-VILA** (base) · **v27.26.159** @ `4c081ae5`. Sem migrate. Volta do corte 09/12: `4c081ae5`.
 
-**Só no teste (09/12):** frete manual por bairro e botão **Pedidos online** no PDV. **Assumir** e **Retomar** na mesma fila operacional de entregas, com exibição separada. Migração **0165**. Handoff em `docs/ENTREGA-CURSOR-CATALOGO-PEDIDOS-ONLINE.md`.
+**Pronto p/ produção (09/12 → corte 18/12):** frete manual por bairro e botão **Pedidos online** no PDV. **Assumir** e **Retomar**. Migração **0165**. Handoff em `docs/ENTREGA-CURSOR-CATALOGO-PEDIDOS-ONLINE.md`.
 
-**Só no teste (09/12):** indicador visual enquanto o catálogo busca a localização e confere o endereço. Sem migração.
+**Pronto p/ produção (09/12 → corte 18/12):** indicador visual enquanto o catálogo busca a localização e confere o endereço. Sem migração.
 
-**Só no teste (09/12):** botão de WhatsApp no comprovante e entrega só em Jacupiranga, com seleção de bairros e localidades do Agro Consulta. Sem migração adicional.
+**Pronto p/ produção (09/12 → corte 18/12):** botão de WhatsApp no comprovante e entrega só em Jacupiranga, com seleção de bairros e localidades do Agro Consulta. Sem migração adicional.
 
-**Só no teste (09/12):** operação comercial do catálogo com reenvio seguro, validações, limites, cobertura e indicadores na Gestão. Migração **0164** cria três tabelas. Cobertura e condições de frete aguardam definição da loja. Ver `docs/CATALOGO-OPERACAO-COMERCIAL.md`.
+**Pronto p/ produção (09/12 → corte 18/12):** operação comercial do catálogo com reenvio seguro, validações, limites, cobertura e indicadores na Gestão. Migração **0164** cria três tabelas. Cobertura e condições de frete aguardam definição da loja. Ver `docs/CATALOGO-OPERACAO-COMERCIAL.md`.
 
 **Só no teste (05/12b):** **RT-SN-CAD-FISCAL** — aba Fiscal do cadastro com Código IBS/CBS, classificação e atividade Simples (padrão comércio). Sem migrate. Ainda não na loja. **Próximo:** carga em massa / Excel.
 

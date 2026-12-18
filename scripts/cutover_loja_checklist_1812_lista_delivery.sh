@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Corte 18/12 — Lista do Delivery (Gestão). Isolado vs loja, não é merge da teste.
-# Sem --exec: só confere. Com --exec + frase + senha: push producao (não usar neste chat).
+# Corte 18/12 — Lista Delivery + 4 itens catálogo (frete 0165, GPS, Zap comprovante, operação 0164).
+# Isolado vs loja, não é merge da teste. Sem --exec: só confere. Com --exec + frase + senha: push producao.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
@@ -14,30 +14,33 @@ PROD="$(git rev-parse origin/producao)"
   exit 2
 }
 
-CAND="$(bash "$ROOT/scripts/prep_lista_delivery_gestao_1812.sh")"
+CAND="$(bash "$ROOT/scripts/prep_catalogo_lista_delivery_1812.sh")"
 [[ "$(git rev-parse "${CAND}^")" == "$PROD_BASE" ]] || { echo "FAIL: pai do candidato não é a loja"; exit 2; }
 [[ "$(git show "${CAND}:VERSION" | tr -d '[:space:]')" == "$VER" ]] || { echo "FAIL: VERSION do corte"; exit 2; }
 git cat-file -e "${CAND}:produtos/lista_delivery_util.py"
-git cat-file -e "${CAND}:produtos/views_lista_delivery.py"
-git cat-file -e "${CAND}:produtos/templates/produtos/produtos_lista_delivery.html"
+git cat-file -e "${CAND}:produtos/catalogo_operacao.py"
+git cat-file -e "${CAND}:produtos/catalogo_frete.py"
+git cat-file -e "${CAND}:produtos/migrations/0164_catalogo_operacao.py"
+git cat-file -e "${CAND}:produtos/migrations/0165_catalogo_frete_bairro.py"
 git grep -q produtos_lista_delivery "$CAND" -- produtos/urls.py
+git grep -q api_catalogo_evento "$CAND" -- produtos/urls.py
 git grep -q Lista\ do\ Delivery "$CAND" -- produtos/templates/produtos/produtos_cadastro_erp.html
-git grep -q anexar_nomes_embalagens_delivery "$CAND" -- produtos/catalogo_delivery_util.py
-if git grep -q api_catalogo_evento "$CAND" -- produtos/urls.py && ! git grep -q api_catalogo_evento "$PROD_BASE" -- produtos/urls.py; then
-  echo "FAIL: urls levou catálogo"; exit 2
+git grep -q Falar\ com\ a\ loja\ no\ WhatsApp "$CAND" -- produtos/templates/produtos/catalogo/catalogo_pedido_ok.html
+git grep -q checkout-geo-spinner "$CAND" -- produtos/static/produtos/js/catalogo_delivery.js
+if git grep -q '0170_cofrinhos_calc_job' "$CAND" -- produtos/migrations/0164_catalogo_operacao.py; then :; else
+  echo "FAIL: 0164 não depende de 0170"; exit 2
 fi
 if git grep -q bridge/arquivo "$CAND" -- produtos/urls.py && ! git grep -q bridge/arquivo "$PROD_BASE" -- produtos/urls.py; then
-  echo "FAIL: urls levou WhatsApp"; exit 2
+  echo "FAIL: urls levou WhatsApp arquivo"; exit 2
 fi
-MIG="$(git diff --name-only "$PROD_BASE" "$CAND" | grep migrations || true)"
-[[ -z "$MIG" ]] || { echo "FAIL: migrate $MIG"; exit 2; }
-if git diff --name-only "$PROD_BASE" "$CAND" | grep -q catalogo_delivery.js; then
-  echo "FAIL: levou JS do catálogo público"; exit 2
-fi
+MIG="$(git diff --name-only "$PROD_BASE" "$CAND" | grep migrations | LC_ALL=C sort | tr '\n' ' ')"
+[[ "$MIG" == "produtos/migrations/0164_catalogo_operacao.py produtos/migrations/0165_catalogo_frete_bairro.py " ]] || {
+  echo "FAIL: migrate $MIG"; exit 2
+}
 
-echo "OK: corte $CAND em cima de ${PROD_BASE:0:8} VERSION=$VER · sem migrate · producao_remoto=${PROD:0:8}"
+echo "OK: corte $CAND em cima de ${PROD_BASE:0:8} VERSION=$VER · migrate 0164+0165 (0164←0170) · producao_remoto=${PROD:0:8}"
 echo "Envio (só com senha): git push origin ${CAND}:refs/heads/producao"
-echo "Volta (só com senha): git push origin ${PROD_BASE}:refs/heads/producao"
+echo "Volta (só com senha, se migrate ainda não rodou): git push origin ${PROD_BASE}:refs/heads/producao"
 
 EXEC=0
 for a in "$@"; do [[ "$a" == "--exec" ]] && EXEC=1; done
@@ -45,7 +48,7 @@ if [[ "$EXEC" -eq 1 ]]; then
   FRASE=0
   SENHA_OK="99738595"
   for a in "$@"; do
-    [[ "$a" == *loja* || "$a" == *produção* || "$a" == *producao* || "$a" == *subir* || "$a" == *delivery* ]] && FRASE=1
+    [[ "$a" == *loja* || "$a" == *produção* || "$a" == *producao* || "$a" == *subir* || "$a" == *delivery* || "$a" == *catálogo* || "$a" == *catalogo* ]] && FRASE=1
   done
   SENHA=""
   for a in "$@"; do [[ "$a" == "$SENHA_OK" ]] && SENHA="$a"; done

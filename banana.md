@@ -1729,33 +1729,39 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 🟢 Pronto para envio — Lista do Delivery (cadastro) · 18/12 · **aguarda frase+senha**
+### 🟢 Pronto para envio — catálogo + Lista Delivery · 18/12 · **aguarda frase+senha**
 
 | Pacote | Status | Migrate | O quê |
 | ------ | ------ | ------- | ----- |
-| **LISTA-DELIVERY-GESTAO** | 🟢 **pronto para produção** · **aguarda frase+senha** | **NÃO** | Lista do Delivery no Cadastro produtos. Card Ligar/Desligar + Configurar. Ajuda no **?**. Vincular tamanhos (busca só ativo). Abrir cadastro = modal; Fechar volta com `foco`. |
+| **LISTA-DELIVERY-GESTAO** | 🟢 **pronto para produção** | **NÃO** | Lista do Delivery no Cadastro. Ligar/Desligar, Configurar, Vincular tamanhos. |
+| **CATALOGO-FRETE-PEDIDOS-ONLINE** | 🟢 **pronto para produção** | **SIM** `0165` | Frete por bairro na Gestão. **Pedidos online** no PDV: Assumir / Retomar. |
+| **CATALOGO-GPS-INDICADOR** | 🟢 **pronto para produção** | **NÃO** | Rodinha enquanto busca GPS e confere endereço. |
+| **CATALOGO-ZAP-JACUPIRANGA** | 🟢 **pronto para produção** | **NÃO** | WhatsApp no comprovante + entrega só Jacupiranga (bairros Agro). |
+| **CATALOGO-OPERACAO-COMERCIAL** | 🟢 **pronto para produção** | **SIM** `0164` | Reenvio seguro, limites, cobertura, indicadores. Lista de cobertura começa vazia. |
 
-**Corte:** `c5870bff` sobre loja `ec7e237f` (**v27.26.243**). Alvo **v27.26.244**. Sem branch `deploy/` no remoto. Sem merge `teste`.
+**Corte:** `0c3ad9a5` gerado por `prep_catalogo_lista_delivery_1812.sh` sobre loja `ec7e237f` (**v27.26.243**). Alvo **v27.26.244**. Sem branch `deploy/` / `cursor/` no remoto. Sem merge `teste`. **0164** neste corte depende de **0170** (não do 0163 do `teste`).
 
 **Scripts:** `bash scripts/cutover_loja_checklist_1812_lista_delivery.sh` → `DRY_OK`. **Na senha (vendas pausadas):** `bash scripts/cutover_loja_checklist_1812_lista_delivery.sh --exec "manda pra loja" 99738595`
 
-**Docs:** `docs/DEPLOY-PREP-CHECKLIST-1812-lista-delivery.md` · volta `docs/ROLLBACK-CHECKLIST-1812-lista-delivery.md` → `ec7e237f`.
+**Docs:** `docs/DEPLOY-PREP-CHECKLIST-1812-catalogo-lista-delivery.md` · volta `docs/ROLLBACK-CHECKLIST-1812-catalogo-lista-delivery.md` → `ec7e237f`.
 
-**Prova path:** tests **14/14** · `manage.py check` OK · dry-run corte 10 arquivos · Chrome local (chat anterior): botão → lista. Sem `producao`. Sem Chrome neste preparo.
+**Risco:** restart Render pode derrubar PDV uns minutos — **pausar vendas**. Frete/cobertura vazios = a combinar / todos os bairros de Jacupiranga até a Gestão preencher. Se 0164/0165 já rodarem, rollback de código **não apaga** tabelas.
 
-**Risco loja aberta:** o restart do Render pode derrubar PDV uns minutos — **pausar vendas**. Código **não** mexe em caixa, finalizar venda, NFC-e nem Repasse. A API Ligar/Desligar grava overlay Delivery (mesmo dado do cadastro).
+**Não comprovado neste chat:** GPS ao vivo no celular da loja; pedido real + Assumir no PDV da loja; Chrome da vitrine publicada.
 
-**Não comprovado:** vitrine `/catalogo/` ao vivo na loja; concorrência Postgres; Ligar/Desligar de verdade neste chat (não gravar na loja).
+**Renan:** falta pausa + frase + senha. **Não** sobe sozinho.
 
-**Renan:** falta pausa + frase + senha. Depois Ctrl+F5 → Cadastro → Lista do Delivery.
-
-### ✅ CHECKLIST ÚNICO — **18/12** · PACOTE Lista Delivery / cadastro · 🟢 **pronto para produção** · aguarda senha
+### ✅ CHECKLIST ÚNICO — **18/12** · PACOTE catálogo + Lista Delivery · 🟢 **pronto para produção** · aguarda senha
 
 | # | Pacote | Status | Migrate | Prova |
 | - | ------ | ------ | ------- | ----- |
-| 1 | **LISTA-DELIVERY-GESTAO** | 🟢 PREP `c5870bff` · alvo **v27.26.244** | **NÃO** | tests **14/14** · dry-run `DRY_OK` · `teste` @ `912ae203`+ |
+| 1 | **LISTA-DELIVERY-GESTAO** | 🟢 PREP alvo **v27.26.244** | **NÃO** | `tests_lista_delivery` |
+| 2 | **CATALOGO-FRETE-PEDIDOS-ONLINE** | 🟢 PREP | **SIM** `0165` | `tests_catalogo_operacao` (frete/PDV) |
+| 3 | **CATALOGO-GPS-INDICADOR** | 🟢 PREP | **NÃO** | GPS + spinner no JS |
+| 4 | **CATALOGO-ZAP-JACUPIRANGA** | 🟢 PREP | **NÃO** | comprovante wa.me + município |
+| 5 | **CATALOGO-OPERACAO-COMERCIAL** | 🟢 PREP | **SIM** `0164` | reenvio / limite / indicadores |
 
-Não merge `teste` inteiro. **Sem frase+senha = sem loja.** Fora: catálogo/frete · Zap · resto do checklist só-teste.
+Não merge `teste` inteiro. **Sem frase+senha = sem loja.** Fora: Zap horário/ponte · RT-SN · NCM em massa · resto do checklist só-teste.
 
 ### ✅ CHECKLIST ÚNICO — **17/12b** · no ar · colar foto + cofrinhos · v27.26.243
 
@@ -2164,29 +2170,29 @@ O Plus Code já existe em `ClienteAgro.plus_code` e `PedidoEntrega.plus_code`, e
 
 **Não entra neste corte:** merge `teste` · migrate PG · FISCAL-PDF-CSOSN-MASSA · catálogo/frete/Zap · resto do checklist só-teste.
 
-### 🟡 Só no teste — **09/12** · Fretes e pedidos online
+### 🟢 Pronto para produção — **09/12** · Fretes e pedidos online · **entra no corte 18/12**
 
 Frete por bairro configurado manualmente na Gestão. Botão **Pedidos online** no PDV com fila separada, **Assumir** e **Retomar**. Migração `0165_catalogo_frete_bairro`, dois campos. Pacote aplicado e conferido em cópia isolada da base de produção para o Cursor revisar. Ver `docs/ENTREGA-CURSOR-CATALOGO-PEDIDOS-ONLINE.md`.
 
 
-### 🟡 Só no teste — **09/12** · Indicador de localização do catálogo
+### 🟢 Pronto para produção — **09/12** · Indicador de localização do catálogo · **entra no corte 18/12**
 
 A rodinha acompanha a busca do GPS e a consulta do endereço, sem migração. Chromium móvel confirmou os estados de espera, sucesso, permissão negada e movimento reduzido. O Nominatim confirmou Jacupiranga no ponto de referência do Centro pela prévia. Suíte do catálogo: 37 testes em PostgreSQL.
 
-### 🟡 Só no teste — **09/12** · WhatsApp e bairros do catálogo
+### 🟢 Pronto para produção — **09/12** · WhatsApp e bairros do catálogo · **entra no corte 18/12**
 
 | Pacote | Status | Migração | Prova |
 | ------ | ------ | -------- | ----- |
-| Confirmação e endereço do catálogo | 🟡 Só no teste | Sem migração | 37 testes no PostgreSQL · Chromium móvel com GPS simulado |
+| Confirmação e endereço do catálogo | 🟢 pronto para produção (corte 18/12) | Sem migração | 37 testes no PostgreSQL · Chromium móvel com GPS simulado |
 
 O comprovante abre o WhatsApp da loja com o número do pedido. Entrega só em Jacupiranga, com seletor dos 50 bairros e localidades do Agro Consulta. Se o GPS não confirmar a cidade, o cliente pode preencher o endereço manualmente.
 
 
-### 🟡 Só no teste — **09/12** · Operação comercial do catálogo
+### 🟢 Pronto para produção — **09/12** · Operação comercial do catálogo · **entra no corte 18/12**
 
 | Pacote | Status | Migração | Prova |
 | ------ | ------ | -------- | ----- |
-| Operação comercial do catálogo | 🟡 Só no teste | `produtos.0164_catalogo_operacao` · três tabelas | 35 testes no PostgreSQL da nuvem · Chromium celular e PC · migração em banco descartável |
+| Operação comercial do catálogo | 🟢 pronto para produção (corte 18/12) | `produtos.0164_catalogo_operacao` · três tabelas | 35 testes no PostgreSQL da nuvem · Chromium celular e PC · migração em banco descartável |
 
 Reenvio seguro, validações e limite de requisições. Gestão com cobertura por cidade ou localidade e indicadores de visitantes, produtos, carrinho e início do pedido. Falta definir a cobertura comercial, as condições de frete grátis ou pago e as exceções rurais. A lista começa vazia. Procedimento em `docs/CATALOGO-OPERACAO-COMERCIAL.md`.
 
