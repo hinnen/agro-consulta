@@ -55,11 +55,10 @@
         <h2 class="text-lg font-bold text-slate-900">Tamanhos deste card</h2>
         <button type="button" id="dl-modal-x" class="min-h-[44px] min-w-[44px] rounded-lg border border-slate-300 bg-white font-black">✕</button>
       </div>
-      <p class="text-sm text-slate-600 mb-3">Busca igual ao Cadastro. Ligue o outro pacote neste card ou desligue. Grava o mesmo dado da aba Delivery.</p>
-      <input type="search" id="dl-emb-q" autocomplete="off" placeholder="Buscar nome ou GM para ligar neste card…"
+      <p class="text-sm text-slate-600 mb-3">Busca igual ao Cadastro. Uma lista só: no mesmo produto o botão é <b>Ligar</b> ou <b>Desligar</b>.</p>
+      <input type="search" id="dl-emb-q" autocomplete="off" placeholder="Buscar nome ou GM…"
         class="w-full min-h-[44px] px-3 rounded-lg border border-emerald-600 text-sm font-semibold mb-2" />
-      <div id="dl-emb-busca" class="hidden mb-3 space-y-1"></div>
-      <ul id="dl-modal-list" class="space-y-2 text-sm"></ul>
+      <div id="dl-emb-busca" class="space-y-1 text-sm"><p class="text-slate-500">Digite para buscar.</p></div>
     </div>
   </div>
 
@@ -194,20 +193,14 @@
       tmrEmb = setTimeout(buscarIrmao, 280);
     });
     document.getElementById("dl-emb-busca").addEventListener("click", function (ev) {
-      var b = ev.target.closest("[data-ligar]");
+      var b = ev.target.closest("[data-toggle-emb]");
       if (!b || !cardEmbId) return;
-      var pid = b.getAttribute("data-ligar");
+      var pid = b.getAttribute("data-toggle-emb");
       var rot = b.getAttribute("data-rotulo") || "";
       if (!pid || pid === cardEmbId) return;
-      if (cardEmb.some(function (e) { return e.produto_id === pid; })) return;
-      cardEmb.push({ produto_id: pid, rotulo: rot });
-      gravarEmbalagens();
-    });
-    document.getElementById("dl-modal-list").addEventListener("click", function (ev) {
-      var b = ev.target.closest("[data-desligar]");
-      if (!b || !cardEmbId) return;
-      var pid = b.getAttribute("data-desligar");
-      cardEmb = cardEmb.filter(function (e) { return e.produto_id !== pid; });
+      var ja = cardEmb.some(function (e) { return e.produto_id === pid; });
+      if (ja) cardEmb = cardEmb.filter(function (e) { return e.produto_id !== pid; });
+      else cardEmb.push({ produto_id: pid, rotulo: rot });
       gravarEmbalagens();
     });
 
@@ -242,24 +235,10 @@
       cardEmb = [];
     }
 
-    function renderEmbalagens() {
-      var ul = document.getElementById("dl-modal-list");
-      if (!cardEmb.length) {
-        ul.innerHTML = "<li class='text-slate-500'>Só este cadastro neste card. Busque outro GM acima para ligar.</li>";
-        return;
-      }
-      ul.innerHTML = cardEmb.map(function (t) {
-        return "<li class='rounded-lg border border-slate-200 px-3 py-2 flex items-center justify-between gap-2'>" +
-          "<span><b>" + esc(t.rotulo || t.nome || "") + "</b> · " + esc(t.nome || "") + " · " + esc(t.codigo || t.produto_id) + "</span>" +
-          "<button type='button' data-desligar='" + esc(t.produto_id) + "' class='min-h-[40px] px-3 rounded-lg border border-slate-300 bg-white font-bold'>Desligar</button></li>";
-      }).join("");
-    }
-
     function abrirEditorTamanhos(id) {
       cardEmbId = id;
       document.getElementById("dl-emb-q").value = "";
-      document.getElementById("dl-emb-busca").classList.add("hidden");
-      document.getElementById("dl-emb-busca").innerHTML = "";
+      document.getElementById("dl-emb-busca").innerHTML = "<p class='text-slate-500'>Digite para buscar.</p>";
       fetch("/api/produtos/gestao/delivery/grupo/?produto_id=" + encodeURIComponent(id), { credentials: "same-origin" })
         .then(function (r) { return r.json(); })
         .then(function (d) {
@@ -272,7 +251,6 @@
               codigo: t.codigo || ""
             };
           });
-          renderEmbalagens();
           document.getElementById("dl-modal").classList.remove("hidden");
           document.getElementById("dl-modal").classList.add("flex");
           document.getElementById("dl-emb-q").focus();
@@ -291,7 +269,7 @@
               codigo: t.codigo || ""
             };
           });
-          renderEmbalagens();
+          buscarIrmao();
           load();
         });
     }
@@ -300,8 +278,7 @@
       var q = (document.getElementById("dl-emb-q").value || "").trim();
       var box = document.getElementById("dl-emb-busca");
       if (q.length < 2) {
-        box.classList.add("hidden");
-        box.innerHTML = "";
+        box.innerHTML = "<p class='text-slate-500'>Digite para buscar.</p>";
         return;
       }
       fetch("/api/produtos/gestao/delivery/lista/?pagina=1&por_pagina=20&q=" + encodeURIComponent(q), { credentials: "same-origin" })
@@ -309,21 +286,21 @@
         .then(function (d) {
           var itens = ((d && d.itens) || []).filter(function (it) { return String(it.id) !== cardEmbId; });
           if (!itens.length) {
-            box.innerHTML = "<p class='text-sm text-slate-500'>Nada nesta busca.</p>";
-            box.classList.remove("hidden");
+            box.innerHTML = "<p class='text-slate-500'>Nada nesta busca.</p>";
             return;
           }
           box.innerHTML = itens.map(function (it) {
             var ja = cardEmb.some(function (e) { return e.produto_id === it.id; });
             var rot = ((it.tamanhos || [])[0] || {}).rotulo || it.codigo || "";
-            return "<div class='flex items-center justify-between gap-2 rounded-lg border border-slate-200 px-3 py-2'>" +
-              "<span class='min-w-0'><b>" + esc(it.nome_vitrine) + "</b><br><span class='font-mono text-xs'>" + esc(it.codigo) + "</span></span>" +
-              (ja
-                ? "<span class='text-xs font-bold text-emerald-800'>Já neste card</span>"
-                : "<button type='button' data-ligar='" + esc(it.id) + "' data-rotulo='" + esc(rot) + "' class='min-h-[40px] px-3 rounded-lg bg-emerald-600 text-white font-bold'>Ligar</button>") +
+            var btnCls = ja
+              ? "min-h-[44px] min-w-[7.5rem] shrink-0 whitespace-nowrap px-3 rounded-lg border border-slate-300 bg-white text-sm font-bold text-slate-800"
+              : "min-h-[44px] min-w-[7.5rem] shrink-0 whitespace-nowrap px-3 rounded-lg bg-emerald-600 text-white text-sm font-bold";
+            var rotuloBtn = ja ? "Desligar" : "Ligar";
+            return "<div class='flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2'>" +
+              "<span class='min-w-0 flex-1'><b>" + esc(it.nome_vitrine) + "</b><br><span class='font-mono text-xs'>" + esc(it.codigo) + "</span></span>" +
+              "<button type='button' data-toggle-emb='" + esc(it.id) + "' data-rotulo='" + esc(rot) + "' class='" + btnCls + "'>" + rotuloBtn + "</button>" +
               "</div>";
           }).join("");
-          box.classList.remove("hidden");
         });
     }
 

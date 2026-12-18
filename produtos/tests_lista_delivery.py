@@ -181,6 +181,9 @@ class ListaDeliveryUrlsTests(SimpleTestCase):
         self.assertIn("data-act=\"grupo\"", lista)
         self.assertIn("dl-emb-q", lista)
         self.assertIn("Vincular tamanhos", lista)
+        self.assertIn("data-toggle-emb", lista)
+        self.assertIn("whitespace-nowrap", lista)
+        self.assertNotIn("id=\"dl-modal-list\"", lista)
         cadastro_js = Path("produtos/templates/produtos/_modal_editar_produto_cadastro_erp.inc.html").read_text(
             encoding="utf-8"
         )
