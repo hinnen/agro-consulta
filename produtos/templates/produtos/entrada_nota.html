@@ -1012,33 +1012,42 @@
       display: none !important;
     }
     .nfe-grade-itens col.nfe-col-foto {
-      width: 1%;
+      width: 2.75rem;
     }
     .nfe-grade-itens th.nfe-col-foto,
     .nfe-grade-itens td.nfe-col-foto {
-      width: 1%;
-      padding: 0 !important;
-      vertical-align: stretch !important;
-      line-height: 0;
+      width: 2.75rem;
+      min-width: 2.75rem;
+      max-width: 2.75rem;
+      padding: 0.2rem 0.15rem !important;
+      overflow: hidden;
+      vertical-align: top !important;
     }
-    /* Mesma lógica do Cadastro: height 1px estica a célula; a foto preenche a linha. */
     .nfe-grade-itens tbody > tr > td.nfe-col-foto {
-      height: 1px;
-      vertical-align: stretch !important;
+      vertical-align: top !important;
     }
     .nfe-foto-slot {
       display: block;
-      height: 100%;
-      aspect-ratio: 1 / 1;
+      box-sizing: border-box;
+      width: 2.4rem;
+      height: 2.4rem;
+      max-width: 2.4rem;
+      max-height: 2.4rem;
+      margin: 0 auto;
       overflow: hidden;
-      background: #e2e8f0;
+      border-radius: 0.3rem;
+      border: 1px solid rgb(226 232 240);
+      background: #fff;
     }
     .nfe-foto-thumb {
       display: block;
       width: 100%;
       height: 100%;
+      object-fit: contain;
+      background: #fff;
+    }
+    .nfe-foto-thumb.is-prod {
       object-fit: cover;
-      background: #e2e8f0;
     }
     .nfe-grade-itens col.nfe-col-desc {
       width: 22%;
@@ -1102,9 +1111,6 @@
     .nfe-grade-itens tbody > tr > td {
       vertical-align: top !important;
     }
-    .nfe-grade-itens tbody > tr > td.nfe-col-foto {
-      vertical-align: stretch !important;
-    }
     .nfe-grade-itens .in-cprod,
     .nfe-grade-itens .nfe-cod-catalogo {
       white-space: nowrap;
@@ -1114,6 +1120,9 @@
     }
     .nfe-grade-itens td.nfe-desc-cell {
       vertical-align: top !important;
+      overflow: hidden;
+      position: relative;
+      z-index: 1;
     }
     .nfe-grade-itens .nfe-desc-catalogo,
     .nfe-grade-itens .nfe-cod-catalogo,
@@ -8492,18 +8501,27 @@
     if (!tr || tr.dataset.nfeLinhaModo === 'compact') return;
     const img = tr.querySelector('.nfe-foto-thumb');
     if (!img) return;
+    const logo = String(typeof ENT_NFE_PLACEHOLDER_PROD_IMG !== 'undefined' ? ENT_NFE_PLACEHOLDER_PROD_IMG : '').trim()
+      || '/static/img/agro-mais-logo-buscador.png';
     const pid = String(tr.querySelector('.in-prod-id')?.value || '').trim();
+    img.hidden = false;
+    img.classList.remove('is-prod');
     img.onload = null;
     img.onerror = null;
-    img.removeAttribute('src');
-    img.hidden = true;
-    if (!entradaNfeProdutoIdErpValido(pid)) return;
+    const usarLogo = () => {
+      img.onerror = null;
+      img.classList.remove('is-prod');
+      img.hidden = false;
+      img.src = logo;
+    };
+    if (!entradaNfeProdutoIdErpValido(pid)) {
+      usarLogo();
+      return;
+    }
+    img.onerror = usarLogo;
     img.onload = () => {
       img.hidden = false;
-    };
-    img.onerror = () => {
-      img.hidden = true;
-      img.removeAttribute('src');
+      if (img.naturalWidth > 0) img.classList.add('is-prod');
     };
     img.src = `/api/produtos/foto/${encodeURIComponent(pid)}/?i=0&w=64`;
   }
@@ -8670,7 +8688,7 @@
 
     tr.innerHTML = `
       <td class="nfe-col-foto nfe-foto-cell">
-        <span class="nfe-foto-slot" aria-hidden="true"><img class="nfe-foto-thumb" alt="" width="30" height="30" loading="lazy" decoding="async" hidden></span>
+        <span class="nfe-foto-slot" aria-hidden="true"><img class="nfe-foto-thumb" alt="" width="38" height="38" loading="lazy" decoding="async" src="${String(typeof ENT_NFE_PLACEHOLDER_PROD_IMG !== 'undefined' ? ENT_NFE_PLACEHOLDER_PROD_IMG : '').replace(/"/g, '') || '/static/img/agro-mais-logo-buscador.png'}"></span>
       </td>
       <td class="nfe-desc-cell px-2 py-1">
         <input type="text" class="in-desc w-full min-w-0 rounded border border-slate-200 px-1 py-1 text-xs font-semibold" value="" title="Descrição da NF (fornecedor)">

@@ -635,7 +635,7 @@ Env opcional: `AGRO_NOVO_PRODUTO_COD_MIN` (piso da sequÃªncia; padrÃ£o **401
 ### 4.7 Entrada de nota fiscal
 
 - `/entrada-nota/` â€” wizard 8 passos (fornecedor â†’ â€¦ â†’ financeiro â†’ finalizar PIN).
-- **Grade itens (`NF-GRADE-FOTO-LARGURA` · 18/12 · 🟡 só no teste):** foto preenche a altura da linha (critério Cadastro); CÓD. GM sem quebrar; laterais do card justas.
+- **Grade itens (`NF-GRADE-FOTO-LARGURA` · 18/12 · 🟡 só no teste):** foto à esquerda, descrição ao lado (sem sobrepor); sem foto = logo da loja (não grava).
 - **Nº NF vazio (`NF-SEM-NUMERO` · 07/10):** ao confirmar fornecedor (ou no save/PIN/CP), gera código interno **`SEM-DDMM-XXXX`** — pesquisável no Contas a pagar; não parece NF real. «não tem» digitado continua válido.
 - **Dist DF-e (31/07):** certificado `NFE_DIST_DFE_*` **ou** `NFC_E_*`. Cursor PG só avança em **137/138**. Caixa de entrada PG (~80): Buscar grava · Pendentes antigas primeiro · Concluídas. Recuperar por chave se precisar. **XML** se nota antiga. **Buscar notas novas (22/10):** consulta **Centro + Vila fiscal** (`NFC_E_CNPJ` + `NFC_E_VILA_CNPJ`) — lista unificada com etiqueta da loja; override `NFE_DIST_DFE_CNPJS`.
 - **Só resumo / Ciência (05/08):** evento oficial **210210** no Ambiente Nacional; grava protocolo no PG, não repete e tenta baixar o XML completo para Carregar na grade.
@@ -1740,7 +1740,7 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 | Pacote | Status | Migrate | O quê |
 | ------ | ------ | ------- | ----- |
-| **NF-GRADE-FOTO-LARGURA** | 🟡 **só no teste** · VERSION **27.26.271** | **NÃO** | Itens da nota (etapa 2): largura útil; foto **preenche a altura da linha** (mesmo critério do Cadastro); CÓD. GM sem quebrar (`GM1576-24`); laterais do card mais justas. Miniatura `/api/produtos/foto/…?w=64`. |
+| **NF-GRADE-FOTO-LARGURA** | 🟡 **só no teste** · VERSION **27.26.274** | **NÃO** | Foto e descrição **separadas** (sem overlap). Sem foto = **logo da loja** (só visual, não grava). CÓD. GM numa linha. |
 
 **Tela:** `/entrada-nota/` · `produtos/templates/produtos/entrada_nota.html`. Sem loja.
 

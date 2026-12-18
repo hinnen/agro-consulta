@@ -1,6 +1,6 @@
 # BANANA ROTEIRO — ler isto **antes** do `banana.md`
 
-**Só no teste (18/12 · NF grade foto/largura):** **NF-GRADE-FOTO-LARGURA** · **v27.26.271** — foto preenche a linha; CÓD. GM sem quebrar; laterais justas. Sem migrate. Sem loja. Ver CHECKPOINT.
+**Só no teste (18/12 · NF grade foto/largura):** **NF-GRADE-FOTO-LARGURA** · **v27.26.274** — foto ao lado da descrição (sem overlap); sem foto = logo da loja. Sem migrate. Sem loja. Ver CHECKPOINT.
 
 **Só no teste (18/12 · ESC cadastro):** **CAD-ESC-FECHA** · **v27.26.268** — ESC fecha overlay/modal (Editar produto = Fechar). Sem migrate. Sem loja. Ver CHECKPOINT.
 
