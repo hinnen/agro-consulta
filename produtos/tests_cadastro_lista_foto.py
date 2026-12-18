@@ -16,8 +16,11 @@ class CadastroListaFotoTests(TestCase):
         i_nome = html.find('data-sort="nome"')
         self.assertGreater(i_foto, 0)
         self.assertGreater(i_nome, i_foto)
-        self.assertIn("cadastro_erp_panel.js' %}?v=33", html)
+        self.assertIn("cadastro_erp_panel.js' %}?v=34", html)
         self.assertIn("cadastro-foto-thumb", html)
+        self.assertIn("cadastro-foto-slot", html)
+        self.assertIn("padding: 0 !important", html)
+        self.assertIn("height: 1px", html)
 
     def test_js_lazy_e_colspan(self):
         js = (ROOT / "produtos/static/produtos/js/cadastro_erp_panel.js").read_text(

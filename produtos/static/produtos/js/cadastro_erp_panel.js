@@ -1248,11 +1248,12 @@
   function htmlFotoLista(p) {
     var src = urlFotoThumbLista(p && (p.imagem_thumb || p.imagem));
     if (!src) {
-      return '<td class="cadastro-col-foto px-2 py-2 align-middle" aria-hidden="true"><span class="cadastro-foto-ph"></span></td>';
+      return '<td class="cadastro-col-foto" aria-hidden="true"><span class="cadastro-foto-slot"><span class="cadastro-foto-ph"></span></span></td>';
     }
-    return '<td class="cadastro-col-foto px-2 py-2 align-middle">' +
-      '<img class="cadastro-foto-thumb" src="' + escapeHtml(src) + '" alt="" width="36" height="36" loading="lazy" decoding="async" onerror="this.replaceWith(Object.assign(document.createElement(\'span\'),{className:\'cadastro-foto-ph\'}))" />' +
-      '</td>';
+    return '<td class="cadastro-col-foto">' +
+      '<span class="cadastro-foto-slot">' +
+      '<img class="cadastro-foto-thumb" src="' + escapeHtml(src) + '" alt="" loading="lazy" decoding="async" onerror="this.replaceWith(Object.assign(document.createElement(\'span\'),{className:\'cadastro-foto-ph\'}))" />' +
+      '</span></td>';
   }
 
   function renderLista(produtos) {

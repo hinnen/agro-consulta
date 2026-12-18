@@ -47,24 +47,26 @@
     }
     .cadastro-erp-shell #cadastro-tabela-produtos th.cadastro-col-foto,
     .cadastro-erp-shell #cadastro-tabela-produtos td.cadastro-col-foto {
-      width: 2.75rem;
-      min-width: 2.75rem;
-      padding-left: clamp(0.35rem, 0.3rem + 0.2vw, 0.55rem);
-      padding-right: 0.35rem;
+      width: 1%;
+      padding: 0 !important;
+      vertical-align: stretch;
+      line-height: 0;
     }
-    .cadastro-foto-thumb {
-      width: 2.25rem;
-      height: 2.25rem;
-      object-fit: cover;
-      border-radius: 0.4rem;
-      background: #e2e8f0;
+    /* height:1px no td: a linha estica a célula; a foto preenche do divisor ao divisor. */
+    .cadastro-erp-shell #cadastro-tabela-produtos td.cadastro-col-foto {
+      height: 1px;
+    }
+    .cadastro-foto-slot {
       display: block;
+      height: 100%;
+      aspect-ratio: 1 / 1;
     }
+    .cadastro-foto-thumb,
     .cadastro-foto-ph {
       display: block;
-      width: 2.25rem;
-      height: 2.25rem;
-      border-radius: 0.4rem;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
       background: #e2e8f0;
     }
     .cadastro-erp-shell #cadastro-busca {
@@ -841,7 +843,7 @@
       });
     })();
   </script>
-  <script src="{% static 'produtos/js/cadastro_erp_panel.js' %}?v=33"></script>
+  <script src="{% static 'produtos/js/cadastro_erp_panel.js' %}?v=34"></script>
   <script src="{% static 'produtos/js/cadastro_erp_grupos.js' %}?v=4"></script>
 {% include "produtos/_screensaver_pin.html" with sspin_idle_min=5 sspin_gestao=1 %}
 </body>
