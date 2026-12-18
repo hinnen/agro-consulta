@@ -28,9 +28,9 @@
   var AREA_PC_KEY = 'agro_wa_pc_area_v1';
   var ESPERA_AVISO_KEY = 'agro_wa_pc_espera_aviso_v1';
   /**
-   * Intervalo do bip Esperando:
-   * - Ensaio (prova): 30 s — só para testar rápido (window.__WA_ENSAIO_ESPERA_BIP_MS).
-   * - Loja / merge: 5 min (padrão). Nunca deixar 30 s na loja.
+   * Intervalo do som Esperando:
+   * - Ensaio (prova): 15 s via window.__WA_ENSAIO_ESPERA_BIP_MS.
+   * - Loja / merge: 5 min (padrão). Nunca deixar 15 s na loja.
    */
   var ESPERA_BIP_MS =
     (function () {
@@ -229,18 +229,15 @@
   }
 
   /**
-   * Lembrete Esperando — NÃO copiar bips do PDV.
-   * MP3 embutido (window.__WA_ESPERA_SOM_URL). Fallback 350 Hz só se o MP3
-   * falhar de verdade (rede/decode) — NÃO no NotAllowedError (aí é unlock).
-   *
-   * Chrome/PWA: precisa 1º gesto (pointerdown) antes do play().
+   * Lembrete Esperando = MP3 do Renan (window.__WA_ESPERA_SOM_URL).
+   * Sem sine 350 Hz. Chrome exige 1º clique (pointerdown) antes do play.
+   * Cada toque usa um Audio() novo + blob pré-carregado (evita elemento travado).
    */
-  var esperaSomEl = null;
-  var esperaAudioCtx = null;
+  var esperaSomBlobUrl = '';
+  var esperaSomPreloadOk = false;
   var esperaAudioLiberado = false;
   var esperaSomUnlockBound = false;
-  var esperaSomPlayGen = 0;
-  var ESPERA_SOM_VOL = 0.4;
+  var ESPERA_SOM_VOL = 0.45;
 
   function urlEsperaSom() {
     try {
@@ -250,6 +247,10 @@
     return '/static/produtos/sounds/espera-lembrete.mp3';
   }
 
+  function srcEsperaSom() {
+    return esperaSomBlobUrl || urlEsperaSom();
+  }
+
   function pintarDicaSomEspera(mostrar) {
     if (ehCel) return;
     var el = $('wa-espera-som-dica');
@@ -257,158 +258,69 @@
     el.classList.toggle('hidden', !mostrar);
   }
 
-  function garantirEsperaSomEl() {
+  function prepararEsperaSom() {
+    if (ehCel) return;
     var url = urlEsperaSom();
-    if (!esperaSomEl) {
-      esperaSomEl = new Audio();
-      esperaSomEl.preload = 'auto';
-      try {
-        esperaSomEl.playsInline = true;
-      } catch (ePi) {}
-      esperaSomEl.setAttribute('playsinline', 'playsinline');
-    }
-    if (url && esperaSomEl.getAttribute('data-src') !== url) {
-      esperaSomEl.src = url;
-      esperaSomEl.setAttribute('data-src', url);
-      try {
-        esperaSomEl.load();
-      } catch (eLoad) {}
-    }
-    return esperaSomEl;
-  }
-
-  function garantirEsperaAudioCtx() {
-    if (!esperaAudioCtx) {
-      try {
-        esperaAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      } catch (e) {
-        return null;
-      }
-    }
-    return esperaAudioCtx;
-  }
-
-  function bipEsperandoFallback350() {
     try {
-      var ctx = garantirEsperaAudioCtx();
-      if (!ctx) return;
-      if (ctx.state === 'suspended') {
-        ctx.resume().catch(function () {});
-      }
-      var o = ctx.createOscillator();
-      var g = ctx.createGain();
-      o.type = 'sine';
-      o.frequency.value = 350;
-      g.gain.value = 0.04;
-      o.connect(g);
-      g.connect(ctx.destination);
-      o.start();
-      o.stop(ctx.currentTime + 0.25);
-    } catch (e) {}
+      fetch(url, { credentials: 'same-origin', cache: 'force-cache' })
+        .then(function (r) {
+          if (!r || !r.ok) throw new Error('http');
+          return r.blob();
+        })
+        .then(function (blob) {
+          if (!blob || !blob.size) throw new Error('empty');
+          if (esperaSomBlobUrl) {
+            try {
+              URL.revokeObjectURL(esperaSomBlobUrl);
+            } catch (eRev) {}
+          }
+          esperaSomBlobUrl = URL.createObjectURL(blob);
+          esperaSomPreloadOk = true;
+        })
+        .catch(function () {
+          /* Mantém URL estática; play() ainda pode funcionar. */
+          esperaSomPreloadOk = false;
+        });
+    } catch (eFetch) {}
   }
 
-  function marcarSomBloqueado() {
-    if (esperaAudioLiberado) return;
-    pintarDicaSomEspera(true);
-  }
-
-  function tocarMp3Espera(opts) {
-    opts = opts || {};
-    var a = garantirEsperaSomEl();
-    var gen = ++esperaSomPlayGen;
-    a.muted = false;
-    a.volume = ESPERA_SOM_VOL;
-
-    function disparar() {
-      if (gen !== esperaSomPlayGen) return;
-      try {
-        if (a.readyState > 0) a.currentTime = 0;
-      } catch (eRew) {}
-      var p = a.play();
-      if (!p || typeof p.then !== 'function') {
-        esperaAudioLiberado = true;
-        pintarDicaSomEspera(false);
-        return;
-      }
-      p.then(function () {
-        if (gen !== esperaSomPlayGen) return;
-        esperaAudioLiberado = true;
-        pintarDicaSomEspera(false);
-      }).catch(function (err) {
-        if (gen !== esperaSomPlayGen) return;
-        var nome = err && err.name ? String(err.name) : '';
-        if (nome === 'AbortError') return;
-        if (nome === 'NotAllowedError') {
-          marcarSomBloqueado();
-          amarrarUnlockSomEspera();
-          /* Não cair no 350: o gesto ainda não liberou. */
-          return;
-        }
-        /* Rede/decode: um retry com Audio novo; só então 350. */
-        if (!opts.retried) {
-          try {
-            esperaSomEl = null;
-            tocarMp3Espera({ retried: true, allowFallback: opts.allowFallback });
-            return;
-          } catch (eRetry) {}
-        }
-        if (opts.allowFallback !== false) bipEsperandoFallback350();
-      });
-    }
-
-    if (a.readyState >= 2) {
-      disparar();
+  function tocarMp3Espera() {
+    if (ehCel) return;
+    if (lerEsperaAviso().mudo) return;
+    if (!esperaAudioLiberado) {
+      pintarDicaSomEspera(true);
+      amarrarUnlockSomEspera();
       return;
     }
-    var onReady = function () {
-      a.removeEventListener('canplay', onReady);
-      a.removeEventListener('canplaythrough', onReady);
-      disparar();
-    };
-    a.addEventListener('canplay', onReady);
-    a.addEventListener('canplaythrough', onReady);
     try {
-      a.load();
-    } catch (eL2) {}
-    /* Se já estiver pronto (cache), canplay pode não disparar de novo. */
-    setTimeout(function () {
-      if (gen !== esperaSomPlayGen) return;
-      if (a.readyState >= 2) {
-        a.removeEventListener('canplay', onReady);
-        a.removeEventListener('canplaythrough', onReady);
-        disparar();
+      var a = new Audio(srcEsperaSom());
+      a.preload = 'auto';
+      a.volume = ESPERA_SOM_VOL;
+      try {
+        a.playsInline = true;
+      } catch (ePi) {}
+      var p = a.play();
+      if (p && typeof p.catch === 'function') {
+        p.catch(function (err) {
+          var nome = err && err.name ? String(err.name) : '';
+          if (nome === 'NotAllowedError') {
+            esperaAudioLiberado = false;
+            pintarDicaSomEspera(true);
+            amarrarUnlockSomEspera();
+          }
+          /* Sem fallback 350 Hz — se o MP3 falhar, silêncio + dica. */
+        });
       }
-    }, 400);
+    } catch (ePlay) {}
   }
 
   function liberarSomEsperaPorGesto() {
     if (ehCel) return;
+    var ja = esperaAudioLiberado;
     esperaAudioLiberado = true;
     pintarDicaSomEspera(false);
-    try {
-      var ctx = garantirEsperaAudioCtx();
-      if (ctx && ctx.state === 'suspended') ctx.resume().catch(function () {});
-    } catch (eCtx) {}
-    /* Um único play no gesto — sem pause/replay (evitava AbortError → 350 Hz). */
-    if (!lerEsperaAviso().mudo && lastEsperando > 0) {
-      tocarMp3Espera({ allowFallback: true });
-      return;
-    }
-    /* Sem fila: só desbloqueia o elemento (volume mínimo). */
-    try {
-      var a = garantirEsperaSomEl();
-      a.volume = 0.01;
-      var p = a.play();
-      if (p && typeof p.then === 'function') {
-        p.then(function () {
-          try {
-            a.pause();
-            a.currentTime = 0;
-          } catch (e0) {}
-          a.volume = ESPERA_SOM_VOL;
-        }).catch(function () {});
-      }
-    } catch (eUnlock) {}
+    if (ja) return;
+    if (!lerEsperaAviso().mudo && lastEsperando > 0) tocarMp3Espera();
   }
 
   function amarrarUnlockSomEspera() {
@@ -419,19 +331,15 @@
       document.removeEventListener('pointerdown', once, true);
       document.removeEventListener('keydown', once, true);
       document.removeEventListener('touchstart', once, true);
+      esperaSomUnlockBound = false;
     };
     document.addEventListener('pointerdown', once, true);
     document.addEventListener('keydown', once, true);
     document.addEventListener('touchstart', once, true);
   }
 
-  function bipEsperando(forcarAposUnlock) {
-    if (ehCel) return;
-    if (lerEsperaAviso().mudo) return;
-    if (!esperaAudioLiberado && !forcarAposUnlock) {
-      amarrarUnlockSomEspera();
-    }
-    tocarMp3Espera({ allowFallback: !!esperaAudioLiberado || !!forcarAposUnlock });
+  function bipEsperando() {
+    tocarMp3Espera();
   }
 
   function lerAreaPc() {
@@ -599,7 +507,12 @@
       return;
     }
     if (esperaBipTimer) return;
-    bipEsperando();
+    /* Não toca no boot (autoplay bloqueia). Espera 1º clique; timer já arma. */
+    if (esperaAudioLiberado) bipEsperando();
+    else {
+      pintarDicaSomEspera(true);
+      amarrarUnlockSomEspera();
+    }
     esperaBipTimer = window.setInterval(function () {
       if (lastEsperando <= 0) {
         pararBipEspera();
@@ -5123,11 +5036,14 @@
         p.mudo = !p.mudo;
         gravarEsperaAviso(p);
         pintarCtrlEspera();
-        /* Clique no botão = gesto: libera autoplay e toca se ligou o som. */
-        liberarSomEsperaPorGesto();
-        if (!p.mudo && lastEsperando > 0) bipEsperando(true);
+        /* Um único caminho: gesto libera + toca se ligou o som e há Esperando. */
+        if (!p.mudo) {
+          esperaAudioLiberado = false;
+          liberarSomEsperaPorGesto();
+        }
       });
     }
+    prepararEsperaSom();
     amarrarUnlockSomEspera();
   })();
   carregarEstado();
