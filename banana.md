@@ -1729,25 +1729,33 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 🟢 Pronto para envio — Lista do Delivery (cadastro) · 18/12
+### 🟢 Pronto para envio — Lista do Delivery (cadastro) · 18/12 · **aguarda frase+senha**
 
 | Pacote | Status | Migrate | O quê |
 | ------ | ------ | ------- | ----- |
-| **LISTA-DELIVERY-GESTAO** | 🟢 **pronto para envio à produção** | **NÃO** | Lista do Delivery no Cadastro produtos. Card Ligar/Desligar + Configurar. Ajuda no **?**. Vincular tamanhos (busca só ativo). Abrir cadastro = modal; Fechar volta com `foco`. |
+| **LISTA-DELIVERY-GESTAO** | 🟢 **pronto para produção** · **aguarda frase+senha** | **NÃO** | Lista do Delivery no Cadastro produtos. Card Ligar/Desligar + Configurar. Ajuda no **?**. Vincular tamanhos (busca só ativo). Abrir cadastro = modal; Fechar volta com `foco`. |
 
-**Prova:** `produtos.tests_lista_delivery` **14/14** · `manage.py check` OK · Chrome local: botão → lista 139 · busca GM0060 · Vincular · abrir/fechar cadastro. Sem `producao`.
+**Corte:** `c5870bff` sobre loja `ec7e237f` (**v27.26.243**). Alvo **v27.26.244**. Sem branch `deploy/` no remoto. Sem merge `teste`.
 
-**Não comprovado na loja:** vitrine `/catalogo/` ao vivo; cadastro detalhe (API legado 503 neste PC); Ligar/Desligar na tela (não clicamos pra não gravar de novo).
+**Scripts:** `bash scripts/cutover_loja_checklist_1812_lista_delivery.sh` → `DRY_OK`. **Na senha (vendas pausadas):** `bash scripts/cutover_loja_checklist_1812_lista_delivery.sh --exec "manda pra loja" 99738595`
 
-**Renan:** loja só com frase + senha. Ctrl+F5 → Cadastro → Lista do Delivery.
+**Docs:** `docs/DEPLOY-PREP-CHECKLIST-1812-lista-delivery.md` · volta `docs/ROLLBACK-CHECKLIST-1812-lista-delivery.md` → `ec7e237f`.
 
-### ✅ CHECKLIST ÚNICO — **18/12** · PACOTE Lista Delivery / cadastro · 🟢 **pronto para envio à produção**
+**Prova path:** tests **14/14** · `manage.py check` OK · dry-run corte 10 arquivos · Chrome local (chat anterior): botão → lista. Sem `producao`. Sem Chrome neste preparo.
+
+**Risco loja aberta:** o restart do Render pode derrubar PDV uns minutos — **pausar vendas**. Código **não** mexe em caixa, finalizar venda, NFC-e nem Repasse. A API Ligar/Desligar grava overlay Delivery (mesmo dado do cadastro).
+
+**Não comprovado:** vitrine `/catalogo/` ao vivo na loja; concorrência Postgres; Ligar/Desligar de verdade neste chat (não gravar na loja).
+
+**Renan:** falta pausa + frase + senha. Depois Ctrl+F5 → Cadastro → Lista do Delivery.
+
+### ✅ CHECKLIST ÚNICO — **18/12** · PACOTE Lista Delivery / cadastro · 🟢 **pronto para produção** · aguarda senha
 
 | # | Pacote | Status | Migrate | Prova |
 | - | ------ | ------ | ------- | ----- |
-| 1 | **LISTA-DELIVERY-GESTAO** | 🟢 Pronto | **NÃO** | tests **14/14** · Chrome path OK · `teste` @ `912ae203` · v27.26.263+ |
+| 1 | **LISTA-DELIVERY-GESTAO** | 🟢 PREP `c5870bff` · alvo **v27.26.244** | **NÃO** | tests **14/14** · dry-run `DRY_OK` · `teste` @ `912ae203`+ |
 
-Não merge `teste` inteiro. Sem frase+senha = sem loja.
+Não merge `teste` inteiro. **Sem frase+senha = sem loja.** Fora: catálogo/frete · Zap · resto do checklist só-teste.
 
 ### ✅ CHECKLIST ÚNICO — **17/12b** · no ar · colar foto + cofrinhos · v27.26.243
 
