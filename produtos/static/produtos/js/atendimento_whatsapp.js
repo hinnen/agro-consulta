@@ -342,6 +342,7 @@
             esperaAudioLiberado = false;
             pintarDicaSomEspera(true);
             amarrarUnlockSomEspera();
+            pintarCtrlEspera();
           }
           /* Sem fallback 350 Hz — se o MP3 falhar, silêncio + dica. */
         });
@@ -375,10 +376,23 @@
     var ja = esperaAudioLiberado;
     esperaAudioLiberado = true;
     pintarDicaSomEspera(false);
+    pintarCtrlEspera();
     if (ja) return;
     if (!lerEsperaAviso().mudo && lastEsperando > 0) {
       tocarMp3Espera();
       /* Timer pode ter armado enquanto o som estava bloqueado — realinha a partir deste toque. */
+      reiniciarTimerBipEspera();
+    }
+  }
+
+  /** Reativa fila: toca agora (gesto do clique) e realinha o tick. */
+  function reativarSomEsperaAgora() {
+    if (ehCel) return;
+    esperaAudioLiberado = true;
+    pintarDicaSomEspera(false);
+    pintarCtrlEspera();
+    if (lastEsperando > 0) {
+      tocarMp3Espera();
       reiniciarTimerBipEspera();
     }
   }
@@ -5124,10 +5138,13 @@
         var p = lerEsperaAviso();
         p.mudo = !p.mudo;
         gravarEsperaAviso(p);
-        if (p.mudo) pararMp3Espera();
-        pintarCtrlEspera();
-        /* Ao reativar: este clique já vale como gesto e toca se houver Esperando. */
-        if (!p.mudo) liberarSomEsperaPorGesto();
+        if (p.mudo) {
+          pararMp3Espera();
+          pintarCtrlEspera();
+          return;
+        }
+        /* Não usar só liberarSom: se já estava «liberado», ele retornava sem tocar. */
+        reativarSomEsperaAgora();
       });
     }
     var btnLiberar = $('wa-espera-liberar');
@@ -5135,12 +5152,11 @@
       btnLiberar.addEventListener('click', function () {
         if (lerEsperaAviso().mudo) return;
         liberarSomEsperaPorGesto();
-        pintarCtrlEspera();
       });
     }
     var rangeVol = $('wa-espera-vol');
     if (rangeVol) {
-      var aplicarVolUi = function (preview) {
+      var aplicarVolUi = function () {
         var pct = parseInt(rangeVol.value, 10);
         if (!(pct >= 0)) pct = 0;
         if (pct > 100) pct = 100;
@@ -5150,17 +5166,15 @@
         var pctEl = $('wa-espera-vol-pct');
         if (pctEl) pctEl.textContent = pct + '%';
         rangeVol.setAttribute('aria-valuenow', String(pct));
-        if (preview && esperaAudioLiberado && !p.mudo) tocarMp3Espera();
-      };
-      rangeVol.addEventListener('input', function () {
-        aplicarVolUi(false);
+        /* Só ajusta o áudio em curso — não reinicia o Sans nem o tick. */
         if (esperaAudioAtual) {
-          try { esperaAudioAtual.volume = volEsperaSom(); } catch (eV) {}
+          try {
+            esperaAudioAtual.volume = volEsperaSom();
+          } catch (eV) {}
         }
-      });
-      rangeVol.addEventListener('change', function () {
-        aplicarVolUi(true);
-      });
+      };
+      rangeVol.addEventListener('input', aplicarVolUi);
+      rangeVol.addEventListener('change', aplicarVolUi);
     }
     prepararEsperaSom();
     amarrarUnlockSomEspera();
