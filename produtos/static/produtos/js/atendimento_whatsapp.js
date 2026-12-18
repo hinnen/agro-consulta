@@ -283,7 +283,6 @@
   }
 
   function aplicarBadgeIcone(nEsp) {
-    if (ehCel) return;
     try {
       if (navigator.setAppBadge) {
         if (nEsp > 0) navigator.setAppBadge(nEsp);
@@ -434,13 +433,25 @@
   }
 
   function aplicarEsperandoUi(esp) {
-    if (ehCel) return;
     var nEsp = totEsperandoArea(esp);
     lastEsperando = nEsp;
+    /* Badge PWA também no celular; bip/pisca/mudo ficam só no computador. */
     aplicarBadgeIcone(nEsp);
+    if (ehCel) return;
     syncBipEspera(nEsp);
     syncPiscaEspera(nEsp);
     pintarCtrlEspera();
+  }
+
+  function filtrarEsperaPorArea(rows) {
+    if (loja !== 'espera') return rows || [];
+    var area = lerAreaPc();
+    if (area === 'todas') return rows || [];
+    return (rows || []).filter(function (c) {
+      var l = String((c && c.loja) || '');
+      if (area === 'vila') return l === 'vila';
+      return l === 'centro' || l === 'pendente' || l === '';
+    });
   }
 
   function pedirAviso() {
@@ -1077,6 +1088,8 @@
   function pintarLista(rows) {
     var el = $('wa-lista');
     if (!el) return;
+    /* Área do PC filtra a aba Esperando — badge, ícone e lista ficam iguais. */
+    if (loja === 'espera') rows = filtrarEsperaPorArea(rows);
     rows = aplicarFiltroLista(rows);
     if (!rows || !rows.length) {
       var dica =
@@ -4899,6 +4912,7 @@
       areaEl.addEventListener('change', function () {
         gravarAreaPc(areaEl.value);
         carregarEstado();
+        carregarLista();
       });
     }
     var mudoFila = $('wa-espera-mudo');
