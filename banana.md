@@ -1309,6 +1309,17 @@ Rotas: `backup-completo.xlsx` Â· `backup-abertos.zip` Â· `congelamento-statu
 | **Conferir** | Ctrl+F5 · Quem à esquerda do Off · Digite limpo · PIN retoma envio · Enter envia / Shift+Enter quebra linha. |
 | **OK Renan (ensaio)** | Enter · PIN auto · Quem («ficou»). |
 
+### Zap loja — pacote PIN edge limpo · 🟡 pronto · 18/12/2026
+
+| | |
+|---|---|
+| **Base** | Live `91e81109`. |
+| **Branch** | `cursor/zap-pin-loja-pack-ca39`. |
+| **SHA** | `60dc9ff6`. |
+| **O quê** | PIN edge Bugbot · Digite sobrevive · áudio/foto no clone após PIN. |
+| **TTL** | 15s **só** `AGRO_WA_TESTE`; loja ~45s. |
+| **Deploy** | **Não**. PC2 só com «pode mudar o Zap» + senha. |
+
 ### Zap ensaio — Digite + Quem ao lado do Off · 18/12/2026
 
 | | |

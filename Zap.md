@@ -89,7 +89,7 @@ Já está no ar. O Renan viu e fechou o assunto por agora. Depois mexe de novo.
 - Quem e o número ficam na mesma linha, com conversa aberta ou sem nenhuma. Não cobrem a busca.
 - 18/12 na loja (`75763e89` / HEAD docs `91e81109`): Enter · PIN auto · Quem à esquerda do Off (layout loja). Digite limpo.
 - Celular em faixas, sem a barra larga.
-- 18/12 **pacote limpo pronto** (branch `cursor/zap-pin-loja-pack-ca39`, em cima de `91e81109`): PIN edge Bugbot · Digite sobrevive · áudio/foto no clone após PIN. TTL 15s **só** com `AGRO_WA_TESTE` (loja ~45s). **Ainda fora da loja** — sobe só com «pode mudar o Zap» + senha.
+- 18/12 **pacote limpo pronto** `60dc9ff6` (branch `cursor/zap-pin-loja-pack-ca39`, base Live `91e81109`): PIN edge Bugbot · Digite sobrevive · áudio/foto no clone após PIN. TTL 15s **só** com `AGRO_WA_TESTE` (loja ~45s). **Ainda fora da loja** — sobe só com «pode mudar o Zap» + senha.
 
 Nada deste pacote novo na loja ainda.
 
