@@ -1,10 +1,6 @@
 # BANANA ROTEIRO — ler isto **antes** do `banana.md`
 
-**Só no teste (18/12 · NF grade foto/largura):** **NF-GRADE-FOTO-LARGURA** · **v27.26.274** — foto ao lado da descrição (sem overlap); sem foto = logo da loja. Sem migrate. Sem loja. Ver CHECKPOINT.
-
-**Só no teste (18/12 · ESC cadastro):** **CAD-ESC-FECHA** · **v27.26.268** — ESC fecha overlay/modal (Editar produto = Fechar). Sem migrate. Sem loja. Ver CHECKPOINT.
-
-**Só no teste (18/12 · Foto na lista cadastro):** **CAD-LISTA-FOTO** · **v27.26.273** — sem foto = logo da loja na lista. Sem migrate. Sem loja.
+**Pronto p/ produção (18/12 · foto cadastro + nota + ESC):** **CAD-LISTA-FOTO** + **NF-GRADE-FOTO-LARGURA** + **CAD-ESC-FECHA** · alvo **v27.26.274** sobre loja `0c3ad9a5`. Sem migrate. `./scripts/cutover_loja_checklist_1812_cad_nf_foto_esc.sh` (`DRY_OK`). Loja só frase+senha + pausa. Ver CHECKPOINT.
 
 **No ar (18/12 · v27.26.244):** Lista Delivery + catálogo (frete/0165 · GPS · Zap comprovante Jacupiranga · operação/0164). Corte `0c3ad9a5` sobre `ec7e237f`. Render `dep-dcio6l8m7kps73899d3g` Live **16:03 (São Paulo)**. Migrate **0164+0165** OK. `/healthz` 200. Ctrl+F5. Ver CHECKPOINT.
 
