@@ -2195,6 +2195,15 @@
     if (btnFecharEmbed) btnFecharEmbed.classList.add('hidden');
   }
 
+  document.addEventListener('keydown', function (eEscCad) {
+    if (eEscCad.key !== 'Escape') return;
+    if (!modalEdit || modalEdit.classList.contains('hidden')) return;
+    var subPrecos = document.getElementById('modal-precos-forma-pagamento');
+    if (subPrecos && !subPrecos.classList.contains('hidden')) return;
+    eEscCad.preventDefault();
+    fecharModal();
+  });
+
   function avisarEntradaNotaCadastro(tipo, produto) {
     if (!cadastroEmbedEntradaNota() || !window.parent || window.parent === window) return;
     try {
