@@ -1740,9 +1740,9 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 **Renan:** **Ctrl+F5** nos dois PDVs. Conferir colar foto no cadastro. Repasse: abrir **não** calcula; cofre só no botão.
 
-### 🟡 só no teste — **18/12** · lote NCM correção contab (delta)
+### 🟠 Loja — **18/12** · NCM correção contab (autorizado, **não gravou**)
 
-Lote fechado **33** fichas (`ncm-contab-20261218-delta`) montado; dry-run só em memória. Fora: 3 NCM ambíguos + código 416. Library `docs/prep-ncm-correcao-contab-1812.md`. **Não** aplicado na loja. **Não** pronto para produção até Renan pedir.
+Renan: «pode ser, pode grava junto» + senha. Lote **36** (3 ambíguos fechados; **416 fora**). Leitura `agro_db_o9rr`: **13** já iguais; **23** ainda para NCM (17 pet 1 kg `23099010`/`900` → `23091000`/`102`). **Gravação 0** — MCP Postgres só leitura; sem `DATABASE_URL`. Library `docs/conferencia-ncm-loja-20261218.md`. Sem push `producao`. Sem restart PDV.
 
 ### 🟢 Pronto para envio à produção — cofrinhos só no botão · 17/12 (absorvido no lote 17/12b)
 
