@@ -2982,15 +2982,101 @@
 
   function segurarAnexoAtePin(payload, textoVolta) {
     var guardado = clonarPayload(payload);
-    if (window.gmSspinAbrirSeErroPin && window.gmSspinAbrirSeErroPin('Digite o PIN para atender.', function () {
-      enviarPayload(guardado, textoVolta || '');
-    }, { titulo: 'Digite o PIN para atender' })) {
+    return pedirPinERetomarEnvio(guardado, textoVolta || '', 'Digite o PIN para atender.');
+  }
+
+  /** Abre PIN e retoma envio; cancelar / timeout solta a trava `aguardandoPinEnvio`. */
+  function pedirPinERetomarEnvio(payload, textoVolta, erroMsg) {
+    var msg = erroMsg || 'Digite o PIN para atender.';
+    var vivo = true;
+    // Clone na hora: o texto/blob tem que viver no payload, não no Digite.
+    var guardado = clonarPayload(payload);
+    var ehAnexo = payloadTemAnexo(guardado);
+    var textoGuardado = String(textoVolta || guardado.texto || '').trim();
+    if (!ehAnexo && !textoGuardado && $('wa-input')) {
+      textoGuardado = String($('wa-input').value || '').trim();
+    }
+    if (!ehAnexo && textoGuardado) {
+      guardado.texto = textoGuardado;
+    }
+    aguardandoPinEnvio = true;
+    var tSeg = window.setTimeout(function () {
+      if (!vivo) return;
+      soltarPin(true);
+      avisarEnvio('PIN demorou — tente de novo.');
+    }, 20000);
+    function restaurarDigite() {
+      if (ehAnexo || !textoGuardado || !$('wa-input')) return;
+      var atualDig = String($('wa-input').value || '').trim();
+      // Só não mexe se a pessoa já escreveu OUTRA mensagem na espera.
+      if (atualDig && atualDig !== textoGuardado) return;
+      $('wa-input').value = textoGuardado;
+      atualizarBarra();
+    }
+    // Digite fica visível durante o PIN (só mensagem de texto).
+    restaurarDigite();
+    function soltarPin(restaurar) {
+      if (!vivo) return;
+      vivo = false;
+      window.clearTimeout(tSeg);
+      aguardandoPinEnvio = false;
+      if (restaurar) restaurarDigite();
+    }
+    function retomarEnvio() {
+      if (!vivo) return;
+      vivo = false;
+      window.clearTimeout(tSeg);
+      aguardandoPinEnvio = false;
+      var p = clonarPayload(guardado);
+      // Áudio/anexo: mantém midia_b64/figurinha e reenvia sozinho após o PIN.
+      if (payloadTemAnexo(p)) {
+        if (!p.midia_b64 && !p.figurinha_id) {
+          avisarEnvio('Áudio/anexo perdido — envie de novo.');
+          return;
+        }
+        enviarPayload(p, '', { posPin: true });
+        return;
+      }
+      // Fonte da verdade = texto carimbado no clone. Digite vazio NÃO apaga o envio.
+      var atual = $('wa-input') ? String($('wa-input').value || '').trim() : '';
+      var textoFinal = String(p.texto || textoGuardado || '').trim();
+      if (atual && atual !== textoFinal) {
+        textoFinal = atual;
+      }
+      if (!textoFinal) {
+        avisarEnvio('Digite a mensagem e envie de novo.');
+        restaurarDigite();
+        return;
+      }
+      p.texto = textoFinal;
+      enviarPayload(p, textoFinal, { posPin: true });
+    }
+    if (typeof window.gmSspinGarantirOperador === 'function') {
+      window.gmSspinGarantirOperador(retomarEnvio, {
+        titulo: 'Digite o PIN para atender',
+        onCancel: function () {
+          soltarPin(true);
+        },
+      });
       return true;
     }
+    if (
+      window.gmSspinAbrirSeErroPin &&
+      window.gmSspinAbrirSeErroPin(msg, retomarEnvio, {
+        titulo: 'Digite o PIN para atender',
+        onCancel: function () {
+          soltarPin(true);
+        },
+      })
+    ) {
+      return true;
+    }
+    soltarPin(true);
     return false;
   }
 
-  function enviarPayload(payload, textoVolta) {
+  function enviarPayload(payload, textoVolta, optsEnvio) {
+    optsEnvio = optsEnvio || {};
     var btn = $('wa-send');
     if (!convId) {
       avisarEnvio('Abra uma conversa na lista antes de enviar.');
@@ -3000,51 +3086,18 @@
       avisarEnvio(aguardandoPinEnvio ? 'Digite o PIN para atender.' : 'Ainda enviando… aguarde 1 instante.');
       return;
     }
-    if (!nomeOperadorPin()) {
+    // Ensaio: TTL curto no servidor — passa pelo garantir (se fresco, segue na hora).
+    // posPin: evita loop depois que o PIN/garantir já liberou.
+    var ensaioPinCurto =
+      !optsEnvio.posPin && !!(window.__WA_ENSAIO_PIN_TTL_S && Number(window.__WA_ENSAIO_PIN_TTL_S) > 0);
+    if (!nomeOperadorPin() || ensaioPinCurto) {
       if (payloadTemAnexo(payload) && segurarAnexoAtePin(payload, textoVolta)) return;
-      aguardandoPinEnvio = true;
-      var retomarEnvio = function () {
-        aguardandoPinEnvio = false;
-        enviarPayload(payload, textoVolta);
-      };
-      var soltarPin = function () {
-        aguardandoPinEnvio = false;
-      };
-      if (typeof window.gmSspinGarantirOperador === 'function') {
-        window.gmSspinGarantirOperador(retomarEnvio, {
-          titulo: 'Digite o PIN para atender',
-          onCancel: soltarPin,
-        });
+      if (pedirPinERetomarEnvio(payload, textoVolta, 'Digite o PIN para atender.')) return;
+      if (!ensaioPinCurto) {
+        avisarEnvio('Digite o PIN para atender.');
+        trocarOperadorPin();
         return;
       }
-      if (
-        window.gmSspinAbrirSeErroPin &&
-        window.gmSspinAbrirSeErroPin('Digite o PIN para atender.', retomarEnvio, {
-          titulo: 'Digite o PIN para atender',
-        })
-      ) {
-        var tPin = Date.now();
-        var ivPin = window.setInterval(function () {
-          if (!aguardandoPinEnvio) {
-            window.clearInterval(ivPin);
-            return;
-          }
-          if (nomeOperadorPin()) return;
-          var root = document.getElementById('sspin-root');
-          if (!root) return;
-          var fechado =
-            root.getAttribute('aria-hidden') === 'true' || root.classList.contains('pointer-events-none');
-          if (fechado && Date.now() - tPin > 400) {
-            window.clearInterval(ivPin);
-            aguardandoPinEnvio = false;
-          }
-        }, 250);
-        return;
-      }
-      aguardandoPinEnvio = false;
-      avisarEnvio('Digite o PIN para atender.');
-      trocarOperadorPin();
-      return;
     }
     var tok = csrf();
     if (!tok) {
@@ -3126,28 +3179,18 @@
           if (pedePin) {
             try { localStorage.removeItem('gm_sspin_operador'); } catch (_) {}
             pintarOperadorPin();
-            if (payloadTemAnexo(payload)) {
-              var guardado = clonarPayload(payload);
-              if (aoEnviar) guardado._aoEnviar = aoEnviar;
-              if (window.gmSspinAbrirSeErroPin && window.gmSspinAbrirSeErroPin(j.erro || 'Digite o PIN para atender.', function () {
-                enviarPayload(guardado, textoVolta || '');
-              }, { titulo: 'Digite o PIN para atender' })) {
+            if (!aguardandoPinEnvio) {
+              var alvoPin = clonarPayload(payload);
+              if (aoEnviar) alvoPin._aoEnviar = aoEnviar;
+              var voltaPin = String(textoVolta || (payload && payload.texto) || '').trim();
+              // Clone + texto carimbado: Digite vazio após o clear do envio não mata o retomar.
+              if (pedirPinERetomarEnvio(alvoPin, voltaPin, j.erro || 'Digite o PIN para atender.')) {
                 return;
               }
             }
             if (textoVolta && $('wa-input')) {
               $('wa-input').value = textoVolta;
               atualizarBarra();
-            }
-            if (!aguardandoPinEnvio) {
-              aguardandoPinEnvio = true;
-              if (window.gmSspinAbrirSeErroPin && window.gmSspinAbrirSeErroPin(j.erro || 'Digite o PIN para atender.', function () {
-                aguardandoPinEnvio = false;
-                enviarPayload(payload, textoVolta);
-              }, { titulo: 'Digite o PIN para atender' })) {
-                return;
-              }
-              aguardandoPinEnvio = false;
             }
             trocarOperadorPin();
           }
