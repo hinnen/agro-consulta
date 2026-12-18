@@ -2989,6 +2989,9 @@
   function pedirPinERetomarEnvio(payload, textoVolta, erroMsg) {
     var msg = erroMsg || 'Digite o PIN para atender.';
     var vivo = true;
+    var textoGuardado = String(
+      textoVolta || (payload && payload.texto) || ($('wa-input') && $('wa-input').value) || ''
+    ).trim();
     aguardandoPinEnvio = true;
     var tSeg = window.setTimeout(function () {
       if (!vivo) return;
@@ -2996,11 +2999,12 @@
       avisarEnvio('PIN demorou — tente de novo.');
     }, 20000);
     function restaurarDigite() {
-      if (textoVolta && $('wa-input')) {
-        $('wa-input').value = textoVolta;
-        atualizarBarra();
-      }
+      if (!textoGuardado || !$('wa-input')) return;
+      $('wa-input').value = textoGuardado;
+      atualizarBarra();
     }
+    // Digite fica visível durante o PIN (não some a mensagem).
+    restaurarDigite();
     function soltarPin(restaurar) {
       if (!vivo) return;
       vivo = false;
@@ -3014,15 +3018,15 @@
       window.clearTimeout(tSeg);
       aguardandoPinEnvio = false;
       var p = clonarPayload(payload);
-      var volta = textoVolta;
-      // Digite vazio = manter payload (campo já foi limpo no envio).
-      // Digite com texto = operador editou; manda o atual.
+      var atual = $('wa-input') ? String($('wa-input').value || '').trim() : '';
+      var textoFinal = atual || textoGuardado;
+      var volta = textoFinal;
       if (!payloadTemAnexo(p)) {
-        var atual = $('wa-input') ? String($('wa-input').value || '') : '';
-        if (atual) {
-          p.texto = atual;
-          volta = atual;
-        }
+        p.texto = textoFinal;
+      }
+      if (!payloadTemAnexo(p) && !textoFinal) {
+        avisarEnvio('Digite a mensagem e envie de novo.');
+        return;
       }
       enviarPayload(p, volta);
     }
@@ -3147,13 +3151,13 @@
           if (pedePin) {
             try { localStorage.removeItem('gm_sspin_operador'); } catch (_) {}
             pintarOperadorPin();
-            // Não restaura o Digite antes do PIN: evita editar e depois reenviar texto velho.
             if (!aguardandoPinEnvio) {
               var alvoPin = payload;
               if (payloadTemAnexo(payload)) {
                 alvoPin = clonarPayload(payload);
                 if (aoEnviar) alvoPin._aoEnviar = aoEnviar;
               }
+              // pedirPinERetomarEnvio restaura o Digite com textoVolta/payload.
               if (pedirPinERetomarEnvio(alvoPin, textoVolta, j.erro || 'Digite o PIN para atender.')) {
                 return;
               }
