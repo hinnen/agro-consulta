@@ -2855,6 +2855,34 @@ def contar_nao_lidas() -> dict:
     return out
 
 
+def contar_esperando() -> dict:
+    """Conta conversas (não mensagens) na fila Esperando, por área.
+
+    Mesma regra da aba Esperando: aguardando resposta da loja ou ainda em pendente.
+    """
+    from django.db.models import Q
+
+    base = WhatsAppConversaAgro.objects.filter(arquivada=False).filter(
+        Q(aguardando_loja=True) | Q(loja=WhatsAppConversaAgro.LOJA_PENDENTE)
+    )
+    return {
+        "todas": int(base.count()),
+        WhatsAppConversaAgro.LOJA_CENTRO: int(
+            base.filter(
+                Q(loja=WhatsAppConversaAgro.LOJA_CENTRO)
+                | Q(loja=WhatsAppConversaAgro.LOJA_PENDENTE)
+                | Q(loja="")
+            ).count()
+        ),
+        WhatsAppConversaAgro.LOJA_VILA: int(
+            base.filter(loja=WhatsAppConversaAgro.LOJA_VILA).count()
+        ),
+        WhatsAppConversaAgro.LOJA_PENDENTE: int(
+            base.filter(loja=WhatsAppConversaAgro.LOJA_PENDENTE).count()
+        ),
+    }
+
+
 def _enfileirar_saida(
     conversa: WhatsAppConversaAgro,
     texto: str,
@@ -5051,6 +5079,24 @@ def marcar_enviadas(ids: list[int], *, erro: str = "", wa_id: str = "", ack: int
 
 def marcar_lidas(conversa_id: int) -> None:
     WhatsAppConversaAgro.objects.filter(pk=int(conversa_id)).update(nao_lidas=0)
+
+
+def marcar_nao_lida(conversa_id: int) -> tuple[bool, str]:
+    """Marca conversa como não lida (pontinho). Não mexe em aguardando_loja / Esperando."""
+    try:
+        cid = int(conversa_id)
+    except (TypeError, ValueError):
+        return False, "Conversa inválida."
+    if cid <= 0:
+        return False, "Conversa inválida."
+    try:
+        conv = WhatsAppConversaAgro.objects.get(pk=cid)
+    except WhatsAppConversaAgro.DoesNotExist:
+        return False, "Conversa não encontrada."
+    if int(conv.nao_lidas or 0) < 1:
+        conv.nao_lidas = 1
+        conv.save(update_fields=["nao_lidas"])
+    return True, ""
 
 
 def _ultima_msg_para_arquivo(conv: WhatsAppConversaAgro) -> WhatsAppMensagemAgro | None:

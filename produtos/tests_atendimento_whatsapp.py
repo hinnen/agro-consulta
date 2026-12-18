@@ -1053,6 +1053,45 @@ class ChamarHistoricoWhatsAppTests(TestCase):
         self.assertFalse(conv.aguardando_loja)
         self.assertEqual(serializar_conversa(conv)["status"], "ok")
 
+    def test_contar_esperando_e_marcar_nao_lida(self):
+        from produtos.atendimento_whatsapp_util import (
+            contar_esperando,
+            marcar_lidas,
+            marcar_nao_lida,
+        )
+
+        processar_entrada(
+            jid="5513999000777@s.whatsapp.net",
+            texto="Fila espera",
+            wa_id="esp-1",
+        )
+        conv = WhatsAppConversaAgro.objects.get()
+        conv.loja = WhatsAppConversaAgro.LOJA_CENTRO
+        conv.save(update_fields=["loja"])
+        marcar_lidas(conv.pk)
+        conv.refresh_from_db()
+        self.assertTrue(conv.aguardando_loja)
+        self.assertEqual(conv.nao_lidas, 0)
+        esp = contar_esperando()
+        self.assertGreaterEqual(esp["todas"], 1)
+        self.assertGreaterEqual(esp["centro"], 1)
+        ok, err = marcar_nao_lida(conv.pk)
+        self.assertTrue(ok)
+        self.assertEqual(err, "")
+        conv.refresh_from_db()
+        self.assertEqual(conv.nao_lidas, 1)
+        self.assertTrue(conv.aguardando_loja)
+        # Já respondida: não-lida não volta pra Esperando
+        from produtos.atendimento_whatsapp_util import enviar_loja
+
+        enviar_loja(conversa_id=conv.pk, texto="Respondi", autor="Loja")
+        conv.refresh_from_db()
+        self.assertFalse(conv.aguardando_loja)
+        marcar_nao_lida(conv.pk)
+        conv.refresh_from_db()
+        self.assertEqual(conv.nao_lidas, 1)
+        self.assertFalse(conv.aguardando_loja)
+
     def test_telefone_jid_e_novo(self):
         from produtos.atendimento_whatsapp_util import abrir_conversa_saida, telefone_para_jid
 

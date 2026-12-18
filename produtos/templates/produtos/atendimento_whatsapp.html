@@ -136,6 +136,15 @@
     <button type="button" class="wa-resumo-ver" id="wa-resumo-ver" aria-controls="wa-resumo-cards" aria-expanded="false">Ver detalhes ⌄</button>
   </section>
   <div class="wa-rail-foot">
+  <label class="wa-area-pc-wrap" title="Área deste PC p/ contador e bip de Esperando">
+    <span class="wa2-lbl">Área</span>
+    <select id="wa-area-pc" aria-label="Área do PC para Esperando">
+      <option value="todas">Todas</option>
+      <option value="centro">Centro</option>
+      <option value="vila">Vila</option>
+    </select>
+  </label>
+  <button type="button" id="wa-espera-mudo" class="wa-ico" title="Silenciar bip de Esperando" aria-pressed="false"><span class="wa2-lbl">Mudo fila</span></button>
   <button type="button" id="wa-pwa-instalar" title="Instalar como app no Chrome"><span class="wa2-lbl">Instalar no PC</span><svg class="wa2-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 20h14"/></svg></button>
   <button type="button" id="wa-trocar" class="wa-ico hidden" title="Desligar este Zap e ligar outro (QR ou código)"><span class="wa2-lbl">Trocar Zap</span><svg class="wa2-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8h12l-3.5-3.5M18 16H6l3.5 3.5"/></svg></button>
   </div>
@@ -226,7 +235,7 @@
 {% include "produtos/_wa_ficha.html" %}
 {% include "produtos/_wa_dlg.html" %}
 <form class="hidden" aria-hidden="true" id="wa-csrf-form">{% csrf_token %}</form>
-<script src="{% static 'produtos/js/atendimento_whatsapp.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'1' }}-pin-ttl15"></script>
+<script src="{% static 'produtos/js/atendimento_whatsapp.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'1' }}-espera-badge1"></script>
 <script>
 (function () {
   var DICA_KEY = "agro_wa_pc_pwa_dica_v1";

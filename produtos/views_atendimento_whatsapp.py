@@ -28,6 +28,7 @@ from produtos.atendimento_whatsapp_util import (
     abrir_conversa_busca,
     abrir_conversa_saida,
     buscar_contatos_envio,
+    contar_esperando,
     contar_nao_lidas,
     definir_loja,
     enviar_loja,
@@ -52,6 +53,7 @@ from produtos.atendimento_whatsapp_util import (
     listar_fotos_pendentes,
     marcar_enviadas,
     marcar_lidas,
+    marcar_nao_lida,
     arquivar_conversa,
     reabrir_conversa,
     aplicar_arquivo_zap,
@@ -438,6 +440,7 @@ def api_atendimento_whatsapp_estado(request):
             "ok": True,
             "ponte": serializar_ponte(),
             "nao_lidas": contar_nao_lidas(),
+            "esperando": contar_esperando(),
             "bot": {
                 "separar_lojas": cfg_flag(cfg, "separar_lojas"),
                 "xfer_avisar_cliente": cfg_flag(cfg, "xfer_avisar_cliente", default=True),
@@ -611,6 +614,21 @@ def api_atendimento_whatsapp_marcar_lida(request):
     if cid <= 0:
         return JsonResponse({"ok": False, "erro": "Conversa inválida."}, status=400)
     marcar_lidas(cid)
+    return JsonResponse({"ok": True})
+
+
+@login_required_zap_api
+@require_POST
+def api_atendimento_whatsapp_marcar_nao_lida(request):
+    """Só unread (pontinho). Não recoloca em Esperando se a loja já respondeu."""
+    data = _json_body(request) or {}
+    try:
+        cid = int(data.get("conversa_id") or request.POST.get("conversa_id") or 0)
+    except (TypeError, ValueError):
+        cid = 0
+    ok, err = marcar_nao_lida(cid)
+    if not ok:
+        return JsonResponse({"ok": False, "erro": err or "Não marcou."}, status=400)
     return JsonResponse({"ok": True})
 
 

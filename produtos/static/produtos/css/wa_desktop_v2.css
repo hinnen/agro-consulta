@@ -432,6 +432,30 @@
     font-size: 12px; line-height: 16px; font-weight: 600;
   }
   html[data-wa-skin="v2"] .wa-skin .wa-badge.is-zero { display: none; }
+  html[data-wa-skin="v2"] .wa-skin .wa-badge.wa-badge-pisca {
+    color: #fb923c !important;
+    font-weight: 800;
+    animation: wa-espera-pisca 1.2s ease-in-out infinite;
+  }
+  @keyframes wa-espera-pisca {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.25; }
+  }
+  html[data-wa-skin="v2"] .wa-skin .wa-top .wa-area-pc-wrap {
+    display: flex; flex-direction: column; gap: 2px; width: 100%;
+    color: #ecfdf5; font-size: 11px; font-weight: 700;
+  }
+  html[data-wa-skin="v2"] .wa-skin .wa-top .wa-area-pc-wrap select {
+    width: 100%; border-radius: 8px; border: 1px solid #134e4a;
+    background: #0f3d3a; color: #ecfdf5; font-size: 12px; font-weight: 700;
+    padding: 4px 6px;
+  }
+  html[data-wa-skin="v2"] .wa-skin .wa-top #wa-espera-mudo {
+    order: 10; width: 100%; justify-content: flex-start;
+  }
+  html[data-wa-skin="v2"] .wa-skin .wa-top #wa-espera-mudo.is-mudo {
+    color: #fdba74; border-color: #fb923c;
+  }
 
   /* ---------- Lista de conversas: item 76 (72 + 4), raio 12, avatar 48 ---------- */
   html[data-wa-skin="v2"] .wa-skin #wa-lista,

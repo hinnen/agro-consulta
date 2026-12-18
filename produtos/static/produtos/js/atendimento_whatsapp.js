@@ -24,6 +24,15 @@
   var ultimaTrocaCel = {};
   var AVISO_FOLGA_MS = 50 * 60 * 1000;
   var AVISO_KEY = 'agro_wa_cel_aviso_v1';
+  /** Área do PC p/ badge+bip Esperando: todas | centro | vila */
+  var AREA_PC_KEY = 'agro_wa_pc_area_v1';
+  var ESPERA_AVISO_KEY = 'agro_wa_pc_espera_aviso_v1';
+  var ESPERA_BIP_MS = 5 * 60 * 1000;
+  var lastEsperando = -1;
+  var esperaBipTimer = 0;
+  var esperaPiscaTimer = 0;
+  var tituloBaseWa = '';
+  var faviconBaseHref = '';
   var ehCel = !!(document.body && document.body.classList.contains('wa-cel'));
   /** hora | espera | nova — sempre começa em horário ao abrir a tela. */
   var filtroLista = 'hora';
@@ -205,6 +214,233 @@
       return;
     }
     beep();
+  }
+
+  /**
+   * Lembrete Esperando — NÃO copiar bips do PDV.
+   * PDV usa: square 880/660; sine 220, 740, 880, 980, 1175, 1320, 1560; triangle/sawtooth.
+   * Aqui: um único sine grave 350 Hz, 250 ms, gain 0,04 (fora 220 e 740–1560).
+   */
+  function bipEsperando() {
+    if (ehCel) return;
+    if (lerEsperaAviso().mudo) return;
+    try {
+      var ctx = new (window.AudioContext || window.webkitAudioContext)();
+      var o = ctx.createOscillator();
+      var g = ctx.createGain();
+      o.type = 'sine';
+      o.frequency.value = 350;
+      g.gain.value = 0.04;
+      o.connect(g);
+      g.connect(ctx.destination);
+      o.start();
+      o.stop(ctx.currentTime + 0.25);
+      setTimeout(function () {
+        try {
+          ctx.close();
+        } catch (e2) {}
+      }, 320);
+    } catch (e) {}
+  }
+
+  function lerAreaPc() {
+    try {
+      var a = String(localStorage.getItem(AREA_PC_KEY) || 'todas').toLowerCase();
+      if (a === 'centro' || a === 'vila' || a === 'todas') return a;
+    } catch (e) {}
+    return 'todas';
+  }
+
+  function gravarAreaPc(a) {
+    var v = a === 'centro' || a === 'vila' ? a : 'todas';
+    try {
+      localStorage.setItem(AREA_PC_KEY, v);
+    } catch (e) {}
+    return v;
+  }
+
+  function lerEsperaAviso() {
+    var p = { mudo: false };
+    try {
+      var j = JSON.parse(localStorage.getItem(ESPERA_AVISO_KEY) || '');
+      if (j && typeof j === 'object') p.mudo = !!j.mudo;
+    } catch (e) {}
+    return p;
+  }
+
+  function gravarEsperaAviso(p) {
+    try {
+      localStorage.setItem(ESPERA_AVISO_KEY, JSON.stringify({ mudo: !!(p && p.mudo) }));
+    } catch (e) {}
+  }
+
+  function totEsperandoArea(esp) {
+    esp = esp || {};
+    var area = lerAreaPc();
+    if (area === 'centro') return parseInt(esp.centro || 0, 10) || 0;
+    if (area === 'vila') return parseInt(esp.vila || 0, 10) || 0;
+    return parseInt(esp.todas || 0, 10) || 0;
+  }
+
+  function aplicarBadgeIcone(nEsp) {
+    if (ehCel) return;
+    try {
+      if (navigator.setAppBadge) {
+        if (nEsp > 0) navigator.setAppBadge(nEsp);
+        else if (navigator.clearAppBadge) navigator.clearAppBadge();
+      }
+    } catch (eBadge) {}
+  }
+
+  function garantirTituloBase() {
+    if (!tituloBaseWa) {
+      try {
+        tituloBaseWa = String(document.title || 'Zap loja').replace(/^\(\d+\)\s*/, '').replace(/^⚠\s*\d+\s*·\s*/, '');
+      } catch (e) {
+        tituloBaseWa = 'Zap loja';
+      }
+    }
+    return tituloBaseWa;
+  }
+
+  function faviconLinks() {
+    return Array.prototype.slice.call(
+      document.querySelectorAll('link[rel="icon"], link[rel="shortcut icon"]')
+    );
+  }
+
+  function garantirFaviconBase() {
+    if (faviconBaseHref) return faviconBaseHref;
+    var links = faviconLinks();
+    if (links.length) faviconBaseHref = links[0].getAttribute('href') || '';
+    return faviconBaseHref;
+  }
+
+  function faviconAlertaDataUrl() {
+    try {
+      var c = document.createElement('canvas');
+      c.width = 32;
+      c.height = 32;
+      var g = c.getContext('2d');
+      if (!g) return '';
+      g.fillStyle = '#ea580c';
+      g.beginPath();
+      g.arc(16, 16, 14, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = '#fff';
+      g.font = 'bold 18px sans-serif';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText('!', 16, 17);
+      return c.toDataURL('image/png');
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function setFaviconHref(href) {
+    if (!href) return;
+    faviconLinks().forEach(function (el) {
+      el.setAttribute('href', href);
+    });
+  }
+
+  function pararPiscaEspera() {
+    if (esperaPiscaTimer) {
+      window.clearInterval(esperaPiscaTimer);
+      esperaPiscaTimer = 0;
+    }
+    try {
+      document.title = garantirTituloBase();
+    } catch (e) {}
+    var base = garantirFaviconBase();
+    if (base) setFaviconHref(base);
+    document.querySelectorAll('[data-badge="espera"]').forEach(function (el) {
+      el.classList.remove('wa-badge-pisca');
+    });
+  }
+
+  function syncPiscaEspera(nEsp) {
+    if (ehCel) return;
+    if (nEsp <= 0) {
+      pararPiscaEspera();
+      return;
+    }
+    garantirTituloBase();
+    garantirFaviconBase();
+    document.querySelectorAll('[data-badge="espera"]').forEach(function (el) {
+      el.classList.add('wa-badge-pisca');
+    });
+    if (esperaPiscaTimer) return;
+    var liga = true;
+    var alertaIco = faviconAlertaDataUrl();
+    esperaPiscaTimer = window.setInterval(function () {
+      var n = lastEsperando;
+      if (n <= 0) {
+        pararPiscaEspera();
+        return;
+      }
+      liga = !liga;
+      try {
+        document.title = liga ? '⚠ ' + n + ' · ' + garantirTituloBase() : garantirTituloBase();
+      } catch (eT) {}
+      if (alertaIco && faviconBaseHref) {
+        setFaviconHref(liga ? alertaIco : faviconBaseHref);
+      }
+    }, 1200);
+  }
+
+  function pararBipEspera() {
+    if (esperaBipTimer) {
+      window.clearInterval(esperaBipTimer);
+      esperaBipTimer = 0;
+    }
+  }
+
+  function syncBipEspera(nEsp) {
+    if (ehCel) {
+      pararBipEspera();
+      return;
+    }
+    if (nEsp <= 0) {
+      pararBipEspera();
+      return;
+    }
+    if (esperaBipTimer) return;
+    bipEsperando();
+    esperaBipTimer = window.setInterval(function () {
+      if (lastEsperando <= 0) {
+        pararBipEspera();
+        return;
+      }
+      bipEsperando();
+    }, ESPERA_BIP_MS);
+  }
+
+  function pintarCtrlEspera() {
+    if (ehCel) return;
+    var areaEl = $('wa-area-pc');
+    if (areaEl) areaEl.value = lerAreaPc();
+    var mudo = lerEsperaAviso().mudo;
+    var btn = $('wa-espera-mudo');
+    if (btn) {
+      btn.textContent = mudo ? 'Som fila' : 'Mudo fila';
+      btn.title = mudo
+        ? 'Ligar bip de Esperando (a cada 5 min)'
+        : 'Silenciar bip de Esperando';
+      btn.setAttribute('aria-pressed', mudo ? 'true' : 'false');
+      btn.classList.toggle('is-mudo', mudo);
+    }
+  }
+
+  function aplicarEsperandoUi(esp) {
+    if (ehCel) return;
+    var nEsp = totEsperandoArea(esp);
+    lastEsperando = nEsp;
+    aplicarBadgeIcone(nEsp);
+    syncBipEspera(nEsp);
+    syncPiscaEspera(nEsp);
+    pintarCtrlEspera();
   }
 
   function pedirAviso() {
@@ -517,14 +753,16 @@
     }
   });
 
-  function pintarBadges(n) {
+  function pintarBadges(n, esp) {
     n = n || {};
+    esp = esp || {};
     var nPendente = parseInt(n.pendente || 0, 10) || 0;
     var nCentro = parseInt(n.centro || 0, 10) || 0;
     var nVila = parseInt(n.vila || 0, 10) || 0;
     var somaAtivas = nPendente + nCentro + nVila;
+    var nEspera = totEsperandoArea(esp);
     var mostrar = {
-      espera: somaAtivas,
+      espera: nEspera,
       todas: somaAtivas,
       pendente: nPendente,
       centro: nCentro + nPendente,
@@ -1352,7 +1590,7 @@
     return fetchJson('/api/atendimento-whatsapp/estado/').then(function (j) {
       if (!j || !j.ok) return;
       pintarStatus(j.ponte);
-      pintarBadges(j.nao_lidas);
+      pintarBadges(j.nao_lidas, j.esperando);
       recursosWa = j.recursos || {};
       audioTextoId = recursosWa.feat_audio_texto ? Number(j.audio_texto_id || 0) : 0;
       if (!recursosWa.feat_audio_texto) limparGirosAudio();
@@ -1377,12 +1615,8 @@
         avisarNova(tot - lastUnread, 'WhatsApp loja');
       }
       lastUnread = tot;
-      try {
-        if (navigator.setAppBadge) {
-          if (tot > 0) navigator.setAppBadge(tot);
-          else if (navigator.clearAppBadge) navigator.clearAppBadge();
-        }
-      } catch (eBadge) {}
+      /* Ícone PWA = conversas Esperando (área do PC), não soma de não-lidas. */
+      aplicarEsperandoUi(j.esperando || {});
     });
   }
 
@@ -2853,6 +3087,7 @@
     var arq = btn.getAttribute('data-arquivada') === '1';
     abrirCtx(ev.clientX, ev.clientY, [
       { id: 'selecionar', label: 'Selecionar' },
+      { id: 'nao-lida', label: 'Marcar como não lida' },
       arq
         ? { id: 'reabrir', label: 'Reabrir conversa' }
         : { id: 'arquivar', label: 'Arquivar conversa' },
@@ -2885,6 +3120,21 @@
         if (item) item.classList.add('is-sel');
       }
       pintarSelBar();
+      return;
+    }
+    if (acao === 'nao-lida') {
+      fetchJson('/api/atendimento-whatsapp/marcar-nao-lida/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf() },
+        body: JSON.stringify({ conversa_id: Number(id) }),
+      }).then(function (j) {
+        if (!j || !j.ok) {
+          window.alert((j && j.erro) || 'Não marcou.');
+          return;
+        }
+        carregarEstado();
+        carregarLista();
+      });
       return;
     }
     if (acao === 'apagar') {
@@ -4640,6 +4890,27 @@
     }
     pintarForm();
     pintarBotaoMudo();
+  })();
+  (function initCtrlEsperaPc() {
+    if (ehCel) return;
+    pintarCtrlEspera();
+    var areaEl = $('wa-area-pc');
+    if (areaEl) {
+      areaEl.addEventListener('change', function () {
+        gravarAreaPc(areaEl.value);
+        carregarEstado();
+      });
+    }
+    var mudoFila = $('wa-espera-mudo');
+    if (mudoFila) {
+      mudoFila.addEventListener('click', function () {
+        var p = lerEsperaAviso();
+        p.mudo = !p.mudo;
+        gravarEsperaAviso(p);
+        pintarCtrlEspera();
+        if (!p.mudo && lastEsperando > 0) bipEsperando();
+      });
+    }
   })();
   carregarEstado();
   semearCacheCelular();

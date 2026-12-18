@@ -1086,6 +1086,11 @@ urlpatterns = [
         name='api_atendimento_whatsapp_marcar_lida',
     ),
     path(
+        'api/atendimento-whatsapp/marcar-nao-lida/',
+        views_atendimento_whatsapp.api_atendimento_whatsapp_marcar_nao_lida,
+        name='api_atendimento_whatsapp_marcar_nao_lida',
+    ),
+    path(
         'api/atendimento-whatsapp/definir-loja/',
         views_atendimento_whatsapp.api_atendimento_whatsapp_definir_loja,
         name='api_atendimento_whatsapp_definir_loja',
