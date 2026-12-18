@@ -188,6 +188,74 @@ class ListaDeliveryListarTests(SimpleTestCase):
         self.assertEqual(ov.nome, "Racao Golden Adulto 15kg")
         self.assertEqual(ov.cadastro_extras["delivery"]["titulo"], "Golden Adulto")
 
+    def test_config_propaga_aos_vinculados_sem_peso_nem_ordem(self):
+        from produtos import lista_delivery_util as u
+
+        dono = ProdutoGestaoOverlayAgro(
+            produto_externo_id="D1",
+            nome="Adulto 15kg",
+            cadastro_extras={
+                "delivery": {
+                    "ativo": True,
+                    "titulo": "Golden Adulto",
+                    "embalagens": [{"produto_id": "D2", "rotulo": "1 kg"}],
+                }
+            },
+        )
+        irmao = ProdutoGestaoOverlayAgro(
+            produto_externo_id="D2",
+            nome="Adulto 1kg",
+            cadastro_extras={
+                "delivery": {
+                    "ativo": False,
+                    "titulo": "",
+                    "peso_texto": "1 kg",
+                    "ordem": 7,
+                    "descricao": "velha",
+                    "embalagens": [],
+                }
+            },
+        )
+        saved = []
+
+        def _save(self_ov=None, **k):
+            saved.append(getattr(self_ov, "produto_externo_id", ""))
+
+        dono.save = lambda **k: saved.append("D1")
+        irmao.save = lambda **k: saved.append("D2")
+
+        def _ov(pid):
+            return dono if pid == "D1" else irmao
+
+        qs = MagicMock()
+        qs.first.return_value = None
+        with patch.object(u, "obter_overlay_para_patch", side_effect=_ov), patch.object(
+            Produto.objects, "filter", return_value=qs
+        ), patch.object(u, "_cats_map", return_value={}):
+            u.gravar_delivery_patch(
+                "D1",
+                config={
+                    "ativo": True,
+                    "titulo": "Golden Adulto",
+                    "descricao": "adulto premium",
+                    "peso_texto": "15 kg",
+                    "ordem": 1,
+                    "permitir_estoque_negativo": True,
+                    "categoria_id": 9,
+                },
+                propagar_vinculados=True,
+            )
+        d2 = irmao.cadastro_extras["delivery"]
+        self.assertTrue(d2["ativo"])
+        self.assertEqual(d2["titulo"], "Golden Adulto")
+        self.assertEqual(d2["descricao"], "adulto premium")
+        self.assertEqual(d2["peso_texto"], "1 kg")
+        self.assertEqual(int(d2["ordem"] or 0), 7)
+        self.assertEqual(int(d2["categoria_id"] or 0), 9)
+        self.assertTrue(d2["permitir_estoque_negativo"])
+        self.assertEqual(dono.nome, "Adulto 15kg")
+        self.assertEqual(irmao.nome, "Adulto 1kg")
+
 
 class ListaDeliveryUrlsTests(SimpleTestCase):
     def test_rotas_existem(self):
@@ -214,6 +282,8 @@ class ListaDeliveryUrlsTests(SimpleTestCase):
         self.assertIn("function tabelaTamanhos", lista)
         self.assertIn("Código GM", lista)
         self.assertIn("Configurar Delivery", lista)
+        self.assertIn("Peso e ordem são de cada tamanho", lista)
+        self.assertIn("propagar_vinculados", lista)
         self.assertIn("dl-ac", lista)
         self.assertIn("/api/buscar/", lista)
         self.assertIn("api/produtos/gestao/facetas", lista)

@@ -391,6 +391,88 @@ def obter_overlay_para_patch(pid: str) -> ProdutoGestaoOverlayAgro:
     return ov
 
 
+_CAT_KEYS = (
+    "categoria_id",
+    "subcategoria_id",
+    "subcategoria2_id",
+    "subcategoria3_id",
+    "subcategoria4_id",
+)
+_FOTO_KEYS = ("imagem_base64", "imagem_mime", "imagem_url")
+
+
+def _ids_embalagens_irmas(d: dict, dono: str) -> list[str]:
+    out: list[str] = []
+    seen: set[str] = set()
+    for row in d.get("embalagens") or []:
+        if not isinstance(row, dict):
+            continue
+        eid = _pid(row.get("produto_id") or row.get("id"))
+        if not eid or eid == dono or eid in seen:
+            continue
+        seen.add(eid)
+        out.append(eid)
+    return out
+
+
+def _copiar_foto_delivery(destino: dict, origem: dict, *, foto_acao: str) -> None:
+    acao = str(foto_acao or "").strip().upper()
+    if acao == "REMOVER":
+        destino["imagem_base64"] = ""
+        destino["imagem_mime"] = ""
+        destino.pop("imagem_url", None)
+        return
+    for k in _FOTO_KEYS:
+        if k in origem:
+            destino[k] = origem.get(k) or ""
+
+
+def propagar_config_delivery_aos_vinculados(
+    dono_pid: str,
+    dono_delivery: dict,
+    *,
+    foto_acao: str = "MANTER",
+) -> int:
+    """Copia ligado/categoria/estoque/descrição/foto para os tamanhos. Não copia peso nem ordem."""
+    dono = _pid(dono_pid)
+    irmas = _ids_embalagens_irmas(dono_delivery or {}, dono)
+    n = 0
+    titulo_dono = str((dono_delivery or {}).get("titulo") or "").strip()[:200]
+    for eid in irmas:
+        ov = obter_overlay_para_patch(eid)
+        extras = dict(ov.cadastro_extras) if isinstance(ov.cadastro_extras, dict) else {}
+        prev = extras.get("delivery") if isinstance(extras.get("delivery"), dict) else {}
+        d = dict(prev)
+        d["ativo"] = bool((dono_delivery or {}).get("ativo"))
+        d["permitir_estoque_negativo"] = bool((dono_delivery or {}).get("permitir_estoque_negativo"))
+        d["descricao"] = str((dono_delivery or {}).get("descricao") or "").strip()[:2000]
+        for ck in _CAT_KEYS:
+            try:
+                d[ck] = max(0, int((dono_delivery or {}).get(ck) or 0))
+            except (TypeError, ValueError):
+                d[ck] = 0
+        if not str(d.get("titulo") or "").strip() and titulo_dono:
+            d["titulo"] = titulo_dono
+        peso_keep = prev.get("peso_texto")
+        ordem_keep = prev.get("ordem")
+        embs_keep = prev.get("embalagens")
+        _copiar_foto_delivery(d, dono_delivery or {}, foto_acao=foto_acao)
+        norm = normalizar_delivery(d, processar_imagem=False)
+        merged = dict(prev)
+        merged.update(norm)
+        if peso_keep is not None:
+            merged["peso_texto"] = peso_keep
+        if ordem_keep is not None:
+            merged["ordem"] = ordem_keep
+        if embs_keep is not None:
+            merged["embalagens"] = embs_keep
+        extras["delivery"] = merged
+        ov.cadastro_extras = extras
+        ov.save(update_fields=["cadastro_extras", "atualizado_em"])
+        n += 1
+    return n
+
+
 def gravar_delivery_patch(
     pid: str,
     *,
@@ -398,6 +480,7 @@ def gravar_delivery_patch(
     titulo: str | None = None,
     embalagens: list | None = None,
     config: dict | None = None,
+    propagar_vinculados: bool = False,
 ) -> dict:
     """Grava só o bloco Delivery. Nunca altera o nome do cadastro (overlay/PG)."""
     ov = obter_overlay_para_patch(pid)
@@ -441,13 +524,7 @@ def gravar_delivery_patch(
             if isinstance(raw_n, bool)
             else str(raw_n or "").strip().lower() in ("1", "true", "sim", "on", "yes", "forcar")
         )
-    for ck in (
-        "categoria_id",
-        "subcategoria_id",
-        "subcategoria2_id",
-        "subcategoria3_id",
-        "subcategoria4_id",
-    ):
+    for ck in _CAT_KEYS:
         if ck in cfg:
             try:
                 d[ck] = max(0, int(cfg.get(ck) or 0))
@@ -486,6 +563,12 @@ def gravar_delivery_patch(
     extras["delivery"] = merged
     ov.cadastro_extras = extras
     ov.save(update_fields=["cadastro_extras", "atualizado_em"])
+    if propagar_vinculados:
+        propagar_config_delivery_aos_vinculados(
+            _pid(pid),
+            merged,
+            foto_acao=str((cfg or {}).get("foto_acao") or "").strip().upper() or "MANTER",
+        )
     return montar_linha_lista_delivery(
         pid=_pid(pid),
         ov=ov,

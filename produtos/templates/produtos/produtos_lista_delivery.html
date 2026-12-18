@@ -136,7 +136,8 @@
         <h2 class="text-lg font-bold text-slate-900">Configurar Delivery</h2>
         <button type="button" id="dl-cfg-x" class="min-h-[44px] min-w-[44px] rounded-lg border border-slate-300 bg-white font-black">✕</button>
       </div>
-      <p id="dl-cfg-nome" class="text-sm font-semibold text-slate-600 mb-3"></p>
+      <p id="dl-cfg-nome" class="text-sm font-semibold text-slate-600 mb-2"></p>
+      <p class="text-sm text-slate-700 mb-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2">Ao salvar, <b>ligado, categoria, estoque negativo, descrição e foto</b> passam para os outros tamanhos deste card. <b>Título</b> só entra se aquele tamanho ainda estiver vazio. <b>Peso e ordem são de cada tamanho</b> (1 kg, 15 kg) — não se copiam.</p>
       <label class="flex items-center gap-2 mb-3 min-h-[44px]"><input type="checkbox" id="cfg-ativo" class="w-5 h-5"><span class="font-bold">Ligado no celular</span></label>
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 mb-3">
         <label class="block"><span class="text-[10px] font-bold uppercase text-slate-500">Categoria</span><select id="cfg-cat" class="w-full min-h-[40px] px-2 rounded-lg border"></select></label>
@@ -154,7 +155,7 @@
       <label class="block mb-2"><span class="text-[10px] font-bold uppercase text-slate-500">Título na vitrine</span>
         <input id="cfg-titulo" class="w-full min-h-[40px] px-3 rounded-lg border" placeholder="Vazio = nome do cadastro"></label>
       <div class="grid grid-cols-2 gap-2 mb-2">
-        <label class="block"><span class="text-[10px] font-bold uppercase text-slate-500">Peso / embalagem</span><input id="cfg-peso" class="w-full min-h-[40px] px-3 rounded-lg border" placeholder="15 kg"></label>
+        <label class="block"><span class="text-[10px] font-bold uppercase text-slate-500">Peso deste tamanho</span><input id="cfg-peso" class="w-full min-h-[40px] px-3 rounded-lg border" placeholder="15 kg"></label>
         <label class="block"><span class="text-[10px] font-bold uppercase text-slate-500">Ordem</span><input id="cfg-ordem" type="number" min="0" max="9999" class="w-full min-h-[40px] px-3 rounded-lg border"></label>
       </div>
       <label class="block mb-2"><span class="text-[10px] font-bold uppercase text-slate-500">Descrição na vitrine</span>
@@ -716,7 +717,8 @@
         subcategoria2_id: document.getElementById("cfg-sub2").value || 0,
         subcategoria3_id: document.getElementById("cfg-sub3").value || 0,
         subcategoria4_id: document.getElementById("cfg-sub4").value || 0,
-        foto_acao: cfgFotoAcao
+        foto_acao: cfgFotoAcao,
+        propagar_vinculados: true
       };
       if (cfgFotoAcao === "SUBSTITUIR" && cfgFotoB64) {
         body.imagem_base64 = cfgFotoB64;

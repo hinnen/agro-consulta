@@ -86,7 +86,12 @@ def api_lista_delivery_patch(request):
                 config[k] = inner[k]
     try:
         linha = gravar_delivery_patch(
-            pid, ativo=ativo, titulo=titulo, embalagens=embalagens, config=config or None
+            pid,
+            ativo=ativo,
+            titulo=titulo,
+            embalagens=embalagens,
+            config=config or None,
+            propagar_vinculados=bool(body.get("propagar_vinculados")),
         )
     except Exception as exc:
         return JsonResponse({"ok": False, "erro": str(exc)[:200]}, status=400)
