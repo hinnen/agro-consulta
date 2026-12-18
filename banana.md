@@ -1314,11 +1314,12 @@ Rotas: `backup-completo.xlsx` Â· `backup-abertos.zip` Â· `congelamento-statu
 | | |
 |---|---|
 | **Base** | Live `91e81109`. |
-| **Branch** | `cursor/zap-pin-loja-pack-ca39`. |
-| **SHA** | `60dc9ff6`. |
-| **O quê** | PIN edge Bugbot · Digite sobrevive · áudio/foto no clone após PIN. |
-| **TTL** | 15s **só** `AGRO_WA_TESTE`; loja ~45s. |
-| **Deploy** | **Não**. PC2 só com «pode mudar o Zap» + senha. |
+| **Branch** | `cursor/zap-pin-loja-pack-ca39` · PR **#508** → `whatsapp`. |
+| **SHA alvo PC2** | **`3d58d312`** (tip docs `87886681`). |
+| **O quê** | PIN edge · Digite/áudio sobrevivem · Bugbot timeout/celular/boot. |
+| **TTL** | 15s **só** `AGRO_WA_TESTE` / flag ensaio; loja ~45s. |
+| **Deploy** | **Não**. PC2 só com «pode mudar o Zap» + senha. Sem migrate. |
+| **Ensaio** | PR **#507** · SHA `6cd7f1f3`. |
 
 ### Zap ensaio — Digite + Quem ao lado do Off · 18/12/2026
 

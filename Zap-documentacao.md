@@ -6,7 +6,7 @@ Vale no Cursor da nuvem e no Cursor instalado. Renan chama o detalhe com `@Zap-d
 
 Atualizado **18/12/2026**.
 
-18/12: **Pacote limpo pronto** `60dc9ff6` (ainda fora da loja): branch `cursor/zap-pin-loja-pack-ca39` em cima de Live `91e81109` — PIN edge Bugbot · Digite sobrevive · áudio/foto no clone após PIN. TTL 15s **só** com `AGRO_WA_TESTE` (loja ~45s). Sobe no PC2 só com «pode mudar o Zap» + senha.
+18/12: **Pacote limpo pronto** SHA alvo PC2 **`3d58d312`** (tip `87886681`, ainda fora da loja): branch `cursor/zap-pin-loja-pack-ca39` / PR **#508** em cima de Live `91e81109` — PIN edge · Digite/áudio · Bugbot timeout/celular/boot. TTL 15s **só** com `AGRO_WA_TESTE` (loja ~45s). Ensaio PR **#507** `6cd7f1f3`. Sobe no PC2 só com «pode mudar o Zap» + senha.
 
 18/12: PC2 Live ainda `75763e89` (release `zap-loja-release-20261218` · HEAD docs `91e81109`). Quem à esquerda do Off · Digite limpo · PIN retoma · Enter/Shift+Enter. Fast-forward de `52bc3e2f`. Sem migrate. Ponte `iniciar.bat` (pid 5576). healthz ok. Z-API canal da loja.
 
