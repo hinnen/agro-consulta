@@ -230,12 +230,11 @@
 
   /**
    * Lembrete Esperando — NÃO copiar bips do PDV.
-   * PDV usa: square 880/660; sine 220, 740, 880, 980, 1175, 1320, 1560; triangle/sawtooth.
-   * Aqui: um único sine grave 350 Hz, 250 ms, gain 0,04 (fora 220 e 740–1560).
+   * Preferência: MP3 curto embutido (window.__WA_ESPERA_SOM_URL), volume baixo.
+   * Fallback: sine 350 Hz 250 ms gain 0,04 (fora dos tons do PDV).
    */
-  function bipEsperando() {
-    if (ehCel) return;
-    if (lerEsperaAviso().mudo) return;
+  var esperaSomEl = null;
+  function bipEsperandoFallback350() {
     try {
       var ctx = new (window.AudioContext || window.webkitAudioContext)();
       var o = ctx.createOscillator();
@@ -253,6 +252,36 @@
         } catch (e2) {}
       }, 320);
     } catch (e) {}
+  }
+  function bipEsperando() {
+    if (ehCel) return;
+    if (lerEsperaAviso().mudo) return;
+    var url = '';
+    try {
+      url = String(window.__WA_ESPERA_SOM_URL || '').trim();
+    } catch (eUrl) {
+      url = '';
+    }
+    if (url) {
+      try {
+        if (!esperaSomEl) {
+          esperaSomEl = new Audio();
+          esperaSomEl.preload = 'auto';
+        }
+        esperaSomEl.pause();
+        esperaSomEl.currentTime = 0;
+        esperaSomEl.src = url;
+        esperaSomEl.volume = 0.22;
+        var p = esperaSomEl.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch(function () {
+            bipEsperandoFallback350();
+          });
+        }
+        return;
+      } catch (eMp3) {}
+    }
+    bipEsperandoFallback350();
   }
 
   function lerAreaPc() {

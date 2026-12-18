@@ -26,6 +26,10 @@
   </script>
   {% endif %}
   <script>
+    /* Lembrete Esperando: MP3 curto (ensaio = recorte «Sans do Zap»; loja deve trocar se copyright). */
+    window.__WA_ESPERA_SOM_URL = "{% static 'produtos/sounds/espera-lembrete.mp3' %}?v={{ agro_asset_v|default:agro_build.version|default:'1' }}";
+  </script>
+  <script>
   (function () {
     try {
       var emb = /(?:\?|&)agro_pdv_overlay=1(?:&|$)/.test(window.location.search) || window.top !== window.self;
