@@ -133,6 +133,8 @@ def _tamanhos_do_card(
                 "nome": nome,
                 "codigo": codigo,
                 "e_este": eid == pid,
+                "peso_texto": str(d_e.get("peso_texto") or peso or "").strip()[:40],
+                "ordem": _int_safe(d_e.get("ordem")),
             }
         )
     return out
@@ -473,6 +475,41 @@ def propagar_config_delivery_aos_vinculados(
     return n
 
 
+def gravar_pesos_tamanhos(rows: list | None) -> int:
+    """Grava peso e ordem só no overlay de cada tamanho. Não mexe no nome do cadastro."""
+    n = 0
+    if not isinstance(rows, list):
+        return 0
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        eid = _pid(row.get("produto_id") or row.get("id"))
+        if not eid:
+            continue
+        ov = obter_overlay_para_patch(eid)
+        extras = dict(ov.cadastro_extras) if isinstance(ov.cadastro_extras, dict) else {}
+        prev = extras.get("delivery") if isinstance(extras.get("delivery"), dict) else {}
+        d = dict(prev)
+        if "peso_texto" in row:
+            d["peso_texto"] = str(row.get("peso_texto") or "").strip()[:40]
+        if "ordem" in row:
+            try:
+                d["ordem"] = max(0, min(int(row.get("ordem") or 0), 9999))
+            except (TypeError, ValueError):
+                d["ordem"] = 0
+        norm = normalizar_delivery(d, processar_imagem=False)
+        merged = dict(prev)
+        merged.update(norm)
+        if not str(merged.get("imagem_base64") or "").strip() and str(prev.get("imagem_base64") or "").strip():
+            merged["imagem_base64"] = prev.get("imagem_base64")
+            merged["imagem_mime"] = prev.get("imagem_mime")
+        extras["delivery"] = merged
+        ov.cadastro_extras = extras
+        ov.save(update_fields=["cadastro_extras", "atualizado_em"])
+        n += 1
+    return n
+
+
 def gravar_delivery_patch(
     pid: str,
     *,
@@ -481,6 +518,7 @@ def gravar_delivery_patch(
     embalagens: list | None = None,
     config: dict | None = None,
     propagar_vinculados: bool = False,
+    pesos_tamanhos: list | None = None,
 ) -> dict:
     """Grava só o bloco Delivery. Nunca altera o nome do cadastro (overlay/PG)."""
     ov = obter_overlay_para_patch(pid)
@@ -569,6 +607,8 @@ def gravar_delivery_patch(
             merged,
             foto_acao=str((cfg or {}).get("foto_acao") or "").strip().upper() or "MANTER",
         )
+    if pesos_tamanhos is not None:
+        gravar_pesos_tamanhos(pesos_tamanhos)
     return montar_linha_lista_delivery(
         pid=_pid(pid),
         ov=ov,

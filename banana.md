@@ -1733,9 +1733,9 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 | Pacote | Status | Migrate | O quê |
 | ------ | ------ | ------- | ----- |
-| **LISTA-DELIVERY-GESTAO** | 🟡 **só no teste** | **NÃO** | Lista do Delivery. **Configurar Delivery** no dono copia ligado/categoria/estoque/descrição/foto aos tamanhos; título só se vazio; **não** copia peso nem ordem. |
+| **LISTA-DELIVERY-GESTAO** | 🟡 **só no teste** | **NÃO** | Lista do Delivery. **Configurar Delivery** = editor do card: grupo + tabela de peso/ordem por tamanho. |
 
-**Prova nuvem:** `manage.py test produtos.tests_lista_delivery` **11/11**. Sem Chrome/loja. Sem produção.
+**Prova nuvem:** `manage.py test produtos.tests_lista_delivery` **12/12**. Sem Chrome/loja. Sem produção.
 
 **Renan:** Ctrl+F5 → Cadastro Produtos → Lista do Delivery. Login ensaio: `teste` / `teste`.
 

@@ -131,13 +131,13 @@
   </div>
 
   <div id="dl-cfg" class="fixed inset-0 z-[92] hidden items-center justify-center bg-slate-900/50 p-4">
-    <div class="w-full max-w-2xl rounded-xl bg-white border border-slate-200 shadow-2xl p-5 max-h-[92vh] overflow-y-auto">
+    <div class="w-full max-w-3xl rounded-xl bg-white border border-slate-200 shadow-2xl p-5 max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between gap-2 mb-3">
         <h2 class="text-lg font-bold text-slate-900">Configurar Delivery</h2>
         <button type="button" id="dl-cfg-x" class="min-h-[44px] min-w-[44px] rounded-lg border border-slate-300 bg-white font-black">✕</button>
       </div>
       <p id="dl-cfg-nome" class="text-sm font-semibold text-slate-600 mb-2"></p>
-      <p class="text-sm text-slate-700 mb-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2">Ao salvar, <b>ligado, categoria, estoque negativo, descrição e foto</b> passam para os outros tamanhos deste card. <b>Título</b> só entra se aquele tamanho ainda estiver vazio. <b>Peso e ordem são de cada tamanho</b> (1 kg, 15 kg) — não se copiam.</p>
+      <p class="text-sm text-slate-700 mb-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2">Isto edita o <b>card inteiro</b>, não um GM só. Ligado, categoria, estoque, título, descrição e foto valem para o grupo. <b>Peso e ordem</b> são de cada tamanho, na tabela abaixo.</p>
       <label class="flex items-center gap-2 mb-3 min-h-[44px]"><input type="checkbox" id="cfg-ativo" class="w-5 h-5"><span class="font-bold">Ligado no celular</span></label>
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 mb-3">
         <label class="block"><span class="text-[10px] font-bold uppercase text-slate-500">Categoria</span><select id="cfg-cat" class="w-full min-h-[40px] px-2 rounded-lg border"></select></label>
@@ -154,10 +154,6 @@
       </div>
       <label class="block mb-2"><span class="text-[10px] font-bold uppercase text-slate-500">Título na vitrine</span>
         <input id="cfg-titulo" class="w-full min-h-[40px] px-3 rounded-lg border" placeholder="Vazio = nome do cadastro"></label>
-      <div class="grid grid-cols-2 gap-2 mb-2">
-        <label class="block"><span class="text-[10px] font-bold uppercase text-slate-500">Peso deste tamanho</span><input id="cfg-peso" class="w-full min-h-[40px] px-3 rounded-lg border" placeholder="15 kg"></label>
-        <label class="block"><span class="text-[10px] font-bold uppercase text-slate-500">Ordem</span><input id="cfg-ordem" type="number" min="0" max="9999" class="w-full min-h-[40px] px-3 rounded-lg border"></label>
-      </div>
       <label class="block mb-2"><span class="text-[10px] font-bold uppercase text-slate-500">Descrição na vitrine</span>
         <textarea id="cfg-desc" rows="2" class="w-full px-3 py-2 rounded-lg border"></textarea></label>
       <div class="mb-3">
@@ -165,6 +161,20 @@
         <img id="cfg-foto-prev" alt="" class="mt-1 max-h-20 rounded-lg border hidden object-contain bg-slate-50">
         <input type="file" id="cfg-foto" accept="image/*" class="mt-1 text-xs">
         <button type="button" id="cfg-foto-limpar" class="mt-1 text-xs font-bold text-red-700 underline">Remover foto</button>
+      </div>
+      <div class="mb-3 overflow-x-auto">
+        <p class="text-xs font-bold uppercase text-slate-500 mb-1">Tamanhos deste card</p>
+        <table class="w-full text-sm">
+          <thead>
+            <tr>
+              <th class="text-left py-1 pr-2">Nome</th>
+              <th class="text-right py-1 w-24 whitespace-nowrap">GM</th>
+              <th class="text-left py-1 px-2 w-28">Peso</th>
+              <th class="text-left py-1 w-20">Ordem</th>
+            </tr>
+          </thead>
+          <tbody id="cfg-tams"></tbody>
+        </table>
       </div>
       <div class="flex justify-end gap-2">
         <button type="button" id="dl-cfg-x2" class="min-h-[44px] px-4 rounded-lg border font-bold">Cancelar</button>
@@ -634,9 +644,18 @@
           document.getElementById("dl-cfg-nome").textContent = (cfgItem.nome_cadastro || cfgItem.nome_vitrine || "") + " · " + (cfgItem.codigo || "");
           document.getElementById("cfg-ativo").checked = !!cfgItem.ligado;
           document.getElementById("cfg-titulo").value = cfgItem.titulo || "";
-          document.getElementById("cfg-peso").value = cfgItem.peso_texto || "";
-          document.getElementById("cfg-ordem").value = cfgItem.ordem || 0;
           document.getElementById("cfg-desc").value = cfgItem.descricao || "";
+          var tbody = document.getElementById("cfg-tams");
+          var tams = (d && d.tamanhos) || cfgItem.tamanhos || [];
+          tbody.innerHTML = tams.length ? tams.map(function (t) {
+            var tid = t.id || t.produto_id || "";
+            return "<tr data-tam-id='" + esc(tid) + "'>" +
+              "<td class='py-1 pr-2 min-w-0'>" + esc(t.nome || t.rotulo || tid) + "</td>" +
+              "<td class='py-1 font-mono text-xs text-right whitespace-nowrap'>" + esc(t.codigo || "") + "</td>" +
+              "<td class='py-1 px-2'><input data-tam-peso class='w-full min-h-[40px] px-2 rounded border' value='" + esc(t.peso_texto || t.rotulo || "") + "' placeholder='15 kg'></td>" +
+              "<td class='py-1'><input data-tam-ordem type='number' min='0' max='9999' class='w-full min-h-[40px] px-2 rounded border' value='" + esc(t.ordem || 0) + "'></td>" +
+              "</tr>";
+          }).join("") : "<tr><td colspan='4' class='text-slate-500 py-2'>Nenhum tamanho. Use Vincular tamanhos.</td></tr>";
           document.getElementById("cfg-estoque").value = cfgItem.permitir_estoque_negativo ? "forcar" : "positivo";
           cfgFotoB64 = "";
           cfgFotoAcao = "MANTER";
@@ -709,8 +728,6 @@
         ativo: document.getElementById("cfg-ativo").checked,
         titulo: document.getElementById("cfg-titulo").value,
         descricao: document.getElementById("cfg-desc").value,
-        peso_texto: document.getElementById("cfg-peso").value,
-        ordem: document.getElementById("cfg-ordem").value,
         permitir_estoque_negativo: document.getElementById("cfg-estoque").value === "forcar",
         categoria_id: document.getElementById("cfg-cat").value || 0,
         subcategoria_id: document.getElementById("cfg-sub").value || 0,
@@ -718,7 +735,16 @@
         subcategoria3_id: document.getElementById("cfg-sub3").value || 0,
         subcategoria4_id: document.getElementById("cfg-sub4").value || 0,
         foto_acao: cfgFotoAcao,
-        propagar_vinculados: true
+        propagar_vinculados: true,
+        pesos_tamanhos: Array.prototype.map.call(document.querySelectorAll("#cfg-tams tr[data-tam-id]"), function (tr) {
+          var p = tr.querySelector("[data-tam-peso]");
+          var o = tr.querySelector("[data-tam-ordem]");
+          return {
+            produto_id: tr.getAttribute("data-tam-id"),
+            peso_texto: p ? p.value : "",
+            ordem: o ? o.value : 0
+          };
+        })
       };
       if (cfgFotoAcao === "SUBSTITUIR" && cfgFotoB64) {
         body.imagem_base64 = cfgFotoB64;

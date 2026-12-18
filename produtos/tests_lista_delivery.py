@@ -256,6 +256,43 @@ class ListaDeliveryListarTests(SimpleTestCase):
         self.assertEqual(dono.nome, "Adulto 15kg")
         self.assertEqual(irmao.nome, "Adulto 1kg")
 
+    def test_salvar_pesos_por_tamanho_nao_copia_do_dono(self):
+        from produtos import lista_delivery_util as u
+
+        dono = ProdutoGestaoOverlayAgro(
+            produto_externo_id="D1",
+            nome="Adulto 15kg",
+            cadastro_extras={"delivery": {"ativo": True, "peso_texto": "15 kg", "ordem": 1, "embalagens": [{"produto_id": "D2"}]}},
+        )
+        irmao = ProdutoGestaoOverlayAgro(
+            produto_externo_id="D2",
+            nome="Adulto 1kg",
+            cadastro_extras={"delivery": {"ativo": True, "peso_texto": "1 kg", "ordem": 2}},
+        )
+        dono.save = lambda **k: None
+        irmao.save = lambda **k: None
+
+        def _ov(pid):
+            return dono if pid == "D1" else irmao
+
+        qs = MagicMock()
+        qs.first.return_value = None
+        with patch.object(u, "obter_overlay_para_patch", side_effect=_ov), patch.object(
+            Produto.objects, "filter", return_value=qs
+        ), patch.object(u, "_cats_map", return_value={}):
+            u.gravar_delivery_patch(
+                "D1",
+                config={"ativo": True},
+                propagar_vinculados=True,
+                pesos_tamanhos=[
+                    {"produto_id": "D1", "peso_texto": "15 kg", "ordem": 1},
+                    {"produto_id": "D2", "peso_texto": "1 kg", "ordem": 3},
+                ],
+            )
+        self.assertEqual(irmao.cadastro_extras["delivery"]["peso_texto"], "1 kg")
+        self.assertEqual(int(irmao.cadastro_extras["delivery"]["ordem"] or 0), 3)
+        self.assertEqual(dono.cadastro_extras["delivery"]["peso_texto"], "15 kg")
+
 
 class ListaDeliveryUrlsTests(SimpleTestCase):
     def test_rotas_existem(self):
@@ -282,7 +319,9 @@ class ListaDeliveryUrlsTests(SimpleTestCase):
         self.assertIn("function tabelaTamanhos", lista)
         self.assertIn("Código GM", lista)
         self.assertIn("Configurar Delivery", lista)
-        self.assertIn("Peso e ordem são de cada tamanho", lista)
+        self.assertIn("card inteiro", lista)
+        self.assertIn("cfg-tams", lista)
+        self.assertIn("pesos_tamanhos", lista)
         self.assertIn("propagar_vinculados", lista)
         self.assertIn("dl-ac", lista)
         self.assertIn("/api/buscar/", lista)

@@ -92,6 +92,9 @@ def api_lista_delivery_patch(request):
             embalagens=embalagens,
             config=config or None,
             propagar_vinculados=bool(body.get("propagar_vinculados")),
+            pesos_tamanhos=body.get("pesos_tamanhos")
+            if isinstance(body.get("pesos_tamanhos"), list)
+            else None,
         )
     except Exception as exc:
         return JsonResponse({"ok": False, "erro": str(exc)[:200]}, status=400)
