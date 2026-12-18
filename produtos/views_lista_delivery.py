@@ -33,8 +33,20 @@ def api_lista_delivery(request):
     from produtos.cadastro_filtros_util import parse_filtros_cadastro
 
     filtros = parse_filtros_cadastro(request)
+    somente_ativos = str(request.GET.get("somente_ativos") or "").strip().lower() in (
+        "1",
+        "true",
+        "sim",
+        "on",
+    )
     try:
-        data = listar_lista_delivery(q=q, pagina=pagina, por_pagina=por_pagina, filtros=filtros)
+        data = listar_lista_delivery(
+            q=q,
+            pagina=pagina,
+            por_pagina=por_pagina,
+            filtros=filtros,
+            somente_ativos=somente_ativos,
+        )
     except Exception as exc:
         return JsonResponse({"ok": False, "erro": str(exc)[:200], "itens": []}, status=500)
     return JsonResponse(data)

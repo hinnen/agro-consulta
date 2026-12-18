@@ -223,6 +223,7 @@ def listar_lista_delivery(
     pagina: int = 1,
     por_pagina: int = 40,
     filtros: dict | None = None,
+    somente_ativos: bool = False,
 ) -> dict:
     """Sem busca/filtro: o que está ligado. Com busca ou filtro: mesmo motor do Cadastro produtos."""
     qtxt = str(q or "").strip()
@@ -237,13 +238,14 @@ def listar_lista_delivery(
         from produtos.catalogo_agro import buscar_gestao, listar_paginado
 
         _hm = False
+        status_q = "ativos" if somente_ativos else "todos"
         if qtxt:
-            rows = buscar_gestao(qtxt, limit=120, status_q="todos", filtros=filtros)
+            rows = buscar_gestao(qtxt, limit=120, status_q=status_q, filtros=filtros)
         else:
             chunk_rows, _hm = listar_paginado(
                 pagina=pagina,
                 por_pagina=min(por_pagina, 80),
-                inativos=True,
+                inativos=not somente_ativos,
                 filtros=filtros,
             )
             rows = chunk_rows

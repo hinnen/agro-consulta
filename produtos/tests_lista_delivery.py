@@ -106,6 +106,17 @@ class ListaDeliveryListarTests(SimpleTestCase):
         self.assertEqual(out["total"], 1)
         self.assertFalse(out["itens"][0]["ligado"])
 
+    def test_busca_vincular_so_ativos(self):
+        from produtos import lista_delivery_util as u
+
+        with patch("produtos.catalogo_agro.buscar_gestao", return_value=[]) as bg, patch.object(
+            ProdutoGestaoOverlayAgro.objects, "filter", return_value=[]
+        ), patch.object(u, "_carregar_produtos", return_value={}), patch.object(
+            u, "_cats_map", return_value={}
+        ), patch.object(u, "mapa_saldos_operacionais_agro", return_value={}):
+            u.listar_lista_delivery(q="golden", pagina=1, por_pagina=20, somente_ativos=True)
+        self.assertEqual(bg.call_args.kwargs.get("status_q"), "ativos")
+
     def test_lista_oculta_irmao_do_card(self):
         from produtos import lista_delivery_util as u
 
@@ -359,6 +370,7 @@ class ListaDeliveryUrlsTests(SimpleTestCase):
         self.assertIn("id=\"dl-ajuda\"", lista)
         self.assertIn("data-ajuda=\"lista\"", lista)
         self.assertIn("dl-emb-q", lista)
+        self.assertIn("somente_ativos=1", lista)
         self.assertIn("Vincular tamanhos", lista)
         self.assertIn("data-toggle-emb", lista)
         self.assertIn("whitespace-nowrap", lista)

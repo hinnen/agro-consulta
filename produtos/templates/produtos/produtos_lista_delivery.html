@@ -632,10 +632,12 @@
         renderVinculados();
         return;
       }
-      fetch("/api/produtos/gestao/delivery/lista/?pagina=1&por_pagina=20&q=" + encodeURIComponent(q), { credentials: "same-origin" })
+      fetch("/api/produtos/gestao/delivery/lista/?pagina=1&por_pagina=20&somente_ativos=1&q=" + encodeURIComponent(q), { credentials: "same-origin" })
         .then(function (r) { return r.json(); })
         .then(function (d) {
-          var itens = ((d && d.itens) || []).filter(function (it) { return String(it.id) !== cardEmbId; });
+          var itens = ((d && d.itens) || []).filter(function (it) {
+            return String(it.id) !== cardEmbId && !it.cadastro_inativo;
+          });
           if (!itens.length) {
             box.innerHTML = "<p class='text-slate-500'>Nada nesta busca.</p>";
             return;
