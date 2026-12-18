@@ -1740,9 +1740,9 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 **Renan:** **Ctrl+F5** nos dois PDVs. Conferir colar foto no cadastro. Repasse: abrir **não** calcula; cofre só no botão.
 
-### 🟠 Loja — **18/12** · NCM correção contab (autorizado, **não gravou**)
+### ✅ Dados loja (Postgres) — **18/12** · NCM correção contab gravada
 
-Renan: «pode ser, pode grava junto» + senha. Lote **36** (**416 fora**). Leitura: **13** iguais; **23** pendentes. **Pausa:** secret criado como `URL_DO_BANCO_DE_DADOS` (vai virar `DATABASE_URL`). **Nada gravado** na loja. Library `docs/conferencia-ncm-loja-20261218.md`. Sem push `producao`. Sem restart PDV.
+Renan: «pode ser, pode grava junto» + senha. Lote `ncm-contab-20261218-delta` em `agro_db_o9rr`. **23** NCM gravados · **13** já iguais · **0** falha · **416** fora. CSOSN **19** (900→102, só `--pid`) · fumo **500** já estava. Ambíguos: GM5175 `38089919`, GM0859 `44013100` (já), 4310 `19053100`. Sem git `producao`. Sem restart PDV. Library `docs/ncm-loja-aplicado-20261218.md`.
 
 ### 🟢 Pronto para envio à produção — cofrinhos só no botão · 17/12 (absorvido no lote 17/12b)
 

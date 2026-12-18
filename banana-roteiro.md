@@ -1,5 +1,7 @@
 # BANANA ROTEIRO — ler isto **antes** do `banana.md`
 
+**Loja dados (18/12 · NCM contab):** lote `ncm-contab-20261218-delta` — **23** NCM gravados, **13** já iguais, **416** fora, CSOSN 19×900→102. Sem push `producao`. Ver CHECKPOINT e Library `docs/ncm-loja-aplicado-20261218.md`.
+
 **No ar (17/12b · v27.26.243):** colar foto + cofrinhos. Corte `ec7e237f` sobre `6504e6d1`. Render `dep-dci31mrl550s73eih600` Live **15:59 (São Paulo)**. 0170 OK no build. Smoke `/healthz` + PDV versão. Ctrl+F5. Sem overlay/Repasse neste envio.
 
 **No ar (17/12 · v27.26.238):** só o ajuste de abertura e aviso do Repasse no PDV. Corte `6504e6d1` sobre `f5b65ceb`, sem migração nova; Render `dep-dci1qt8n74is73bi8ea0` Live, smoke público OK sem movimentação. Ver CHECKPOINT e `docs/PREP-REPASSE-PDV-1712.md`.
