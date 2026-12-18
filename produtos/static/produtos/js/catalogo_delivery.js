@@ -395,7 +395,7 @@
       var marcaEl = document.getElementById("racao-marca");
       if (marcaEl) marcaEl.textContent = dono.marca || "";
       var nomeEl = document.getElementById("racao-nome");
-      if (nomeEl) nomeEl.textContent = (esc && esc.nome) || dono.nome || "";
+      if (nomeEl) nomeEl.textContent = dono.nome || "";
       var apEl = document.getElementById("racao-apresentacao");
       if (apEl) apEl.textContent = (esc && (esc.rotulo || esc.peso_texto)) || "";
       var descEl = document.getElementById("racao-descricao");

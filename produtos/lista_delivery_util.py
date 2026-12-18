@@ -31,6 +31,13 @@ def url_abrir_cadastro_erp(pid: str, *, aba: str = "") -> str:
     return u
 
 
+def _int_safe(v: Any) -> int:
+    try:
+        return int(v or 0)
+    except (TypeError, ValueError):
+        return 0
+
+
 def _bool(v: Any) -> bool:
     if isinstance(v, bool):
         return v
@@ -166,6 +173,15 @@ def montar_linha_lista_delivery(
         "nome_cadastro_diferente": bool(titulo) and titulo.strip().lower() != nome_cad.strip().lower(),
         "codigo": codigo,
         "categoria": _label_categoria(d, cats),
+        "descricao": str(d.get("descricao") or "").strip(),
+        "peso_texto": str(d.get("peso_texto") or "").strip(),
+        "ordem": _int_safe(d.get("ordem")),
+        "permitir_estoque_negativo": forcar,
+        "categoria_id": int(d.get("categoria_id") or 0),
+        "subcategoria_id": int(d.get("subcategoria_id") or 0),
+        "subcategoria2_id": int(d.get("subcategoria2_id") or 0),
+        "subcategoria3_id": int(d.get("subcategoria3_id") or 0),
+        "subcategoria4_id": int(d.get("subcategoria4_id") or 0),
         "ligado": ligado,
         "esgotado": esgotado,
         "cadastro_inativo": not cadastro_ok,
@@ -204,17 +220,31 @@ def listar_lista_delivery(
     q: str = "",
     pagina: int = 1,
     por_pagina: int = 40,
+    filtros: dict | None = None,
 ) -> dict:
-    """Sem busca: o que está ligado no Delivery (card da vitrine). Com busca: motor da Gestão."""
+    """Sem busca/filtro: o que está ligado. Com busca ou filtro: mesmo motor do Cadastro produtos."""
     qtxt = str(q or "").strip()
     pagina = max(1, int(pagina or 1))
     por_pagina = max(10, min(int(por_pagina or 40), 80))
     cats = _cats_map()
+    from produtos.cadastro_filtros_util import filtros_cadastro_ativos
 
-    if qtxt:
-        from produtos.catalogo_agro import buscar_gestao
+    usar_motor = bool(qtxt) or filtros_cadastro_ativos(filtros or {})
 
-        rows = buscar_gestao(qtxt, limit=120, status_q="todos")
+    if usar_motor:
+        from produtos.catalogo_agro import buscar_gestao, listar_paginado
+
+        _hm = False
+        if qtxt:
+            rows = buscar_gestao(qtxt, limit=120, status_q="todos", filtros=filtros)
+        else:
+            chunk_rows, _hm = listar_paginado(
+                pagina=pagina,
+                por_pagina=min(por_pagina, 80),
+                inativos=True,
+                filtros=filtros,
+            )
+            rows = chunk_rows
         pids = [_pid(r.get("id")) for r in rows if _pid(r.get("id"))]
         ovs = {
             str(o.produto_externo_id): o
@@ -264,14 +294,19 @@ def listar_lista_delivery(
                 )
             )
         total = len(linhas_all)
-        skip = (pagina - 1) * por_pagina
-        chunk = linhas_all[skip : skip + por_pagina]
+        if qtxt:
+            skip = (pagina - 1) * por_pagina
+            chunk = linhas_all[skip : skip + por_pagina]
+            has_more = skip + por_pagina < total
+        else:
+            chunk = linhas_all
+            has_more = bool(_hm)
         return {
             "ok": True,
             "modo": "busca",
             "pagina": pagina,
             "por_pagina": por_pagina,
-            "has_more": skip + por_pagina < total,
+            "has_more": has_more,
             "total": total,
             "itens": chunk,
         }
@@ -362,15 +397,72 @@ def gravar_delivery_patch(
     ativo: bool | None = None,
     titulo: str | None = None,
     embalagens: list | None = None,
+    config: dict | None = None,
 ) -> dict:
+    """Grava só o bloco Delivery. Nunca altera o nome do cadastro (overlay/PG)."""
     ov = obter_overlay_para_patch(pid)
     extras = dict(ov.cadastro_extras) if isinstance(ov.cadastro_extras, dict) else {}
     prev = extras.get("delivery") if isinstance(extras.get("delivery"), dict) else {}
     d = dict(prev)
+    cfg = config if isinstance(config, dict) else {}
+    processar_img = False
+
+    def _set_txt(chave: str, val: Any, lim: int) -> None:
+        d[chave] = str(val or "").strip()[:lim]
+
     if ativo is not None:
         d["ativo"] = bool(ativo)
+    elif "ativo" in cfg and cfg.get("ativo") is not None:
+        raw_a = cfg.get("ativo")
+        d["ativo"] = raw_a if isinstance(raw_a, bool) else str(raw_a).strip().lower() in (
+            "1",
+            "true",
+            "sim",
+            "on",
+            "yes",
+        )
     if titulo is not None:
         d["titulo"] = str(titulo or "").strip()[:200]
+    elif "titulo" in cfg:
+        d["titulo"] = str(cfg.get("titulo") or "").strip()[:200]
+    if "descricao" in cfg:
+        _set_txt("descricao", cfg.get("descricao"), 2000)
+    if "peso_texto" in cfg:
+        _set_txt("peso_texto", cfg.get("peso_texto"), 40)
+    if "ordem" in cfg:
+        try:
+            d["ordem"] = max(0, min(int(cfg.get("ordem") or 0), 9999))
+        except (TypeError, ValueError):
+            d["ordem"] = 0
+    if "permitir_estoque_negativo" in cfg:
+        raw_n = cfg.get("permitir_estoque_negativo")
+        d["permitir_estoque_negativo"] = (
+            raw_n
+            if isinstance(raw_n, bool)
+            else str(raw_n or "").strip().lower() in ("1", "true", "sim", "on", "yes", "forcar")
+        )
+    for ck in (
+        "categoria_id",
+        "subcategoria_id",
+        "subcategoria2_id",
+        "subcategoria3_id",
+        "subcategoria4_id",
+    ):
+        if ck in cfg:
+            try:
+                d[ck] = max(0, int(cfg.get(ck) or 0))
+            except (TypeError, ValueError):
+                d[ck] = 0
+    foto_acao = str(cfg.get("foto_acao") or "").strip().upper()
+    if foto_acao == "REMOVER":
+        d["imagem_base64"] = ""
+        d["imagem_mime"] = ""
+        d.pop("imagem_url", None)
+        processar_img = True
+    elif str(cfg.get("imagem_base64") or "").strip():
+        d["imagem_base64"] = str(cfg.get("imagem_base64") or "").strip()
+        d["imagem_mime"] = str(cfg.get("imagem_mime") or "image/jpeg").strip()[:40] or "image/jpeg"
+        processar_img = True
     if embalagens is not None:
         dono = _pid(pid)
         limpos = []
@@ -382,9 +474,15 @@ def gravar_delivery_patch(
                 continue
             limpos.append({"produto_id": eid, "rotulo": str(row.get("rotulo") or "")[:40]})
         d["embalagens"] = limpos
-    norm = normalizar_delivery(d)
+    norm = normalizar_delivery(d, processar_imagem=processar_img)
     merged = dict(prev)
     merged.update(norm)
+    if not processar_img:
+        if not str(merged.get("imagem_base64") or "").strip() and str(prev.get("imagem_base64") or "").strip():
+            merged["imagem_base64"] = prev.get("imagem_base64")
+            merged["imagem_mime"] = prev.get("imagem_mime") or merged.get("imagem_mime")
+        if not str(merged.get("imagem_url") or "").strip() and str(prev.get("imagem_url") or "").strip():
+            merged["imagem_url"] = prev.get("imagem_url")
     extras["delivery"] = merged
     ov.cadastro_extras = extras
     ov.save(update_fields=["cadastro_extras", "atualizado_em"])

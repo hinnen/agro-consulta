@@ -831,6 +831,7 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
             "id": pid,
             "codigo": codigo,
             "nome": nome,
+            "nome_cadastro": nome_cad,
             "preco": round(preco_f, 2),
             "unidade": unidade,
             "peso_texto": inferir_peso_texto_vinculo(
@@ -898,7 +899,7 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
                 rotulo=str(e.get("rotulo") or ""),
                 peso_texto=m["peso_texto"] or (d.get("peso_texto") if eid == pid else ""),
                 unidade=m["unidade"],
-                nome=m["nome"],
+                nome=m.get("nome_cadastro") or m["nome"],
             )
             emb_forcar = forcar_por_id.get(eid, forcar if eid == pid else False)
             embalagens.append(
@@ -908,7 +909,7 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
                     "codigo": m["codigo"],
                     "rotulo": rotulo,
                     "preco": m["preco"],
-                    "nome": m["nome"],
+                    "nome": (m.get("nome_cadastro") or m["nome"]),
                     "unidade": m["unidade"],
                     "peso_texto": m["peso_texto"],
                     "saldo_total": m["saldo_total"],

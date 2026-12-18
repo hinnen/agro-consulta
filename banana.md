@@ -1733,11 +1733,11 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 | Pacote | Status | Migrate | O quê |
 | ------ | ------ | ------- | ----- |
-| **LISTA-DELIVERY-GESTAO** | 🟡 **só no teste** | **NÃO** | Lista do Delivery. **Vincular tamanhos** na própria lista (busca GM, ligar/desligar; mesmo overlay do cadastro). **Abrir cadastro** = modal; **Fechar** volta à lista no mesmo produto. |
+| **LISTA-DELIVERY-GESTAO** | 🟡 **só no teste** | **NÃO** | Lista do Delivery. Busca + filtros iguais ao Cadastro. **Configurar Delivery** no card (aba Delivery). Tabela de tamanhos (nome + GM). Vincular **não** troca nome do cadastro nem título da vitrine. |
 
-**Prova nuvem:** `manage.py test produtos.tests_lista_delivery` **8/8** · `manage.py check` OK. Sem Chrome/loja. Sem produção.
+**Prova nuvem:** `manage.py test produtos.tests_lista_delivery` **10/10**. Sem Chrome/loja. Sem produção.
 
-**Renan:** Ctrl+F5 → Cadastro Produtos → Lista do Delivery. Abrir cadastro = modal. Vincular tamanhos = aba Delivery. Login ensaio: `renan` / `teste123`.
+**Renan:** Ctrl+F5 → Cadastro Produtos → Lista do Delivery. Login ensaio: `teste` / `teste`.
 
 ### ✅ CHECKLIST ÚNICO — **17/12b** · no ar · colar foto + cofrinhos · v27.26.243
 

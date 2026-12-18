@@ -31,6 +31,7 @@ class ListaDeliveryLinhaTests(SimpleTestCase):
         self.assertEqual(linha["nome_vitrine"], "Golden Adulto")
         self.assertTrue(linha["nome_cadastro_diferente"])
         self.assertEqual(linha["titulo"], "Golden Adulto")
+        self.assertEqual(linha["nome_cadastro"], "Racao Golden Adulto 15kg")
         self.assertTrue(linha["ligado"])
         self.assertFalse(linha["esgotado"])
         from urllib.parse import unquote
@@ -161,6 +162,31 @@ class ListaDeliveryListarTests(SimpleTestCase):
             u.gravar_delivery_patch("D1", embalagens=[{"produto_id": "D1"}, {"produto_id": "D2", "rotulo": "1 kg"}])
         embs = ov.cadastro_extras["delivery"]["embalagens"]
         self.assertEqual(embs, [{"produto_id": "D2", "rotulo": "1 kg"}])
+        self.assertEqual(ov.nome, "Adulto 15kg")
+
+    def test_patch_embalagens_nao_troca_titulo_nem_nome(self):
+        from produtos import lista_delivery_util as u
+
+        ov = ProdutoGestaoOverlayAgro(
+            produto_externo_id="D1",
+            nome="Racao Golden Adulto 15kg",
+            cadastro_extras={
+                "delivery": {
+                    "ativo": True,
+                    "titulo": "Golden Adulto",
+                    "embalagens": [],
+                }
+            },
+        )
+        ov.save = lambda **k: None
+        qs = MagicMock()
+        qs.first.return_value = None
+        with patch.object(u, "obter_overlay_para_patch", return_value=ov), patch.object(
+            Produto.objects, "filter", return_value=qs
+        ), patch.object(u, "_cats_map", return_value={}):
+            u.gravar_delivery_patch("D1", embalagens=[{"produto_id": "D2", "rotulo": "1 kg"}])
+        self.assertEqual(ov.nome, "Racao Golden Adulto 15kg")
+        self.assertEqual(ov.cadastro_extras["delivery"]["titulo"], "Golden Adulto")
 
 
 class ListaDeliveryUrlsTests(SimpleTestCase):
@@ -184,9 +210,18 @@ class ListaDeliveryUrlsTests(SimpleTestCase):
         self.assertIn("data-toggle-emb", lista)
         self.assertIn("whitespace-nowrap", lista)
         self.assertNotIn("id=\"dl-modal-list\"", lista)
-        self.assertIn("t.nome || t.rotulo", lista)
+        self.assertIn("md:grid-cols-2", lista)
+        self.assertIn("function tabelaTamanhos", lista)
+        self.assertIn("Código GM", lista)
+        self.assertIn("Configurar Delivery", lista)
+        self.assertIn("dl-ac", lista)
+        self.assertIn("/api/buscar/", lista)
+        self.assertIn("api/produtos/gestao/facetas", lista)
+        self.assertIn("data-ms=\"fornecedor\"", lista)
         self.assertIn("data-nome", lista)
         self.assertIn("function renderVinculados", lista)
+        js_cat = Path("produtos/static/produtos/js/catalogo_delivery.js").read_text(encoding="utf-8")
+        self.assertIn("nomeEl.textContent = dono.nome", js_cat)
         cadastro_js = Path("produtos/templates/produtos/_modal_editar_produto_cadastro_erp.inc.html").read_text(
             encoding="utf-8"
         )

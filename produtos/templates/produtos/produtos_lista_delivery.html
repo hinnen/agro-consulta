@@ -11,6 +11,47 @@
   {% include "produtos/_agro_consulta_ui.html" %}
   <style>
     body { font-family: 'Inter', system-ui, sans-serif; }
+    .cad-ms { position: relative; }
+    .cad-ms-btn {
+      min-height: 2.15rem; padding: 0.25rem 0.65rem; border-radius: 0.5rem;
+      border: 1.5px solid #cbd5e1; background: #fff;
+      font-size: 0.6875rem; font-weight: 800; text-transform: uppercase;
+      letter-spacing: 0.02em; color: #334155; cursor: pointer; white-space: nowrap;
+    }
+    .cad-ms-btn.is-on { border-color: #059669; background: #ecfdf5; color: #064e3b; }
+    .cad-ms-panel {
+      position: absolute; z-index: 40; top: calc(100% + 0.25rem); left: 0;
+      width: min(18rem, calc(100vw - 2rem)); max-height: min(16rem, 42dvh);
+      display: flex; flex-direction: column;
+      border: 1.5px solid #a7f3d0; border-radius: 0.85rem;
+      background: #fff; box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+    }
+    .cad-ms-panel.hidden { display: none; }
+    .cad-ms-panel input[type="search"] {
+      margin: 0.5rem; min-height: 2.25rem; padding: 0.35rem 0.65rem;
+      border: 1.5px solid #e2e8f0; border-radius: 0.55rem; font-size: 0.875rem; font-weight: 600; outline: none;
+    }
+    .cad-ms-list { flex: 1 1 auto; overflow-y: auto; padding: 0.15rem 0.35rem 0.5rem; }
+    .cad-ms-opt {
+      display: flex; align-items: center; gap: 0.5rem; width: 100%;
+      padding: 0.4rem 0.5rem; border-radius: 0.45rem; font-size: 0.8125rem; font-weight: 600;
+      cursor: pointer; text-align: left; background: transparent; border: 0;
+    }
+    .cad-ms-opt:hover { background: #f0fdf4; }
+    .cad-filtros-bar { display: flex; flex-wrap: wrap; align-items: end; gap: 0.5rem 0.65rem; }
+    .cad-filtros-bar label > span {
+      display: block; font-size: 0.625rem; font-weight: 800; text-transform: uppercase;
+      letter-spacing: 0.04em; color: #64748b; margin-bottom: 0.2rem;
+    }
+    .cad-filtros-bar select {
+      min-height: 2.15rem; border-radius: 0.5rem; border: 1.5px solid #cbd5e1;
+      background: #fff; padding: 0.2rem 0.45rem; font-size: 0.75rem; font-weight: 700;
+    }
+    .dl-ac {
+      position: absolute; left: 0; right: 0; top: 100%; z-index: 50; margin-top: 0.25rem;
+      max-height: 16rem; overflow-y: auto; border-radius: 0.75rem; border: 1.5px solid #a7f3d0;
+      background: #fff; box-shadow: 0 12px 28px rgba(15,23,42,.14);
+    }
   </style>
 </head>
 <body class="min-h-screen bg-[#f7fafc] text-slate-800 flex flex-col">
@@ -21,8 +62,8 @@
     <div class="max-w-[1400px] mx-auto px-4 sm:px-6 py-5 flex flex-wrap items-start justify-between gap-4">
       <div class="min-w-0">
         <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Lista do Delivery</h1>
-        <p class="text-sm text-slate-500 mt-1">O que está no celular. Busca igual ao Cadastro produtos — ache o item e ligue na vitrine.</p>
-        <p class="text-sm text-slate-700 mt-2 max-w-3xl">Tamanhos (1 kg, 3 kg, 15 kg) no mesmo card: no produto principal clique <b>Vincular tamanhos</b>, busque o outro GM e ligue. É o mesmo vínculo do cadastro — muda aqui, muda lá.</p>
+        <p class="text-sm text-slate-500 mt-1">O que está no celular. Busca e filtros iguais ao Cadastro produtos.</p>
+        <p class="text-sm text-slate-700 mt-2 max-w-3xl">Tamanhos no mesmo card: <b>Vincular tamanhos</b>. Categoria, foto e título: <b>Configurar Delivery</b>.</p>
       </div>
       <div class="flex flex-wrap items-center gap-2 shrink-0">
         {% include "produtos/_pdv_voltar_link.html" with link_class="inline-flex items-center justify-center min-h-[40px] px-3 rounded-lg text-sm font-semibold text-slate-600 border border-slate-300 bg-white hover:bg-slate-50" %}
@@ -31,13 +72,40 @@
     </div>
   </header>
 
-  <div class="max-w-[1400px] mx-auto w-full px-4 sm:px-6 py-4 border-b border-slate-200 bg-white">
-    <label class="block">
-      <span class="sr-only">Buscar</span>
-      <input type="search" id="dl-q" autocomplete="off" placeholder="Buscar como na Gestão: nome, GM, código…"
-        class="w-full min-h-[48px] px-4 rounded-lg border border-slate-300 text-base text-slate-900 placeholder:text-slate-400 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 bg-white" />
-    </label>
-    <p id="dl-meta" class="mt-2 text-sm font-semibold text-slate-600">—</p>
+  <div class="max-w-[1400px] mx-auto w-full px-4 sm:px-6 py-4 border-b border-slate-200 bg-white space-y-3">
+    <div class="relative">
+      <label class="block">
+        <span class="sr-only">Buscar</span>
+        <input type="search" id="dl-q" autocomplete="off" placeholder="Digite nome, GM ou código — igual ao Cadastro produtos"
+          class="w-full min-h-[48px] px-4 rounded-lg border-[3px] border-emerald-600 text-base font-bold text-slate-900 placeholder:text-slate-400 outline-none focus:ring-4 focus:ring-emerald-200 bg-white" />
+      </label>
+      <div id="dl-ac" class="dl-ac hidden" role="listbox"></div>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      <button type="button" id="dl-filtrar" class="min-h-[40px] px-4 rounded-lg bg-slate-700 text-white text-sm font-bold">Filtrar</button>
+      <button type="button" id="dl-btn-filtros" class="min-h-[40px] px-3 rounded-lg border-2 border-emerald-500 bg-white text-emerald-800 text-sm font-semibold" aria-expanded="false">Filtros</button>
+    </div>
+    <div id="dl-adv-filtros" class="hidden border-t border-slate-100 pt-3 space-y-2">
+      <div class="cad-filtros-bar items-center">
+        <label class="min-w-[6.5rem]"><span>Loja</span>
+          <select id="dl-f-estoque-loja"><option value="total">Total (C+V)</option><option value="centro">Centro</option><option value="vila">Vila Elias</option></select>
+        </label>
+        <label class="min-w-[7rem]"><span>Estoque</span>
+          <select id="dl-f-estoque-sinal"><option value="">Qualquer</option><option value="positivo">Positivo</option><option value="negativo">Negativo</option><option value="zero">Zerado</option></select>
+        </label>
+        <div class="cad-ms-row flex-1 min-w-0 flex flex-wrap gap-1">
+          <div class="cad-ms" data-ms="marca" data-label="Marca"><button type="button" class="cad-ms-btn">Marca</button><div class="cad-ms-panel hidden" role="listbox"></div></div>
+          <div class="cad-ms" data-ms="categoria" data-label="Categoria"><button type="button" class="cad-ms-btn">Categoria</button><div class="cad-ms-panel hidden" role="listbox"></div></div>
+          <div class="cad-ms" data-ms="subcategoria" data-label="Sub"><button type="button" class="cad-ms-btn">Sub</button><div class="cad-ms-panel hidden" role="listbox"></div></div>
+          <div class="cad-ms" data-ms="fornecedor" data-label="Fornecedor"><button type="button" class="cad-ms-btn">Fornecedor</button><div class="cad-ms-panel hidden" role="listbox"></div></div>
+          <div class="cad-ms" data-ms="unidade" data-label="Unidade"><button type="button" class="cad-ms-btn">Unidade</button><div class="cad-ms-panel hidden" role="listbox"></div></div>
+          <div class="cad-ms" data-ms="modelo" data-label="Modelo"><button type="button" class="cad-ms-btn">Modelo</button><div class="cad-ms-panel hidden" role="listbox"></div></div>
+        </div>
+        <button type="button" id="dl-f-aplicar" class="min-h-[36px] px-3 rounded-lg text-[11px] font-black uppercase bg-emerald-600 text-white">Aplicar</button>
+        <button type="button" id="dl-f-limpar" class="min-h-[36px] px-2.5 rounded-lg text-[11px] font-bold uppercase bg-white border border-slate-300">Limpar</button>
+      </div>
+    </div>
+    <p id="dl-meta" class="text-sm font-semibold text-slate-600">—</p>
   </div>
 
   <main class="flex-1 max-w-[1400px] mx-auto w-full px-4 sm:px-6 py-4">
@@ -62,6 +130,48 @@
     </div>
   </div>
 
+  <div id="dl-cfg" class="fixed inset-0 z-[92] hidden items-center justify-center bg-slate-900/50 p-4">
+    <div class="w-full max-w-2xl rounded-xl bg-white border border-slate-200 shadow-2xl p-5 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <h2 class="text-lg font-bold text-slate-900">Configurar Delivery</h2>
+        <button type="button" id="dl-cfg-x" class="min-h-[44px] min-w-[44px] rounded-lg border border-slate-300 bg-white font-black">✕</button>
+      </div>
+      <p id="dl-cfg-nome" class="text-sm font-semibold text-slate-600 mb-3"></p>
+      <label class="flex items-center gap-2 mb-3 min-h-[44px]"><input type="checkbox" id="cfg-ativo" class="w-5 h-5"><span class="font-bold">Ligado no celular</span></label>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 mb-3">
+        <label class="block"><span class="text-[10px] font-bold uppercase text-slate-500">Categoria</span><select id="cfg-cat" class="w-full min-h-[40px] px-2 rounded-lg border"></select></label>
+        <label class="block"><span class="text-[10px] font-bold uppercase text-slate-500">Nível 2</span><select id="cfg-sub" class="w-full min-h-[40px] px-2 rounded-lg border"></select></label>
+        <label class="block"><span class="text-[10px] font-bold uppercase text-slate-500">Nível 3</span><select id="cfg-sub2" class="w-full min-h-[40px] px-2 rounded-lg border"></select></label>
+        <label class="block"><span class="text-[10px] font-bold uppercase text-slate-500">Nível 4</span><select id="cfg-sub3" class="w-full min-h-[40px] px-2 rounded-lg border"></select></label>
+        <label class="block"><span class="text-[10px] font-bold uppercase text-slate-500">Nível 5</span><select id="cfg-sub4" class="w-full min-h-[40px] px-2 rounded-lg border"></select></label>
+        <label class="block"><span class="text-[10px] font-bold uppercase text-slate-500">Estoque negativo</span>
+          <select id="cfg-estoque" class="w-full min-h-[40px] px-2 rounded-lg border">
+            <option value="positivo">Só se estoque positivo</option>
+            <option value="forcar">Forçar mesmo negativo</option>
+          </select>
+        </label>
+      </div>
+      <label class="block mb-2"><span class="text-[10px] font-bold uppercase text-slate-500">Título na vitrine</span>
+        <input id="cfg-titulo" class="w-full min-h-[40px] px-3 rounded-lg border" placeholder="Vazio = nome do cadastro"></label>
+      <div class="grid grid-cols-2 gap-2 mb-2">
+        <label class="block"><span class="text-[10px] font-bold uppercase text-slate-500">Peso / embalagem</span><input id="cfg-peso" class="w-full min-h-[40px] px-3 rounded-lg border" placeholder="15 kg"></label>
+        <label class="block"><span class="text-[10px] font-bold uppercase text-slate-500">Ordem</span><input id="cfg-ordem" type="number" min="0" max="9999" class="w-full min-h-[40px] px-3 rounded-lg border"></label>
+      </div>
+      <label class="block mb-2"><span class="text-[10px] font-bold uppercase text-slate-500">Descrição na vitrine</span>
+        <textarea id="cfg-desc" rows="2" class="w-full px-3 py-2 rounded-lg border"></textarea></label>
+      <div class="mb-3">
+        <span class="text-[10px] font-bold uppercase text-slate-500 block">Foto do produto</span>
+        <img id="cfg-foto-prev" alt="" class="mt-1 max-h-20 rounded-lg border hidden object-contain bg-slate-50">
+        <input type="file" id="cfg-foto" accept="image/*" class="mt-1 text-xs">
+        <button type="button" id="cfg-foto-limpar" class="mt-1 text-xs font-bold text-red-700 underline">Remover foto</button>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button type="button" id="dl-cfg-x2" class="min-h-[44px] px-4 rounded-lg border font-bold">Cancelar</button>
+        <button type="button" id="dl-cfg-salvar" class="min-h-[44px] px-5 rounded-lg bg-emerald-600 text-white font-black uppercase">Salvar</button>
+      </div>
+    </div>
+  </div>
+
   <script>
   (function () {
     function csrf() {
@@ -71,6 +181,7 @@
       return el ? el.value : "";
     }
     var qEl = document.getElementById("dl-q");
+    var acEl = document.getElementById("dl-ac");
     var listEl = document.getElementById("dl-list");
     var metaEl = document.getElementById("dl-meta");
     var prevEl = document.getElementById("dl-prev");
@@ -80,8 +191,16 @@
     var hasMore = false;
     var tmr = null;
     var tmrEmb = null;
+    var tmrAc = null;
     var cardEmbId = "";
     var cardEmb = [];
+    var cfgItem = null;
+    var cfgFotoB64 = "";
+    var cfgFotoMime = "image/jpeg";
+    var cfgFotoAcao = "MANTER";
+    var catsTree = [];
+    var msSel = { marca: [], categoria: [], subcategoria: [], fornecedor: [], unidade: [], modelo: [] };
+    var facetas = {};
     var focoId = (new URLSearchParams(location.search).get("foco") || "").trim();
 
     function esc(s) {
@@ -90,57 +209,83 @@
       });
     }
 
+    function tabelaTamanhos(it) {
+      var rows = (it.tamanhos || []).filter(function (t) { return t && (t.nome || t.rotulo || t.codigo); });
+      if (!rows.length) {
+        return '<p class="text-sm text-slate-500 mt-2">Sem outros tamanhos neste card — use Vincular tamanhos.</p>';
+      }
+      return '<div class="mt-2 overflow-x-auto"><p class="text-xs font-bold uppercase text-slate-500 mb-1">Tamanhos neste card</p>' +
+        '<table class="w-full text-sm"><thead><tr>' +
+        '<th class="text-left font-bold text-slate-600 py-1 pr-2">Nome</th>' +
+        '<th class="text-right font-bold text-slate-600 py-1 w-28 whitespace-nowrap">Código GM</th>' +
+        '</tr></thead><tbody>' +
+        rows.map(function (t) {
+          return '<tr class="border-t border-slate-100"><td class="py-1 pr-2 min-w-0">' + esc(t.nome || t.rotulo || "") +
+            '</td><td class="py-1 font-mono text-xs text-right whitespace-nowrap w-28">' + esc(t.codigo || "") + "</td></tr>";
+        }).join("") +
+        "</tbody></table></div>";
+    }
+
     function cardHtml(it) {
       var foto = it.foto
-        ? '<img src="' + esc(it.foto) + '" alt="" class="h-16 w-16 rounded-lg object-cover border border-slate-200 bg-slate-50">'
-        : '<div class="h-16 w-16 rounded-lg bg-slate-100 border border-slate-200"></div>';
+        ? '<img src="' + esc(it.foto) + '" alt="" class="h-24 w-24 shrink-0 rounded-lg object-cover border border-slate-200 bg-slate-50">'
+        : '<div class="h-24 w-24 shrink-0 rounded-lg bg-slate-100 border border-slate-200"></div>';
       var nomeCad = it.nome_cadastro_diferente
         ? '<p class="text-xs text-slate-500 mt-0.5">Cadastro: ' + esc(it.nome_cadastro) + "</p>"
         : "";
-      var tams = (it.tamanhos || []).map(function (t) { return t.nome || t.rotulo; }).filter(Boolean).join(" · ");
       var badges = "";
       if (it.ligado) badges += '<span class="inline-flex min-h-[28px] items-center px-2 rounded bg-emerald-100 text-emerald-900 text-xs font-bold">No celular</span>';
       else badges += '<span class="inline-flex min-h-[28px] items-center px-2 rounded bg-slate-200 text-slate-700 text-xs font-bold">Desligado</span>';
       if (it.esgotado) badges += '<span class="inline-flex min-h-[28px] items-center px-2 rounded bg-orange-100 text-orange-900 text-xs font-bold">Esgotado</span>';
       if (it.cadastro_inativo) badges += '<span class="inline-flex min-h-[28px] items-center px-2 rounded bg-red-100 text-red-800 text-xs font-bold">Cadastro inativo</span>';
       if (it.some_da_lista) badges += '<span class="inline-flex min-h-[28px] items-center px-2 rounded bg-slate-100 text-slate-600 text-xs font-bold">Some da lista (tamanho de outro card)</span>';
-      var btnLiga = it.ligado
-        ? '<button type="button" data-act="off" class="min-h-[44px] px-3 rounded-lg border border-slate-300 bg-white text-sm font-bold">Desligar</button>'
-        : '<button type="button" data-act="on" class="min-h-[44px] px-3 rounded-lg border border-emerald-800 bg-emerald-600 text-white text-sm font-bold">Ligar no Delivery</button>';
+      var btn = "inline-flex items-center justify-center min-h-[44px] w-full px-3 rounded-lg text-sm font-bold";
       return (
-        '<article class="rounded-xl border border-slate-200 bg-white p-3 shadow-sm flex flex-wrap gap-3 items-start" data-id="' + esc(it.id) + '">' +
+        '<article class="rounded-xl border border-slate-200 bg-white p-3 shadow-sm grid grid-cols-1 md:grid-cols-2 gap-4 items-start" data-id="' + esc(it.id) + '">' +
+        '<div class="flex gap-3 min-w-0">' +
         foto +
         '<div class="min-w-0 flex-1">' +
-        '<p class="text-base font-bold text-slate-900">' + esc(it.nome_vitrine) + "</p>" +
-        nomeCad +
-        '<p class="text-xs font-mono text-slate-500 mt-1">' + esc(it.codigo) + "</p>" +
+        '<p class="text-xs font-mono text-slate-500">' + esc(it.codigo) + "</p>" +
         '<p class="text-sm text-slate-700 mt-1">' + esc(it.categoria || "Sem categoria") + "</p>" +
-        (tams
-          ? '<p class="text-sm text-slate-600 mt-1">Tamanhos neste card: ' + esc(tams) + "</p>"
-          : '<p class="text-sm text-slate-500 mt-1">Sem outros tamanhos neste card — use Vincular tamanhos.</p>') +
-        '<div class="flex flex-wrap gap-1 mt-2">' + badges + "</div>" +
-        '<label class="block mt-2"><span class="text-[10px] font-bold uppercase text-slate-500">Título na vitrine</span>' +
-        '<input data-titulo value="' + esc(it.titulo || "") + '" placeholder="Vazio = nome do cadastro" class="mt-1 w-full min-h-[44px] px-3 rounded-lg border border-slate-300 text-sm"></label>' +
-        '<div class="flex flex-wrap gap-2 mt-3">' +
-        btnLiga +
-        '<button type="button" data-act="titulo" class="min-h-[44px] px-3 rounded-lg border border-orange-400 bg-orange-50 text-sm font-bold text-orange-900">Salvar título</button>' +
-        '<a href="' + esc(it.url_cadastro) + '" class="inline-flex items-center min-h-[44px] px-3 rounded-lg border border-blue-300 bg-blue-50 text-sm font-bold text-blue-800">Abrir cadastro</a>' +
-        '<button type="button" data-act="grupo" class="min-h-[44px] px-3 rounded-lg border border-emerald-800 bg-emerald-600 text-white text-sm font-bold">Vincular tamanhos</button>' +
+        tabelaTamanhos(it) +
+        "</div></div>" +
+        '<div class="min-w-0 flex flex-col gap-2">' +
+        '<p class="text-lg font-bold text-slate-900 leading-snug">' + esc(it.nome_vitrine) + "</p>" +
+        nomeCad +
+        '<div class="flex flex-wrap gap-1">' + badges + "</div>" +
+        '<div class="grid grid-cols-1 sm:grid-cols-3 md:grid-cols-1 lg:grid-cols-3 gap-2 mt-auto">' +
+        '<button type="button" data-act="cfg" class="' + btn + ' border border-orange-400 bg-orange-50 text-orange-900">Configurar Delivery</button>' +
+        '<a href="' + esc(it.url_cadastro) + '" class="' + btn + ' border border-blue-300 bg-blue-50 text-blue-800">Abrir cadastro</a>' +
+        '<button type="button" data-act="grupo" class="' + btn + ' border border-emerald-800 bg-emerald-600 text-white">Vincular tamanhos</button>' +
         "</div></div></article>"
       );
+    }
+
+    function qsFiltros() {
+      var p = new URLSearchParams();
+      var loja = document.getElementById("dl-f-estoque-loja").value;
+      var sinal = document.getElementById("dl-f-estoque-sinal").value;
+      if (loja && loja !== "total") p.set("estoque_loja", loja);
+      if (sinal) p.set("estoque_sinal", sinal);
+      Object.keys(msSel).forEach(function (k) {
+        (msSel[k] || []).forEach(function (v) { p.append(k, v); });
+      });
+      return p;
     }
 
     function load() {
       var q = (qEl.value || "").trim();
       var u = "/api/produtos/gestao/delivery/lista/?pagina=" + pagina + "&por_pagina=40";
       if (q) u += "&q=" + encodeURIComponent(q);
+      var extra = qsFiltros().toString();
+      if (extra) u += "&" + extra;
       fetch(u, { credentials: "same-origin" })
         .then(function (r) { return r.json(); })
         .then(function (d) {
           var itens = (d && d.itens) || [];
           hasMore = !!(d && d.has_more);
           listEl.innerHTML = itens.length ? itens.map(cardHtml).join("") : '<p class="text-sm font-semibold text-slate-500">Nenhum produto nesta lista.</p>';
-          metaEl.textContent = (d.modo === "busca" ? "Busca da Gestão · " : "No Delivery agora · ") + (d.total || 0) + " item(ns)";
+          metaEl.textContent = (d.modo === "busca" ? "Busca do Cadastro · " : "No Delivery agora · ") + (d.total || 0) + " item(ns)";
           pageEl.textContent = String(pagina);
           prevEl.disabled = pagina <= 1;
           nextEl.disabled = !hasMore;
@@ -160,12 +305,132 @@
       }).then(function (r) { return r.json(); });
     }
 
+    function mostrarAc(itens) {
+      if (!itens || !itens.length) {
+        acEl.classList.add("hidden");
+        acEl.innerHTML = "";
+        return;
+      }
+      acEl.innerHTML = itens.map(function (it) {
+        var nome = it.nome || it.Nome || "";
+        var cod = it.codigo_nfe || it.codigo || it.CodigoNFe || "";
+        return '<button type="button" class="w-full text-left px-3 py-2 hover:bg-emerald-50 border-b border-slate-100" data-ac-id="' + esc(it.id) + '" data-ac-q="' + esc(nome) + '"><b>' + esc(nome) + '</b><br><span class="font-mono text-xs text-slate-500">' + esc(cod) + "</span></button>";
+      }).join("");
+      acEl.classList.remove("hidden");
+    }
+
+    function buscarAc() {
+      var q = (qEl.value || "").trim();
+      if (q.length < 2) { mostrarAc([]); return; }
+      fetch("/api/buscar/?contexto=cadastro&compras=1&incluir_saldo=0&limit=12&q=" + encodeURIComponent(q), { credentials: "same-origin" })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          var rows = (d && (d.produtos || d.itens)) || [];
+          mostrarAc(rows.slice(0, 12));
+        })
+        .catch(function () { mostrarAc([]); });
+    }
+
     qEl.addEventListener("input", function () {
       clearTimeout(tmr);
-      tmr = setTimeout(function () { pagina = 1; load(); }, 280);
+      clearTimeout(tmrAc);
+      tmrAc = setTimeout(buscarAc, 180);
+      tmr = setTimeout(function () { pagina = 1; load(); }, 380);
+    });
+    qEl.addEventListener("keydown", function (ev) {
+      if (ev.key === "Enter") { ev.preventDefault(); pagina = 1; acEl.classList.add("hidden"); load(); }
+    });
+    acEl.addEventListener("click", function (ev) {
+      var b = ev.target.closest("[data-ac-id]");
+      if (!b) return;
+      qEl.value = b.getAttribute("data-ac-q") || "";
+      acEl.classList.add("hidden");
+      focoId = b.getAttribute("data-ac-id") || "";
+      pagina = 1;
+      load();
+    });
+    document.addEventListener("click", function (ev) {
+      if (!ev.target.closest("#dl-ac") && ev.target !== qEl) acEl.classList.add("hidden");
+    });
+    document.getElementById("dl-filtrar").addEventListener("click", function () { pagina = 1; acEl.classList.add("hidden"); load(); });
+    document.getElementById("dl-btn-filtros").addEventListener("click", function () {
+      var box = document.getElementById("dl-adv-filtros");
+      var on = box.classList.toggle("hidden");
+      this.setAttribute("aria-expanded", on ? "false" : "true");
+    });
+    document.getElementById("dl-f-aplicar").addEventListener("click", function () { pagina = 1; load(); });
+    document.getElementById("dl-f-limpar").addEventListener("click", function () {
+      Object.keys(msSel).forEach(function (k) { msSel[k] = []; });
+      document.getElementById("dl-f-estoque-loja").value = "total";
+      document.getElementById("dl-f-estoque-sinal").value = "";
+      renderMsAll();
+      pagina = 1;
+      load();
     });
     prevEl.addEventListener("click", function () { if (pagina > 1) { pagina -= 1; load(); } });
     nextEl.addEventListener("click", function () { if (hasMore) { pagina += 1; load(); } });
+
+    function fillMsPanel(root) {
+      var key = root.getAttribute("data-ms");
+      var label = root.getAttribute("data-label") || key;
+      var panel = root.querySelector(".cad-ms-panel");
+      var opts = facetas[key] || facetas[key + "s"] || [];
+      if (key === "categoria") opts = facetas.categorias || opts;
+      if (key === "subcategoria") opts = facetas.subcategorias || opts;
+      if (key === "fornecedor") opts = facetas.fornecedores || opts;
+      if (key === "marca") opts = facetas.marcas || opts;
+      if (key === "unidade") opts = facetas.unidades || opts;
+      if (key === "modelo") opts = facetas.modelos || opts;
+      var sel = msSel[key] || [];
+      panel.innerHTML = '<input type="search" placeholder="Buscar…" class="dl-ms-q">' +
+        '<div class="cad-ms-list">' +
+        (opts || []).map(function (v) {
+          var on = sel.indexOf(v) >= 0;
+          return '<label class="cad-ms-opt"><input type="checkbox" data-val="' + esc(v) + '"' + (on ? " checked" : "") + "> " + esc(v) + "</label>";
+        }).join("") + "</div>";
+      var btn = root.querySelector(".cad-ms-btn");
+      btn.textContent = label + (sel.length ? " (" + sel.length + ")" : "");
+      btn.classList.toggle("is-on", sel.length > 0);
+      panel.querySelectorAll("input[type=checkbox]").forEach(function (chk) {
+        chk.addEventListener("change", function () {
+          var val = chk.getAttribute("data-val");
+          var arr = msSel[key] || [];
+          if (chk.checked) { if (arr.indexOf(val) < 0) arr.push(val); }
+          else arr = arr.filter(function (x) { return x !== val; });
+          msSel[key] = arr;
+          btn.textContent = label + (arr.length ? " (" + arr.length + ")" : "");
+          btn.classList.toggle("is-on", arr.length > 0);
+        });
+      });
+      var sq = panel.querySelector(".dl-ms-q");
+      sq.addEventListener("input", function () {
+        var t = (sq.value || "").toLowerCase();
+        panel.querySelectorAll(".cad-ms-opt").forEach(function (lab) {
+          lab.style.display = lab.textContent.toLowerCase().indexOf(t) >= 0 ? "" : "none";
+        });
+      });
+    }
+    function renderMsAll() {
+      document.querySelectorAll(".cad-ms").forEach(fillMsPanel);
+    }
+    document.querySelectorAll(".cad-ms").forEach(function (root) {
+      root.querySelector(".cad-ms-btn").addEventListener("click", function (ev) {
+        ev.stopPropagation();
+        document.querySelectorAll(".cad-ms-panel").forEach(function (p) {
+          if (p !== root.querySelector(".cad-ms-panel")) p.classList.add("hidden");
+        });
+        root.querySelector(".cad-ms-panel").classList.toggle("hidden");
+      });
+    });
+    document.addEventListener("click", function (ev) {
+      if (!ev.target.closest(".cad-ms")) {
+        document.querySelectorAll(".cad-ms-panel").forEach(function (p) { p.classList.add("hidden"); });
+      }
+    });
+    fetch("/api/produtos/gestao/facetas/", { credentials: "same-origin" })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { facetas = j || {}; renderMsAll(); })
+      .catch(function () { renderMsAll(); });
 
     listEl.addEventListener("click", function (ev) {
       var btn = ev.target.closest("[data-act]");
@@ -174,18 +439,8 @@
       if (!art) return;
       var id = art.getAttribute("data-id");
       var act = btn.getAttribute("data-act");
-      if (act === "on" || act === "off") {
-        patch(id, { ativo: act === "on" }).then(function () { load(); });
-        return;
-      }
-      if (act === "titulo") {
-        var inp = art.querySelector("[data-titulo]");
-        patch(id, { titulo: inp ? inp.value : "" }).then(function () { load(); });
-        return;
-      }
-      if (act === "grupo") {
-        abrirEditorTamanhos(id);
-      }
+      if (act === "grupo") abrirEditorTamanhos(id);
+      if (act === "cfg") abrirCfg(id);
     });
     document.getElementById("dl-modal-x").addEventListener("click", fecharEditorTamanhos);
     document.getElementById("dl-emb-q").addEventListener("input", function () {
@@ -323,6 +578,156 @@
           }).join("");
         });
     }
+
+    function fillSel(sel, nodes, ph, selected) {
+      sel.innerHTML = '<option value="">' + esc(ph) + "</option>";
+      (nodes || []).forEach(function (n) {
+        sel.innerHTML += '<option value="' + n.id + '"' + (String(n.id) === String(selected) ? " selected" : "") + ">" + esc(n.nome) + "</option>";
+      });
+    }
+    function findCat(id, nodes) {
+      nodes = nodes || catsTree;
+      id = String(id || "");
+      if (!id) return null;
+      for (var i = 0; i < nodes.length; i++) {
+        if (String(nodes[i].id) === id) return nodes[i];
+        var f = findCat(id, nodes[i].filhos || []);
+        if (f) return f;
+      }
+      return null;
+    }
+    function syncCfgCats(keep) {
+      var c1 = document.getElementById("cfg-cat");
+      var c2 = document.getElementById("cfg-sub");
+      var c3 = document.getElementById("cfg-sub2");
+      var c4 = document.getElementById("cfg-sub3");
+      var c5 = document.getElementById("cfg-sub4");
+      var k = keep || {};
+      fillSel(c1, catsTree, "— Sem categoria —", k.categoria_id);
+      var n1 = findCat(c1.value, catsTree);
+      fillSel(c2, n1 ? n1.filhos : [], "— Sem nível 2 —", k.subcategoria_id);
+      var n2 = findCat(c2.value, n1 ? n1.filhos : []);
+      fillSel(c3, n2 ? n2.filhos : [], "— Sem nível 3 —", k.subcategoria2_id);
+      var n3 = findCat(c3.value, n2 ? n2.filhos : []);
+      fillSel(c4, n3 ? n3.filhos : [], "— Sem nível 4 —", k.subcategoria3_id);
+      var n4 = findCat(c4.value, n3 ? n3.filhos : []);
+      fillSel(c5, n4 ? n4.filhos : [], "— Sem nível 5 —", k.subcategoria4_id);
+    }
+    ["cfg-cat", "cfg-sub", "cfg-sub2", "cfg-sub3"].forEach(function (id) {
+      document.getElementById(id).addEventListener("change", function () {
+        syncCfgCats({
+          categoria_id: document.getElementById("cfg-cat").value,
+          subcategoria_id: document.getElementById("cfg-sub").value,
+          subcategoria2_id: document.getElementById("cfg-sub2").value,
+          subcategoria3_id: document.getElementById("cfg-sub3").value,
+          subcategoria4_id: document.getElementById("cfg-sub4").value
+        });
+      });
+    });
+
+    function abrirCfg(id) {
+      fetch("/api/produtos/gestao/delivery/grupo/?produto_id=" + encodeURIComponent(id), { credentials: "same-origin" })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          cfgItem = (d && d.item) || {};
+          document.getElementById("dl-cfg-nome").textContent = (cfgItem.nome_cadastro || cfgItem.nome_vitrine || "") + " · " + (cfgItem.codigo || "");
+          document.getElementById("cfg-ativo").checked = !!cfgItem.ligado;
+          document.getElementById("cfg-titulo").value = cfgItem.titulo || "";
+          document.getElementById("cfg-peso").value = cfgItem.peso_texto || "";
+          document.getElementById("cfg-ordem").value = cfgItem.ordem || 0;
+          document.getElementById("cfg-desc").value = cfgItem.descricao || "";
+          document.getElementById("cfg-estoque").value = cfgItem.permitir_estoque_negativo ? "forcar" : "positivo";
+          cfgFotoB64 = "";
+          cfgFotoAcao = "MANTER";
+          var prev = document.getElementById("cfg-foto-prev");
+          if (cfgItem.foto) { prev.src = cfgItem.foto; prev.classList.remove("hidden"); }
+          else { prev.removeAttribute("src"); prev.classList.add("hidden"); }
+          var keep = {
+            categoria_id: cfgItem.categoria_id,
+            subcategoria_id: cfgItem.subcategoria_id,
+            subcategoria2_id: cfgItem.subcategoria2_id,
+            subcategoria3_id: cfgItem.subcategoria3_id,
+            subcategoria4_id: cfgItem.subcategoria4_id
+          };
+          var apply = function () { syncCfgCats(keep); };
+          if (catsTree.length) apply();
+          else {
+            fetch("/catalogo/api/categorias/", { credentials: "same-origin" })
+              .then(function (r) { return r.json(); })
+              .then(function (j) { catsTree = (j && j.categorias) || []; apply(); });
+          }
+          document.getElementById("dl-cfg").classList.remove("hidden");
+          document.getElementById("dl-cfg").classList.add("flex");
+        });
+    }
+    function fecharCfg() {
+      document.getElementById("dl-cfg").classList.add("hidden");
+      document.getElementById("dl-cfg").classList.remove("flex");
+      cfgItem = null;
+    }
+    document.getElementById("dl-cfg-x").addEventListener("click", fecharCfg);
+    document.getElementById("dl-cfg-x2").addEventListener("click", fecharCfg);
+    document.getElementById("cfg-foto").addEventListener("change", function () {
+      var f = this.files && this.files[0];
+      if (!f) return;
+      var reader = new FileReader();
+      reader.onload = function () {
+        var img = new Image();
+        img.onload = function () {
+          var c = document.createElement("canvas");
+          var sc = Math.min(1, 1000 / Math.max(img.width, img.height));
+          c.width = Math.max(1, Math.round(img.width * sc));
+          c.height = Math.max(1, Math.round(img.height * sc));
+          var ctx = c.getContext("2d");
+          ctx.fillStyle = "#fff";
+          ctx.fillRect(0, 0, c.width, c.height);
+          ctx.drawImage(img, 0, 0, c.width, c.height);
+          var data = c.toDataURL("image/jpeg", 0.8);
+          cfgFotoB64 = data.split(",")[1] || "";
+          cfgFotoMime = "image/jpeg";
+          cfgFotoAcao = "SUBSTITUIR";
+          var prev = document.getElementById("cfg-foto-prev");
+          prev.src = data;
+          prev.classList.remove("hidden");
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(f);
+    });
+    document.getElementById("cfg-foto-limpar").addEventListener("click", function () {
+      cfgFotoB64 = "";
+      cfgFotoAcao = "REMOVER";
+      var prev = document.getElementById("cfg-foto-prev");
+      prev.removeAttribute("src");
+      prev.classList.add("hidden");
+      document.getElementById("cfg-foto").value = "";
+    });
+    document.getElementById("dl-cfg-salvar").addEventListener("click", function () {
+      if (!cfgItem || !cfgItem.id) return;
+      var body = {
+        ativo: document.getElementById("cfg-ativo").checked,
+        titulo: document.getElementById("cfg-titulo").value,
+        descricao: document.getElementById("cfg-desc").value,
+        peso_texto: document.getElementById("cfg-peso").value,
+        ordem: document.getElementById("cfg-ordem").value,
+        permitir_estoque_negativo: document.getElementById("cfg-estoque").value === "forcar",
+        categoria_id: document.getElementById("cfg-cat").value || 0,
+        subcategoria_id: document.getElementById("cfg-sub").value || 0,
+        subcategoria2_id: document.getElementById("cfg-sub2").value || 0,
+        subcategoria3_id: document.getElementById("cfg-sub3").value || 0,
+        subcategoria4_id: document.getElementById("cfg-sub4").value || 0,
+        foto_acao: cfgFotoAcao
+      };
+      if (cfgFotoAcao === "SUBSTITUIR" && cfgFotoB64) {
+        body.imagem_base64 = cfgFotoB64;
+        body.imagem_mime = cfgFotoMime;
+      }
+      patch(cfgItem.id, body).then(function () { fecharCfg(); load(); });
+    });
+
+    fetch("/catalogo/api/categorias/", { credentials: "same-origin" })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { catsTree = (j && j.categorias) || []; });
 
     load();
   })();

@@ -30,8 +30,11 @@ def api_lista_delivery(request):
         por_pagina = int(request.GET.get("por_pagina") or 40)
     except ValueError:
         por_pagina = 40
+    from produtos.cadastro_filtros_util import parse_filtros_cadastro
+
+    filtros = parse_filtros_cadastro(request)
     try:
-        data = listar_lista_delivery(q=q, pagina=pagina, por_pagina=por_pagina)
+        data = listar_lista_delivery(q=q, pagina=pagina, por_pagina=por_pagina, filtros=filtros)
     except Exception as exc:
         return JsonResponse({"ok": False, "erro": str(exc)[:200], "itens": []}, status=500)
     return JsonResponse(data)
@@ -59,8 +62,32 @@ def api_lista_delivery_patch(request):
     embalagens = body.get("embalagens", None)
     if embalagens is not None and not isinstance(embalagens, list):
         embalagens = None
+    cfg_keys = (
+        "ativo",
+        "titulo",
+        "descricao",
+        "peso_texto",
+        "ordem",
+        "permitir_estoque_negativo",
+        "categoria_id",
+        "subcategoria_id",
+        "subcategoria2_id",
+        "subcategoria3_id",
+        "subcategoria4_id",
+        "imagem_base64",
+        "imagem_mime",
+        "foto_acao",
+    )
+    config = {k: body[k] for k in cfg_keys if k in body}
+    inner = body.get("delivery") if isinstance(body.get("delivery"), dict) else None
+    if inner:
+        for k in cfg_keys:
+            if k in inner and k not in config:
+                config[k] = inner[k]
     try:
-        linha = gravar_delivery_patch(pid, ativo=ativo, titulo=titulo, embalagens=embalagens)
+        linha = gravar_delivery_patch(
+            pid, ativo=ativo, titulo=titulo, embalagens=embalagens, config=config or None
+        )
     except Exception as exc:
         return JsonResponse({"ok": False, "erro": str(exc)[:200]}, status=400)
     return JsonResponse({"ok": True, "item": linha})
