@@ -1,6 +1,6 @@
 # BANANA ROTEIRO — ler isto **antes** do `banana.md`
 
-**Pronto p/ produção (18/12 · Entrada NF foto + Editar produto):** **NF-FOTO-EDITAR-OVERLAY** · corte `24b3d170` sobre `c0554758` · alvo **v27.26.276**. Sem migrate. `./scripts/cutover_loja_checklist_1812_nf_foto_editar.sh` (`DRY_OK`). Loja só frase+senha + pausa. Ver CHECKPOINT.
+**No ar (18/12c · v27.26.276):** Entrada NF foto overlay + Editar produto. Corte `24b3d170` sobre `c0554758`. Render `dep-dcipunvlk1mc73dmq3lg` Live **18:04 (São Paulo)**. Sem migrate. `/healthz` 200. PDV **v27.26.276**. Ctrl+F5. Ver CHECKPOINT.
 
 **No ar (18/12b · v27.26.274):** foto na lista do cadastro + grade da nota + ESC no overlay. Corte `c0554758` sobre `0c3ad9a5`. Render `dep-dcipgf0n74is73dllbog` Live **17:32 (São Paulo)**. Sem migrate. `/healthz` 200. Ctrl+F5. Ver CHECKPOINT.
 

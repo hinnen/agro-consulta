@@ -4,8 +4,8 @@ Pacote **NF-FOTO-EDITAR-OVERLAY**. Isolado em cima da loja. **Não** é merge do
 
 | Item | Valor |
 |------|--------|
-| Alvo loja | **v27.26.276** |
-| Corte (dry-run) | `24b3d170` (gerado de novo no dry-run se a base continuar igual) |
+| Alvo loja | ✅ **Live v27.26.276** @ `24b3d170` · Render `dep-dcipunvlk1mc73dmq3lg` **18:04 (São Paulo)** |
+| Corte | `24b3d170` |
 | Base | `c0554758` (**v27.26.274** foto lista + grade + ESC) |
 | Origem teste | `3288abe9` (ACT-89) |
 | Prep | `scripts/prep_nf_foto_editar_overlay_1812.sh` (só SHA local) |
@@ -30,15 +30,9 @@ bash scripts/cutover_loja_checklist_1812_nf_foto_editar.sh
 
 Deve imprimir `DRY_OK`. Se `producao` não for mais `c0554758`, **pare e refaça**.
 
-## Loja (próximo chat — só frase + senha na mesma mensagem)
+## Loja
 
-Pausar vendas nos dois PDVs. Depois:
-
-```bash
-bash scripts/cutover_loja_checklist_1812_nf_foto_editar.sh --exec "manda pra loja" 99738595
-```
-
-Aguardar Render **Live**. Smoke leitura: `/healthz` · `/pdv/` badge **v27.26.276**. Ctrl+F5 → Entrada de NF → etapa produtos: foto e nome.
+✅ **Live** 18/12 · `24b3d170` · `dep-dcipunvlk1mc73dmq3lg` **18:04 (São Paulo)**. Smoke: `/healthz` 200 · `/pdv/` **v27.26.276**. Ctrl+F5 → Entrada de NF → etapa produtos: foto e nome.
 
 ## Volta
 
