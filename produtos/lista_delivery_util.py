@@ -1,6 +1,8 @@
 """Lista do Delivery (Gestão) — conferência do que está / pode estar no celular."""
 from __future__ import annotations
 
+from urllib.parse import quote
+
 from typing import Any
 
 from produtos.catalogo_delivery_util import (
@@ -17,6 +19,15 @@ from produtos.models import CatalogoDeliveryCategoria, Produto, ProdutoGestaoOve
 
 def _pid(raw: Any) -> str:
     return str(raw or "").strip()[:64]
+
+
+def url_abrir_cadastro_erp(pid: str, *, aba: str = "") -> str:
+    """Lista do cadastro do dia a dia + modal. Não usa detalhe antigo."""
+    ident = quote(_pid(pid), safe="")
+    u = f"/produtos/cadastro-erp/?abrir={ident}"
+    if aba:
+        u += "&aba=" + quote(str(aba).strip(), safe="")
+    return u
 
 
 def _bool(v: Any) -> bool:
@@ -160,7 +171,8 @@ def montar_linha_lista_delivery(
         "some_da_lista": bool(parent_id) and parent_id != pid,
         "card_pai_id": parent_id if parent_id != pid else "",
         "tamanhos": tamanhos or [],
-        "url_cadastro": f"/produtos/cadastro-erp/produto/{pid}/",
+        "url_cadastro": url_abrir_cadastro_erp(pid),
+        "url_cadastro_tamanhos": url_abrir_cadastro_erp(pid, aba="delivery"),
     }
 
 

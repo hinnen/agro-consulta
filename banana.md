@@ -1733,11 +1733,11 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 | Pacote | Status | Migrate | O quê |
 | ------ | ------ | ------- | ----- |
-| **LISTA-DELIVERY-GESTAO** | 🟡 **só no teste** | **NÃO** | Tela **Lista do Delivery** em `/produtos/gestao/delivery/`. Botão grande no **Cadastro produtos** (`/produtos/cadastro-erp/` — a Gestão do dia a dia). **Não** fica na tela velha `/produtos/gestao/`. Busca igual ao cadastro. Lista o que está no celular. Dá para ligar/desligar, título da vitrine, abrir cadastro. **Não** muda o card do celular. |
+| **LISTA-DELIVERY-GESTAO** | 🟡 **só no teste** | **NÃO** | Tela **Lista do Delivery**. Botão no **Cadastro produtos**. **Abrir cadastro** abre o **modal** da lista `/produtos/cadastro-erp/?abrir=…` (não detalhe `/dashboard/gerencial/` nem `/produtos/cadastro-erp/produto/`). **Vincular tamanhos** = mesma modal, aba 11 Delivery, bloco Outros tamanhos neste card. |
 
 **Prova nuvem:** `manage.py test produtos.tests_lista_delivery` **8/8** · `manage.py check` OK. Sem Chrome/loja. Sem produção.
 
-**Renan:** Ctrl+F5 → **Cadastro Produtos** (atalho da home) → **Lista do Delivery**. Login ensaio: `renan` / `teste123`.
+**Renan:** Ctrl+F5 → Cadastro Produtos → Lista do Delivery. Abrir cadastro = modal. Vincular tamanhos = aba Delivery. Login ensaio: `renan` / `teste123`.
 
 ### ✅ CHECKLIST ÚNICO — **17/12b** · no ar · colar foto + cofrinhos · v27.26.243
 

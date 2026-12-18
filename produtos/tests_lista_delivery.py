@@ -33,7 +33,10 @@ class ListaDeliveryLinhaTests(SimpleTestCase):
         self.assertEqual(linha["titulo"], "Golden Adulto")
         self.assertTrue(linha["ligado"])
         self.assertFalse(linha["esgotado"])
-        self.assertIn("/produtos/cadastro-erp/produto/P1/", linha["url_cadastro"])
+        self.assertIn("/produtos/cadastro-erp/?abrir=P1", linha["url_cadastro"])
+        self.assertNotIn("/dashboard/gerencial", linha["url_cadastro"])
+        self.assertNotIn("/produtos/cadastro-erp/produto/", linha["url_cadastro"])
+        self.assertIn("aba=delivery", linha["url_cadastro_tamanhos"])
 
     def test_esgotado_sem_forcar(self):
         ov = ProdutoGestaoOverlayAgro(produto_externo_id="P2", nome="X")
@@ -152,3 +155,10 @@ class ListaDeliveryUrlsTests(SimpleTestCase):
         self.assertIn("Lista do Delivery", cadastro)
         legado = Path("produtos/templates/produtos/produtos_gestao.html").read_text(encoding="utf-8")
         self.assertNotIn("produtos_lista_delivery", legado)
+        lista = Path("produtos/templates/produtos/produtos_lista_delivery.html").read_text(encoding="utf-8")
+        self.assertIn("url_cadastro_tamanhos", lista)
+        self.assertIn("Outros tamanhos neste card", lista)
+        cadastro_js = Path("produtos/templates/produtos/_modal_editar_produto_cadastro_erp.inc.html").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("qs.get('abrir')", cadastro_js)

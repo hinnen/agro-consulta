@@ -21,7 +21,8 @@
     <div class="max-w-[1400px] mx-auto px-4 sm:px-6 py-5 flex flex-wrap items-start justify-between gap-4">
       <div class="min-w-0">
         <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Lista do Delivery</h1>
-        <p class="text-sm text-slate-500 mt-1">O que está no celular. Busca igual à Gestão — ache o cadastro e ligue na vitrine.</p>
+        <p class="text-sm text-slate-500 mt-1">O que está no celular. Busca igual ao Cadastro produtos — ache o item e ligue na vitrine.</p>
+        <p class="text-sm text-slate-700 mt-2 max-w-3xl">Para juntar tamanhos (1 kg, 3 kg, 15 kg) no mesmo card: no produto principal use <b>Vincular tamanhos</b> → aba <b>11. Delivery</b> → bloco <b>Outros tamanhos neste card</b>. Busque o outro GM, inclua e salve. «Ver tamanhos» só mostra o que já está junto.</p>
       </div>
       <div class="flex flex-wrap items-center gap-2 shrink-0">
         {% include "produtos/_pdv_voltar_link.html" with link_class="inline-flex items-center justify-center min-h-[40px] px-3 rounded-lg text-sm font-semibold text-slate-600 border border-slate-300 bg-white hover:bg-slate-50" %}
@@ -107,7 +108,9 @@
         nomeCad +
         '<p class="text-xs font-mono text-slate-500 mt-1">' + esc(it.codigo) + "</p>" +
         '<p class="text-sm text-slate-700 mt-1">' + esc(it.categoria || "Sem categoria") + "</p>" +
-        (tams ? '<p class="text-sm text-slate-600 mt-1">Tamanhos: ' + esc(tams) + "</p>" : "") +
+        (tams
+          ? '<p class="text-sm text-slate-600 mt-1">Tamanhos neste card: ' + esc(tams) + "</p>"
+          : '<p class="text-sm text-slate-500 mt-1">Sem outros tamanhos neste card — use Vincular tamanhos.</p>') +
         '<div class="flex flex-wrap gap-1 mt-2">' + badges + "</div>" +
         '<label class="block mt-2"><span class="text-[10px] font-bold uppercase text-slate-500">Título na vitrine</span>' +
         '<input data-titulo value="' + esc(it.titulo || "") + '" placeholder="Vazio = nome do cadastro" class="mt-1 w-full min-h-[44px] px-3 rounded-lg border border-slate-300 text-sm"></label>' +
@@ -115,6 +118,7 @@
         btnLiga +
         '<button type="button" data-act="titulo" class="min-h-[44px] px-3 rounded-lg border border-orange-400 bg-orange-50 text-sm font-bold text-orange-900">Salvar título</button>' +
         '<a href="' + esc(it.url_cadastro) + '" class="inline-flex items-center min-h-[44px] px-3 rounded-lg border border-blue-300 bg-blue-50 text-sm font-bold text-blue-800">Abrir cadastro</a>' +
+        '<a href="' + esc(it.url_cadastro_tamanhos || it.url_cadastro) + '" class="inline-flex items-center min-h-[44px] px-3 rounded-lg border border-emerald-700 bg-emerald-600 text-white text-sm font-bold">Vincular tamanhos</a>' +
         '<button type="button" data-act="grupo" class="min-h-[44px] px-3 rounded-lg border border-slate-300 bg-white text-sm font-bold">Ver tamanhos</button>' +
         "</div></div></article>"
       );

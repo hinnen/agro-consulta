@@ -6269,6 +6269,18 @@
       if (qs.get('embed') === 'entrada') {
         document.documentElement.classList.add('agro-cadastro-embed-nota');
       }
+      var abrirPid = String(qs.get('abrir') || '').trim();
+      if (abrirPid && typeof window.abrirModalProduto === 'function') {
+        window.abrirModalProduto({ id: abrirPid });
+        if (String(qs.get('aba') || '').trim() === 'delivery') {
+          var tabDl = document.querySelector('.tab-btn[data-tab="tab-delivery"]');
+          if (tabDl) tabDl.click();
+        }
+        var uAbrir = new URL(window.location.href);
+        uAbrir.searchParams.delete('abrir');
+        uAbrir.searchParams.delete('aba');
+        window.history.replaceState({}, '', uAbrir.pathname + uAbrir.search + uAbrir.hash);
+      }
       if (qs.get('novo') === '1' && typeof window.abrirModalProduto === 'function') {
         window.abrirModalProduto({ id: '__novo__' });
         function porId(id, val) {
