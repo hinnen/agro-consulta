@@ -635,6 +635,7 @@ Env opcional: `AGRO_NOVO_PRODUTO_COD_MIN` (piso da sequÃªncia; padrÃ£o **401
 ### 4.7 Entrada de nota fiscal
 
 - `/entrada-nota/` â€” wizard 8 passos (fornecedor â†’ â€¦ â†’ financeiro â†’ finalizar PIN).
+- **Grade itens (`NF-GRADE-FOTO-LARGURA` · 18/12 · 🟡 só no teste):** largura quase tela útil; foto miniatura antes da descrição; EAN um pouco maior. Embalagem expandida/recolhida.
 - **Nº NF vazio (`NF-SEM-NUMERO` · 07/10):** ao confirmar fornecedor (ou no save/PIN/CP), gera código interno **`SEM-DDMM-XXXX`** — pesquisável no Contas a pagar; não parece NF real. «não tem» digitado continua válido.
 - **Dist DF-e (31/07):** certificado `NFE_DIST_DFE_*` **ou** `NFC_E_*`. Cursor PG só avança em **137/138**. Caixa de entrada PG (~80): Buscar grava · Pendentes antigas primeiro · Concluídas. Recuperar por chave se precisar. **XML** se nota antiga. **Buscar notas novas (22/10):** consulta **Centro + Vila fiscal** (`NFC_E_CNPJ` + `NFC_E_VILA_CNPJ`) — lista unificada com etiqueta da loja; override `NFE_DIST_DFE_CNPJS`.
 - **Só resumo / Ciência (05/08):** evento oficial **210210** no Ambiente Nacional; grava protocolo no PG, não repete e tenta baixar o XML completo para Carregar na grade.
@@ -1734,6 +1735,16 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 | 1 | **AJUSTE-QTD-BIP** | 🟢 Pronto | **NÃO** | alterar **6→5** depois soma **7** · −10/+10 só no item da vez |
 
 ## CHECKPOINT DE ATUALIZAÇÃO
+
+### 🟡 Só no teste — Foto e largura na grade da Entrada de NF · 18/12
+
+| Pacote | Status | Migrate | O quê |
+| ------ | ------ | ------- | ----- |
+| **NF-GRADE-FOTO-LARGURA** | 🟡 **só no teste** | **NÃO** | Itens da nota (etapa 2): tela quase na largura útil; miniatura **antes da DESCRIÇÃO**; EAN um pouco maior; resto na descrição. Embalagem expandida/recolhida estável. Foto via `/api/produtos/foto/…?w=64` (lazy). |
+
+**Tela:** `/entrada-nota/` · `produtos/templates/produtos/entrada_nota.html`. Sem Cadastro ERP neste commit. Sem loja.
+
+**Conferir no PC:** Ctrl+F5 → Entrada de NF → produtos da nota · ▸ Embalagem e Recolher · foto na linha casada.
 
 ### 🟡 Só no teste — ESC fecha overlays (cadastro) · 18/12
 
