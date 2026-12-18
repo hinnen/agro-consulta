@@ -1297,16 +1297,17 @@ Rotas: `backup-completo.xlsx` Â· `backup-abertos.zip` Â· `congelamento-statu
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### Zap pacote Quem/PIN/Enter · aguarda senha · 18/12/2026
+### Zap loja — Quem/PIN/Enter · ✅ Live · 18/12/2026
 
 | | |
 |---|---|
-| **OK Renan** | Enter · PIN auto · Quem («ficou»). Sem mais mudança de ensaio. |
-| **Base loja** | `52bc3e2f` · branch `zap-loja-release-20261217`. |
-| **SHA alvo** | tip `cursor/zap-pacote-quem-pin-enter-ca39` (= PR **#505**) · **1 commit** sobre `52bc3e2f`. |
-| **Layout** | Off = CSS/DOM loja no `wa-top`; Quem absolute à esquerda (`-168px`), sem empurrar Off. |
-| **Onde** | Ensaio `:8011` · `https://wa-teste.zapsistvale.online/atendimento-whatsapp/?conv=28`. **Não** loja. |
-| **Loja** | Pronto **só** com «pode mudar o Zap» + senha. PC2 prepara; **não** deploy sozinho. |
+| **Onde** | PC2-Centro · branch `whatsapp` · `C:\AgroWhatsApp\repo`. |
+| **Autorizado** | «pode mudar o Zap» + senha na mesma mensagem. |
+| **Commit** | `75763e89` (`origin/zap-loja-release-20261218`) · ff de `52bc3e2f`. Sem migrate. |
+| **Parado** | Ponte já off → ff-only → Django 8000 → `iniciar.bat` (node pid 5576). healthz ok. |
+| **Smoke** | healthz 200 · HEAD `75763e89` · ponte 1. |
+| **Conferir** | Ctrl+F5 · Quem à esquerda do Off · Digite limpo · PIN retoma envio · Enter envia / Shift+Enter quebra linha. |
+| **OK Renan (ensaio)** | Enter · PIN auto · Quem («ficou»). |
 
 ### Zap ensaio — Digite + Quem ao lado do Off · 18/12/2026
 

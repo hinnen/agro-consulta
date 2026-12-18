@@ -87,7 +87,7 @@ Já está no ar. O Renan viu e fechou o assunto por agora. Depois mexe de novo.
 - Lista: hora hoje, Ontem, dia da semana nesta semana, data `05/11/26` antes disso.
 - A palavra WhatsApp saiu do topo da lista.
 - Quem e o número ficam na mesma linha, com conversa aberta ou sem nenhuma. Não cobrem a busca.
-- 18/12 ensaio: Enter · PIN auto · Quem aprovados (Off igual loja; Quem à esquerda). PR #505 pronto; loja só com «pode mudar o Zap» + senha.
+- 18/12 na loja (`75763e89`): Enter · PIN auto · Quem à esquerda do Off (layout loja). Digite limpo.
 - Celular em faixas, sem a barra larga.
 
 Nada pendente deste pacote. A loja (`producao`) não entrou.

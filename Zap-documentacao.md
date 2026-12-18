@@ -4,7 +4,11 @@ Detalhe do Zap. A leitura de todo chat é o **`Zap.md`** (roteiro). Este arquivo
 
 Vale no Cursor da nuvem e no Cursor instalado. Renan chama o detalhe com `@Zap-documentacao`. Ao fechar o assunto, atualizar este arquivo sem perguntar se mudou algo que precisa continuar valendo.
 
-Atualizado **12/12/2026**.
+Atualizado **18/12/2026**.
+
+18/12: PC2 em `75763e89` (release `zap-loja-release-20261218`). Quem à esquerda do Off · Digite limpo · PIN retoma · Enter/Shift+Enter. Fast-forward de `52bc3e2f`. Sem migrate. Ponte `iniciar.bat` (pid 5576). healthz ok. Z-API canal da loja.
+
+17/12: PC2 em `52bc3e2f` (release `zap-loja-release-20261217`). Joaninha grava no banco `loja`; figurinha/vídeo/gaveta do pacote. Fast-forward de `0952d883`. Sem migrate. Ponte `iniciar.bat`. Z-API ativa. Tempo parado ~2,5 min.
 
 ## O que é
 
