@@ -30,14 +30,14 @@ git merge-base --is-ancestor "$BASE_REF" "$PREP_REF" || {
   exit 2
 }
 
-# 15 s só atrás de zap_ensaio_pc
-git show "$PREP_REF:produtos/templates/produtos/atendimento_whatsapp.html" \
-  | grep -q 'zap_ensaio_pc' || {
+# 15 s só atrás de zap_ensaio_pc (evita pipefail+grep -q / SIGPIPE)
+HTML_WA="$(git show "$PREP_REF:produtos/templates/produtos/atendimento_whatsapp.html")"
+echo "$HTML_WA" | grep -F -q 'zap_ensaio_pc' || {
   echo "FAIL: flag ensaio ausente no template"
   exit 2
 }
-git show "$PREP_REF:produtos/static/produtos/js/atendimento_whatsapp.js" \
-  | grep -q '5 \* 60 \* 1000' || {
+JS_WA="$(git show "$PREP_REF:produtos/static/produtos/js/atendimento_whatsapp.js")"
+echo "$JS_WA" | grep -F -q '5 * 60 * 1000' || {
   echo "FAIL: intervalo loja 5 min ausente no JS"
   exit 2
 }
