@@ -1740,9 +1740,9 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 **Renan:** **Ctrl+F5** nos dois PDVs. Conferir colar foto no cadastro. Repasse: abrir **não** calcula; cofre só no botão.
 
-### 🟡 Pendência — **18/12** · estratégia NCM correção contab
+### 🟡 só no teste — **18/12** · lote NCM correção contab (delta)
 
-estratégia NCM correção contab 18/12 pronta; aguarda ok Renan para montar lote de aplicação. Library `docs/estrategia-ncm-correcao-contab-1812.md` + `docs/lote-ncm-correcao-contab-1812.csv`. **Não** aplicado na loja.
+Lote fechado **33** fichas (`ncm-contab-20261218-delta`) montado; dry-run só em memória. Fora: 3 NCM ambíguos + código 416. Library `docs/prep-ncm-correcao-contab-1812.md`. **Não** aplicado na loja. **Não** pronto para produção até Renan pedir.
 
 ### 🟢 Pronto para envio à produção — cofrinhos só no botão · 17/12 (absorvido no lote 17/12b)
 
