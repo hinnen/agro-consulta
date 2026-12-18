@@ -2933,6 +2933,7 @@
   }
 
   var enviandoMsg = false;
+  var aguardandoPinEnvio = false;
   var enviandoTimer = 0;
 
   function liberarEnvioUi() {
@@ -2995,14 +2996,54 @@
       avisarEnvio('Abra uma conversa na lista antes de enviar.');
       return;
     }
-    if (!nomeOperadorPin()) {
-      if (payloadTemAnexo(payload) && segurarAnexoAtePin(payload, textoVolta)) return;
-      avisarEnvio('Digite o PIN para atender.');
-      trocarOperadorPin();
+    if (enviandoMsg || aguardandoPinEnvio) {
+      avisarEnvio(aguardandoPinEnvio ? 'Digite o PIN para atender.' : 'Ainda enviando… aguarde 1 instante.');
       return;
     }
-    if (enviandoMsg) {
-      avisarEnvio('Ainda enviando… aguarde 1 instante.');
+    if (!nomeOperadorPin()) {
+      if (payloadTemAnexo(payload) && segurarAnexoAtePin(payload, textoVolta)) return;
+      aguardandoPinEnvio = true;
+      var retomarEnvio = function () {
+        aguardandoPinEnvio = false;
+        enviarPayload(payload, textoVolta);
+      };
+      var soltarPin = function () {
+        aguardandoPinEnvio = false;
+      };
+      if (typeof window.gmSspinGarantirOperador === 'function') {
+        window.gmSspinGarantirOperador(retomarEnvio, {
+          titulo: 'Digite o PIN para atender',
+          onCancel: soltarPin,
+        });
+        return;
+      }
+      if (
+        window.gmSspinAbrirSeErroPin &&
+        window.gmSspinAbrirSeErroPin('Digite o PIN para atender.', retomarEnvio, {
+          titulo: 'Digite o PIN para atender',
+        })
+      ) {
+        var tPin = Date.now();
+        var ivPin = window.setInterval(function () {
+          if (!aguardandoPinEnvio) {
+            window.clearInterval(ivPin);
+            return;
+          }
+          if (nomeOperadorPin()) return;
+          var root = document.getElementById('sspin-root');
+          if (!root) return;
+          var fechado =
+            root.getAttribute('aria-hidden') === 'true' || root.classList.contains('pointer-events-none');
+          if (fechado && Date.now() - tPin > 400) {
+            window.clearInterval(ivPin);
+            aguardandoPinEnvio = false;
+          }
+        }, 250);
+        return;
+      }
+      aguardandoPinEnvio = false;
+      avisarEnvio('Digite o PIN para atender.');
+      trocarOperadorPin();
       return;
     }
     var tok = csrf();
@@ -3094,13 +3135,19 @@
                 return;
               }
             }
-            if (window.gmSspinAbrirSeErroPin && window.gmSspinAbrirSeErroPin(j.erro || 'Digite o PIN para atender.', function () {
-            }, { titulo: 'Digite o PIN para atender' })) {
-              if (textoVolta && $('wa-input')) {
-                $('wa-input').value = textoVolta;
-                atualizarBarra();
+            if (textoVolta && $('wa-input')) {
+              $('wa-input').value = textoVolta;
+              atualizarBarra();
+            }
+            if (!aguardandoPinEnvio) {
+              aguardandoPinEnvio = true;
+              if (window.gmSspinAbrirSeErroPin && window.gmSspinAbrirSeErroPin(j.erro || 'Digite o PIN para atender.', function () {
+                aguardandoPinEnvio = false;
+                enviarPayload(payload, textoVolta);
+              }, { titulo: 'Digite o PIN para atender' })) {
+                return;
               }
-              return;
+              aguardandoPinEnvio = false;
             }
             trocarOperadorPin();
           }
@@ -3545,6 +3592,7 @@
     });
   }
   if (inpBarra) {
+    /* Enter envia; Shift+Enter pula linha (padrão WhatsApp — não remover). */
     inpBarra.addEventListener('keydown', function (ev) {
       if (ev.key !== 'Enter') return;
       if (ev.isComposing || ev.keyCode === 229) return;

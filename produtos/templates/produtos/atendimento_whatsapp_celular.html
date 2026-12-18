@@ -180,7 +180,7 @@
           <button type="button" id="wa-reply-x" class="wa-reply-x" title="Cancelar resposta" aria-label="Cancelar resposta">×</button>
         </div>
         <form id="wa-form" class="flex shrink-0 items-end gap-2 border-t border-slate-200 bg-white p-2" data-agro-no-double-guard="1">
-          {% include "produtos/_wa_composer.html" with wa_cel_capture=1 %}
+          {% include "produtos/_wa_composer.html" with wa_cel_capture=1 wa_quem_in_composer=1 %}
         </form>
         <div id="wa-move" class="wa-acoes hidden">
           <button type="button" data-xfer="centro" title="Passar este atendimento para o Centro"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Passar para Centro</span></button>
@@ -230,7 +230,7 @@ sessionStorage.setItem("agro_wa_sistapp", "1");
 {% include "produtos/_screensaver_pin.html" %}
 {% endif %}
 <script src="{% static 'produtos/js/agro_pdv_overlay.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'1' }}"></script>
-<script src="{% static 'produtos/js/atendimento_whatsapp.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'1' }}-loja-release2-vid"></script>
+<script src="{% static 'produtos/js/atendimento_whatsapp.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'1' }}-quem-lado1"></script>
 <script>
 (function () {
   if ("serviceWorker" in navigator) {
