@@ -1737,6 +1737,19 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### Zap loja — Esperando badge + som · ✅ Live · 18/12/2026
+
+| | |
+|---|---|
+| **Onde** | PC2-Centro · branch `whatsapp` · `C:\AgroWhatsApp\repo` (não `producao`/Render). |
+| **Autorizado** | «pode mudar» + senha na mesma mensagem. |
+| **Commit** | `797ff5e0` (`origin/zap-loja-release-20261218c` · PR #510) · ff de `7d0eafe6`. Sem migrate. **v27.26.86**. |
+| **Antes / rollback** | `7d0eafe6` · tag `rollback/pre-zap-espera-badge-bip-v272686`. |
+| **Entrou** | Badge/pílula Esperando por Loja (padrão Centro) · Marcar não lida · card som (Silenciar/Liberar/volume) · Sans ~11s · intervalo **5 min** (15s só ensaio) · celular Loja=Todas. |
+| **PC2** | `git pull --ff-only` + reiniciar Django se precisar + **Ctrl+F5**. |
+| **Ensaio** | `zap-teste` = loja @ `797ff5e0`. Pasta ensaio: `git fetch && git reset --hard origin/zap-teste`. |
+| **Não comprovado** | Pull + Ctrl+F5 no PC2 (commit Git ok). |
+
 ### ✅ No ar — Entrada NF foto overlay + Editar produto · 18/12 · **v27.26.276** @ `24b3d170`
 
 | Pacote | Status | Migrate | O quê |
