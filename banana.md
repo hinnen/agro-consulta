@@ -589,6 +589,8 @@ Mesma raiz `48900774` → **mesmo certificado A1 + mesmo CSC**. Cupom segue o **
 
 **Modal cadastro — marca/categoria (08/07):** «Salvar no Agro» grava online (Postgres + overlay). Botão **+** só preenche o campo — **não** substitui salvar. Ao reabrir, detalhe da API prevalece sobre linha da lista (fix bug que «apagava» marca/cat).
 
+**ESC fecha overlay (`CAD-ESC-FECHA` · 18/12 · 🟡 só no teste):** no Cadastro, ESC = **Fechar** do modal (e overlays por cima). PDV fora.
+
 **Aba Fiscal — reforma Simples (`RT-SN-CAD-FISCAL` · 05/12b · só no teste):** Código IBS/CBS · Classificação tributária · Atividade Simples. Padrão comércio automático; overlay `cadastro_extras.fiscal`. **CSOSN em massa (PDF contador):** comando `aplicar_fiscal_pdf_em_massa` — depois do import NCM · doc Library `csosn-pdf-em-massa.md`.
 
 **Validade / lotes na aba 8 (29/08 · `CAD-VAL-ESPELHO`):** mesma fonte da tela Validade (`EstoqueLote`). Se só existia data no resumo (`cadastro_extras`), ao abrir o produto (ou o relatório) cria o lote. Salvar na Validade sempre grava lote (não só extras). NF com etapa 4 também atualiza o resumo.
@@ -765,6 +767,8 @@ Env opcional: `AGRO_NOVO_PRODUTO_COD_MIN` (piso da sequÃªncia; padrÃ£o **401
 - `_agro_open_external.html` â€” links externos.
 
 **Popups / modais (decisÃ£o 08/07 â€” Renan):** padrÃ£o do produto = **`<div>` + Tailwind + JavaScript puro** (MPA Django). Abrir/fechar = tirar/colocar classe `hidden` (+ `modal-open` no `body` quando precisar). **NÃ£o** usar biblioteca de modal (Bootstrap, SweetAlert, etc.). **`<dialog>` nativo:** avaliado â€” **nÃ£o** adotar em popup novo por padrÃ£o (dezenas de modais jÃ¡ no padrÃ£o `div`; operador nÃ£o ganha nada; CPU/memÃ³ria imperceptÃ­vel). **Regra:** popup novo numa tela que jÃ¡ tem modal â†’ **copiar o padrÃ£o da tela**; tela zerada / FOOD do zero â†’ pode usar `<dialog>` se padronizar a tela inteira. CanÃ´nico tambÃ©m em **`SISTVALE.md`** e **`FOOD.md`**.
+
+**ESC (18/12 · `CAD-ESC-FECHA` · só no teste):** `agro_esc_fecha_overlay.js` no `_agro_consulta_ui.html`. Fecha o dialog visível de maior z-index (botão Fechar). **Não** no PDV/`/consulta/`.
 
 ### 4.16 WhatsApp lojas (`/atendimento-whatsapp/`)
 
@@ -1730,6 +1734,14 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 | 1 | **AJUSTE-QTD-BIP** | 🟢 Pronto | **NÃO** | alterar **6→5** depois soma **7** · −10/+10 só no item da vez |
 
 ## CHECKPOINT DE ATUALIZAÇÃO
+
+### 🟡 Só no teste — ESC fecha overlays (cadastro) · 18/12
+
+| Pacote | Status | Migrate | O quê |
+| ------ | ------ | ------- | ----- |
+| **CAD-ESC-FECHA** | 🟡 **só no teste** · VERSION **27.26.268** | **NÃO** | Tecla **ESC** fecha o overlay de cima (ex. **EDITAR PRODUTO** = mesmo que **Fechar**). Excel, etiqueta, ajuda, preços por forma. **Não** no PDV (lá o ESC já tem outro uso). Sem migrate. |
+
+**Renan:** Ctrl+F5 no Cadastro → abrir um produto → ESC.
 
 ### 🟡 Só no teste — Foto na lista do cadastro · 18/12
 
