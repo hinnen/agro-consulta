@@ -379,8 +379,10 @@
     }
     garantirTituloBase();
     garantirFaviconBase();
+    /* Classe no contador da aba Esperando — CSS .wa-badge-pisca (pílula laranja). */
     document.querySelectorAll('[data-badge="espera"]').forEach(function (el) {
       el.classList.add('wa-badge-pisca');
+      el.classList.remove('is-zero');
     });
     if (esperaPiscaTimer) return;
     var liga = true;
