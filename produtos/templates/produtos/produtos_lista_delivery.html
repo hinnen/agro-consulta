@@ -97,7 +97,7 @@
       var nomeCad = it.nome_cadastro_diferente
         ? '<p class="text-xs text-slate-500 mt-0.5">Cadastro: ' + esc(it.nome_cadastro) + "</p>"
         : "";
-      var tams = (it.tamanhos || []).map(function (t) { return t.rotulo; }).filter(Boolean).join(" · ");
+      var tams = (it.tamanhos || []).map(function (t) { return t.nome || t.rotulo; }).filter(Boolean).join(" · ");
       var badges = "";
       if (it.ligado) badges += '<span class="inline-flex min-h-[28px] items-center px-2 rounded bg-emerald-100 text-emerald-900 text-xs font-bold">No celular</span>';
       else badges += '<span class="inline-flex min-h-[28px] items-center px-2 rounded bg-slate-200 text-slate-700 text-xs font-bold">Desligado</span>';
@@ -200,7 +200,7 @@
       if (!pid || pid === cardEmbId) return;
       var ja = cardEmb.some(function (e) { return e.produto_id === pid; });
       if (ja) cardEmb = cardEmb.filter(function (e) { return e.produto_id !== pid; });
-      else cardEmb.push({ produto_id: pid, rotulo: rot });
+      else cardEmb.push({ produto_id: pid, rotulo: rot, nome: b.getAttribute("data-nome") || "" });
       gravarEmbalagens();
     });
 
@@ -291,14 +291,15 @@
           }
           box.innerHTML = itens.map(function (it) {
             var ja = cardEmb.some(function (e) { return e.produto_id === it.id; });
-            var rot = ((it.tamanhos || [])[0] || {}).rotulo || it.codigo || "";
+            var rot = ((it.tamanhos || [])[0] || {}).rotulo || "";
+            var nomeProd = it.nome_cadastro || it.nome_vitrine || "";
             var btnCls = ja
               ? "min-h-[44px] min-w-[7.5rem] shrink-0 whitespace-nowrap px-3 rounded-lg border border-slate-300 bg-white text-sm font-bold text-slate-800"
               : "min-h-[44px] min-w-[7.5rem] shrink-0 whitespace-nowrap px-3 rounded-lg bg-emerald-600 text-white text-sm font-bold";
             var rotuloBtn = ja ? "Desligar" : "Ligar";
             return "<div class='flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2'>" +
               "<span class='min-w-0 flex-1'><b>" + esc(it.nome_vitrine) + "</b><br><span class='font-mono text-xs'>" + esc(it.codigo) + "</span></span>" +
-              "<button type='button' data-toggle-emb='" + esc(it.id) + "' data-rotulo='" + esc(rot) + "' class='" + btnCls + "'>" + rotuloBtn + "</button>" +
+              "<button type='button' data-toggle-emb='" + esc(it.id) + "' data-rotulo='" + esc(rot) + "' data-nome='" + esc(nomeProd) + "' class='" + btnCls + "'>" + rotuloBtn + "</button>" +
               "</div>";
           }).join("");
         });

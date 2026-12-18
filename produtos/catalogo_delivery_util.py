@@ -331,6 +331,48 @@ def normalizar_embalagens(raw: Any) -> list[dict]:
     return out
 
 
+def anexar_nomes_embalagens_delivery(delivery: dict | None) -> dict:
+    """Preenche nome do produto em cada embalagem (mesmo dado do cadastro)."""
+    if not isinstance(delivery, dict):
+        return {}
+    out = dict(delivery)
+    embs = out.get("embalagens")
+    if not isinstance(embs, list) or not embs:
+        return out
+    ids: list[str] = []
+    for e in embs:
+        if not isinstance(e, dict):
+            continue
+        pid = str(e.get("produto_id") or e.get("id") or "").strip()[:64]
+        if pid:
+            ids.append(pid)
+    if not ids:
+        return out
+    ovs = {
+        str(o.produto_externo_id): o
+        for o in ProdutoGestaoOverlayAgro.objects.filter(produto_externo_id__in=ids).only(
+            "produto_externo_id", "nome"
+        )
+    }
+    pgs = {
+        str(p.produto_externo_id): p
+        for p in Produto.objects.filter(produto_externo_id__in=ids).only("produto_externo_id", "nome")
+    }
+    novos = []
+    for e in embs:
+        if not isinstance(e, dict):
+            continue
+        row = dict(e)
+        eid = str(row.get("produto_id") or row.get("id") or "").strip()[:64]
+        if not str(row.get("nome") or "").strip():
+            ov = ovs.get(eid)
+            pg = pgs.get(eid)
+            row["nome"] = ((ov.nome if ov else "") or (pg.nome if pg else "") or "").strip()
+        novos.append(row)
+    out["embalagens"] = novos
+    return out
+
+
 def rotulo_embalagem_padrao(
     *,
     rotulo: str = "",

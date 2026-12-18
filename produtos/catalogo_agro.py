@@ -723,7 +723,12 @@ def produto_model_para_detalhe(p: Produto) -> dict:
 
     aplicar_fiscal_padrao_em_row_detalhe(row)
     ce = ov.cadastro_extras if ov and isinstance(ov.cadastro_extras, dict) else {}
-    row["cadastro_extras"] = dict(ce) if ce else {}
+    ce = dict(ce) if ce else {}
+    if isinstance(ce.get("delivery"), dict):
+        from produtos.catalogo_delivery_util import anexar_nomes_embalagens_delivery
+
+        ce["delivery"] = anexar_nomes_embalagens_delivery(ce.get("delivery"))
+    row["cadastro_extras"] = ce
     if "prateleira" in ce:
         row["prateleira"] = str(ce.get("prateleira") or "").strip()[:80]
     if "comissao_vendedor_reais" in ce:
