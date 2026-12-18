@@ -1735,7 +1735,7 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 | Pacote | Status | Migrate | O quê |
 | ------ | ------ | ------- | ----- |
-| **CAD-LISTA-FOTO** | 🟡 **só no teste** · VERSION **27.26.266** | **NÃO** | Cadastro produtos: coluna pequena de foto **antes** do nome. Thumbnail leve (`w=64`) + lazy. Sem foto = quadrado cinza. Não mexe em PDV, caixa, venda nem dado. |
+| **CAD-LISTA-FOTO** | 🟡 **só no teste** · VERSION **27.26.267** | **NÃO** | Cadastro produtos: coluna pequena de foto **antes** do nome. Thumbnail leve (`w=64`) + lazy. Sem foto = quadrado cinza. Não mexe em PDV, caixa, venda nem dado. |
 
 **Prova:** `produtos.tests_cadastro_lista_foto` **3/3**. Sem `producao`. Conferir no PC: Ctrl+F5 → Cadastro → lista.
 
