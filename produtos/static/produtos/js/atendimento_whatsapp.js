@@ -230,23 +230,23 @@
 
   /**
    * Lembrete Esperando — NÃO copiar bips do PDV.
-   * Preferência: MP3 curto embutido (window.__WA_ESPERA_SOM_URL), volume baixo.
-   * Fallback: sine 350 Hz 250 ms gain 0,04 (fora dos tons do PDV).
+   * MP3 embutido (window.__WA_ESPERA_SOM_URL). Fallback 350 Hz só se o MP3
+   * falhar de verdade (rede/decode) — NÃO no NotAllowedError (aí é unlock).
    *
-   * Chrome/PWA bloqueia autoplay até o 1º gesto do usuário (clique/tecla).
-   * Sem unlock, play() rejeita e o WebAudio fica suspended — silêncio total.
+   * Chrome/PWA: precisa 1º gesto (pointerdown) antes do play().
    */
   var esperaSomEl = null;
   var esperaAudioCtx = null;
   var esperaAudioLiberado = false;
   var esperaSomUnlockBound = false;
+  var esperaSomPlayGen = 0;
+  var ESPERA_SOM_VOL = 0.4;
 
   function urlEsperaSom() {
     try {
       var u = String(window.__WA_ESPERA_SOM_URL || '').trim();
       if (u) return u;
     } catch (e) {}
-    /* Fallback sem {% static %} hashed — WhiteNoise/runserver. */
     return '/static/produtos/sounds/espera-lembrete.mp3';
   }
 
@@ -258,12 +258,15 @@
   }
 
   function garantirEsperaSomEl() {
+    var url = urlEsperaSom();
     if (!esperaSomEl) {
       esperaSomEl = new Audio();
       esperaSomEl.preload = 'auto';
+      try {
+        esperaSomEl.playsInline = true;
+      } catch (ePi) {}
       esperaSomEl.setAttribute('playsinline', 'playsinline');
     }
-    var url = urlEsperaSom();
     if (url && esperaSomEl.getAttribute('data-src') !== url) {
       esperaSomEl.src = url;
       esperaSomEl.setAttribute('data-src', url);
@@ -309,20 +312,92 @@
     pintarDicaSomEspera(true);
   }
 
+  function tocarMp3Espera(opts) {
+    opts = opts || {};
+    var a = garantirEsperaSomEl();
+    var gen = ++esperaSomPlayGen;
+    a.muted = false;
+    a.volume = ESPERA_SOM_VOL;
+
+    function disparar() {
+      if (gen !== esperaSomPlayGen) return;
+      try {
+        if (a.readyState > 0) a.currentTime = 0;
+      } catch (eRew) {}
+      var p = a.play();
+      if (!p || typeof p.then !== 'function') {
+        esperaAudioLiberado = true;
+        pintarDicaSomEspera(false);
+        return;
+      }
+      p.then(function () {
+        if (gen !== esperaSomPlayGen) return;
+        esperaAudioLiberado = true;
+        pintarDicaSomEspera(false);
+      }).catch(function (err) {
+        if (gen !== esperaSomPlayGen) return;
+        var nome = err && err.name ? String(err.name) : '';
+        if (nome === 'AbortError') return;
+        if (nome === 'NotAllowedError') {
+          marcarSomBloqueado();
+          amarrarUnlockSomEspera();
+          /* Não cair no 350: o gesto ainda não liberou. */
+          return;
+        }
+        /* Rede/decode: um retry com Audio novo; só então 350. */
+        if (!opts.retried) {
+          try {
+            esperaSomEl = null;
+            tocarMp3Espera({ retried: true, allowFallback: opts.allowFallback });
+            return;
+          } catch (eRetry) {}
+        }
+        if (opts.allowFallback !== false) bipEsperandoFallback350();
+      });
+    }
+
+    if (a.readyState >= 2) {
+      disparar();
+      return;
+    }
+    var onReady = function () {
+      a.removeEventListener('canplay', onReady);
+      a.removeEventListener('canplaythrough', onReady);
+      disparar();
+    };
+    a.addEventListener('canplay', onReady);
+    a.addEventListener('canplaythrough', onReady);
+    try {
+      a.load();
+    } catch (eL2) {}
+    /* Se já estiver pronto (cache), canplay pode não disparar de novo. */
+    setTimeout(function () {
+      if (gen !== esperaSomPlayGen) return;
+      if (a.readyState >= 2) {
+        a.removeEventListener('canplay', onReady);
+        a.removeEventListener('canplaythrough', onReady);
+        disparar();
+      }
+    }, 400);
+  }
+
   function liberarSomEsperaPorGesto() {
     if (ehCel) return;
-    var ja = esperaAudioLiberado;
     esperaAudioLiberado = true;
     pintarDicaSomEspera(false);
     try {
       var ctx = garantirEsperaAudioCtx();
       if (ctx && ctx.state === 'suspended') ctx.resume().catch(function () {});
     } catch (eCtx) {}
+    /* Um único play no gesto — sem pause/replay (evitava AbortError → 350 Hz). */
+    if (!lerEsperaAviso().mudo && lastEsperando > 0) {
+      tocarMp3Espera({ allowFallback: true });
+      return;
+    }
+    /* Sem fila: só desbloqueia o elemento (volume mínimo). */
     try {
       var a = garantirEsperaSomEl();
-      a.muted = false;
-      a.volume = 0.22;
-      /* play() no gesto desbloqueia a política de autoplay. */
+      a.volume = 0.01;
       var p = a.play();
       if (p && typeof p.then === 'function') {
         p.then(function () {
@@ -330,19 +405,10 @@
             a.pause();
             a.currentTime = 0;
           } catch (e0) {}
-          if (!lerEsperaAviso().mudo && lastEsperando > 0) bipEsperando(true);
-        }).catch(function () {
-          bipEsperandoFallback350();
-          if (!lerEsperaAviso().mudo && lastEsperando > 0) {
-            setTimeout(function () {
-              bipEsperando(true);
-            }, 80);
-          }
-        });
-        return;
+          a.volume = ESPERA_SOM_VOL;
+        }).catch(function () {});
       }
-    } catch (ePlay) {}
-    if (!ja && !lerEsperaAviso().mudo && lastEsperando > 0) bipEsperando(true);
+    } catch (eUnlock) {}
   }
 
   function amarrarUnlockSomEspera() {
@@ -363,37 +429,9 @@
     if (ehCel) return;
     if (lerEsperaAviso().mudo) return;
     if (!esperaAudioLiberado && !forcarAposUnlock) {
-      /* Tenta mesmo assim; se o Chrome bloquear, mostra «clique uma vez». */
       amarrarUnlockSomEspera();
     }
-    try {
-      var a = garantirEsperaSomEl();
-      a.muted = false;
-      a.volume = 0.22;
-      try {
-        a.pause();
-        a.currentTime = 0;
-      } catch (eRew) {}
-      var p = a.play();
-      if (p && typeof p.then === 'function') {
-        p.then(function () {
-          esperaAudioLiberado = true;
-          pintarDicaSomEspera(false);
-        }).catch(function (err) {
-          var nome = err && err.name ? String(err.name) : '';
-          if (nome === 'NotAllowedError' || nome === 'NotSupportedError' || !esperaAudioLiberado) {
-            marcarSomBloqueado();
-            amarrarUnlockSomEspera();
-          }
-          /* 404 / decode: tenta tom; NotAllowed também tenta (pode falhar igual). */
-          bipEsperandoFallback350();
-        });
-        return;
-      }
-      esperaAudioLiberado = true;
-      return;
-    } catch (eMp3) {}
-    bipEsperandoFallback350();
+    tocarMp3Espera({ allowFallback: !!esperaAudioLiberado || !!forcarAposUnlock });
   }
 
   function lerAreaPc() {
