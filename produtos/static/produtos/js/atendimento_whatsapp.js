@@ -237,7 +237,7 @@
   var esperaSomPreloadOk = false;
   var esperaAudioLiberado = false;
   var esperaSomUnlockBound = false;
-  var ESPERA_SOM_VOL = 0.22;
+  var ESPERA_SOM_VOL_PADRAO = 0.22;
 
   function urlEsperaSom() {
     try {
@@ -249,6 +249,13 @@
 
   function srcEsperaSom() {
     return esperaSomBlobUrl || urlEsperaSom();
+  }
+
+  function volEsperaSom() {
+    var p = lerEsperaAviso();
+    var v = typeof p.vol === 'number' ? p.vol : ESPERA_SOM_VOL_PADRAO;
+    if (!(v >= 0) || !(v <= 1)) v = ESPERA_SOM_VOL_PADRAO;
+    return v;
   }
 
   function pintarDicaSomEspera(mostrar) {
@@ -295,7 +302,7 @@
     try {
       var a = new Audio(srcEsperaSom());
       a.preload = 'auto';
-      a.volume = ESPERA_SOM_VOL;
+      a.volume = volEsperaSom();
       try {
         a.playsInline = true;
       } catch (ePi) {}
@@ -359,17 +366,25 @@
   }
 
   function lerEsperaAviso() {
-    var p = { mudo: false };
+    var p = { mudo: false, vol: ESPERA_SOM_VOL_PADRAO };
     try {
       var j = JSON.parse(localStorage.getItem(ESPERA_AVISO_KEY) || '');
-      if (j && typeof j === 'object') p.mudo = !!j.mudo;
+      if (j && typeof j === 'object') {
+        p.mudo = !!j.mudo;
+        if (typeof j.vol === 'number' && j.vol >= 0 && j.vol <= 1) p.vol = j.vol;
+      }
     } catch (e) {}
     return p;
   }
 
   function gravarEsperaAviso(p) {
+    var vol = ESPERA_SOM_VOL_PADRAO;
+    if (p && typeof p.vol === 'number' && p.vol >= 0 && p.vol <= 1) vol = p.vol;
     try {
-      localStorage.setItem(ESPERA_AVISO_KEY, JSON.stringify({ mudo: !!(p && p.mudo) }));
+      localStorage.setItem(
+        ESPERA_AVISO_KEY,
+        JSON.stringify({ mudo: !!(p && p.mudo), vol: vol })
+      );
     } catch (e) {}
   }
 
@@ -526,23 +541,53 @@
     if (ehCel) return;
     var areaEl = $('wa-area-pc');
     if (areaEl) areaEl.value = lerAreaPc();
-    var mudo = lerEsperaAviso().mudo;
+    var prefs = lerEsperaAviso();
+    var mudo = !!prefs.mudo;
+    var vol = typeof prefs.vol === 'number' ? prefs.vol : ESPERA_SOM_VOL_PADRAO;
+    var pct = Math.round(vol * 100);
+    var intervaloTxt =
+      ESPERA_BIP_MS < 60 * 1000
+        ? Math.round(ESPERA_BIP_MS / 1000) + ' s (ensaio)'
+        : '5 min';
+    var precisaLiberar = !esperaAudioLiberado && !mudo;
+    var card = $('wa-espera-som-card');
+    if (card) {
+      card.classList.toggle('is-mudo', mudo);
+      card.classList.toggle('is-ok', !mudo && esperaAudioLiberado);
+      card.classList.toggle('is-bloqueado', precisaLiberar);
+    }
+    var status = $('wa-espera-som-status');
+    if (status) {
+      if (mudo) status.textContent = 'Mudo — a fila não toca.';
+      else if (!esperaAudioLiberado) status.textContent = 'Bloqueado — clique em Liberar som.';
+      else status.textContent = 'Ligado — toca a cada ' + intervaloTxt + '.';
+    }
     var btn = $('wa-espera-mudo');
     if (btn) {
-      btn.textContent = mudo ? 'Som fila' : 'Mudo fila';
-      var intervaloTxt =
-        ESPERA_BIP_MS < 60 * 1000
-          ? Math.round(ESPERA_BIP_MS / 1000) + ' s (ensaio)'
-          : '5 min';
+      btn.textContent = mudo ? 'Ativar som' : 'Silenciar';
       btn.title = mudo
-        ? 'Ligar som de Esperando (a cada ' + intervaloTxt + ')'
+        ? 'Ativar som de Esperando (a cada ' + intervaloTxt + ')'
         : 'Silenciar som de Esperando';
       btn.setAttribute('aria-pressed', mudo ? 'true' : 'false');
       btn.classList.toggle('is-mudo', mudo);
     }
-    if (!esperaAudioLiberado && lastEsperando > 0 && !mudo) {
+    var btnLib = $('wa-espera-liberar');
+    if (btnLib) {
+      btnLib.classList.toggle('hidden', !precisaLiberar);
+      btnLib.disabled = mudo;
+    }
+    var range = $('wa-espera-vol');
+    if (range && String(range.value) !== String(pct)) {
+      range.value = String(pct);
+      range.setAttribute('aria-valuenow', String(pct));
+    }
+    var pctEl = $('wa-espera-vol-pct');
+    if (pctEl) pctEl.textContent = pct + '%';
+    if (precisaLiberar && lastEsperando > 0) {
       pintarDicaSomEspera(true);
       amarrarUnlockSomEspera();
+    } else if (esperaAudioLiberado || mudo) {
+      pintarDicaSomEspera(false);
     }
   }
 
@@ -5036,11 +5081,37 @@
         p.mudo = !p.mudo;
         gravarEsperaAviso(p);
         pintarCtrlEspera();
-        /* Um único caminho: gesto libera + toca se ligou o som e há Esperando. */
-        if (!p.mudo) {
-          esperaAudioLiberado = false;
-          liberarSomEsperaPorGesto();
-        }
+        /* Ao reativar: este clique já vale como gesto e toca se houver Esperando. */
+        if (!p.mudo) liberarSomEsperaPorGesto();
+      });
+    }
+    var btnLiberar = $('wa-espera-liberar');
+    if (btnLiberar) {
+      btnLiberar.addEventListener('click', function () {
+        if (lerEsperaAviso().mudo) return;
+        liberarSomEsperaPorGesto();
+        pintarCtrlEspera();
+      });
+    }
+    var rangeVol = $('wa-espera-vol');
+    if (rangeVol) {
+      var aplicarVolUi = function (preview) {
+        var pct = parseInt(rangeVol.value, 10);
+        if (!(pct >= 0)) pct = 0;
+        if (pct > 100) pct = 100;
+        var p = lerEsperaAviso();
+        p.vol = pct / 100;
+        gravarEsperaAviso(p);
+        var pctEl = $('wa-espera-vol-pct');
+        if (pctEl) pctEl.textContent = pct + '%';
+        rangeVol.setAttribute('aria-valuenow', String(pct));
+        if (preview && esperaAudioLiberado && !p.mudo) tocarMp3Espera();
+      };
+      rangeVol.addEventListener('input', function () {
+        aplicarVolUi(false);
+      });
+      rangeVol.addEventListener('change', function () {
+        aplicarVolUi(true);
       });
     }
     prepararEsperaSom();

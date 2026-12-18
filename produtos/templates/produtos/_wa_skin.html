@@ -280,13 +280,56 @@
     font-weight: 900;
     animation: wa-espera-pisca 1s ease-in-out infinite;
   }
+  .wa-skin .wa-espera-som-card {
+    display: flex; flex-direction: column; gap: .35rem;
+    margin: .15rem 0; padding: .55rem .6rem .6rem;
+    border-radius: .75rem;
+    border: 1.5px solid #fca5a5;
+    background: linear-gradient(180deg, #fef2f2 0%, #fee2e2 100%);
+    box-shadow: inset 0 0 0 1px rgb(254 226 226 / .8);
+    color: #7f1d1d;
+  }
+  .wa-skin .wa-espera-som-titulo {
+    margin: 0; font-size: .72rem; font-weight: 900;
+    letter-spacing: .02em; text-transform: uppercase; color: #991b1b;
+  }
+  .wa-skin .wa-espera-som-status {
+    margin: 0; font-size: .78rem; font-weight: 800; line-height: 1.3; color: #9f1239;
+  }
+  .wa-skin .wa-espera-som-card.is-mudo .wa-espera-som-status { color: #64748b; }
+  .wa-skin .wa-espera-som-card.is-ok .wa-espera-som-status { color: #9a3412; }
+  .wa-skin .wa-espera-som-acoes { display: flex; flex-wrap: wrap; gap: .35rem; }
+  .wa-skin .wa-espera-som-btn {
+    flex: 1 1 auto; min-height: 2.2rem; min-width: 5.5rem;
+    border-radius: .55rem; border: 1px solid #f87171;
+    background: #fff; color: #9f1239;
+    font-size: .72rem; font-weight: 800; cursor: pointer; padding: .3rem .55rem;
+  }
+  .wa-skin .wa-espera-som-btn:hover { background: #fff1f2; }
+  .wa-skin .wa-espera-som-btn-pri {
+    background: #be123c; color: #fff; border-color: #9f1239;
+  }
+  .wa-skin .wa-espera-som-btn-pri:hover { filter: brightness(1.05); background: #be123c; }
+  .wa-skin .wa-espera-som-btn.is-mudo {
+    border-color: #fb923c; color: #c2410c; background: #fff7ed;
+  }
+  .wa-skin .wa-espera-som-btn.hidden { display: none !important; }
+  .wa-skin .wa-espera-vol-wrap {
+    display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .35rem;
+    margin: .1rem 0 0; font-size: .7rem; font-weight: 800; color: #9f1239;
+  }
+  .wa-skin .wa-espera-vol-wrap input[type="range"] {
+    width: 100%; accent-color: #e11d48; height: 1.1rem; cursor: pointer;
+  }
+  .wa-skin .wa-espera-vol-pct { min-width: 2.4rem; text-align: right; font-variant-numeric: tabular-nums; }
   .wa-skin .wa-espera-som-dica {
-    margin: .35rem 0 0; padding: .45rem .6rem;
-    border-radius: .65rem; border: 1px solid #fdba74;
-    background: #fff7ed; color: #9a3412;
-    font-size: .72rem; line-height: 1.35; font-weight: 700;
+    margin: .15rem 0 0; padding: .4rem .5rem;
+    border-radius: .55rem; border: 1px solid #fda4af;
+    background: #fff; color: #9f1239;
+    font-size: .68rem; line-height: 1.35; font-weight: 700;
   }
   .wa-skin .wa-espera-som-dica.hidden { display: none !important; }
+  .wa-skin .wa-espera-som-dica b { color: #be123c; }
   .wa-skin .wa-pane { background: #fff; border: 1px solid #e8eef4; border-radius: 1.1rem; overflow: hidden; }
   .wa-skin #wa-lista { overflow-x: hidden; padding: 0; margin: 0; }
   .wa-skin .wa-item {
