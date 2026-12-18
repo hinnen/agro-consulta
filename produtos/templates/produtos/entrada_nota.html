@@ -1012,39 +1012,39 @@
       display: none !important;
     }
     .nfe-grade-itens col.nfe-col-foto {
-      width: 2.35rem;
+      width: 1%;
     }
     .nfe-grade-itens th.nfe-col-foto,
     .nfe-grade-itens td.nfe-col-foto {
-      width: 2.35rem;
-      max-width: 2.35rem;
-      padding: 0.2rem 0.15rem !important;
-      vertical-align: top !important;
+      width: 1%;
+      padding: 0 !important;
+      vertical-align: stretch !important;
+      line-height: 0;
+    }
+    /* Mesma lógica do Cadastro: height 1px estica a célula; a foto preenche a linha. */
+    .nfe-grade-itens tbody > tr > td.nfe-col-foto {
+      height: 1px;
+      vertical-align: stretch !important;
     }
     .nfe-foto-slot {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      width: 1.85rem;
-      height: 1.85rem;
-      max-height: 1.85rem;
-      margin: 0 auto;
-      border-radius: 0.3rem;
-      background: rgb(241 245 249);
-      border: 1px solid rgb(226 232 240);
+      display: block;
+      height: 100%;
+      aspect-ratio: 1 / 1;
       overflow: hidden;
+      background: #e2e8f0;
     }
     .nfe-foto-thumb {
+      display: block;
       width: 100%;
       height: 100%;
       object-fit: cover;
-      display: block;
+      background: #e2e8f0;
     }
     .nfe-grade-itens col.nfe-col-desc {
       width: 22%;
     }
     .nfe-grade-itens col.nfe-col-cod {
-      width: 5.25rem;
+      width: 7.5rem;
     }
     .nfe-grade-itens col.nfe-col-ean {
       width: 7.25rem;
@@ -1054,7 +1054,7 @@
       width: 32%;
     }
     .nfe-grade-itens.nfe-grade-itens--emb-hid col.nfe-col-cod {
-      width: 8.25rem;
+      width: 9.75rem;
     }
     .nfe-grade-itens.nfe-grade-itens--emb-hid col.nfe-col-ean {
       width: 10.5rem;
@@ -1101,6 +1101,16 @@
     /* Descrição NF + nome SisVale abaixo: célula cresce no final; demais cols no topo (sem linha “quebrada”). */
     .nfe-grade-itens tbody > tr > td {
       vertical-align: top !important;
+    }
+    .nfe-grade-itens tbody > tr > td.nfe-col-foto {
+      vertical-align: stretch !important;
+    }
+    .nfe-grade-itens .in-cprod,
+    .nfe-grade-itens .nfe-cod-catalogo {
+      white-space: nowrap;
+      word-break: normal;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .nfe-grade-itens td.nfe-desc-cell {
       vertical-align: top !important;
@@ -1407,7 +1417,7 @@
       {% include "produtos/_pdv_voltar_link.html" with link_class="entrada-nfe-embed-hide inline-flex items-center justify-center gap-1.5 min-h-[36px] text-[10px] font-black uppercase bg-white shadow-sm px-2.5 py-1.5 rounded-lg border border-slate-200 text-slate-600 hover:border-orange-400 shrink-0" %}
     </div>
     <div id="entrada-nfe-editor-scroll" class="flex-1 min-h-0 overflow-y-auto">
-      <div class="w-full max-w-[min(100%,118rem)] mx-auto px-2 sm:px-3 py-2 space-y-2">
+      <div class="w-full max-w-none mx-0 px-1 py-2 space-y-2">
 
     <section id="panel-manual" class="tab-panel bg-white rounded-xl border border-slate-200 shadow-sm p-2 sm:p-2.5 flex flex-col gap-1.5 min-h-0">
       <div class="rounded-xl entrada-nfe-wiz-nav--compact shadow-sm shrink-0" id="entrada-nfe-wizard-nav" role="navigation" aria-label="Passos da entrada">
@@ -1525,7 +1535,7 @@
 
       <div id="nfe-wiz-page-2" data-nfe-wiz-page="2" data-nfe-wiz-lock="1" class="nfe-wiz-page hidden flex flex-col gap-3 overflow-y-auto">
 
-      <div class="rounded-xl border-2 border-orange-200 bg-gradient-to-br from-orange-50/80 to-white p-3 sm:p-4 space-y-2">
+      <div class="rounded-xl border-2 border-orange-200 bg-gradient-to-br from-orange-50/80 to-white pt-3 pb-2 px-1 sm:px-1.5 space-y-2">
         <div class="relative flex flex-wrap items-center gap-x-3 gap-y-1.5">
           <h2 class="text-sm font-black uppercase text-slate-900 tracking-tight shrink-0">2 · Produtos</h2>
           <div class="grid flex-1 grid-cols-1 items-stretch gap-2 min-w-0 lg:grid-cols-2">
@@ -1579,7 +1589,7 @@
             <tr>
               <th class="nfe-col-foto text-center align-bottom px-1 py-2" title="Foto do cadastro (quando houver).">Foto</th>
               <th class="text-left align-bottom px-2 py-2" title="Em cima: descrição da NF. Embaixo (verde): nome do cadastro SisVale quando a linha está casada.">Descrição</th>
-              <th class="text-left align-bottom px-2 py-2" title="Código interno / GM da linha na NF">Cód.</th>
+              <th class="nfe-col-cod text-left align-bottom px-1 py-2" title="Código interno / GM da linha na NF">Cód.</th>
               <th class="text-left align-bottom px-2 py-2" title="EAN ou código de barras">EAN</th>
               <th class="text-center align-bottom px-1 py-2" title="Mudar ou escolher produto do Agro nesta linha">Cat.</th>
               <th class="text-center align-bottom px-1 py-2" title="Quantidade declarada na nota fiscal">Qtd NF</th>
@@ -8666,7 +8676,7 @@
         <input type="text" class="in-desc w-full min-w-0 rounded border border-slate-200 px-1 py-1 text-xs font-semibold" value="" title="Descrição da NF (fornecedor)">
         <span class="nfe-desc-catalogo" aria-label="Nome no cadastro SisVale"></span>
       </td>
-      <td class="px-2 py-1">
+      <td class="nfe-col-cod px-1 py-1">
         <input type="text" class="in-cprod w-full rounded border border-slate-200 px-1 py-1 text-xs" value="" title="Código do produto na NF (XML)">
         <span class="nfe-cod-catalogo" aria-label="Código GM no SisVale"></span>
       </td>
