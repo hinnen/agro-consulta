@@ -1,6 +1,6 @@
 # Pacote Zap PC2 — PR #510 (badge Esperando + som + Loja)
 
-**Tip:** (ver git) · **VERSION 27.26.86**  
+**Tip:** `273b3b3e` · **VERSION 27.26.86**  
 **Base:** `whatsapp` · **ff-only** · **sem migrate** · **sem Render/`producao`**  
 **Tag:** `pronto-loja-zap-espera-badge-bip-v27.26.86`
 
