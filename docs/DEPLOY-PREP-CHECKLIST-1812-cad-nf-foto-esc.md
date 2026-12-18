@@ -1,6 +1,6 @@
 # Deploy PREP — 18/12 foto cadastro + grade NF + ESC (passo 2)
 
-Pacote isolado. **Não enviado.** **Não** é merge do `teste`. Sem migrate.
+Pacote isolado. **✅ Live v27.26.274** @ `c0554758` · Render `dep-dcipgf0n74is73dllbog` **17:32 (São Paulo)**. **Não** é merge do `teste`. Sem migrate.
 
 | Item | Valor |
 |------|--------|

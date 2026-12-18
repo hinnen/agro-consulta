@@ -1,6 +1,6 @@
 # BANANA ROTEIRO — ler isto **antes** do `banana.md`
 
-**Pronto p/ produção (18/12 · foto cadastro + nota + ESC):** **CAD-LISTA-FOTO** + **NF-GRADE-FOTO-LARGURA** + **CAD-ESC-FECHA** · alvo **v27.26.274** sobre loja `0c3ad9a5`. Sem migrate. `./scripts/cutover_loja_checklist_1812_cad_nf_foto_esc.sh` (`DRY_OK`). Loja só frase+senha + pausa. Ver CHECKPOINT.
+**No ar (18/12b · v27.26.274):** foto na lista do cadastro + grade da nota + ESC no overlay. Corte `c0554758` sobre `0c3ad9a5`. Render `dep-dcipgf0n74is73dllbog` Live **17:32 (São Paulo)**. Sem migrate. `/healthz` 200. Ctrl+F5. Ver CHECKPOINT.
 
 **No ar (18/12 · v27.26.244):** Lista Delivery + catálogo (frete/0165 · GPS · Zap comprovante Jacupiranga · operação/0164). Corte `0c3ad9a5` sobre `ec7e237f`. Render `dep-dcio6l8m7kps73899d3g` Live **16:03 (São Paulo)**. Migrate **0164+0165** OK. `/healthz` 200. Ctrl+F5. Ver CHECKPOINT.
 

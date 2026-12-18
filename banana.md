@@ -574,7 +574,7 @@ Mesma raiz `48900774` → **mesmo certificado A1 + mesmo CSC**. Cupom segue o **
 - **Presets espelho gestão×PDV (`ETQ-PRESET-ESPELHO` · 05/10):** cadastro ERP, entrada NF e PDV passam a **puxar a API** ao abrir o dropdown (antes gestão/NF ficavam só no Chrome). Fila já puxava. Mudou num PC/tela → todos veem a mesma lista.
 - **Presets nota = fila (`ETQ-PRESET-NF-MEM` · 07/10 · v26.58):** se o Chrome estiver cheio, a nota não volta aos 4 padrões — usa memória/API; sobe preset que ainda estava só no PC; `?v=34`.
 
-**Lista cadastro — foto (`CAD-LISTA-FOTO` · 18/12 · 🟢 pronto envio):** coluna à esquerda do nome; menu **Colunas**; sem foto = logo da loja na lista (não grava no produto); `w=64`.
+**Lista cadastro — foto (`CAD-LISTA-FOTO` · 18/12 · ✅ Live v27.26.274):** coluna à esquerda do nome; menu **Colunas**; sem foto = logo da loja na lista (não grava no produto); `w=64`.
 
 **Duas telas â€” nÃ£o confundir:**
 
@@ -589,7 +589,7 @@ Mesma raiz `48900774` → **mesmo certificado A1 + mesmo CSC**. Cupom segue o **
 
 **Modal cadastro — marca/categoria (08/07):** «Salvar no Agro» grava online (Postgres + overlay). Botão **+** só preenche o campo — **não** substitui salvar. Ao reabrir, detalhe da API prevalece sobre linha da lista (fix bug que «apagava» marca/cat).
 
-**ESC fecha overlay (`CAD-ESC-FECHA` · 18/12 · 🟢 pronto envio):** no Cadastro, ESC = **Fechar** do modal (e overlays por cima). PDV fora.
+**ESC fecha overlay (`CAD-ESC-FECHA` · 18/12 · ✅ Live v27.26.274):** no Cadastro, ESC = **Fechar** do modal (e overlays por cima). PDV fora.
 
 **Aba Fiscal — reforma Simples (`RT-SN-CAD-FISCAL` · 05/12b · só no teste):** Código IBS/CBS · Classificação tributária · Atividade Simples. Padrão comércio automático; overlay `cadastro_extras.fiscal`. **CSOSN em massa (PDF contador):** comando `aplicar_fiscal_pdf_em_massa` — depois do import NCM · doc Library `csosn-pdf-em-massa.md`.
 
@@ -635,7 +635,7 @@ Env opcional: `AGRO_NOVO_PRODUTO_COD_MIN` (piso da sequÃªncia; padrÃ£o **401
 ### 4.7 Entrada de nota fiscal
 
 - `/entrada-nota/` â€” wizard 8 passos (fornecedor â†’ â€¦ â†’ financeiro â†’ finalizar PIN).
-- **Grade itens (`NF-GRADE-FOTO-LARGURA` · 18/12 · 🟢 pronto envio):** foto à esquerda, descrição ao lado (sem sobrepor); sem foto = logo da loja (não grava). Corte **v27.26.274**.
+- **Grade itens (`NF-GRADE-FOTO-LARGURA` · 18/12 · ✅ Live v27.26.274):** foto à esquerda, descrição ao lado (sem sobrepor); sem foto = logo da loja (não grava). Corte **v27.26.274**.
 - **Nº NF vazio (`NF-SEM-NUMERO` · 07/10):** ao confirmar fornecedor (ou no save/PIN/CP), gera código interno **`SEM-DDMM-XXXX`** — pesquisável no Contas a pagar; não parece NF real. «não tem» digitado continua válido.
 - **Dist DF-e (31/07):** certificado `NFE_DIST_DFE_*` **ou** `NFC_E_*`. Cursor PG só avança em **137/138**. Caixa de entrada PG (~80): Buscar grava · Pendentes antigas primeiro · Concluídas. Recuperar por chave se precisar. **XML** se nota antiga. **Buscar notas novas (22/10):** consulta **Centro + Vila fiscal** (`NFC_E_CNPJ` + `NFC_E_VILA_CNPJ`) — lista unificada com etiqueta da loja; override `NFE_DIST_DFE_CNPJS`.
 - **Só resumo / Ciência (05/08):** evento oficial **210210** no Ambiente Nacional; grava protocolo no PG, não repete e tenta baixar o XML completo para Carregar na grade.
@@ -769,7 +769,7 @@ Env opcional: `AGRO_NOVO_PRODUTO_COD_MIN` (piso da sequÃªncia; padrÃ£o **401
 
 **Popups / modais (decisÃ£o 08/07 â€” Renan):** padrÃ£o do produto = **`<div>` + Tailwind + JavaScript puro** (MPA Django). Abrir/fechar = tirar/colocar classe `hidden` (+ `modal-open` no `body` quando precisar). **NÃ£o** usar biblioteca de modal (Bootstrap, SweetAlert, etc.). **`<dialog>` nativo:** avaliado â€” **nÃ£o** adotar em popup novo por padrÃ£o (dezenas de modais jÃ¡ no padrÃ£o `div`; operador nÃ£o ganha nada; CPU/memÃ³ria imperceptÃ­vel). **Regra:** popup novo numa tela que jÃ¡ tem modal â†’ **copiar o padrÃ£o da tela**; tela zerada / FOOD do zero â†’ pode usar `<dialog>` se padronizar a tela inteira. CanÃ´nico tambÃ©m em **`SISTVALE.md`** e **`FOOD.md`**.
 
-**ESC (18/12 · `CAD-ESC-FECHA` · 🟢 pronto envio):** `agro_esc_fecha_overlay.js` no `_agro_consulta_ui.html`. Fecha o dialog visível de maior z-index (botão Fechar). **Não** no PDV/`/consulta/`.
+**ESC (18/12 · `CAD-ESC-FECHA` · ✅ Live v27.26.274):** `agro_esc_fecha_overlay.js` no `_agro_consulta_ui.html`. Fecha o dialog visível de maior z-index (botão Fechar). **Não** no PDV/`/consulta/`.
 
 ### 4.16 WhatsApp lojas (`/atendimento-whatsapp/`)
 
@@ -1736,35 +1736,29 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 🟢 Pronto para envio — Foto cadastro + grade da nota + ESC · 18/12 · **aguarda frase+senha**
+### ✅ No ar — Foto cadastro + grade da nota + ESC · 18/12 · **v27.26.274** @ `c0554758`
 
 | Pacote | Status | Migrate | O quê |
 | ------ | ------ | ------- | ----- |
-| **CAD-LISTA-FOTO** | 🟢 **pronto para envio à produção** | **NÃO** | Cadastro: coluna Foto; menu Colunas; sem foto = logo da loja (só lista, não grava); miniatura `w=64` lazy. |
-| **NF-GRADE-FOTO-LARGURA** | 🟢 **pronto para envio à produção** | **NÃO** | Entrada de NF: tela larga, foto na linha, CÓD. GM numa linha, sem overlap; sem foto = logo. |
-| **CAD-ESC-FECHA** | 🟢 **pronto para envio à produção** | **NÃO** | ESC fecha overlay do Cadastro (Editar = Fechar). **Não** no PDV. |
+| **CAD-LISTA-FOTO** | ✅ **no ar / Live** | **NÃO** | Cadastro: coluna Foto; menu Colunas; sem foto = logo da loja (só lista, não grava); miniatura `w=64` lazy. |
+| **NF-GRADE-FOTO-LARGURA** | ✅ **no ar / Live** | **NÃO** | Entrada de NF: tela larga, foto na linha, CÓD. GM numa linha, sem overlap; sem foto = logo. |
+| **CAD-ESC-FECHA** | ✅ **no ar / Live** | **NÃO** | ESC fecha overlay do Cadastro (Editar = Fechar). **Não** no PDV. |
 
-**Corte:** isolado sobre loja `0c3ad9a5` (**v27.26.244**). Alvo **v27.26.274**. Sem branch `deploy/` no remoto. Sem merge `teste`. Sem migrate.
+**Live** `c0554758` sobre `0c3ad9a5` · VERSION **27.26.274** · Render `dep-dcipgf0n74is73dllbog` **17:32 (São Paulo)**. Sem migrate. Sem merge `teste`. `/healthz` 200 `ok` em `www.sistvale.com.br` e `agro-consulta.onrender.com`. Volta: `git push origin 0c3ad9a5:producao` · `docs/ROLLBACK-CHECKLIST-1812-cad-nf-foto-esc.md`. O SHA do dry-run `45059f3e` era o mesmo corte isolado; o `--exec` gerou commit novo `c0554758` (mesmo pai, mesma VERSION).
 
-**Scripts:** `bash scripts/cutover_loja_checklist_1812_cad_nf_foto_esc.sh` → `DRY_OK`. **Na senha (vendas pausadas):** `bash scripts/cutover_loja_checklist_1812_cad_nf_foto_esc.sh --exec "manda pra loja" 99738595`
+**Não comprovado na loja física:** coluna Foto no cadastro; grade da nota; ESC no overlay; PIN na tela; venda.
 
-**Docs:** `docs/DEPLOY-PREP-CHECKLIST-1812-cad-nf-foto-esc.md` · volta `docs/ROLLBACK-CHECKLIST-1812-cad-nf-foto-esc.md` → `0c3ad9a5`.
+**Renan:** **Ctrl+F5**. Cadastro (foto + ESC) · Entrada de NF (foto + CÓD.).
 
-**Prova:** `tests_cadastro_lista_foto` **3/3** · ESC **3/3** · `node --check` JS · dry-run corte 10 arquivos. Sem `producao`. Sem Chrome neste preparo.
-
-**Não comprovado:** lista/nota no Chrome local; ESC com PIN na tela; concorrência; foto de produto real na loja.
-
-**Renan:** falta pausa + frase + senha. Depois Ctrl+F5 → Cadastro (foto + ESC) · Entrada de NF (foto + CÓD.).
-
-### ✅ CHECKLIST ÚNICO — **18/12** · PACOTE foto cadastro + nota + ESC · 🟢 **pronto para envio à produção** · aguarda senha
+### ✅ CHECKLIST ÚNICO — **18/12** · PACOTE foto cadastro + nota + ESC · ✅ **no ar** · **v27.26.274**
 
 | # | Pacote (palavras de loja) | Migrate | Status |
 | - | ------------------------- | ------- | ------ |
-| 1 | **Foto na lista do cadastro** — coluna Foto, altura da linha, Colunas liga/desliga Foto, logo se não tiver foto | **NÃO** | 🟢 PREP alvo **v27.26.274** |
-| 2 | **Entrada de notas** — tela larga, foto na linha, CÓD. GM numa linha, sem encostar na descrição, logo se vazio | **NÃO** | 🟢 PREP |
-| 3 | **ESC no cadastro** — fecha a janela de cima (igual Fechar). PDV não muda | **NÃO** | 🟢 PREP |
+| 1 | **Foto na lista do cadastro** — coluna Foto, altura da linha, Colunas liga/desliga Foto, logo se não tiver foto | **NÃO** | ✅ **Live v27.26.274** |
+| 2 | **Entrada de notas** — tela larga, foto na linha, CÓD. GM numa linha, sem encostar na descrição, logo se vazio | **NÃO** | ✅ **Live** |
+| 3 | **ESC no cadastro** — fecha a janela de cima (igual Fechar). PDV não muda | **NÃO** | ✅ **Live** |
 
-Código + docs PREP no `teste` @ `866f4584`. Dry-run corte `45059f3e` sobre `0c3ad9a5`. Não merge `teste` inteiro. **Sem frase+senha = sem loja.** Fora: Zap horário/ponte · RT-SN · NCM em massa · resto só-teste.
+Push `c0554758` → `origin/producao`. Fora: Zap horário/ponte · RT-SN · NCM em massa · resto só-teste.
 
 ### ✅ No ar — catálogo + Lista Delivery · 18/12 · **v27.26.244** @ `0c3ad9a5`
 
