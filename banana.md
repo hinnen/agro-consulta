@@ -1729,39 +1729,31 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 🟢 Pronto para envio — catálogo + Lista Delivery · 18/12 · **aguarda frase+senha**
+### ✅ No ar — catálogo + Lista Delivery · 18/12 · **v27.26.244** @ `0c3ad9a5`
 
 | Pacote | Status | Migrate | O quê |
 | ------ | ------ | ------- | ----- |
-| **LISTA-DELIVERY-GESTAO** | 🟢 **pronto para produção** | **NÃO** | Lista do Delivery no Cadastro. Ligar/Desligar, Configurar, Vincular tamanhos. |
-| **CATALOGO-FRETE-PEDIDOS-ONLINE** | 🟢 **pronto para produção** | **SIM** `0165` | Frete por bairro na Gestão. **Pedidos online** no PDV: Assumir / Retomar. |
-| **CATALOGO-GPS-INDICADOR** | 🟢 **pronto para produção** | **NÃO** | Rodinha enquanto busca GPS e confere endereço. |
-| **CATALOGO-ZAP-JACUPIRANGA** | 🟢 **pronto para produção** | **NÃO** | WhatsApp no comprovante + entrega só Jacupiranga (bairros Agro). |
-| **CATALOGO-OPERACAO-COMERCIAL** | 🟢 **pronto para produção** | **SIM** `0164` | Reenvio seguro, limites, cobertura, indicadores. Lista de cobertura começa vazia. |
+| **LISTA-DELIVERY-GESTAO** | ✅ **no ar** | **NÃO** | Lista do Delivery no Cadastro. Ligar/Desligar, Configurar, Vincular tamanhos. |
+| **CATALOGO-FRETE-PEDIDOS-ONLINE** | ✅ **no ar** | **SIM** `0165` | Frete por bairro na Gestão. **Pedidos online** no PDV: Assumir / Retomar. |
+| **CATALOGO-GPS-INDICADOR** | ✅ **no ar** | **NÃO** | Rodinha enquanto busca GPS e confere endereço. |
+| **CATALOGO-ZAP-JACUPIRANGA** | ✅ **no ar** | **NÃO** | WhatsApp no comprovante + entrega só Jacupiranga (bairros Agro). |
+| **CATALOGO-OPERACAO-COMERCIAL** | ✅ **no ar** | **SIM** `0164` | Reenvio seguro, limites, cobertura, indicadores. Lista de cobertura começa vazia. |
 
-**Corte:** `0c3ad9a5` gerado por `prep_catalogo_lista_delivery_1812.sh` sobre loja `ec7e237f` (**v27.26.243**). Alvo **v27.26.244**. Sem branch `deploy/` / `cursor/` no remoto. Sem merge `teste`. **0164** neste corte depende de **0170** (não do 0163 do `teste`).
+**Live** `0c3ad9a5` sobre `ec7e237f` · Render `dep-dcio6l8m7kps73899d3g` **16:03 (São Paulo)**. Postgres: `0164_catalogo_operacao` e `0165_catalogo_frete_bairro` aplicados **16:03**. `/healthz` 200 `ok` em `www.sistvale.com.br` e `agro-consulta.onrender.com`. Sem merge `teste`. Volta código: `git push origin ec7e237f:producao` (não apaga tabelas 0164/0165). Docs `docs/ROLLBACK-CHECKLIST-1812-catalogo-lista-delivery.md`.
 
-**Scripts:** `bash scripts/cutover_loja_checklist_1812_lista_delivery.sh` → `DRY_OK`. **Na senha (vendas pausadas):** `bash scripts/cutover_loja_checklist_1812_lista_delivery.sh --exec "manda pra loja" 99738595`
+**Renan:** **Ctrl+F5**. Cadastro → Lista do Delivery. Catálogo → Gestão (frete ainda a combinar até preencher). PDV **Pedidos online**. Não abrir Repasse neste smoke.
 
-**Docs:** `docs/DEPLOY-PREP-CHECKLIST-1812-catalogo-lista-delivery.md` · volta `docs/ROLLBACK-CHECKLIST-1812-catalogo-lista-delivery.md` → `ec7e237f`.
+### ✅ CHECKLIST ÚNICO — **18/12** · PACOTE catálogo + Lista Delivery · ✅ **no ar** · **v27.26.244**
 
-**Risco:** restart Render pode derrubar PDV uns minutos — **pausar vendas**. Frete/cobertura vazios = a combinar / todos os bairros de Jacupiranga até a Gestão preencher. Se 0164/0165 já rodarem, rollback de código **não apaga** tabelas.
+| # | Pacote | Status | Migrate |
+| - | ------ | ------ | ------- |
+| 1 | **LISTA-DELIVERY-GESTAO** | ✅ **no ar** | **NÃO** |
+| 2 | **CATALOGO-FRETE-PEDIDOS-ONLINE** | ✅ **no ar** | **SIM** `0165` |
+| 3 | **CATALOGO-GPS-INDICADOR** | ✅ **no ar** | **NÃO** |
+| 4 | **CATALOGO-ZAP-JACUPIRANGA** | ✅ **no ar** | **NÃO** |
+| 5 | **CATALOGO-OPERACAO-COMERCIAL** | ✅ **no ar** | **SIM** `0164` |
 
-**Não comprovado neste chat:** GPS ao vivo no celular da loja; pedido real + Assumir no PDV da loja; Chrome da vitrine publicada.
-
-**Renan:** falta pausa + frase + senha. **Não** sobe sozinho.
-
-### ✅ CHECKLIST ÚNICO — **18/12** · PACOTE catálogo + Lista Delivery · 🟢 **pronto para produção** · aguarda senha
-
-| # | Pacote | Status | Migrate | Prova |
-| - | ------ | ------ | ------- | ----- |
-| 1 | **LISTA-DELIVERY-GESTAO** | 🟢 PREP alvo **v27.26.244** | **NÃO** | `tests_lista_delivery` |
-| 2 | **CATALOGO-FRETE-PEDIDOS-ONLINE** | 🟢 PREP | **SIM** `0165` | `tests_catalogo_operacao` (frete/PDV) |
-| 3 | **CATALOGO-GPS-INDICADOR** | 🟢 PREP | **NÃO** | GPS + spinner no JS |
-| 4 | **CATALOGO-ZAP-JACUPIRANGA** | 🟢 PREP | **NÃO** | comprovante wa.me + município |
-| 5 | **CATALOGO-OPERACAO-COMERCIAL** | 🟢 PREP | **SIM** `0164` | reenvio / limite / indicadores |
-
-Não merge `teste` inteiro. **Sem frase+senha = sem loja.** Fora: Zap horário/ponte · RT-SN · NCM em massa · resto do checklist só-teste.
+Não merge `teste` inteiro. Fora ainda: Zap horário/ponte · RT-SN · NCM em massa · resto do checklist só-teste.
 
 ### ✅ CHECKLIST ÚNICO — **17/12b** · no ar · colar foto + cofrinhos · v27.26.243
 

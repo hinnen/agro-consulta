@@ -1,6 +1,6 @@
 # Deploy PREP — 18/12 Lista Delivery + catálogo (passo 2)
 
-Pacote isolado em cima da loja. **Não** é merge do `teste`. Sem branch `deploy/` no GitHub. **Sem push `producao` neste chat.**
+Pacote isolado. **Enviado / Live v27.26.244** @ `0c3ad9a5` · Render `dep-dcio6l8m7kps73899d3g`. **Não** é merge do `teste`.
 
 | Item | Valor |
 |------|--------|
