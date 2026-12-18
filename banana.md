@@ -1729,15 +1729,25 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 🟡 Só no teste — Lista do Delivery (Gestão) · 18/12
+### 🟢 Pronto para envio — Lista do Delivery (cadastro) · 18/12
 
 | Pacote | Status | Migrate | O quê |
 | ------ | ------ | ------- | ----- |
-| **LISTA-DELIVERY-GESTAO** | 🟡 **só no teste** | **NÃO** | Lista do Delivery. Card com **Ligar/Desligar** + **Configurar**. Textos longos só no **?**. Vincular tamanhos: busca **só cadastro ativo**. Foto do tamanho **não** some ao salvar. |
+| **LISTA-DELIVERY-GESTAO** | 🟢 **pronto para envio à produção** | **NÃO** | Lista do Delivery no Cadastro produtos. Card Ligar/Desligar + Configurar. Ajuda no **?**. Vincular tamanhos (busca só ativo). Abrir cadastro = modal; Fechar volta com `foco`. |
 
-**Prova nuvem:** `manage.py test produtos.tests_lista_delivery` **13/13** · `manage.py check` OK. Sem Chrome/loja. Sem produção.
+**Prova:** `produtos.tests_lista_delivery` **14/14** · `manage.py check` OK · Chrome local: botão → lista 139 · busca GM0060 · Vincular · abrir/fechar cadastro. Sem `producao`.
 
-**Renan:** Ctrl+F5 → Cadastro Produtos → Lista do Delivery. Login ensaio: `teste` / `teste`.
+**Não comprovado na loja:** vitrine `/catalogo/` ao vivo; cadastro detalhe (API legado 503 neste PC); Ligar/Desligar na tela (não clicamos pra não gravar de novo).
+
+**Renan:** loja só com frase + senha. Ctrl+F5 → Cadastro → Lista do Delivery.
+
+### ✅ CHECKLIST ÚNICO — **18/12** · PACOTE Lista Delivery / cadastro · 🟢 **pronto para envio à produção**
+
+| # | Pacote | Status | Migrate | Prova |
+| - | ------ | ------ | ------- | ----- |
+| 1 | **LISTA-DELIVERY-GESTAO** | 🟢 Pronto | **NÃO** | tests **14/14** · Chrome path OK · `teste` @ `912ae203` · v27.26.263+ |
+
+Não merge `teste` inteiro. Sem frase+senha = sem loja.
 
 ### ✅ CHECKLIST ÚNICO — **17/12b** · no ar · colar foto + cofrinhos · v27.26.243
 

@@ -1,6 +1,6 @@
 # BANANA ROTEIRO — ler isto **antes** do `banana.md`
 
-**Só no teste (18/12 · Lista Delivery):** Ligar/Desligar no card; ajuda só no **?**; Vincular tamanhos busca **só ativo**. `/produtos/gestao/delivery/`. Sem produção. Ver CHECKPOINT **LISTA-DELIVERY-GESTAO**.
+**Pronto p/ envio (18/12 · Lista Delivery):** **LISTA-DELIVERY-GESTAO** · `teste` @ `912ae203` + bump. Sem loja até frase+senha. Ver CHECKPOINT.
 
 **Loja dados (18/12 · NCM contab):** lote `ncm-contab-20261218-delta` — **23** NCM gravados, **13** já iguais, **416** fora, CSOSN 19×900→102. Sem push `producao`. Ver CHECKPOINT e Library `docs/ncm-loja-aplicado-20261218.md`.
 
