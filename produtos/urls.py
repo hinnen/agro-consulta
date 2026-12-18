@@ -12,6 +12,7 @@ from . import fiado_gestao_views as fiado_views
 from . import credito_score_views
 from . import relatorios_central_views as relatorios_views
 from . import views_catalogo_delivery
+from . import views_lista_delivery
 from . import views_dispenser_a6
 from . import views_uso_loja
 from . import views_pdv_transf_loja
@@ -426,6 +427,26 @@ urlpatterns = [
         name='api_ncm_pendencias',
     ),
     path('produtos/gestao/', views.produtos_gestao_view, name='produtos_gestao'),
+    path(
+        'produtos/gestao/delivery/',
+        views_lista_delivery.produtos_lista_delivery_view,
+        name='produtos_lista_delivery',
+    ),
+    path(
+        'api/produtos/gestao/delivery/lista/',
+        views_lista_delivery.api_lista_delivery,
+        name='api_lista_delivery',
+    ),
+    path(
+        'api/produtos/gestao/delivery/patch/',
+        views_lista_delivery.api_lista_delivery_patch,
+        name='api_lista_delivery_patch',
+    ),
+    path(
+        'api/produtos/gestao/delivery/grupo/',
+        views_lista_delivery.api_lista_delivery_grupo,
+        name='api_lista_delivery_grupo',
+    ),
     path('produtos/etiquetas/', views.produtos_etiquetas_view, name='produtos_etiquetas'),
     path(
         'produtos/etiquetas/lote/',

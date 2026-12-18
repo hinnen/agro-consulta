@@ -1,0 +1,152 @@
+"""Lista do Delivery — conferência da vitrine a partir da Gestão."""
+from __future__ import annotations
+
+from unittest.mock import patch
+
+from django.test import SimpleTestCase
+from django.urls import reverse
+
+from produtos.lista_delivery_util import montar_linha_lista_delivery
+from produtos.models import Produto, ProdutoGestaoOverlayAgro
+
+
+class ListaDeliveryLinhaTests(SimpleTestCase):
+    def test_mostra_titulo_e_nome_cadastro_quando_diferem(self):
+        ov = ProdutoGestaoOverlayAgro(
+            produto_externo_id="P1",
+            nome="Racao Golden Adulto 15kg",
+            codigo_nfe="GM100-15",
+        )
+        d = {"ativo": True, "titulo": "Golden Adulto", "categoria_id": 0, "embalagens": []}
+        linha = montar_linha_lista_delivery(
+            pid="P1",
+            ov=ov,
+            pg=None,
+            d=d,
+            cats={},
+            saldo_total=3.0,
+            parent_id="",
+            tamanhos=[{"id": "P1", "rotulo": "15 kg"}],
+        )
+        self.assertEqual(linha["nome_vitrine"], "Golden Adulto")
+        self.assertTrue(linha["nome_cadastro_diferente"])
+        self.assertEqual(linha["titulo"], "Golden Adulto")
+        self.assertTrue(linha["ligado"])
+        self.assertFalse(linha["esgotado"])
+        self.assertIn("/produtos/cadastro-erp/produto/P1/", linha["url_cadastro"])
+
+    def test_esgotado_sem_forcar(self):
+        ov = ProdutoGestaoOverlayAgro(produto_externo_id="P2", nome="X")
+        linha = montar_linha_lista_delivery(
+            pid="P2",
+            ov=ov,
+            pg=None,
+            d={"ativo": True, "permitir_estoque_negativo": False},
+            cats={},
+            saldo_total=0,
+        )
+        self.assertTrue(linha["esgotado"])
+
+    def test_tamanho_de_outro_card(self):
+        ov = ProdutoGestaoOverlayAgro(produto_externo_id="P3", nome="1kg")
+        linha = montar_linha_lista_delivery(
+            pid="P3",
+            ov=ov,
+            pg=None,
+            d={"ativo": True},
+            cats={},
+            saldo_total=1,
+            parent_id="P-DONO",
+        )
+        self.assertTrue(linha["some_da_lista"])
+        self.assertEqual(linha["card_pai_id"], "P-DONO")
+
+    def test_cadastro_inativo_badge(self):
+        ov = ProdutoGestaoOverlayAgro(produto_externo_id="P4", nome="Y", ativo_exibicao=False)
+        pg = Produto(produto_externo_id="P4", nome="Y", ativo=False, cadastro_inativo=True)
+        linha = montar_linha_lista_delivery(
+            pid="P4", ov=ov, pg=pg, d={"ativo": True}, cats={}, saldo_total=8
+        )
+        self.assertTrue(linha["cadastro_inativo"])
+
+
+class ListaDeliveryListarTests(SimpleTestCase):
+    def test_busca_usa_motor_gestao(self):
+        from produtos import lista_delivery_util as u
+
+        fake_row = {"id": "AGRO-1", "nome": "Billy 15kg"}
+        ov = ProdutoGestaoOverlayAgro(
+            produto_externo_id="AGRO-1",
+            nome="Billy 15kg",
+            cadastro_extras={"delivery": {"ativo": False, "titulo": ""}},
+        )
+
+        class _QS:
+            def filter(self, *a, **k):
+                return [ov]
+
+        with patch(
+            "produtos.catalogo_agro.buscar_gestao", return_value=[fake_row]
+        ), patch.object(ProdutoGestaoOverlayAgro.objects, "filter", return_value=_QS().filter()), patch.object(
+            u, "_carregar_produtos", return_value={}
+        ), patch.object(u, "_cats_map", return_value={}), patch.object(
+            u, "mapa_saldos_operacionais_agro", return_value={"AGRO-1": {"saldo_centro": 1, "saldo_vila": 0}}
+        ):
+            out = u.listar_lista_delivery(q="billy", pagina=1, por_pagina=40)
+        self.assertTrue(out["ok"])
+        self.assertEqual(out["modo"], "busca")
+        self.assertEqual(out["total"], 1)
+        self.assertFalse(out["itens"][0]["ligado"])
+
+    def test_lista_oculta_irmao_do_card(self):
+        from produtos import lista_delivery_util as u
+
+        dono = ProdutoGestaoOverlayAgro(
+            produto_externo_id="D1",
+            nome="Adulto 15kg",
+            cadastro_extras={
+                "delivery": {
+                    "ativo": True,
+                    "titulo": "Adulto",
+                    "embalagens": [{"produto_id": "D2", "rotulo": "1 kg"}],
+                }
+            },
+        )
+        irmao = ProdutoGestaoOverlayAgro(
+            produto_externo_id="D2",
+            nome="Adulto 1kg",
+            cadastro_extras={"delivery": {"ativo": True, "titulo": "Adulto 1kg"}},
+        )
+
+        class _OVS:
+            def exclude(self, *a, **k):
+                return self
+
+            def filter(self, *a, **k):
+                if "produto_externo_id__in" in k:
+                    return []
+                return [dono, irmao]
+
+        with patch.object(ProdutoGestaoOverlayAgro.objects, "exclude", return_value=_OVS()), patch.object(
+            ProdutoGestaoOverlayAgro.objects, "filter", return_value=[]
+        ), patch.object(u, "_carregar_produtos", return_value={}), patch.object(
+            u, "_cats_map", return_value={}
+        ), patch.object(u, "mapa_saldos_operacionais_agro", return_value={}):
+            out = u.listar_lista_delivery(q="", pagina=1)
+        ids = [i["id"] for i in out["itens"]]
+        self.assertEqual(ids, ["D1"])
+        self.assertEqual(len(out["itens"][0]["tamanhos"]), 2)
+
+
+class ListaDeliveryUrlsTests(SimpleTestCase):
+    def test_rotas_existem(self):
+        self.assertEqual(reverse("produtos_lista_delivery"), "/produtos/gestao/delivery/")
+        self.assertEqual(reverse("api_lista_delivery"), "/api/produtos/gestao/delivery/lista/")
+        self.assertEqual(reverse("api_lista_delivery_patch"), "/api/produtos/gestao/delivery/patch/")
+
+    def test_gestao_tem_botao(self):
+        from pathlib import Path
+
+        html = Path("produtos/templates/produtos/produtos_gestao.html").read_text(encoding="utf-8")
+        self.assertIn("produtos_lista_delivery", html)
+        self.assertIn("Lista do Delivery", html)

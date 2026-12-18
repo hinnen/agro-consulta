@@ -1729,6 +1729,16 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### 🟡 Só no teste — Lista do Delivery (Gestão) · 18/12
+
+| Pacote | Status | Migrate | O quê |
+| ------ | ------ | ------- | ----- |
+| **LISTA-DELIVERY-GESTAO** | 🟡 **só no teste** | **NÃO** | Tela **Lista do Delivery** em `/produtos/gestao/delivery/`. Botão grande na Gestão. Busca igual à Gestão (nome, GM…). Lista o que está no celular: foto, nome vitrine, nome cadastro se diferente, tamanhos do card, categoria, ligado/desligado, esgotado. Dá para ligar/desligar, corrigir título da vitrine, abrir cadastro e ver o grupo de tamanhos. **Não** muda o card do celular. **Não** usa ficha Sistvale 2.0. |
+
+**Prova nuvem:** `manage.py test produtos.tests_lista_delivery` **8/8** · `manage.py check` OK. Sem Chrome/loja. Sem produção.
+
+**Renan:** no PC, Ctrl+F5 → Gestão de produtos → **Lista do Delivery**.
+
 ### ✅ CHECKLIST ÚNICO — **17/12b** · no ar · colar foto + cofrinhos · v27.26.243
 
 | # | Pacote (palavras de loja) | Migrate | Status |
