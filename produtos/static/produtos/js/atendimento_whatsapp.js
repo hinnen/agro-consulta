@@ -232,11 +232,66 @@
    * Lembrete Esperando — NÃO copiar bips do PDV.
    * Preferência: MP3 curto embutido (window.__WA_ESPERA_SOM_URL), volume baixo.
    * Fallback: sine 350 Hz 250 ms gain 0,04 (fora dos tons do PDV).
+   *
+   * Chrome/PWA bloqueia autoplay até o 1º gesto do usuário (clique/tecla).
+   * Sem unlock, play() rejeita e o WebAudio fica suspended — silêncio total.
    */
   var esperaSomEl = null;
+  var esperaAudioCtx = null;
+  var esperaAudioLiberado = false;
+  var esperaSomUnlockBound = false;
+
+  function urlEsperaSom() {
+    try {
+      var u = String(window.__WA_ESPERA_SOM_URL || '').trim();
+      if (u) return u;
+    } catch (e) {}
+    /* Fallback sem {% static %} hashed — WhiteNoise/runserver. */
+    return '/static/produtos/sounds/espera-lembrete.mp3';
+  }
+
+  function pintarDicaSomEspera(mostrar) {
+    if (ehCel) return;
+    var el = $('wa-espera-som-dica');
+    if (!el) return;
+    el.classList.toggle('hidden', !mostrar);
+  }
+
+  function garantirEsperaSomEl() {
+    if (!esperaSomEl) {
+      esperaSomEl = new Audio();
+      esperaSomEl.preload = 'auto';
+      esperaSomEl.setAttribute('playsinline', 'playsinline');
+    }
+    var url = urlEsperaSom();
+    if (url && esperaSomEl.getAttribute('data-src') !== url) {
+      esperaSomEl.src = url;
+      esperaSomEl.setAttribute('data-src', url);
+      try {
+        esperaSomEl.load();
+      } catch (eLoad) {}
+    }
+    return esperaSomEl;
+  }
+
+  function garantirEsperaAudioCtx() {
+    if (!esperaAudioCtx) {
+      try {
+        esperaAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      } catch (e) {
+        return null;
+      }
+    }
+    return esperaAudioCtx;
+  }
+
   function bipEsperandoFallback350() {
     try {
-      var ctx = new (window.AudioContext || window.webkitAudioContext)();
+      var ctx = garantirEsperaAudioCtx();
+      if (!ctx) return;
+      if (ctx.state === 'suspended') {
+        ctx.resume().catch(function () {});
+      }
       var o = ctx.createOscillator();
       var g = ctx.createGain();
       o.type = 'sine';
@@ -246,41 +301,98 @@
       g.connect(ctx.destination);
       o.start();
       o.stop(ctx.currentTime + 0.25);
-      setTimeout(function () {
-        try {
-          ctx.close();
-        } catch (e2) {}
-      }, 320);
     } catch (e) {}
   }
-  function bipEsperando() {
+
+  function marcarSomBloqueado() {
+    if (esperaAudioLiberado) return;
+    pintarDicaSomEspera(true);
+  }
+
+  function liberarSomEsperaPorGesto() {
+    if (ehCel) return;
+    var ja = esperaAudioLiberado;
+    esperaAudioLiberado = true;
+    pintarDicaSomEspera(false);
+    try {
+      var ctx = garantirEsperaAudioCtx();
+      if (ctx && ctx.state === 'suspended') ctx.resume().catch(function () {});
+    } catch (eCtx) {}
+    try {
+      var a = garantirEsperaSomEl();
+      a.muted = false;
+      a.volume = 0.22;
+      /* play() no gesto desbloqueia a política de autoplay. */
+      var p = a.play();
+      if (p && typeof p.then === 'function') {
+        p.then(function () {
+          try {
+            a.pause();
+            a.currentTime = 0;
+          } catch (e0) {}
+          if (!lerEsperaAviso().mudo && lastEsperando > 0) bipEsperando(true);
+        }).catch(function () {
+          bipEsperandoFallback350();
+          if (!lerEsperaAviso().mudo && lastEsperando > 0) {
+            setTimeout(function () {
+              bipEsperando(true);
+            }, 80);
+          }
+        });
+        return;
+      }
+    } catch (ePlay) {}
+    if (!ja && !lerEsperaAviso().mudo && lastEsperando > 0) bipEsperando(true);
+  }
+
+  function amarrarUnlockSomEspera() {
+    if (ehCel || esperaSomUnlockBound) return;
+    esperaSomUnlockBound = true;
+    var once = function () {
+      liberarSomEsperaPorGesto();
+      document.removeEventListener('pointerdown', once, true);
+      document.removeEventListener('keydown', once, true);
+      document.removeEventListener('touchstart', once, true);
+    };
+    document.addEventListener('pointerdown', once, true);
+    document.addEventListener('keydown', once, true);
+    document.addEventListener('touchstart', once, true);
+  }
+
+  function bipEsperando(forcarAposUnlock) {
     if (ehCel) return;
     if (lerEsperaAviso().mudo) return;
-    var url = '';
+    if (!esperaAudioLiberado && !forcarAposUnlock) {
+      /* Tenta mesmo assim; se o Chrome bloquear, mostra «clique uma vez». */
+      amarrarUnlockSomEspera();
+    }
     try {
-      url = String(window.__WA_ESPERA_SOM_URL || '').trim();
-    } catch (eUrl) {
-      url = '';
-    }
-    if (url) {
+      var a = garantirEsperaSomEl();
+      a.muted = false;
+      a.volume = 0.22;
       try {
-        if (!esperaSomEl) {
-          esperaSomEl = new Audio();
-          esperaSomEl.preload = 'auto';
-        }
-        esperaSomEl.pause();
-        esperaSomEl.currentTime = 0;
-        esperaSomEl.src = url;
-        esperaSomEl.volume = 0.22;
-        var p = esperaSomEl.play();
-        if (p && typeof p.catch === 'function') {
-          p.catch(function () {
-            bipEsperandoFallback350();
-          });
-        }
+        a.pause();
+        a.currentTime = 0;
+      } catch (eRew) {}
+      var p = a.play();
+      if (p && typeof p.then === 'function') {
+        p.then(function () {
+          esperaAudioLiberado = true;
+          pintarDicaSomEspera(false);
+        }).catch(function (err) {
+          var nome = err && err.name ? String(err.name) : '';
+          if (nome === 'NotAllowedError' || nome === 'NotSupportedError' || !esperaAudioLiberado) {
+            marcarSomBloqueado();
+            amarrarUnlockSomEspera();
+          }
+          /* 404 / decode: tenta tom; NotAllowed também tenta (pode falhar igual). */
+          bipEsperandoFallback350();
+        });
         return;
-      } catch (eMp3) {}
-    }
+      }
+      esperaAudioLiberado = true;
+      return;
+    } catch (eMp3) {}
     bipEsperandoFallback350();
   }
 
@@ -467,12 +579,19 @@
     var btn = $('wa-espera-mudo');
     if (btn) {
       btn.textContent = mudo ? 'Som fila' : 'Mudo fila';
-      var intervaloTxt = ESPERA_BIP_MS < 60 * 1000 ? '30 s (ensaio)' : '5 min';
+      var intervaloTxt =
+        ESPERA_BIP_MS < 60 * 1000
+          ? Math.round(ESPERA_BIP_MS / 1000) + ' s (ensaio)'
+          : '5 min';
       btn.title = mudo
-        ? 'Ligar bip de Esperando (a cada ' + intervaloTxt + ')'
-        : 'Silenciar bip de Esperando';
+        ? 'Ligar som de Esperando (a cada ' + intervaloTxt + ')'
+        : 'Silenciar som de Esperando';
       btn.setAttribute('aria-pressed', mudo ? 'true' : 'false');
       btn.classList.toggle('is-mudo', mudo);
+    }
+    if (!esperaAudioLiberado && lastEsperando > 0 && !mudo) {
+      pintarDicaSomEspera(true);
+      amarrarUnlockSomEspera();
     }
   }
 
@@ -4966,9 +5085,12 @@
         p.mudo = !p.mudo;
         gravarEsperaAviso(p);
         pintarCtrlEspera();
-        if (!p.mudo && lastEsperando > 0) bipEsperando();
+        /* Clique no botão = gesto: libera autoplay e toca se ligou o som. */
+        liberarSomEsperaPorGesto();
+        if (!p.mudo && lastEsperando > 0) bipEsperando(true);
       });
     }
+    amarrarUnlockSomEspera();
   })();
   carregarEstado();
   semearCacheCelular();

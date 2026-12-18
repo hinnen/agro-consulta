@@ -21,8 +21,8 @@
   {% if zap_ensaio_pc %}
   <script>
     window.__WA_ENSAIO_PIN_TTL_S = 15;
-    /* Só ensaio: bip Esperando a cada 30 s. Na loja/merge o JS usa 5 min. */
-    window.__WA_ENSAIO_ESPERA_BIP_MS = 30000;
+    /* Só ensaio: lembrete Esperando a cada 15 s. Na loja/merge o JS usa 5 min. */
+    window.__WA_ENSAIO_ESPERA_BIP_MS = 15000;
   </script>
   {% endif %}
   <script>
@@ -152,7 +152,8 @@
       <option value="vila">Vila</option>
     </select>
   </label>
-  <button type="button" id="wa-espera-mudo" class="wa-ico" title="Silenciar bip de Esperando" aria-pressed="false"><span class="wa2-lbl">Mudo fila</span></button>
+  <button type="button" id="wa-espera-mudo" class="wa-ico" title="Silenciar som de Esperando" aria-pressed="false"><span class="wa2-lbl">Mudo fila</span></button>
+  <p id="wa-espera-som-dica" class="wa-espera-som-dica hidden" role="status">Clique uma vez na tela para liberar o som da fila Esperando. Confira se <b>Mudo fila</b> está desligado.</p>
   <button type="button" id="wa-pwa-instalar" title="Instalar como app no Chrome"><span class="wa2-lbl">Instalar no PC</span><svg class="wa2-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 20h14"/></svg></button>
   <button type="button" id="wa-trocar" class="wa-ico hidden" title="Desligar este Zap e ligar outro (QR ou código)"><span class="wa2-lbl">Trocar Zap</span><svg class="wa2-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8h12l-3.5-3.5M18 16H6l3.5 3.5"/></svg></button>
   </div>
@@ -243,7 +244,7 @@
 {% include "produtos/_wa_ficha.html" %}
 {% include "produtos/_wa_dlg.html" %}
 <form class="hidden" aria-hidden="true" id="wa-csrf-form">{% csrf_token %}</form>
-<script src="{% static 'produtos/js/atendimento_whatsapp.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'1' }}-espera-bip30"></script>
+<script src="{% static 'produtos/js/atendimento_whatsapp.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'1' }}-espera-unlock15"></script>
 <script>
 (function () {
   var DICA_KEY = "agro_wa_pc_pwa_dica_v1";

@@ -460,6 +460,14 @@
   html[data-wa-skin="v2"] .wa-skin .wa-top #wa-espera-mudo.is-mudo {
     color: #fdba74; border-color: #fb923c;
   }
+  html[data-wa-skin="v2"] .wa-skin .wa-top .wa-espera-som-dica {
+    order: 11; margin: 4px 0 0; padding: 6px 8px;
+    border-radius: 8px; border: 1px solid #fb923c;
+    background: #431407; color: #ffedd5;
+    font-size: 11px; line-height: 1.35; font-weight: 700;
+  }
+  html[data-wa-skin="v2"] .wa-skin .wa-top .wa-espera-som-dica.hidden { display: none !important; }
+  html[data-wa-skin="v2"] .wa-skin .wa-top .wa-espera-som-dica b { color: #fdba74; }
 
   /* ---------- Lista de conversas: item 76 (72 + 4), raio 12, avatar 48 ---------- */
   html[data-wa-skin="v2"] .wa-skin #wa-lista,
