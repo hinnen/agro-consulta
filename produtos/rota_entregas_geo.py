@@ -419,12 +419,13 @@ def _ajustar_endereco_pos_geocode(out: dict[str, str], lat: float, lon: float) -
     return merged
 
 
-def reverse_geocode_endereco(lat: float, lon: float) -> dict[str, str]:
-    google = google_reverse_geocode(lat, lon)
-    if any(str(v or "").strip() for v in google.values()):
-        return _ajustar_endereco_pos_geocode(google, lat, lon)
-    nominatim = nominatim_reverse_geocode(lat, lon)
-    return _ajustar_endereco_pos_geocode(nominatim, lat, lon)
+def reverse_geocode_endereco(lat: float, lon: float, *, ajustar_bairro: bool = True) -> dict[str, str]:
+    endereco = google_reverse_geocode(lat, lon)
+    if not any(str(v or "").strip() for v in endereco.values()):
+        endereco = nominatim_reverse_geocode(lat, lon)
+    if ajustar_bairro:
+        return _ajustar_endereco_pos_geocode(endereco, lat, lon)
+    return endereco
 
 
 def endereco_from_plus_ou_maps(texto: str) -> dict[str, Any]:

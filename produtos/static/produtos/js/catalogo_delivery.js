@@ -41,6 +41,29 @@
     });
     var carrinho = {};
     var CARRINHO_KEY = "catalogo_carrinho_v1";
+    var chavePedido = "";
+    var checkoutContado = false;
+    var localizacaoToken = "";
+
+    function novaChavePedido() {
+      var bytes = new Uint8Array(16);
+      global.crypto.getRandomValues(bytes);
+      return Array.from(bytes, function (b) { return b.toString(16).padStart(2, "0"); }).join("");
+    }
+
+    function eventoCatalogo(evento) {
+      if (!opts.apiEvento) return;
+      fetch(opts.apiEvento, {
+        method: "POST",
+        credentials: "same-origin",
+        keepalive: true,
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRFToken": getCookie("csrftoken"),
+        },
+        body: JSON.stringify({ evento: evento }),
+      }).catch(function () {});
+    }
     var pathStack = []; // [{slug, nome}]
     var pathExact = false;
     var pesoAtual = "";
@@ -61,6 +84,8 @@
           localStorage.removeItem(CARRINHO_KEY);
           return;
         }
+        chavePedido = typeof data.chavePedido === "string" ? data.chavePedido : "";
+        checkoutContado = data.checkoutContado === true;
         Object.keys(data.itens).forEach(function (k) {
           var q = parseInt(data.itens[k], 10);
           if (k && q > 0 && q <= 99) carrinho[String(k)] = q;
@@ -69,8 +94,14 @@
     }
 
     function salvarCarrinho() {
+      if (totalQtd()) {
+        if (!chavePedido) chavePedido = novaChavePedido();
+      } else {
+        chavePedido = "";
+        checkoutContado = false;
+      }
       try {
-        if (!totalQtd()) {
+        if (!chavePedido) {
           localStorage.removeItem(CARRINHO_KEY);
           return;
         }
@@ -80,6 +111,8 @@
             v: 1,
             exp: Date.now() + 6 * 60 * 60 * 1000,
             itens: carrinho,
+            chavePedido: chavePedido,
+            checkoutContado: checkoutContado,
           })
         );
       } catch (e) {}
@@ -87,12 +120,15 @@
 
     function limparCarrinhoSalvo() {
       carrinho = {};
+      chavePedido = "";
+      checkoutContado = false;
       try {
         localStorage.removeItem(CARRINHO_KEY);
       } catch (e) {}
     }
 
     lerCarrinhoSalvo();
+    eventoCatalogo("visita");
 
     var focoAntesDialogo = null;
 
@@ -195,6 +231,25 @@
       if (tEl) tEl.textContent = fmt(totalValor());
     }
 
+    function freteCheckoutCentavos() {
+      var valor = (opts.fretes || {})[val("checkout-bairro")];
+      return Number.isInteger(valor) && valor >= 0 ? valor : null;
+    }
+
+    function renderFreteCheckout() {
+      var resumo = document.getElementById("checkout-frete-resumo");
+      if (!resumo) return;
+      var frete = freteCheckoutCentavos();
+      if (!val("checkout-bairro")) {
+        resumo.textContent = "Selecione o bairro para ver o frete.";
+      } else if (frete === null) {
+        resumo.textContent = "Produtos: " + fmt(totalValor()) + " · Frete a combinar pelo WhatsApp.";
+      } else {
+        resumo.textContent = (frete === 0 ? "Frete grátis" : "Frete: " + fmt(frete / 100)) +
+          " · Total: " + fmt(totalValor() + frete / 100);
+      }
+    }
+
     function renderCheckoutItens() {
       var box = document.getElementById("checkout-itens");
       if (!box) return;
@@ -213,6 +268,7 @@
           "</span></div>";
       });
       box.innerHTML = html || '<p class="text-slate-500">Carrinho vazio</p>';
+      renderFreteCheckout();
     }
 
     function abrirCheckout() {
@@ -230,6 +286,11 @@
         }
       } catch (e) {}
       abrirDialogo(m, "checkout-telefone");
+      if (!checkoutContado) {
+        checkoutContado = true;
+        salvarCarrinho();
+        eventoCatalogo("checkout");
+      }
     }
 
     function fecharCheckout() {
@@ -238,9 +299,10 @@
 
     function setQtd(id, q) {
       id = String(id || "");
-      q = parseInt(q, 10) || 0;
+      q = Math.min(parseInt(q, 10) || 0, 99);
+      if (q > (carrinho[id] || 0)) eventoCatalogo("adicao");
       if (q <= 0) delete carrinho[id];
-      else carrinho[id] = q > 99 ? 99 : q;
+      else carrinho[id] = q;
       salvarCarrinho();
       renderBarra();
       renderCarrinho();
@@ -333,7 +395,7 @@
       var marcaEl = document.getElementById("racao-marca");
       if (marcaEl) marcaEl.textContent = dono.marca || "";
       var nomeEl = document.getElementById("racao-nome");
-      if (nomeEl) nomeEl.textContent = (esc && esc.nome) || dono.nome || "";
+      if (nomeEl) nomeEl.textContent = dono.nome || "";
       var apEl = document.getElementById("racao-apresentacao");
       if (apEl) apEl.textContent = (esc && (esc.rotulo || esc.peso_texto)) || "";
       var descEl = document.getElementById("racao-descricao");
@@ -453,6 +515,7 @@
       scrollAntesPainel = window.scrollY || 0;
       pintarPainel();
       abrirDialogo(document.getElementById("modal-racao"), "racao-fechar");
+      eventoCatalogo("produto");
     }
 
     function fecharPainel() {
@@ -463,8 +526,9 @@
     function addToCart(id) {
       id = String(id || "");
       var p = byId[id];
-      if (!p || p.esgotado) return;
+      if (!p || p.esgotado || (carrinho[id] || 0) >= 99) return;
       carrinho[id] = (carrinho[id] || 0) + 1;
+      eventoCatalogo("adicao");
       salvarCarrinho();
       renderBarra();
     }
@@ -1334,83 +1398,64 @@
       el.classList.remove("hidden");
     }
 
-    function syncEnderecoHidden() {
-      var parts = [val("checkout-logradouro"), val("checkout-numero"), val("checkout-bairro"), val("checkout-cidade"), val("checkout-uf")];
-      var linha = parts.filter(Boolean).join(", ");
-      setVal("checkout-endereco", linha);
-    }
-
-    function preencherCamposEndereco(data) {
-      if (!data) return;
-      var map = {
-        "checkout-cidade": data.cidade,
-        "checkout-logradouro": data.logradouro,
-        "checkout-numero": data.numero,
-        "checkout-bairro": data.bairro,
-        "checkout-uf": data.uf,
-        "checkout-cep": data.cep,
-        "checkout-endereco": data.endereco_linha,
-      };
-      Object.keys(map).forEach(function (id) {
-        if (map[id] != null && String(map[id]).trim()) setVal(id, map[id]);
-      });
-      syncEnderecoHidden();
-    }
-
-    function setEnderecoModo(modo) {
+    function setEnderecoModo(geo) {
       var manual = document.getElementById("checkout-endereco-manual");
       var trocar = document.getElementById("checkout-trocar-manual");
-      var btnGeo = document.getElementById("btn-usar-localizacao");
-      var geo = modo === "geo";
       if (manual) manual.classList.toggle("hidden", geo);
       if (trocar) trocar.classList.toggle("hidden", !geo);
-      if (btnGeo && geo) {
-        btnGeo.textContent = "✓ Localização definida";
-        btnGeo.classList.add("opacity-80");
-      } else if (btnGeo) {
-        btnGeo.textContent = "📍 Usar minha localização (Plus Code automático)";
-        btnGeo.classList.remove("opacity-80");
-      }
     }
 
     function limparLocalizacao() {
-      ["checkout-plus-code", "checkout-lat", "checkout-lng", "checkout-maps-url"].forEach(function (id) {
-        setVal(id, "");
-      });
+      localizacaoToken = "";
+      var bairro = document.getElementById("checkout-bairro");
+      if (bairro) bairro.disabled = false;
+      setEnderecoModo(false);
       setGeoStatus("", true);
     }
 
     function preencherLocalizacao(data) {
-      setVal("checkout-plus-code", data.plus_code);
-      setVal("checkout-lat", data.lat);
-      setVal("checkout-lng", data.lng);
-      setVal("checkout-maps-url", data.maps_url);
-      preencherCamposEndereco(data);
-      if (data.plus_code) setEnderecoModo("geo");
+      localizacaoToken = data.localizacao_token;
+      setVal("checkout-bairro", data.bairro);
+      renderFreteCheckout();
+      var bairro = document.getElementById("checkout-bairro");
+      if (bairro) bairro.disabled = !!data.bairro;
+      if (data.logradouro) setVal("checkout-logradouro", data.logradouro);
+      if (data.numero) setVal("checkout-numero", data.numero);
+      setEnderecoModo(true);
     }
-
-    var btnTrocarManual = document.getElementById("checkout-trocar-manual");
-    if (btnTrocarManual) {
-      btnTrocarManual.addEventListener("click", function () {
-        limparLocalizacao();
-        setEnderecoModo("manual");
-      });
-    }
-
-    if (val("checkout-plus-code")) setEnderecoModo("geo");
 
     var btnGeo = document.getElementById("btn-usar-localizacao");
-    if (btnGeo && opts.apiLocalizacao) {
+    var geoLabel = document.getElementById("checkout-geo-label");
+    var geoSpinner = document.getElementById("checkout-geo-spinner");
+    var btnTrocarManual = document.getElementById("checkout-trocar-manual");
+    var textoInicialGeo = "📍 Usar minha localização";
+
+    function atualizarBotaoGeo(texto, carregando) {
+      geoLabel.textContent = texto;
+      geoSpinner.hidden = !carregando;
+      btnGeo.disabled = carregando;
+      btnGeo.setAttribute("aria-busy", String(carregando));
+    }
+
+    if (btnGeo && geoLabel && geoSpinner && opts.apiLocalizacao) {
+      if (btnTrocarManual) {
+        btnTrocarManual.addEventListener("click", function () {
+          limparLocalizacao();
+          atualizarBotaoGeo(textoInicialGeo, false);
+        });
+      }
       btnGeo.addEventListener("click", function () {
         if (!navigator.geolocation) {
           setGeoStatus("Seu aparelho não suporta GPS.", false);
           return;
         }
-        btnGeo.disabled = true;
-        btnGeo.textContent = "Obtendo localização…";
-        setGeoStatus("Aguarde — pedindo permissão do GPS.", true);
+        limparLocalizacao();
+        atualizarBotaoGeo("Aguarde, buscando sua localização…", true);
+        setGeoStatus("Se o navegador pedir permissão, permita o acesso à localização.", true);
         navigator.geolocation.getCurrentPosition(
           function (pos) {
+            atualizarBotaoGeo("Aguarde, conferindo o endereço…", true);
+            setGeoStatus("", true);
             fetch(opts.apiLocalizacao, {
               method: "POST",
               credentials: "same-origin",
@@ -1427,25 +1472,21 @@
                 return r.json();
               })
               .then(function (data) {
-                if (!data || !data.ok) throw new Error((data && data.erro) || "Erro ao localizar");
+                if (!data || !data.ok || !data.localizacao_token) throw new Error((data && data.erro) || "Erro ao localizar");
                 preencherLocalizacao(data);
-                setGeoStatus("Localização OK para a entrega.", true);
+                setGeoStatus(data.bairro
+                  ? "Localização confirmada em Jacupiranga."
+                  : "Localização em Jacupiranga. Selecione seu bairro ou localidade.", true);
               })
               .catch(function (ex) {
                 setGeoStatus((ex && ex.message) || "Falha ao obter endereço.", false);
               })
               .finally(function () {
-                btnGeo.disabled = false;
-                if (!val("checkout-plus-code")) {
-                  btnGeo.textContent = "📍 Usar minha localização (Plus Code automático)";
-                } else {
-                  btnGeo.textContent = "✓ Localização definida";
-                }
+                atualizarBotaoGeo(localizacaoToken ? "✓ Localização em Jacupiranga" : textoInicialGeo, false);
               });
           },
           function (err) {
-            btnGeo.disabled = false;
-            btnGeo.textContent = "📍 Usar minha localização (Plus Code automático)";
+            atualizarBotaoGeo(textoInicialGeo, false);
             var msg = "Não foi possível usar o GPS.";
             if (err && err.code === 1) msg = "Permita o acesso à localização no navegador.";
             setGeoStatus(msg, false);
@@ -1493,6 +1534,9 @@
       });
     }
 
+    var campoBairro = document.getElementById("checkout-bairro");
+    if (campoBairro) campoBairro.addEventListener("change", renderFreteCheckout);
+
     var form = document.getElementById("form-pedido");
     if (form) {
       form.addEventListener("submit", function (ev) {
@@ -1502,10 +1546,12 @@
           setCheckoutErro("Carrinho vazio.");
           return;
         }
-        syncEnderecoHidden();
-        var plus = val("checkout-plus-code");
-        if (!plus && !(val("checkout-cidade") && val("checkout-logradouro") && val("checkout-numero") && val("checkout-bairro"))) {
-          setCheckoutErro("Informe cidade, rua, número e bairro — ou use a localização.");
+        if (!val("checkout-bairro")) {
+          setCheckoutErro("Selecione um bairro ou localidade de Jacupiranga.");
+          return;
+        }
+        if (!localizacaoToken && !(val("checkout-logradouro") && val("checkout-numero"))) {
+          setCheckoutErro("Informe a rua, estrada ou sítio e o número, ou use a localização.");
           return;
         }
         var trocoEl = document.getElementById("checkout-troco");
@@ -1513,7 +1559,7 @@
         var trocoPara = val("checkout-troco-valor");
         if (querTroco) {
           var trocoNum = Number(String(trocoPara).replace(/\./g, "").replace(",", "."));
-          if (!trocoPara || !(trocoNum > totalValor())) {
+          if (!trocoPara || !(trocoNum > totalValor() + (freteCheckoutCentavos() || 0) / 100)) {
             setCheckoutErro("O troco precisa ser maior que o total do pedido.");
             return;
           }
@@ -1527,12 +1573,8 @@
         var itens = Object.keys(carrinho).map(function (k) {
           return { produto_id: k, qtd: carrinho[k] };
         });
-        var idem =
-          "cat-" +
-          Date.now().toString(36) +
-          "-" +
-          Math.random().toString(36).slice(2, 10);
-        var trocoElEnvio = document.getElementById("checkout-troco");
+        if (!chavePedido) salvarCarrinho();
+        var idem = chavePedido;
         var payload = {
           cliente_nome: val("checkout-nome"),
           telefone: val("checkout-telefone"),
@@ -1540,13 +1582,11 @@
           logradouro: val("checkout-logradouro"),
           numero: val("checkout-numero"),
           bairro: val("checkout-bairro"),
+          frete_centavos: freteCheckoutCentavos(),
           uf: val("checkout-uf") || "SP",
-          cep: val("checkout-cep"),
-          plus_code: plus,
-          maps_url: val("checkout-maps-url"),
-          endereco_linha: val("checkout-endereco"),
+          localizacao_token: localizacaoToken,
           forma_pagamento: val("checkout-forma"),
-          troco_precisa: !!(trocoElEnvio && trocoElEnvio.checked && forma && forma.value === "Dinheiro"),
+          troco_precisa: !!querTroco,
           troco_para: val("checkout-troco-valor"),
           observacoes: val("checkout-obs"),
           itens: itens,
@@ -1562,20 +1602,19 @@
           },
           body: JSON.stringify(payload),
         })
-          .then(function (r) {
-            return r.json().then(function (j) {
-              return { okHttp: r.ok, j: j };
-            });
+          .then(function (r) { return r.json(); })
+          .catch(function () {
+            throw new Error("Não foi possível confirmar o envio. Toque em Enviar pedido para tentar de novo.");
           })
           .then(function (res) {
-            if (!res.j || !res.j.ok) {
-              throw new Error((res.j && res.j.erro) || "Falha ao enviar pedido");
+            if (!res || !res.ok) {
+              throw new Error((res && res.erro) || "Falha ao enviar pedido");
             }
             limparCarrinhoSalvo();
-            window.location.href = res.j.redirect || "/catalogo/pedido-ok/?t=" + encodeURIComponent(res.j.token || "");
+            window.location.href = res.redirect || "/catalogo/pedido-ok/?t=" + encodeURIComponent(res.token || "");
           })
           .catch(function (err) {
-            setCheckoutErro(err.message || "Erro ao enviar");
+            setCheckoutErro(err.message);
             if (btn) {
               btn.disabled = false;
               btn.textContent = "Enviar pedido";

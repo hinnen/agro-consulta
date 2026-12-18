@@ -3,9 +3,12 @@ from __future__ import annotations
 
 import base64
 import json
+import logging
 import re
 import unicodedata
 
+from django.conf import settings
+from django.core import signing
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -22,7 +25,6 @@ from produtos.catalogo_delivery_util import (
     arvore_navegacao_catalogo,
     cards_home_catalogo,
     comprimir_imagem_upload,
-    criar_pedido_catalogo_delivery,
     excluir_categoria_catalogo,
     listar_categorias_arvore,
     listar_itens_catalogo,
@@ -40,9 +42,32 @@ from produtos.catalogo_delivery_util import (
     salvar_logo_loja,
     slugify_categoria,
 )
-from produtos.catalogo_geo_util import localizacao_de_latlng
+from produtos.catalogo_frete import ler_fretes_bairro_campos, linhas_fretes_bairro
+from produtos.catalogo_geo_util import (
+    CIDADE_CATALOGO,
+    GEO_SALT,
+    UF_CATALOGO,
+    bairro_catalogo,
+    conferir_cobertura,
+    conferir_municipio,
+    interpretar_cobertura,
+    localizacao_de_latlng,
+)
+from produtos.entrega_bairros_data import BAIRROS_JACUPI_RURAIS, BAIRROS_JACUPI_URBANOS
+from produtos.catalogo_operacao import (
+    EVENTOS,
+    identificar_visitante,
+    indicadores_catalogo,
+    ler_json_catalogo,
+    limitar_catalogo,
+    receber_pedido_catalogo,
+    registrar_evento_catalogo,
+    visitante_catalogo,
+)
 from produtos.cliente_whatsapp_util import extrair_whatsapp_digits
 from produtos.models import CatalogoDeliveryCategoria, CatalogoDeliveryConfig, PedidoEntrega
+
+logger = logging.getLogger(__name__)
 
 
 def _item_publico(i: dict) -> dict:
@@ -145,7 +170,7 @@ def catalogo_delivery_view(request):
     arvore = arvore_navegacao_catalogo(itens)
     mais, titulo_mais = mais_pedidos_catalogo(itens)
     wa = "".join(c for c in (cfg.whatsapp_contato or "") if c.isdigit())
-    return render(
+    resposta = render(
         request,
         "produtos/catalogo/catalogo_delivery.html",
         {
@@ -159,11 +184,19 @@ def catalogo_delivery_view(request):
             "catalogo_bootstrap": [_item_publico(i) for i in mais],
             "arvore_bootstrap": arvore,
             "pesos_grade_bootstrap": PESOS_GRADE_CATALOGO,
+            "fretes_bairro": cfg.fretes_bairro,
+            "cidade_catalogo": CIDADE_CATALOGO,
+            "uf_catalogo": UF_CATALOGO,
+            "bairros_urbanos": BAIRROS_JACUPI_URBANOS,
+            "bairros_rurais": BAIRROS_JACUPI_RURAIS,
             "catalogo_vazio": not itens and not home_cats,
             "eh_staff": _staff(request.user),
             **og,
         },
     )
+    if request.method == "GET" and not _staff(request.user):
+        identificar_visitante(request, resposta)
+    return resposta
 
 
 @require_GET
@@ -357,7 +390,9 @@ def catalogo_pedido_ok_view(request):
             pk = 0
         if pk and int(request.session.get("catalogo_pedido_ok_id") or 0) == pk:
             pedido = PedidoEntrega.objects.filter(pk=pk, origem="catalogo").first()
-    wa = "".join(c for c in (cfg.whatsapp_contato or "") if c.isdigit())
+    wa = extrair_whatsapp_digits(cfg.whatsapp_contato) or extrair_whatsapp_digits(settings.PDV_ENTREGA_WHATSAPP)
+    if len(wa) in (10, 11):
+        wa = "55" + wa
     resp = render(
         request,
         "produtos/catalogo/catalogo_pedido_ok.html",
@@ -367,19 +402,23 @@ def catalogo_pedido_ok_view(request):
     return resp
 
 
+def _resposta_erro_catalogo(erro):
+    resposta = JsonResponse({"ok": False, "erro": erro.mensagem}, status=erro.status)
+    resposta["Cache-Control"] = "private, no-store"
+    if erro.status == 429:
+        resposta["Retry-After"] = "60"
+    return resposta
+
+
 @require_POST
 def api_catalogo_pedido(request):
-    try:
-        payload = json.loads(request.body.decode("utf-8"))
-    except (json.JSONDecodeError, UnicodeDecodeError):
-        return JsonResponse({"ok": False, "erro": "JSON inválido"}, status=400)
     cfg = obter_config_catalogo()
     if not cfg.publicado and not _staff(request.user):
         return JsonResponse({"ok": False, "erro": "Catálogo indisponível no momento."}, status=403)
     try:
-        pedido = criar_pedido_catalogo_delivery(payload if isinstance(payload, dict) else {})
-    except ErroPedidoCatalogo as e:
-        return JsonResponse({"ok": False, "erro": e.mensagem}, status=e.status)
+        pedido = receber_pedido_catalogo(request, cfg)
+    except ErroPedidoCatalogo as erro:
+        return _resposta_erro_catalogo(erro)
     token = _catalogo_pedido_token(pedido.pk)
     request.session["catalogo_pedido_ok_id"] = int(pedido.pk)
     request.session.modified = True
@@ -396,27 +435,53 @@ def api_catalogo_pedido(request):
 
 
 @require_POST
+def api_catalogo_evento(request):
+    visitante = visitante_catalogo(request)
+    if not visitante or _staff(request.user):
+        return HttpResponse(status=204)
+    if not CatalogoDeliveryConfig.objects.filter(pk=1, publicado=True).exists():
+        return HttpResponse(status=204)
+    try:
+        evento = ler_json_catalogo(request, 256).get("evento")
+        if not isinstance(evento, str) or evento not in EVENTOS:
+            raise ErroPedidoCatalogo("Evento inválido.")
+        limitar_catalogo(request, "evento", por_ip=300, por_navegador=90)
+    except ErroPedidoCatalogo as erro:
+        return _resposta_erro_catalogo(erro)
+    registrar_evento_catalogo(visitante, evento)
+    return HttpResponse(status=204)
+
+
+@require_POST
 def api_catalogo_localizacao(request):
-    """GPS do cliente → Plus Code + endereço para entregas (igual cardápio FOOD)."""
+    """GPS do cliente → Plus Code e endereço conferido no servidor."""
     cfg = obter_config_catalogo()
     if not cfg.publicado and not _staff(request.user):
         return JsonResponse({"ok": False, "erro": "Catálogo indisponível."}, status=503)
     try:
-        body = json.loads(request.body.decode("utf-8"))
-    except (json.JSONDecodeError, UnicodeDecodeError):
-        return JsonResponse({"ok": False, "erro": "Dados inválidos."}, status=400)
-    try:
+        body = ler_json_catalogo(request, 512)
+        limitar_catalogo(request, "localizacao", por_ip=60, por_navegador=8)
         lat = float(body.get("lat"))
         lng = float(body.get("lng"))
-    except (TypeError, ValueError):
+        loc = localizacao_de_latlng(lat, lng, conferir_regiao=True)
+    except ErroPedidoCatalogo as erro:
+        return _resposta_erro_catalogo(erro)
+    except (TypeError, ValueError, OverflowError):
         return JsonResponse({"ok": False, "erro": "Coordenadas inválidas."}, status=400)
-    try:
-        loc = localizacao_de_latlng(lat, lng)
-    except ValueError as exc:
-        return JsonResponse({"ok": False, "erro": str(exc)}, status=400)
     except Exception:
+        logger.exception("catalogo GPS: falha ao obter endereço")
         return JsonResponse({"ok": False, "erro": "Não foi possível obter o endereço."}, status=502)
-    return JsonResponse({"ok": True, **loc})
+    loc["bairro"] = bairro_catalogo(loc["bairro"])
+    try:
+        conferir_municipio(uf=loc["uf"], cidade=loc["cidade"])
+        if loc["bairro"]:
+            conferir_cobertura(cfg.cobertura_entrega, uf=loc["uf"], cidade=loc["cidade"], bairro=loc["bairro"])
+    except ValueError as exc:
+        return _resposta_erro_catalogo(ErroPedidoCatalogo(str(exc), 422))
+    token = signing.dumps({**loc, "regiao_conferida": True}, salt=GEO_SALT)
+    resposta = JsonResponse({"ok": True, **loc, "localizacao_token": token})
+    resposta["Cache-Control"] = "private, no-store"
+    return resposta
 
 
 @login_required(login_url="/entrar/")
@@ -735,6 +800,26 @@ def catalogo_gestao_view(request):
     if request.method == "POST":
         acao = (request.POST.get("acao") or "salvar_loja").strip()
 
+        if acao == "salvar_fretes":
+            from urllib.parse import quote
+
+            try:
+                cfg.fretes_bairro = ler_fretes_bairro_campos(request.POST)
+            except ValueError as exc:
+                return redirect("/catalogo/gestao/?erro=" + quote(str(exc)))
+            cfg.save(update_fields=["fretes_bairro", "atualizado_em"])
+            return redirect("/catalogo/gestao/?msg=fretes")
+
+        if acao == "salvar_cobertura":
+            from urllib.parse import quote
+
+            try:
+                cfg.cobertura_entrega = interpretar_cobertura(request.POST.get("cobertura_entrega", ""))
+            except ValueError as exc:
+                return redirect("/catalogo/gestao/?erro=" + quote(str(exc)))
+            cfg.save(update_fields=["cobertura_entrega", "atualizado_em"])
+            return redirect("/catalogo/gestao/?msg=cobertura")
+
         if acao == "salvar_loja":
             cfg.nome_loja = (request.POST.get("nome_loja") or "GM Agro").strip()[:100] or "GM Agro"
             cfg.whatsapp_contato = "".join(
@@ -758,7 +843,11 @@ def catalogo_gestao_view(request):
             ):
                 hp = CatalogoDeliveryConfig.HOME_PRIMEIRO_CATEGORIAS
             cfg.home_primeiro = hp
-            cfg.save()
+            cfg.save(update_fields=[
+                "nome_loja", "whatsapp_contato", "mensagem_boas_vindas", "area_entrega",
+                "rotulo_loja_1", "endereco_loja_1", "rotulo_loja_2", "endereco_loja_2",
+                "endereco_loja", "cor_primaria", "cor_secundaria", "publicado", "home_primeiro", "atualizado_em",
+            ])
             if request.POST.get("remover_logo"):
                 salvar_logo_loja(cfg, "", "")
             else:
@@ -904,11 +993,17 @@ def catalogo_gestao_view(request):
             if nome_del
             else "Categoria excluída."
         )
+    elif msg == "fretes":
+        msg = "Fretes por bairro salvos."
+    elif msg == "cobertura":
+        msg = "Área atendida salva."
     elif msg == "foto":
         msg = "Foto da categoria salva."
     else:
         msg = ""
 
+    periodos = {"7": 7, "30": 30, "90": 90}
+    dias = periodos.get(request.GET.get("periodo"), 30)
     qtd = len(listar_itens_catalogo(incluir_ocultos_estoque=True))
     return render(
         request,
@@ -918,6 +1013,13 @@ def catalogo_gestao_view(request):
             "msg": msg,
             "erro": erro,
             "qtd_produtos_marcados": qtd,
+            "grupos_frete": [
+                ("Bairros urbanos", linhas_fretes_bairro(BAIRROS_JACUPI_URBANOS, cfg.fretes_bairro)),
+                ("Localidades rurais", linhas_fretes_bairro(BAIRROS_JACUPI_RURAIS, cfg.fretes_bairro)),
+            ],
+            "cobertura_texto": "\n".join("; ".join(regra) for regra in cfg.cobertura_entrega),
+            "periodo": dias,
+            "indicadores": indicadores_catalogo(dias),
             "categorias": listar_categorias_arvore(so_ativas=False),
             "categorias_raiz": listar_categorias_arvore(so_ativas=True),
             "categorias_pai_opts": opcoes_pai_categoria(so_ativas=True),
