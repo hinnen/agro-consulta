@@ -27,7 +27,7 @@
   {% endif %}
   <script>
     /* Lembrete Esperando: MP3 curto (ensaio = recorte «Sans do Zap»; loja deve trocar se copyright). */
-    window.__WA_ESPERA_SOM_URL = "{% static 'produtos/sounds/espera-lembrete.mp3' %}?v={{ agro_asset_v|default:agro_build.version|default:'1' }}";
+    window.__WA_ESPERA_SOM_URL = "{% static 'produtos/sounds/espera-lembrete.mp3' %}?v={{ agro_asset_v|default:agro_build.version|default:'1' }}-sans15";
   </script>
   <script>
   (function () {
@@ -244,7 +244,7 @@
 {% include "produtos/_wa_ficha.html" %}
 {% include "produtos/_wa_dlg.html" %}
 <form class="hidden" aria-hidden="true" id="wa-csrf-form">{% csrf_token %}</form>
-<script src="{% static 'produtos/js/atendimento_whatsapp.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'1' }}-espera-mp3-v2"></script>
+<script src="{% static 'produtos/js/atendimento_whatsapp.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'1' }}-espera-sans15"></script>
 <script>
 (function () {
   var DICA_KEY = "agro_wa_pc_pwa_dica_v1";
