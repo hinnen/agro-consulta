@@ -35,8 +35,9 @@
   var ESPERA_BIP_MS =
     (function () {
       try {
+        /* Só honra flag de ensaio (template com zap_ensaio_pc). Loja = 5 min. */
         var ensaioMs = Number(window.__WA_ENSAIO_ESPERA_BIP_MS || 0);
-        if (ensaioMs > 0) return ensaioMs;
+        if (ensaioMs >= 5000 && ensaioMs <= 120000) return ensaioMs;
       } catch (e) {}
       return 5 * 60 * 1000;
     })();

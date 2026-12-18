@@ -1,3 +1,4 @@
-Ensaio only: MP3 inteiro myinstants.com/media/sounds/sans-do-zap.mp3 (~10,9 s)
-(meme Sans/Undertale — NÃO usar na loja sem autorização). Volume baixo (~0,22).
-Player: blob + Audio() novo (tip 5afe4d93). Intervalo ensaio 15 s / loja 5 min.
+espera-lembrete.mp3 — toque da fila Esperando (PC).
+Fonte: MyInstants «Sans do Zap» (~10,9 s). Volume padrão ~0,22.
+Intervalo: loja 5 min; ensaio 15 s só com zap_ensaio_pc / __WA_ENSAIO_ESPERA_BIP_MS.
+Copyright Undertale/Sans: Renan aprovou no pacote; trocar depois se quiser áudio próprio.
