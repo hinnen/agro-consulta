@@ -2988,9 +2988,10 @@
   /** Abre PIN e retoma envio; cancelar / timeout solta a trava `aguardandoPinEnvio`. */
   function pedirPinERetomarEnvio(payload, textoVolta, erroMsg) {
     var msg = erroMsg || 'Digite o PIN para atender.';
+    var vivo = true;
     aguardandoPinEnvio = true;
     var tSeg = window.setTimeout(function () {
-      if (!aguardandoPinEnvio) return;
+      if (!vivo) return;
       soltarPin(true);
       avisarEnvio('PIN demorou — tente de novo.');
     }, 20000);
@@ -3001,19 +3002,24 @@
       }
     }
     function soltarPin(restaurar) {
+      if (!vivo) return;
+      vivo = false;
       window.clearTimeout(tSeg);
       aguardandoPinEnvio = false;
       if (restaurar) restaurarDigite();
     }
     function retomarEnvio() {
+      if (!vivo) return;
+      vivo = false;
       window.clearTimeout(tSeg);
       aguardandoPinEnvio = false;
       var p = clonarPayload(payload);
       var volta = textoVolta;
-      // Se o Digite mudou enquanto o PIN abria, manda o texto atual (não o velho do payload).
+      // Digite vazio = manter payload (campo já foi limpo no envio).
+      // Digite com texto = operador editou; manda o atual.
       if (!payloadTemAnexo(p)) {
         var atual = $('wa-input') ? String($('wa-input').value || '') : '';
-        if (atual !== String((payload && payload.texto) || '')) {
+        if (atual) {
           p.texto = atual;
           volta = atual;
         }
