@@ -144,17 +144,15 @@
     <button type="button" class="wa-resumo-ver" id="wa-resumo-ver" aria-controls="wa-resumo-cards" aria-expanded="false">Ver detalhes ⌄</button>
   </section>
   <div class="wa-rail-foot">
-  <label class="wa-area-pc-wrap" title="Área deste PC p/ contador e bip de Esperando">
-    <span class="wa2-lbl">Área</span>
-    <select id="wa-area-pc" aria-label="Área do PC para Esperando">
-      <option value="todas">Todas</option>
-      <option value="centro">Centro</option>
-      <option value="vila">Vila</option>
-    </select>
-  </label>
-  <div id="wa-espera-som-card" class="wa-espera-som-card" aria-labelledby="wa-espera-som-titulo">
-    <p id="wa-espera-som-titulo" class="wa-espera-som-titulo">Som Esperando</p>
-    <p id="wa-espera-som-status" class="wa-espera-som-status" role="status">—</p>
+  <div id="wa-espera-som-card" class="wa-espera-som-card" aria-label="Som da fila Esperando">
+    <label class="wa-espera-loja-wrap" title="Loja deste PC p/ contador e som de Esperando">
+      <span class="wa-espera-loja-lbl">Loja</span>
+      <select id="wa-area-pc" aria-label="Loja do PC para Esperando">
+        <option value="centro" selected>Centro</option>
+        <option value="vila">Vila</option>
+        <option value="todas">Todas</option>
+      </select>
+    </label>
     <div class="wa-espera-som-acoes">
       <button type="button" id="wa-espera-mudo" class="wa-espera-som-btn" title="Silenciar ou ativar o som da fila" aria-pressed="false">Silenciar</button>
       <button type="button" id="wa-espera-liberar" class="wa-espera-som-btn wa-espera-som-btn-pri" title="Liberar o som no navegador (precisa de um clique)">Liberar som</button>
@@ -164,7 +162,7 @@
       <input type="range" id="wa-espera-vol" min="0" max="100" step="1" value="22" aria-valuemin="0" aria-valuemax="100" aria-valuenow="22" />
       <span id="wa-espera-vol-pct" class="wa-espera-vol-pct">22%</span>
     </label>
-    <p id="wa-espera-som-dica" class="wa-espera-som-dica hidden" role="status">O Chrome bloqueia o som até você clicar em <b>Liberar som</b> (ou em qualquer lugar da tela). Confira se não está em mudo.</p>
+    <p id="wa-espera-som-dica" class="wa-espera-som-dica hidden" role="status">Clique em <b>Liberar som</b> (ou na tela) para o Chrome liberar o áudio.</p>
   </div>
   <button type="button" id="wa-pwa-instalar" title="Instalar como app no Chrome"><span class="wa2-lbl">Instalar no PC</span><svg class="wa2-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 20h14"/></svg></button>
   <button type="button" id="wa-trocar" class="wa-ico hidden" title="Desligar este Zap e ligar outro (QR ou código)"><span class="wa2-lbl">Trocar Zap</span><svg class="wa2-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8h12l-3.5-3.5M18 16H6l3.5 3.5"/></svg></button>
@@ -256,7 +254,7 @@
 {% include "produtos/_wa_ficha.html" %}
 {% include "produtos/_wa_dlg.html" %}
 <form class="hidden" aria-hidden="true" id="wa-csrf-form">{% csrf_token %}</form>
-<script src="{% static 'produtos/js/atendimento_whatsapp.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'1' }}-espera-som-card3"></script>
+<script src="{% static 'produtos/js/atendimento_whatsapp.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'1' }}-espera-som-compact"></script>
 <script>
 (function () {
   var DICA_KEY = "agro_wa_pc_pwa_dica_v1";

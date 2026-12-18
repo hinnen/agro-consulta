@@ -24,7 +24,7 @@
   var ultimaTrocaCel = {};
   var AVISO_FOLGA_MS = 50 * 60 * 1000;
   var AVISO_KEY = 'agro_wa_cel_aviso_v1';
-  /** Área do PC p/ badge+bip Esperando: todas | centro | vila */
+  /** Loja do PC p/ badge+bip Esperando: centro (padrão) | vila | todas */
   var AREA_PC_KEY = 'agro_wa_pc_area_v1';
   var ESPERA_AVISO_KEY = 'agro_wa_pc_espera_aviso_v1';
   /**
@@ -404,14 +404,16 @@
 
   function lerAreaPc() {
     try {
-      var a = String(localStorage.getItem(AREA_PC_KEY) || 'todas').toLowerCase();
+      var raw = localStorage.getItem(AREA_PC_KEY);
+      if (raw == null || raw === '') return 'centro';
+      var a = String(raw).toLowerCase();
       if (a === 'centro' || a === 'vila' || a === 'todas') return a;
     } catch (e) {}
-    return 'todas';
+    return 'centro';
   }
 
   function gravarAreaPc(a) {
-    var v = a === 'centro' || a === 'vila' ? a : 'todas';
+    var v = a === 'vila' || a === 'todas' ? a : 'centro';
     try {
       localStorage.setItem(AREA_PC_KEY, v);
     } catch (e) {}
@@ -604,18 +606,12 @@
       card.classList.toggle('is-ok', !mudo && esperaAudioLiberado);
       card.classList.toggle('is-bloqueado', precisaLiberar);
     }
-    var status = $('wa-espera-som-status');
-    if (status) {
-      if (mudo) status.textContent = 'Mudo — a fila não toca.';
-      else if (!esperaAudioLiberado) status.textContent = 'Bloqueado — clique em Liberar som.';
-      else status.textContent = 'Ligado — toca a cada ' + intervaloTxt + '.';
-    }
     var btn = $('wa-espera-mudo');
     if (btn) {
       btn.textContent = mudo ? 'Ativar som' : 'Silenciar';
       btn.title = mudo
         ? 'Ativar som de Esperando (a cada ' + intervaloTxt + ')'
-        : 'Silenciar som de Esperando';
+        : 'Silenciar som de Esperando (a cada ' + intervaloTxt + ')';
       btn.setAttribute('aria-pressed', mudo ? 'true' : 'false');
       btn.classList.toggle('is-mudo', mudo);
     }
