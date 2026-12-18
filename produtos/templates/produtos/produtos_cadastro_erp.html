@@ -45,6 +45,37 @@
     .cadastro-erp-shell #cadastro-tabela-produtos td {
       padding: clamp(0.45rem, 0.35rem + 0.35vw, 0.75rem) clamp(0.5rem, 0.4rem + 0.4vw, 1rem);
     }
+    .cadastro-erp-shell #cadastro-tabela-produtos th.cadastro-col-foto,
+    .cadastro-erp-shell #cadastro-tabela-produtos td.cadastro-col-foto {
+      width: 2.75rem;
+      min-width: 2.75rem;
+      max-width: 3.25rem;
+      padding: 0 !important;
+      vertical-align: stretch;
+      line-height: 0;
+      position: relative;
+      overflow: hidden;
+    }
+    .cadastro-foto-slot {
+      display: block;
+      position: absolute;
+      inset: 0;
+    }
+    .cadastro-foto-thumb,
+    .cadastro-foto-ph {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      background: #e2e8f0;
+    }
+    .cadastro-foto-thumb.is-logo-loja {
+      object-fit: contain;
+      background: #fff;
+      border-radius: 50%;
+      padding: 0.12rem;
+      box-sizing: border-box;
+    }
     .cadastro-erp-shell #cadastro-busca {
       font-size: clamp(0.9375rem, 0.85rem + 0.3vw, 1.0625rem);
       max-width: min(100%, clamp(14rem, 32vw, 26rem));
@@ -296,6 +327,7 @@
           <div class="relative">
             <button type="button" id="btn-colunas" class="border border-slate-300 px-3 py-2 rounded-xl bg-white text-sm font-semibold text-slate-700 hover:bg-slate-50 min-h-[44px]">☰ Colunas</button>
             <div id="menu-colunas" class="hidden absolute right-0 mt-2 z-30 w-56 bg-white border border-slate-200 rounded-xl shadow-lg p-3 space-y-2 text-sm text-slate-800">
+              <label class="flex items-center gap-2 cursor-pointer select-none"><input type="checkbox" data-col="foto" checked class="rounded border-slate-300 text-emerald-600"> Foto</label>
               <label class="flex items-center gap-2 cursor-pointer select-none"><input type="checkbox" data-col="estoque" checked class="rounded border-slate-300 text-emerald-600"> Estoque</label>
               <label class="flex items-center gap-2 cursor-pointer select-none"><input type="checkbox" data-col="marca" checked class="rounded border-slate-300 text-emerald-600"> Marca</label>
               <label class="flex items-center gap-2 cursor-pointer select-none"><input type="checkbox" data-col="unidade" checked class="rounded border-slate-300 text-emerald-600"> Unidade</label>
@@ -394,6 +426,7 @@
         <table id="cadastro-tabela-produtos" class="w-full text-sm">
           <thead class="bg-slate-50 text-slate-500 text-xs uppercase sticky top-0 z-10 border-b border-slate-100">
             <tr>
+              <th data-coluna="foto" class="cadastro-col-foto" scope="col" title="Foto"><span class="sr-only">Foto</span></th>
               <th data-sort="nome" class="px-4 py-3 text-left font-bold cursor-pointer select-none hover:bg-slate-100/80" title="Ordenar por nome">Nome</th>
               <th data-coluna="marca" data-sort="marca" class="px-4 py-3 text-left font-bold cursor-pointer select-none hover:bg-slate-100/80" title="Ordenar por marca">Marca</th>
               <th data-coluna="unidade" data-sort="unidade" class="px-4 py-3 text-left font-bold cursor-pointer select-none hover:bg-slate-100/80" title="Ordenar por unidade">Unidade</th>
@@ -554,6 +587,7 @@
     CADASTRO_ERP_SYNC_HABILITADO: {% if cadastro_produto_erp_sync_habilitado %}true{% else %}false{% endif %},
     CSRF_TOKEN: "{{ csrf_token|escapejs }}",
     LOGIN_OVERLAY_HREF: "{% url 'admin:login' %}?next={{ login_overlay_next|urlencode }}",
+    PLACEHOLDER_PRODUTO: "{% static 'img/agro-mais-logo-buscador.png' %}",
     FORMAS_PAGAMENTO: (function () {
       try {
         var el = document.getElementById('agro-formas-pagamento-json');
@@ -818,7 +852,7 @@
       });
     })();
   </script>
-  <script src="{% static 'produtos/js/cadastro_erp_panel.js' %}?v=32"></script>
+  <script src="{% static 'produtos/js/cadastro_erp_panel.js' %}?v=36"></script>
   <script src="{% static 'produtos/js/cadastro_erp_grupos.js' %}?v=4"></script>
 {% include "produtos/_screensaver_pin.html" with sspin_idle_min=5 sspin_gestao=1 %}
 </body>

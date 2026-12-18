@@ -563,6 +563,7 @@ def aplicar_imagem_delivery_no_row(row: dict, ov) -> None:
 
         v = versao_galeria(d, getattr(ov, "atualizado_em", None))
         row["imagem"] = url_foto_produto(pid, 0, v=v)
+        row["imagem_thumb"] = url_foto_produto(pid, 0, v=v, w=64)
         n_extra = 0
         extras = d.get("imagens_extras") if isinstance(d.get("imagens_extras"), list) else []
         for item in extras[:3]:

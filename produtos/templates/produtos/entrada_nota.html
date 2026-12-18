@@ -1011,24 +1011,62 @@
     .nfe-grade-itens.nfe-grade-itens--emb-hid td.nfe-col-emb {
       display: none !important;
     }
+    .nfe-grade-itens col.nfe-col-foto {
+      width: 2.75rem;
+    }
+    .nfe-grade-itens th.nfe-col-foto,
+    .nfe-grade-itens td.nfe-col-foto {
+      width: 2.75rem;
+      min-width: 2.75rem;
+      max-width: 2.75rem;
+      padding: 0.2rem 0.15rem !important;
+      overflow: hidden;
+      vertical-align: top !important;
+    }
+    .nfe-grade-itens tbody > tr > td.nfe-col-foto {
+      vertical-align: top !important;
+    }
+    .nfe-foto-slot {
+      display: block;
+      box-sizing: border-box;
+      width: 2.4rem;
+      height: 2.4rem;
+      max-width: 2.4rem;
+      max-height: 2.4rem;
+      margin: 0 auto;
+      overflow: hidden;
+      border-radius: 0.3rem;
+      border: 1px solid rgb(226 232 240);
+      background: #fff;
+    }
+    .nfe-foto-thumb {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: #fff;
+    }
+    .nfe-foto-thumb.is-prod {
+      object-fit: cover;
+    }
     .nfe-grade-itens col.nfe-col-desc {
-      width: 17%;
+      width: 22%;
     }
     .nfe-grade-itens col.nfe-col-cod {
-      width: 5.25rem;
+      width: 7.5rem;
     }
     .nfe-grade-itens col.nfe-col-ean {
-      width: 5.75rem;
+      width: 7.25rem;
     }
-    /* Embalagem recolhida: espaços das 3 cols vão para Descrição + Cód. + EAN (sem “buraco” à direita). */
+    /* Embalagem recolhida: espaços das 3 cols vão para Descrição + EAN (foto/cód. estáveis). */
     .nfe-grade-itens.nfe-grade-itens--emb-hid col.nfe-col-desc {
-      width: 26%;
+      width: 32%;
     }
     .nfe-grade-itens.nfe-grade-itens--emb-hid col.nfe-col-cod {
-      width: 8.25rem;
+      width: 9.75rem;
     }
     .nfe-grade-itens.nfe-grade-itens--emb-hid col.nfe-col-ean {
-      width: 9rem;
+      width: 10.5rem;
     }
     .nfe-grade-itens.nfe-grade-itens--emb-hid .in-cprod,
     .nfe-grade-itens.nfe-grade-itens--emb-hid .in-ean {
@@ -1073,8 +1111,18 @@
     .nfe-grade-itens tbody > tr > td {
       vertical-align: top !important;
     }
+    .nfe-grade-itens .in-cprod,
+    .nfe-grade-itens .nfe-cod-catalogo {
+      white-space: nowrap;
+      word-break: normal;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
     .nfe-grade-itens td.nfe-desc-cell {
       vertical-align: top !important;
+      overflow: hidden;
+      position: relative;
+      z-index: 1;
     }
     .nfe-grade-itens .nfe-desc-catalogo,
     .nfe-grade-itens .nfe-cod-catalogo,
@@ -1378,7 +1426,7 @@
       {% include "produtos/_pdv_voltar_link.html" with link_class="entrada-nfe-embed-hide inline-flex items-center justify-center gap-1.5 min-h-[36px] text-[10px] font-black uppercase bg-white shadow-sm px-2.5 py-1.5 rounded-lg border border-slate-200 text-slate-600 hover:border-orange-400 shrink-0" %}
     </div>
     <div id="entrada-nfe-editor-scroll" class="flex-1 min-h-0 overflow-y-auto">
-      <div class="max-w-[1400px] mx-auto px-3 sm:px-4 py-2 space-y-2">
+      <div class="w-full max-w-none mx-0 px-1 py-2 space-y-2">
 
     <section id="panel-manual" class="tab-panel bg-white rounded-xl border border-slate-200 shadow-sm p-2 sm:p-2.5 flex flex-col gap-1.5 min-h-0">
       <div class="rounded-xl entrada-nfe-wiz-nav--compact shadow-sm shrink-0" id="entrada-nfe-wizard-nav" role="navigation" aria-label="Passos da entrada">
@@ -1496,7 +1544,7 @@
 
       <div id="nfe-wiz-page-2" data-nfe-wiz-page="2" data-nfe-wiz-lock="1" class="nfe-wiz-page hidden flex flex-col gap-3 overflow-y-auto">
 
-      <div class="rounded-xl border-2 border-orange-200 bg-gradient-to-br from-orange-50/80 to-white p-3 sm:p-4 space-y-2">
+      <div class="rounded-xl border-2 border-orange-200 bg-gradient-to-br from-orange-50/80 to-white pt-3 pb-2 px-1 sm:px-1.5 space-y-2">
         <div class="relative flex flex-wrap items-center gap-x-3 gap-y-1.5">
           <h2 class="text-sm font-black uppercase text-slate-900 tracking-tight shrink-0">2 · Produtos</h2>
           <div class="grid flex-1 grid-cols-1 items-stretch gap-2 min-w-0 lg:grid-cols-2">
@@ -1530,6 +1578,7 @@
         <div id="entrada-nfe-grade-scroll" class="rounded-xl border-2 border-slate-200 bg-white shadow-inner overflow-x-hidden">
         <table class="nfe-grade-itens nfe-grade-itens--emb-hid w-full min-w-0 table-fixed text-xs sm:text-sm border-separate border-spacing-0">
           <colgroup>
+            <col class="nfe-col-foto" />
             <col class="nfe-col-desc" />
             <col class="nfe-col-cod" />
             <col class="nfe-col-ean" />
@@ -1547,8 +1596,9 @@
           </colgroup>
           <thead class="bg-slate-100 text-[10px] sm:text-[11px] font-black uppercase text-slate-600 whitespace-nowrap">
             <tr>
+              <th class="nfe-col-foto text-center align-bottom px-1 py-2" title="Foto do cadastro (quando houver).">Foto</th>
               <th class="text-left align-bottom px-2 py-2" title="Em cima: descrição da NF. Embaixo (verde): nome do cadastro SisVale quando a linha está casada.">Descrição</th>
-              <th class="text-left align-bottom px-2 py-2" title="Código interno / GM da linha na NF">Cód.</th>
+              <th class="nfe-col-cod text-left align-bottom px-1 py-2" title="Código interno / GM da linha na NF">Cód.</th>
               <th class="text-left align-bottom px-2 py-2" title="EAN ou código de barras">EAN</th>
               <th class="text-center align-bottom px-1 py-2" title="Mudar ou escolher produto do Agro nesta linha">Cat.</th>
               <th class="text-center align-bottom px-1 py-2" title="Quantidade declarada na nota fiscal">Qtd NF</th>
@@ -8444,6 +8494,36 @@
       mxEl.classList.toggle('text-slate-400', !ok);
       mxEl.setAttribute('aria-label', ok ? 'Produto encontrado no catálogo' : 'Sem texto de catálogo nesta linha');
     }
+    entradaNfeLinhaApplyFoto(tr);
+  }
+
+  function entradaNfeLinhaApplyFoto(tr) {
+    if (!tr || tr.dataset.nfeLinhaModo === 'compact') return;
+    const img = tr.querySelector('.nfe-foto-thumb');
+    if (!img) return;
+    const logo = String(typeof ENT_NFE_PLACEHOLDER_PROD_IMG !== 'undefined' ? ENT_NFE_PLACEHOLDER_PROD_IMG : '').trim()
+      || '/static/img/agro-mais-logo-buscador.png';
+    const pid = String(tr.querySelector('.in-prod-id')?.value || '').trim();
+    img.hidden = false;
+    img.classList.remove('is-prod');
+    img.onload = null;
+    img.onerror = null;
+    const usarLogo = () => {
+      img.onerror = null;
+      img.classList.remove('is-prod');
+      img.hidden = false;
+      img.src = logo;
+    };
+    if (!entradaNfeProdutoIdErpValido(pid)) {
+      usarLogo();
+      return;
+    }
+    img.onerror = usarLogo;
+    img.onload = () => {
+      img.hidden = false;
+      if (img.naturalWidth > 0) img.classList.add('is-prod');
+    };
+    img.src = `/api/produtos/foto/${encodeURIComponent(pid)}/?i=0&w=64`;
   }
 
   /** Atualiza margem % a partir de V. unit e P. venda (P. venda não é alterado automaticamente). */
@@ -8607,11 +8687,14 @@
     else delete tr.dataset.nfeUCom;
 
     tr.innerHTML = `
+      <td class="nfe-col-foto nfe-foto-cell">
+        <span class="nfe-foto-slot" aria-hidden="true"><img class="nfe-foto-thumb" alt="" width="38" height="38" loading="lazy" decoding="async" src="${String(typeof ENT_NFE_PLACEHOLDER_PROD_IMG !== 'undefined' ? ENT_NFE_PLACEHOLDER_PROD_IMG : '').replace(/"/g, '') || '/static/img/agro-mais-logo-buscador.png'}"></span>
+      </td>
       <td class="nfe-desc-cell px-2 py-1">
         <input type="text" class="in-desc w-full min-w-0 rounded border border-slate-200 px-1 py-1 text-xs font-semibold" value="" title="Descrição da NF (fornecedor)">
         <span class="nfe-desc-catalogo" aria-label="Nome no cadastro SisVale"></span>
       </td>
-      <td class="px-2 py-1">
+      <td class="nfe-col-cod px-1 py-1">
         <input type="text" class="in-cprod w-full rounded border border-slate-200 px-1 py-1 text-xs" value="" title="Código do produto na NF (XML)">
         <span class="nfe-cod-catalogo" aria-label="Código GM no SisVale"></span>
       </td>
@@ -8895,7 +8978,7 @@
   function entradaNfeLinhaMontarCompacta(tr) {
     tr.dataset.nfeLinhaModo = 'compact';
     tr.innerHTML = `
-      <td colspan="15" class="px-2 py-2 sm:px-3 bg-slate-50/40 border-t border-slate-100 align-top">
+      <td colspan="16" class="px-2 py-2 sm:px-3 bg-slate-50/40 border-t border-slate-100 align-top">
         <div class="w-full min-w-0 max-w-none">
           <div class="rounded-[1.15rem] border border-slate-200 bg-white shadow-sm overflow-hidden">
             <div class="shrink-0 rounded-t-[1.1rem] border-2 border-amber-400/90 bg-gradient-to-b from-amber-50/95 to-white px-2.5 py-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.6)] sm:px-3 sm:py-2.5">
