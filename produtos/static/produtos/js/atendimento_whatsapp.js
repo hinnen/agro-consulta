@@ -27,7 +27,19 @@
   /** Área do PC p/ badge+bip Esperando: todas | centro | vila */
   var AREA_PC_KEY = 'agro_wa_pc_area_v1';
   var ESPERA_AVISO_KEY = 'agro_wa_pc_espera_aviso_v1';
-  var ESPERA_BIP_MS = 5 * 60 * 1000;
+  /**
+   * Intervalo do bip Esperando:
+   * - Ensaio (prova): 30 s — só para testar rápido (window.__WA_ENSAIO_ESPERA_BIP_MS).
+   * - Loja / merge: 5 min (padrão). Nunca deixar 30 s na loja.
+   */
+  var ESPERA_BIP_MS =
+    (function () {
+      try {
+        var ensaioMs = Number(window.__WA_ENSAIO_ESPERA_BIP_MS || 0);
+        if (ensaioMs > 0) return ensaioMs;
+      } catch (e) {}
+      return 5 * 60 * 1000;
+    })();
   var lastEsperando = -1;
   var esperaBipTimer = 0;
   var esperaPiscaTimer = 0;
@@ -424,8 +436,9 @@
     var btn = $('wa-espera-mudo');
     if (btn) {
       btn.textContent = mudo ? 'Som fila' : 'Mudo fila';
+      var intervaloTxt = ESPERA_BIP_MS < 60 * 1000 ? '30 s (ensaio)' : '5 min';
       btn.title = mudo
-        ? 'Ligar bip de Esperando (a cada 5 min)'
+        ? 'Ligar bip de Esperando (a cada ' + intervaloTxt + ')'
         : 'Silenciar bip de Esperando';
       btn.setAttribute('aria-pressed', mudo ? 'true' : 'false');
       btn.classList.toggle('is-mudo', mudo);
