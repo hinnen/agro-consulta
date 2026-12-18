@@ -321,6 +321,8 @@ class ListaDeliveryUrlsTests(SimpleTestCase):
         self.assertIn("Configurar Delivery", lista)
         self.assertIn("card inteiro", lista)
         self.assertIn("cfg-tams", lista)
+        self.assertIn("dl-cfg-shell", lista)
+        self.assertIn("100dvh", lista)
         self.assertIn("pesos_tamanhos", lista)
         self.assertIn("propagar_vinculados", lista)
         self.assertIn("dl-ac", lista)

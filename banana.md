@@ -1733,7 +1733,7 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 | Pacote | Status | Migrate | O quê |
 | ------ | ------ | ------- | ----- |
-| **LISTA-DELIVERY-GESTAO** | 🟡 **só no teste** | **NÃO** | Lista do Delivery. **Configurar Delivery** = editor do card: grupo + tabela de peso/ordem por tamanho. |
+| **LISTA-DELIVERY-GESTAO** | 🟡 **só no teste** | **NÃO** | Lista do Delivery. **Configurar Delivery** = painel quase tela cheia (grupo + peso/ordem). |
 
 **Prova nuvem:** `manage.py test produtos.tests_lista_delivery` **12/12**. Sem Chrome/loja. Sem produção.
 
