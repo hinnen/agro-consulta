@@ -24,6 +24,7 @@
   var PODE_EDITAR_OVERLAY = !!C.PODE_EDITAR_OVERLAY;
   var ERP_SYNC_HABILITADO = !!C.CADASTRO_ERP_SYNC_HABILITADO;
   var LOGIN_OVERLAY_HREF = C.LOGIN_OVERLAY_HREF || '';
+  var PLACEHOLDER_PRODUTO = String(C.PLACEHOLDER_PRODUTO || '').trim();
   var btnErpPend = document.getElementById('cadastro-btn-erp-pendentes');
   var btnErpForcarTodos = document.getElementById('cadastro-btn-erp-forcar-todos');
   var lblErpPendN = document.getElementById('cadastro-erp-pend-n');
@@ -1247,12 +1248,21 @@
 
   function htmlFotoLista(p) {
     var src = urlFotoThumbLista(p && (p.imagem_thumb || p.imagem));
+    var logo = PLACEHOLDER_PRODUTO;
+    if (!src && logo) {
+      return '<td data-coluna="foto" class="cadastro-col-foto" aria-hidden="true"><span class="cadastro-foto-slot">' +
+        '<img class="cadastro-foto-thumb is-logo-loja" src="' + escapeHtml(logo) + '" alt="" loading="lazy" decoding="async" />' +
+        '</span></td>';
+    }
     if (!src) {
       return '<td data-coluna="foto" class="cadastro-col-foto" aria-hidden="true"><span class="cadastro-foto-slot"><span class="cadastro-foto-ph"></span></span></td>';
     }
+    var onErr = logo
+      ? "this.onerror=null;this.src='" + escapeHtml(logo).replace(/'/g, '') + "';this.classList.add('is-logo-loja')"
+      : 'this.removeAttribute(\'src\');this.className=\'cadastro-foto-ph\'';
     return '<td data-coluna="foto" class="cadastro-col-foto">' +
       '<span class="cadastro-foto-slot">' +
-      '<img class="cadastro-foto-thumb" src="' + escapeHtml(src) + '" alt="" loading="lazy" decoding="async" onerror="this.removeAttribute(\'src\');this.className=\'cadastro-foto-ph\'" />' +
+      '<img class="cadastro-foto-thumb" src="' + escapeHtml(src) + '" alt="" loading="lazy" decoding="async" onerror="' + onErr + '" />' +
       '</span></td>';
   }
 

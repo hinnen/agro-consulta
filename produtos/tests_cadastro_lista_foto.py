@@ -16,7 +16,9 @@ class CadastroListaFotoTests(TestCase):
         i_nome = html.find('data-sort="nome"')
         self.assertGreater(i_foto, 0)
         self.assertGreater(i_nome, i_foto)
-        self.assertIn("cadastro_erp_panel.js' %}?v=35", html)
+        self.assertIn("cadastro_erp_panel.js' %}?v=36", html)
+        self.assertIn("img/agro-mais-logo-buscador.png", html)
+        self.assertIn("PLACEHOLDER_PRODUTO", html)
         self.assertIn("cadastro-foto-thumb", html)
         self.assertIn("cadastro-foto-slot", html)
         self.assertIn("padding: 0 !important", html)
@@ -34,6 +36,8 @@ class CadastroListaFotoTests(TestCase):
         self.assertIn("htmlFotoLista(p)", js)
         self.assertIn("w=64", js)
         self.assertIn('data-coluna="foto"', js)
+        self.assertIn("PLACEHOLDER_PRODUTO", js)
+        self.assertIn("is-logo-loja", js)
 
     def test_row_recebe_thumb_baixa_res(self):
         src = (ROOT / "produtos/catalogo_delivery_util.py").read_text(encoding="utf-8")

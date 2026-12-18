@@ -69,6 +69,13 @@
       object-fit: cover;
       background: #e2e8f0;
     }
+    .cadastro-foto-thumb.is-logo-loja {
+      object-fit: contain;
+      background: #fff;
+      border-radius: 50%;
+      padding: 0.12rem;
+      box-sizing: border-box;
+    }
     .cadastro-erp-shell #cadastro-busca {
       font-size: clamp(0.9375rem, 0.85rem + 0.3vw, 1.0625rem);
       max-width: min(100%, clamp(14rem, 32vw, 26rem));
@@ -580,6 +587,7 @@
     CADASTRO_ERP_SYNC_HABILITADO: {% if cadastro_produto_erp_sync_habilitado %}true{% else %}false{% endif %},
     CSRF_TOKEN: "{{ csrf_token|escapejs }}",
     LOGIN_OVERLAY_HREF: "{% url 'admin:login' %}?next={{ login_overlay_next|urlencode }}",
+    PLACEHOLDER_PRODUTO: "{% static 'img/agro-mais-logo-buscador.png' %}",
     FORMAS_PAGAMENTO: (function () {
       try {
         var el = document.getElementById('agro-formas-pagamento-json');
@@ -844,7 +852,7 @@
       });
     })();
   </script>
-  <script src="{% static 'produtos/js/cadastro_erp_panel.js' %}?v=35"></script>
+  <script src="{% static 'produtos/js/cadastro_erp_panel.js' %}?v=36"></script>
   <script src="{% static 'produtos/js/cadastro_erp_grupos.js' %}?v=4"></script>
 {% include "produtos/_screensaver_pin.html" with sspin_idle_min=5 sspin_gestao=1 %}
 </body>
