@@ -1742,7 +1742,7 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ### 🟠 Loja — **18/12** · NCM correção contab (autorizado, **não gravou**)
 
-Renan: «pode ser, pode grava junto» + senha. Lote **36** (3 ambíguos fechados; **416 fora**). Leitura `agro_db_o9rr`: **13** já iguais; **23** ainda para NCM (17 pet 1 kg `23099010`/`900` → `23091000`/`102`). **Gravação 0** — MCP Postgres só leitura; sem `DATABASE_URL`. Library `docs/conferencia-ncm-loja-20261218.md`. Sem push `producao`. Sem restart PDV.
+Renan: «pode ser, pode grava junto» + senha. Lote **36** (**416 fora**). Leitura: **13** iguais; **23** pendentes. Secret `DATABASE_URL` criado no dashboard, **mas este worker não recebeu** (só `GH_TOKEN`). Abrir worker novo com o secret para gravar. Library `docs/conferencia-ncm-loja-20261218.md`. Sem push `producao`. Sem restart PDV.
 
 ### 🟢 Pronto para envio à produção — cofrinhos só no botão · 17/12 (absorvido no lote 17/12b)
 
