@@ -237,7 +237,7 @@
   var esperaSomPreloadOk = false;
   var esperaAudioLiberado = false;
   var esperaSomUnlockBound = false;
-  var ESPERA_SOM_VOL = 0.45;
+  var ESPERA_SOM_VOL = 0.22;
 
   function urlEsperaSom() {
     try {
