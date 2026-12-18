@@ -417,6 +417,8 @@
   }
 
   function lerAreaPc() {
+    /* Celular não tem seletor Loja: conta/filtra Todas (Centro+Vila). PC: padrão Centro. */
+    if (ehCel) return 'todas';
     try {
       var raw = localStorage.getItem(AREA_PC_KEY);
       if (raw == null || raw === '') return 'centro';
@@ -427,6 +429,7 @@
   }
 
   function gravarAreaPc(a) {
+    if (ehCel) return 'todas';
     var v = a === 'vila' || a === 'todas' ? a : 'centro';
     try {
       localStorage.setItem(AREA_PC_KEY, v);
