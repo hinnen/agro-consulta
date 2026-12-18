@@ -574,6 +574,8 @@ Mesma raiz `48900774` → **mesmo certificado A1 + mesmo CSC**. Cupom segue o **
 - **Presets espelho gestão×PDV (`ETQ-PRESET-ESPELHO` · 05/10):** cadastro ERP, entrada NF e PDV passam a **puxar a API** ao abrir o dropdown (antes gestão/NF ficavam só no Chrome). Fila já puxava. Mudou num PC/tela → todos veem a mesma lista.
 - **Presets nota = fila (`ETQ-PRESET-NF-MEM` · 07/10 · v26.58):** se o Chrome estiver cheio, a nota não volta aos 4 padrões — usa memória/API; sobe preset que ainda estava só no PC; `?v=34`.
 
+**Lista cadastro — foto (`CAD-LISTA-FOTO` · 18/12 · 🟡 só no teste):** thumbnail pequeno antes do nome; lazy; baixa resolução.
+
 **Duas telas â€” nÃ£o confundir:**
 
 
@@ -1728,6 +1730,14 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 | 1 | **AJUSTE-QTD-BIP** | 🟢 Pronto | **NÃO** | alterar **6→5** depois soma **7** · −10/+10 só no item da vez |
 
 ## CHECKPOINT DE ATUALIZAÇÃO
+
+### 🟡 Só no teste — Foto na lista do cadastro · 18/12
+
+| Pacote | Status | Migrate | O quê |
+| ------ | ------ | ------- | ----- |
+| **CAD-LISTA-FOTO** | 🟡 **só no teste** · VERSION **27.26.266** | **NÃO** | Cadastro produtos: coluna pequena de foto **antes** do nome. Thumbnail leve (`w=64`) + lazy. Sem foto = quadrado cinza. Não mexe em PDV, caixa, venda nem dado. |
+
+**Prova:** `produtos.tests_cadastro_lista_foto` **3/3**. Sem `producao`. Conferir no PC: Ctrl+F5 → Cadastro → lista.
 
 ### ✅ No ar — catálogo + Lista Delivery · 18/12 · **v27.26.244** @ `0c3ad9a5`
 

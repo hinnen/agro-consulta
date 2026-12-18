@@ -1,5 +1,7 @@
 # BANANA ROTEIRO — ler isto **antes** do `banana.md`
 
+**Só no teste (18/12 · Foto na lista cadastro):** **CAD-LISTA-FOTO** · **v27.26.266** — thumbnail antes do nome. Sem migrate. Sem loja.
+
 **No ar (18/12 · v27.26.244):** Lista Delivery + catálogo (frete/0165 · GPS · Zap comprovante Jacupiranga · operação/0164). Corte `0c3ad9a5` sobre `ec7e237f`. Render `dep-dcio6l8m7kps73899d3g` Live **16:03 (São Paulo)**. Migrate **0164+0165** OK. `/healthz` 200. Ctrl+F5. Ver CHECKPOINT.
 
 **Loja dados (18/12 · NCM contab):** lote `ncm-contab-20261218-delta` — **23** NCM gravados, **13** já iguais, **416** fora, CSOSN 19×900→102. Sem push `producao`. Ver CHECKPOINT e Library `docs/ncm-loja-aplicado-20261218.md`.

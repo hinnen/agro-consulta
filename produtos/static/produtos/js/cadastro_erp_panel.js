@@ -193,7 +193,7 @@
     unidade: 'Unidade',
     modelo: 'Modelo'
   };
-  var CADASTRO_LISTA_COLSPAN = 9;
+  var CADASTRO_LISTA_COLSPAN = 10;
   var pagina = 1;
   var porPagina = 72;
   var debounceTimer = null;
@@ -1237,6 +1237,24 @@
     return escapeHtml(fmtMoney(p && p.preco_venda));
   }
 
+  function urlFotoThumbLista(url) {
+    var s = String(url || '').trim();
+    if (!s) return '';
+    if (s.indexOf('data:') === 0) return s;
+    if (/[?&]w=/.test(s)) return s;
+    return s + (s.indexOf('?') >= 0 ? '&' : '?') + 'w=64';
+  }
+
+  function htmlFotoLista(p) {
+    var src = urlFotoThumbLista(p && (p.imagem_thumb || p.imagem));
+    if (!src) {
+      return '<td class="cadastro-col-foto px-2 py-2 align-middle" aria-hidden="true"><span class="cadastro-foto-ph"></span></td>';
+    }
+    return '<td class="cadastro-col-foto px-2 py-2 align-middle">' +
+      '<img class="cadastro-foto-thumb" src="' + escapeHtml(src) + '" alt="" width="36" height="36" loading="lazy" decoding="async" onerror="this.replaceWith(Object.assign(document.createElement(\'span\'),{className:\'cadastro-foto-ph\'}))" />' +
+      '</td>';
+  }
+
   function renderLista(produtos) {
     var tbody = listaEl || document.getElementById('cadastro-lista');
     if (!tbody) return;
@@ -1268,6 +1286,7 @@
       tr.setAttribute('data-prod-id', String(p.id));
       tr.className = 'border-b border-slate-100 cursor-pointer transition-colors' + rowHi;
       tr.innerHTML =
+        htmlFotoLista(p) +
         '<td class="px-4 py-3">' +
         '<div class="font-semibold text-slate-900">' + escapeHtml(p.nome || '—') +
         (p.nome_quebrado

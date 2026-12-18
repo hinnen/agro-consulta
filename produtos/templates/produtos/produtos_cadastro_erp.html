@@ -45,6 +45,28 @@
     .cadastro-erp-shell #cadastro-tabela-produtos td {
       padding: clamp(0.45rem, 0.35rem + 0.35vw, 0.75rem) clamp(0.5rem, 0.4rem + 0.4vw, 1rem);
     }
+    .cadastro-erp-shell #cadastro-tabela-produtos th.cadastro-col-foto,
+    .cadastro-erp-shell #cadastro-tabela-produtos td.cadastro-col-foto {
+      width: 2.75rem;
+      min-width: 2.75rem;
+      padding-left: clamp(0.35rem, 0.3rem + 0.2vw, 0.55rem);
+      padding-right: 0.35rem;
+    }
+    .cadastro-foto-thumb {
+      width: 2.25rem;
+      height: 2.25rem;
+      object-fit: cover;
+      border-radius: 0.4rem;
+      background: #e2e8f0;
+      display: block;
+    }
+    .cadastro-foto-ph {
+      display: block;
+      width: 2.25rem;
+      height: 2.25rem;
+      border-radius: 0.4rem;
+      background: #e2e8f0;
+    }
     .cadastro-erp-shell #cadastro-busca {
       font-size: clamp(0.9375rem, 0.85rem + 0.3vw, 1.0625rem);
       max-width: min(100%, clamp(14rem, 32vw, 26rem));
@@ -394,6 +416,7 @@
         <table id="cadastro-tabela-produtos" class="w-full text-sm">
           <thead class="bg-slate-50 text-slate-500 text-xs uppercase sticky top-0 z-10 border-b border-slate-100">
             <tr>
+              <th class="cadastro-col-foto px-2 py-3" scope="col" title="Foto"><span class="sr-only">Foto</span></th>
               <th data-sort="nome" class="px-4 py-3 text-left font-bold cursor-pointer select-none hover:bg-slate-100/80" title="Ordenar por nome">Nome</th>
               <th data-coluna="marca" data-sort="marca" class="px-4 py-3 text-left font-bold cursor-pointer select-none hover:bg-slate-100/80" title="Ordenar por marca">Marca</th>
               <th data-coluna="unidade" data-sort="unidade" class="px-4 py-3 text-left font-bold cursor-pointer select-none hover:bg-slate-100/80" title="Ordenar por unidade">Unidade</th>
@@ -818,7 +841,7 @@
       });
     })();
   </script>
-  <script src="{% static 'produtos/js/cadastro_erp_panel.js' %}?v=32"></script>
+  <script src="{% static 'produtos/js/cadastro_erp_panel.js' %}?v=33"></script>
   <script src="{% static 'produtos/js/cadastro_erp_grupos.js' %}?v=4"></script>
 {% include "produtos/_screensaver_pin.html" with sspin_idle_min=5 sspin_gestao=1 %}
 </body>
