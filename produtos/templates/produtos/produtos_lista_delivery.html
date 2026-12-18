@@ -55,10 +55,10 @@
         <h2 class="text-lg font-bold text-slate-900">Tamanhos deste card</h2>
         <button type="button" id="dl-modal-x" class="min-h-[44px] min-w-[44px] rounded-lg border border-slate-300 bg-white font-black">✕</button>
       </div>
-      <p class="text-sm text-slate-600 mb-3">Busca igual ao Cadastro. Uma lista só: no mesmo produto o botão é <b>Ligar</b> ou <b>Desligar</b>.</p>
-      <input type="search" id="dl-emb-q" autocomplete="off" placeholder="Buscar nome ou GM…"
+      <p class="text-sm text-slate-600 mb-3">Já vinculados aparecem na hora, com <b>Desligar</b>. A busca serve só para achar outro GM e <b>Ligar</b>.</p>
+      <input type="search" id="dl-emb-q" autocomplete="off" placeholder="Buscar outro nome ou GM para ligar…"
         class="w-full min-h-[44px] px-3 rounded-lg border border-emerald-600 text-sm font-semibold mb-2" />
-      <div id="dl-emb-busca" class="space-y-1 text-sm"><p class="text-slate-500">Digite para buscar.</p></div>
+      <div id="dl-emb-busca" class="space-y-1 text-sm"></div>
     </div>
   </div>
 
@@ -235,10 +235,36 @@
       cardEmb = [];
     }
 
+    function btnEmbHtml(pid, rot, nome, ja) {
+      var btnCls = ja
+        ? "min-h-[44px] min-w-[7.5rem] shrink-0 whitespace-nowrap px-3 rounded-lg border border-slate-300 bg-white text-sm font-bold text-slate-800"
+        : "min-h-[44px] min-w-[7.5rem] shrink-0 whitespace-nowrap px-3 rounded-lg bg-emerald-600 text-white text-sm font-bold";
+      return "<button type='button' data-toggle-emb='" + esc(pid) + "' data-rotulo='" + esc(rot || "") + "' data-nome='" + esc(nome || "") + "' class='" + btnCls + "'>" + (ja ? "Desligar" : "Ligar") + "</button>";
+    }
+
+    function linhaEmbHtml(pid, titulo, codigo, rot, nome, ja) {
+      return "<div class='flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2'>" +
+        "<span class='min-w-0 flex-1'><b>" + esc(titulo) + "</b><br><span class='font-mono text-xs'>" + esc(codigo || "") + "</span></span>" +
+        btnEmbHtml(pid, rot, nome, ja) +
+        "</div>";
+    }
+
+    function renderVinculados() {
+      var box = document.getElementById("dl-emb-busca");
+      if (!cardEmb.length) {
+        box.innerHTML = "<p class='text-slate-500'>Nenhum outro tamanho neste card. Busque para ligar.</p>";
+        return;
+      }
+      box.innerHTML = cardEmb.map(function (t) {
+        var titulo = t.nome || t.rotulo || t.produto_id;
+        return linhaEmbHtml(t.produto_id, titulo, t.codigo, t.rotulo, t.nome, true);
+      }).join("");
+    }
+
     function abrirEditorTamanhos(id) {
       cardEmbId = id;
       document.getElementById("dl-emb-q").value = "";
-      document.getElementById("dl-emb-busca").innerHTML = "<p class='text-slate-500'>Digite para buscar.</p>";
+      document.getElementById("dl-emb-busca").innerHTML = "<p class='text-slate-500'>Carregando…</p>";
       fetch("/api/produtos/gestao/delivery/grupo/?produto_id=" + encodeURIComponent(id), { credentials: "same-origin" })
         .then(function (r) { return r.json(); })
         .then(function (d) {
@@ -251,9 +277,9 @@
               codigo: t.codigo || ""
             };
           });
+          renderVinculados();
           document.getElementById("dl-modal").classList.remove("hidden");
           document.getElementById("dl-modal").classList.add("flex");
-          document.getElementById("dl-emb-q").focus();
         });
     }
 
@@ -278,7 +304,7 @@
       var q = (document.getElementById("dl-emb-q").value || "").trim();
       var box = document.getElementById("dl-emb-busca");
       if (q.length < 2) {
-        box.innerHTML = "<p class='text-slate-500'>Digite para buscar.</p>";
+        renderVinculados();
         return;
       }
       fetch("/api/produtos/gestao/delivery/lista/?pagina=1&por_pagina=20&q=" + encodeURIComponent(q), { credentials: "same-origin" })
@@ -293,14 +319,7 @@
             var ja = cardEmb.some(function (e) { return e.produto_id === it.id; });
             var rot = ((it.tamanhos || [])[0] || {}).rotulo || "";
             var nomeProd = it.nome_cadastro || it.nome_vitrine || "";
-            var btnCls = ja
-              ? "min-h-[44px] min-w-[7.5rem] shrink-0 whitespace-nowrap px-3 rounded-lg border border-slate-300 bg-white text-sm font-bold text-slate-800"
-              : "min-h-[44px] min-w-[7.5rem] shrink-0 whitespace-nowrap px-3 rounded-lg bg-emerald-600 text-white text-sm font-bold";
-            var rotuloBtn = ja ? "Desligar" : "Ligar";
-            return "<div class='flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2'>" +
-              "<span class='min-w-0 flex-1'><b>" + esc(it.nome_vitrine) + "</b><br><span class='font-mono text-xs'>" + esc(it.codigo) + "</span></span>" +
-              "<button type='button' data-toggle-emb='" + esc(it.id) + "' data-rotulo='" + esc(rot) + "' data-nome='" + esc(nomeProd) + "' class='" + btnCls + "'>" + rotuloBtn + "</button>" +
-              "</div>";
+            return linhaEmbHtml(it.id, it.nome_vitrine, it.codigo, rot, nomeProd, ja);
           }).join("");
         });
     }

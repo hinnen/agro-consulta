@@ -186,6 +186,7 @@ class ListaDeliveryUrlsTests(SimpleTestCase):
         self.assertNotIn("id=\"dl-modal-list\"", lista)
         self.assertIn("t.nome || t.rotulo", lista)
         self.assertIn("data-nome", lista)
+        self.assertIn("function renderVinculados", lista)
         cadastro_js = Path("produtos/templates/produtos/_modal_editar_produto_cadastro_erp.inc.html").read_text(
             encoding="utf-8"
         )
