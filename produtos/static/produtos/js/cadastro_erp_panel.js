@@ -1248,11 +1248,11 @@
   function htmlFotoLista(p) {
     var src = urlFotoThumbLista(p && (p.imagem_thumb || p.imagem));
     if (!src) {
-      return '<td class="cadastro-col-foto" aria-hidden="true"><span class="cadastro-foto-slot"><span class="cadastro-foto-ph"></span></span></td>';
+      return '<td data-coluna="foto" class="cadastro-col-foto" aria-hidden="true"><span class="cadastro-foto-slot"><span class="cadastro-foto-ph"></span></span></td>';
     }
-    return '<td class="cadastro-col-foto">' +
+    return '<td data-coluna="foto" class="cadastro-col-foto">' +
       '<span class="cadastro-foto-slot">' +
-      '<img class="cadastro-foto-thumb" src="' + escapeHtml(src) + '" alt="" loading="lazy" decoding="async" onerror="this.replaceWith(Object.assign(document.createElement(\'span\'),{className:\'cadastro-foto-ph\'}))" />' +
+      '<img class="cadastro-foto-thumb" src="' + escapeHtml(src) + '" alt="" loading="lazy" decoding="async" onerror="this.removeAttribute(\'src\');this.className=\'cadastro-foto-ph\'" />' +
       '</span></td>';
   }
 

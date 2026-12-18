@@ -574,7 +574,7 @@ Mesma raiz `48900774` → **mesmo certificado A1 + mesmo CSC**. Cupom segue o **
 - **Presets espelho gestão×PDV (`ETQ-PRESET-ESPELHO` · 05/10):** cadastro ERP, entrada NF e PDV passam a **puxar a API** ao abrir o dropdown (antes gestão/NF ficavam só no Chrome). Fila já puxava. Mudou num PC/tela → todos veem a mesma lista.
 - **Presets nota = fila (`ETQ-PRESET-NF-MEM` · 07/10 · v26.58):** se o Chrome estiver cheio, a nota não volta aos 4 padrões — usa memória/API; sobe preset que ainda estava só no PC; `?v=34`.
 
-**Lista cadastro — foto (`CAD-LISTA-FOTO` · 18/12 · 🟡 só no teste):** thumbnail antes do nome; preenche a altura da linha (sem inflar a linha); lazy; `w=64`.
+**Lista cadastro — foto (`CAD-LISTA-FOTO` · 18/12 · 🟡 só no teste):** coluna própria à esquerda do nome; liga/desliga em **Colunas** (ligada por padrão); preenche a altura da linha; lazy; `w=64`.
 
 **Duas telas â€” nÃ£o confundir:**
 
@@ -1758,7 +1758,7 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 | Pacote | Status | Migrate | O quê |
 | ------ | ------ | ------- | ----- |
-| **CAD-LISTA-FOTO** | 🟡 **só no teste** · VERSION **27.26.269** | **NÃO** | Cadastro produtos: foto **antes** do nome. Miniatura preenche a **altura da linha** (divisor a divisor), sem aumentar a linha. `w=64` + lazy. Sem foto = quadrado cinza. JS `?v=34`. |
+| **CAD-LISTA-FOTO** | 🟡 **só no teste** · VERSION **27.26.272** | **NÃO** | Cadastro: coluna **Foto** à esquerda do nome (não abaixo). Menu **Colunas** liga/desliga (padrão ligada). Miniatura preenche a altura da linha. `w=64` + lazy. JS `?v=35`. |
 
 **Prova:** `produtos.tests_cadastro_lista_foto` **3/3**. Sem `producao`. Conferir no PC: Ctrl+F5 → Cadastro → lista (foto encosta no divisor).
 
