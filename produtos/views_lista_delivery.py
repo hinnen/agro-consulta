@@ -56,8 +56,11 @@ def api_lista_delivery_patch(request):
         else:
             ativo = str(ativo_raw).strip().lower() in ("1", "true", "sim", "on")
     titulo = None if titulo_raw is None else str(titulo_raw)
+    embalagens = body.get("embalagens", None)
+    if embalagens is not None and not isinstance(embalagens, list):
+        embalagens = None
     try:
-        linha = gravar_delivery_patch(pid, ativo=ativo, titulo=titulo)
+        linha = gravar_delivery_patch(pid, ativo=ativo, titulo=titulo, embalagens=embalagens)
     except Exception as exc:
         return JsonResponse({"ok": False, "erro": str(exc)[:200]}, status=400)
     return JsonResponse({"ok": True, "item": linha})

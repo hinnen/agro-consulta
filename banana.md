@@ -1733,7 +1733,7 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 | Pacote | Status | Migrate | O quê |
 | ------ | ------ | ------- | ----- |
-| **LISTA-DELIVERY-GESTAO** | 🟡 **só no teste** | **NÃO** | Tela **Lista do Delivery**. Botão no **Cadastro produtos**. **Abrir cadastro** abre o **modal** da lista `/produtos/cadastro-erp/?abrir=…` (não detalhe `/dashboard/gerencial/` nem `/produtos/cadastro-erp/produto/`). **Vincular tamanhos** = mesma modal, aba 11 Delivery, bloco Outros tamanhos neste card. |
+| **LISTA-DELIVERY-GESTAO** | 🟡 **só no teste** | **NÃO** | Lista do Delivery. **Vincular tamanhos** na própria lista (busca GM, ligar/desligar; mesmo overlay do cadastro). **Abrir cadastro** = modal; **Fechar** volta à lista no mesmo produto. |
 
 **Prova nuvem:** `manage.py test produtos.tests_lista_delivery` **8/8** · `manage.py check` OK. Sem Chrome/loja. Sem produção.
 

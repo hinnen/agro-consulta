@@ -22,9 +22,10 @@ def _pid(raw: Any) -> str:
 
 
 def url_abrir_cadastro_erp(pid: str, *, aba: str = "") -> str:
-    """Lista do cadastro do dia a dia + modal. Não usa detalhe antigo."""
+    """Modal do cadastro do dia a dia; ao fechar volta para a Lista do Delivery."""
     ident = quote(_pid(pid), safe="")
-    u = f"/produtos/cadastro-erp/?abrir={ident}"
+    nxt = quote("/produtos/gestao/delivery/?foco=" + ident, safe="")
+    u = f"/produtos/cadastro-erp/?abrir={ident}&next={nxt}"
     if aba:
         u += "&aba=" + quote(str(aba).strip(), safe="")
     return u
@@ -172,7 +173,6 @@ def montar_linha_lista_delivery(
         "card_pai_id": parent_id if parent_id != pid else "",
         "tamanhos": tamanhos or [],
         "url_cadastro": url_abrir_cadastro_erp(pid),
-        "url_cadastro_tamanhos": url_abrir_cadastro_erp(pid, aba="delivery"),
     }
 
 
@@ -356,7 +356,13 @@ def obter_overlay_para_patch(pid: str) -> ProdutoGestaoOverlayAgro:
     return ov
 
 
-def gravar_delivery_patch(pid: str, *, ativo: bool | None = None, titulo: str | None = None) -> dict:
+def gravar_delivery_patch(
+    pid: str,
+    *,
+    ativo: bool | None = None,
+    titulo: str | None = None,
+    embalagens: list | None = None,
+) -> dict:
     ov = obter_overlay_para_patch(pid)
     extras = dict(ov.cadastro_extras) if isinstance(ov.cadastro_extras, dict) else {}
     prev = extras.get("delivery") if isinstance(extras.get("delivery"), dict) else {}
@@ -365,6 +371,17 @@ def gravar_delivery_patch(pid: str, *, ativo: bool | None = None, titulo: str | 
         d["ativo"] = bool(ativo)
     if titulo is not None:
         d["titulo"] = str(titulo or "").strip()[:200]
+    if embalagens is not None:
+        dono = _pid(pid)
+        limpos = []
+        for row in embalagens if isinstance(embalagens, list) else []:
+            if not isinstance(row, dict):
+                continue
+            eid = _pid(row.get("produto_id") or row.get("id"))
+            if not eid or eid == dono:
+                continue
+            limpos.append({"produto_id": eid, "rotulo": str(row.get("rotulo") or "")[:40]})
+        d["embalagens"] = limpos
     norm = normalizar_delivery(d)
     merged = dict(prev)
     merged.update(norm)

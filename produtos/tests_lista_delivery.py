@@ -1,7 +1,7 @@
 """Lista do Delivery — conferência da vitrine a partir da Gestão."""
 from __future__ import annotations
 
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 from django.test import SimpleTestCase
 from django.urls import reverse
@@ -33,10 +33,14 @@ class ListaDeliveryLinhaTests(SimpleTestCase):
         self.assertEqual(linha["titulo"], "Golden Adulto")
         self.assertTrue(linha["ligado"])
         self.assertFalse(linha["esgotado"])
+        from urllib.parse import unquote
+
         self.assertIn("/produtos/cadastro-erp/?abrir=P1", linha["url_cadastro"])
+        self.assertIn("next=", linha["url_cadastro"])
+        self.assertIn("foco=P1", unquote(linha["url_cadastro"]))
+        self.assertIn("/produtos/gestao/delivery/", unquote(linha["url_cadastro"]))
         self.assertNotIn("/dashboard/gerencial", linha["url_cadastro"])
         self.assertNotIn("/produtos/cadastro-erp/produto/", linha["url_cadastro"])
-        self.assertIn("aba=delivery", linha["url_cadastro_tamanhos"])
 
     def test_esgotado_sem_forcar(self):
         ov = ProdutoGestaoOverlayAgro(produto_externo_id="P2", nome="X")
@@ -140,6 +144,24 @@ class ListaDeliveryListarTests(SimpleTestCase):
         self.assertEqual(ids, ["D1"])
         self.assertEqual(len(out["itens"][0]["tamanhos"]), 2)
 
+    def test_patch_grava_embalagens_sem_o_dono(self):
+        from produtos import lista_delivery_util as u
+
+        ov = ProdutoGestaoOverlayAgro(
+            produto_externo_id="D1",
+            nome="Adulto 15kg",
+            cadastro_extras={"delivery": {"ativo": True, "embalagens": []}},
+        )
+        ov.save = lambda **k: None
+        qs = MagicMock()
+        qs.first.return_value = None
+        with patch.object(u, "obter_overlay_para_patch", return_value=ov), patch.object(
+            Produto.objects, "filter", return_value=qs
+        ), patch.object(u, "_cats_map", return_value={}):
+            u.gravar_delivery_patch("D1", embalagens=[{"produto_id": "D1"}, {"produto_id": "D2", "rotulo": "1 kg"}])
+        embs = ov.cadastro_extras["delivery"]["embalagens"]
+        self.assertEqual(embs, [{"produto_id": "D2", "rotulo": "1 kg"}])
+
 
 class ListaDeliveryUrlsTests(SimpleTestCase):
     def test_rotas_existem(self):
@@ -156,9 +178,11 @@ class ListaDeliveryUrlsTests(SimpleTestCase):
         legado = Path("produtos/templates/produtos/produtos_gestao.html").read_text(encoding="utf-8")
         self.assertNotIn("produtos_lista_delivery", legado)
         lista = Path("produtos/templates/produtos/produtos_lista_delivery.html").read_text(encoding="utf-8")
-        self.assertIn("url_cadastro_tamanhos", lista)
-        self.assertIn("Outros tamanhos neste card", lista)
+        self.assertIn("data-act=\"grupo\"", lista)
+        self.assertIn("dl-emb-q", lista)
+        self.assertIn("Vincular tamanhos", lista)
         cadastro_js = Path("produtos/templates/produtos/_modal_editar_produto_cadastro_erp.inc.html").read_text(
             encoding="utf-8"
         )
         self.assertIn("qs.get('abrir')", cadastro_js)
+        self.assertIn("/produtos/gestao/delivery", cadastro_js)

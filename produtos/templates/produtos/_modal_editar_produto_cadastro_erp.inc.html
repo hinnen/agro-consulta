@@ -2209,6 +2209,12 @@
     }
     limparStatusModalSalvo();
     modalEdit.classList.add('hidden');
+    try {
+      var nxt = String(new URLSearchParams(window.location.search || '').get('next') || '').trim();
+      if (nxt.indexOf('/produtos/gestao/delivery') === 0) {
+        window.location.href = nxt;
+      }
+    } catch (eNext) { /* ignore */ }
   }
 
   var modalStatusEl = document.getElementById('cadastro-modal-status');

@@ -22,7 +22,7 @@
       <div class="min-w-0">
         <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Lista do Delivery</h1>
         <p class="text-sm text-slate-500 mt-1">O que está no celular. Busca igual ao Cadastro produtos — ache o item e ligue na vitrine.</p>
-        <p class="text-sm text-slate-700 mt-2 max-w-3xl">Para juntar tamanhos (1 kg, 3 kg, 15 kg) no mesmo card: no produto principal use <b>Vincular tamanhos</b> → aba <b>11. Delivery</b> → bloco <b>Outros tamanhos neste card</b>. Busque o outro GM, inclua e salve. «Ver tamanhos» só mostra o que já está junto.</p>
+        <p class="text-sm text-slate-700 mt-2 max-w-3xl">Tamanhos (1 kg, 3 kg, 15 kg) no mesmo card: no produto principal clique <b>Vincular tamanhos</b>, busque o outro GM e ligue. É o mesmo vínculo do cadastro — muda aqui, muda lá.</p>
       </div>
       <div class="flex flex-wrap items-center gap-2 shrink-0">
         {% include "produtos/_pdv_voltar_link.html" with link_class="inline-flex items-center justify-center min-h-[40px] px-3 rounded-lg text-sm font-semibold text-slate-600 border border-slate-300 bg-white hover:bg-slate-50" %}
@@ -50,11 +50,15 @@
   </main>
 
   <div id="dl-modal" class="fixed inset-0 z-[90] hidden items-center justify-center bg-slate-900/50 p-4">
-    <div class="w-full max-w-lg rounded-xl bg-white border border-slate-200 shadow-2xl p-5">
+    <div class="w-full max-w-lg rounded-xl bg-white border border-slate-200 shadow-2xl p-5 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between gap-2 mb-3">
         <h2 class="text-lg font-bold text-slate-900">Tamanhos deste card</h2>
         <button type="button" id="dl-modal-x" class="min-h-[44px] min-w-[44px] rounded-lg border border-slate-300 bg-white font-black">✕</button>
       </div>
+      <p class="text-sm text-slate-600 mb-3">Busca igual ao Cadastro. Ligue o outro pacote neste card ou desligue. Grava o mesmo dado da aba Delivery.</p>
+      <input type="search" id="dl-emb-q" autocomplete="off" placeholder="Buscar nome ou GM para ligar neste card…"
+        class="w-full min-h-[44px] px-3 rounded-lg border border-emerald-600 text-sm font-semibold mb-2" />
+      <div id="dl-emb-busca" class="hidden mb-3 space-y-1"></div>
       <ul id="dl-modal-list" class="space-y-2 text-sm"></ul>
     </div>
   </div>
@@ -76,6 +80,10 @@
     var pagina = 1;
     var hasMore = false;
     var tmr = null;
+    var tmrEmb = null;
+    var cardEmbId = "";
+    var cardEmb = [];
+    var focoId = (new URLSearchParams(location.search).get("foco") || "").trim();
 
     function esc(s) {
       return String(s || "").replace(/[&<>"']/g, function (c) {
@@ -118,8 +126,7 @@
         btnLiga +
         '<button type="button" data-act="titulo" class="min-h-[44px] px-3 rounded-lg border border-orange-400 bg-orange-50 text-sm font-bold text-orange-900">Salvar título</button>' +
         '<a href="' + esc(it.url_cadastro) + '" class="inline-flex items-center min-h-[44px] px-3 rounded-lg border border-blue-300 bg-blue-50 text-sm font-bold text-blue-800">Abrir cadastro</a>' +
-        '<a href="' + esc(it.url_cadastro_tamanhos || it.url_cadastro) + '" class="inline-flex items-center min-h-[44px] px-3 rounded-lg border border-emerald-700 bg-emerald-600 text-white text-sm font-bold">Vincular tamanhos</a>' +
-        '<button type="button" data-act="grupo" class="min-h-[44px] px-3 rounded-lg border border-slate-300 bg-white text-sm font-bold">Ver tamanhos</button>' +
+        '<button type="button" data-act="grupo" class="min-h-[44px] px-3 rounded-lg border border-emerald-800 bg-emerald-600 text-white text-sm font-bold">Vincular tamanhos</button>' +
         "</div></div></article>"
       );
     }
@@ -138,6 +145,7 @@
           pageEl.textContent = String(pagina);
           prevEl.disabled = pagina <= 1;
           nextEl.disabled = !hasMore;
+          focarProduto(itens);
         })
         .catch(function () {
           metaEl.textContent = "Não deu para carregar.";
@@ -177,25 +185,148 @@
         return;
       }
       if (act === "grupo") {
-        fetch("/api/produtos/gestao/delivery/grupo/?produto_id=" + encodeURIComponent(id), { credentials: "same-origin" })
-          .then(function (r) { return r.json(); })
-          .then(function (d) {
-            var ul = document.getElementById("dl-modal-list");
-            var tams = (d && d.tamanhos) || [];
-            ul.innerHTML = tams.length
-              ? tams.map(function (t) {
-                  return "<li class='rounded-lg border border-slate-200 px-3 py-2'><b>" + esc(t.rotulo) + "</b> · " + esc(t.nome) + " · " + esc(t.codigo) + "</li>";
-                }).join("")
-              : "<li>Só este cadastro neste card.</li>";
-            document.getElementById("dl-modal").classList.remove("hidden");
-            document.getElementById("dl-modal").classList.add("flex");
-          });
+        abrirEditorTamanhos(id);
       }
     });
-    document.getElementById("dl-modal-x").addEventListener("click", function () {
+    document.getElementById("dl-modal-x").addEventListener("click", fecharEditorTamanhos);
+    document.getElementById("dl-emb-q").addEventListener("input", function () {
+      clearTimeout(tmrEmb);
+      tmrEmb = setTimeout(buscarIrmao, 280);
+    });
+    document.getElementById("dl-emb-busca").addEventListener("click", function (ev) {
+      var b = ev.target.closest("[data-ligar]");
+      if (!b || !cardEmbId) return;
+      var pid = b.getAttribute("data-ligar");
+      var rot = b.getAttribute("data-rotulo") || "";
+      if (!pid || pid === cardEmbId) return;
+      if (cardEmb.some(function (e) { return e.produto_id === pid; })) return;
+      cardEmb.push({ produto_id: pid, rotulo: rot });
+      gravarEmbalagens();
+    });
+    document.getElementById("dl-modal-list").addEventListener("click", function (ev) {
+      var b = ev.target.closest("[data-desligar]");
+      if (!b || !cardEmbId) return;
+      var pid = b.getAttribute("data-desligar");
+      cardEmb = cardEmb.filter(function (e) { return e.produto_id !== pid; });
+      gravarEmbalagens();
+    });
+
+    function focarProduto(itens) {
+      if (!focoId) return;
+      var el = listEl.querySelector('[data-id="' + focoId.replace(/"/g, "") + '"]');
+      if (el) {
+        el.classList.add("ring-2", "ring-emerald-500");
+        try { el.scrollIntoView({ block: "center" }); } catch (eF) {}
+        return;
+      }
+      var ja = (itens || []).some(function (it) { return String(it.id) === focoId; });
+      if (ja) return;
+      fetch("/api/produtos/gestao/delivery/lista/?pagina=1&por_pagina=20&q=" + encodeURIComponent(focoId), { credentials: "same-origin" })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          var hit = ((d && d.itens) || []).find(function (it) { return String(it.id) === focoId; });
+          if (!hit) return;
+          listEl.insertAdjacentHTML("afterbegin", cardHtml(hit));
+          var el2 = listEl.querySelector('[data-id="' + focoId.replace(/"/g, "") + '"]');
+          if (el2) {
+            el2.classList.add("ring-2", "ring-emerald-500");
+            try { el2.scrollIntoView({ block: "center" }); } catch (e2) {}
+          }
+        });
+    }
+
+    function fecharEditorTamanhos() {
       document.getElementById("dl-modal").classList.add("hidden");
       document.getElementById("dl-modal").classList.remove("flex");
-    });
+      cardEmbId = "";
+      cardEmb = [];
+    }
+
+    function renderEmbalagens() {
+      var ul = document.getElementById("dl-modal-list");
+      if (!cardEmb.length) {
+        ul.innerHTML = "<li class='text-slate-500'>Só este cadastro neste card. Busque outro GM acima para ligar.</li>";
+        return;
+      }
+      ul.innerHTML = cardEmb.map(function (t) {
+        return "<li class='rounded-lg border border-slate-200 px-3 py-2 flex items-center justify-between gap-2'>" +
+          "<span><b>" + esc(t.rotulo || t.nome || "") + "</b> · " + esc(t.nome || "") + " · " + esc(t.codigo || t.produto_id) + "</span>" +
+          "<button type='button' data-desligar='" + esc(t.produto_id) + "' class='min-h-[40px] px-3 rounded-lg border border-slate-300 bg-white font-bold'>Desligar</button></li>";
+      }).join("");
+    }
+
+    function abrirEditorTamanhos(id) {
+      cardEmbId = id;
+      document.getElementById("dl-emb-q").value = "";
+      document.getElementById("dl-emb-busca").classList.add("hidden");
+      document.getElementById("dl-emb-busca").innerHTML = "";
+      fetch("/api/produtos/gestao/delivery/grupo/?produto_id=" + encodeURIComponent(id), { credentials: "same-origin" })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          var tams = (d && d.tamanhos) || [];
+          cardEmb = tams.filter(function (t) { return String(t.id || t.produto_id) !== id; }).map(function (t) {
+            return {
+              produto_id: String(t.id || t.produto_id || ""),
+              rotulo: t.rotulo || "",
+              nome: t.nome || "",
+              codigo: t.codigo || ""
+            };
+          });
+          renderEmbalagens();
+          document.getElementById("dl-modal").classList.remove("hidden");
+          document.getElementById("dl-modal").classList.add("flex");
+          document.getElementById("dl-emb-q").focus();
+        });
+    }
+
+    function gravarEmbalagens() {
+      patch(cardEmbId, { embalagens: cardEmb.map(function (e) { return { produto_id: e.produto_id, rotulo: e.rotulo || "" }; }) })
+        .then(function (d) {
+          var tams = (d && d.item && d.item.tamanhos) || [];
+          cardEmb = tams.filter(function (t) { return String(t.id || t.produto_id) !== cardEmbId; }).map(function (t) {
+            return {
+              produto_id: String(t.id || t.produto_id || ""),
+              rotulo: t.rotulo || "",
+              nome: t.nome || "",
+              codigo: t.codigo || ""
+            };
+          });
+          renderEmbalagens();
+          load();
+        });
+    }
+
+    function buscarIrmao() {
+      var q = (document.getElementById("dl-emb-q").value || "").trim();
+      var box = document.getElementById("dl-emb-busca");
+      if (q.length < 2) {
+        box.classList.add("hidden");
+        box.innerHTML = "";
+        return;
+      }
+      fetch("/api/produtos/gestao/delivery/lista/?pagina=1&por_pagina=20&q=" + encodeURIComponent(q), { credentials: "same-origin" })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          var itens = ((d && d.itens) || []).filter(function (it) { return String(it.id) !== cardEmbId; });
+          if (!itens.length) {
+            box.innerHTML = "<p class='text-sm text-slate-500'>Nada nesta busca.</p>";
+            box.classList.remove("hidden");
+            return;
+          }
+          box.innerHTML = itens.map(function (it) {
+            var ja = cardEmb.some(function (e) { return e.produto_id === it.id; });
+            var rot = ((it.tamanhos || [])[0] || {}).rotulo || it.codigo || "";
+            return "<div class='flex items-center justify-between gap-2 rounded-lg border border-slate-200 px-3 py-2'>" +
+              "<span class='min-w-0'><b>" + esc(it.nome_vitrine) + "</b><br><span class='font-mono text-xs'>" + esc(it.codigo) + "</span></span>" +
+              (ja
+                ? "<span class='text-xs font-bold text-emerald-800'>Já neste card</span>"
+                : "<button type='button' data-ligar='" + esc(it.id) + "' data-rotulo='" + esc(rot) + "' class='min-h-[40px] px-3 rounded-lg bg-emerald-600 text-white font-bold'>Ligar</button>") +
+              "</div>";
+          }).join("");
+          box.classList.remove("hidden");
+        });
+    }
+
     load();
   })();
   </script>
