@@ -17,7 +17,7 @@
   <link rel="icon" type="image/x-icon" href="{% static 'produtos/pwa/zap-verde.ico' %}">
   <link rel="apple-touch-icon" href="{% static 'produtos/pwa/zap-verde-192.png' %}">
   <link rel="icon" type="image/png" sizes="192x192" href="{% static 'produtos/pwa/zap-verde-192.png' %}">
-  <link rel="stylesheet" href="{% static 'produtos/css/wa_desktop_v2.css' %}?v={{ agro_asset_v|default:agro_build.version|default:'1' }}-loja-release2-vid">
+  <link rel="stylesheet" href="{% static 'produtos/css/wa_desktop_v2.css' %}?v={{ agro_asset_v|default:agro_build.version|default:'1' }}-quem-lado1">
   <script>
   (function () {
     try {
@@ -108,6 +108,7 @@
   </div>
   <span id="wa-dot" class="wa-dot off" aria-hidden="true"></span>
   <h1 class="wa-title min-w-0 flex-1 truncate">WhatsApp</h1>
+  {% include "produtos/_wa_quem_pin.html" %}
   <div id="wa-status" class="wa-pill">…</div>
   <div class="wa-conteudo-lateral" id="wa-conteudo-lateral">
   <div class="wa-tabs shrink-0">
@@ -222,7 +223,7 @@
 {% include "produtos/_wa_ficha.html" %}
 {% include "produtos/_wa_dlg.html" %}
 <form class="hidden" aria-hidden="true" id="wa-csrf-form">{% csrf_token %}</form>
-<script src="{% static 'produtos/js/atendimento_whatsapp.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'1' }}-loja-release2-vid"></script>
+<script src="{% static 'produtos/js/atendimento_whatsapp.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'1' }}-quem-lado1"></script>
 <script>
 (function () {
   var DICA_KEY = "agro_wa_pc_pwa_dica_v1";

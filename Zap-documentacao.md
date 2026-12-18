@@ -58,7 +58,7 @@ Não colocar essa cópia dentro do Git.
 
 ## Arquivar entre aparelhos
 
-Filtros da lista (Ativas, Resolvidas, relógio, Marcar) ficam na **mesma linha**. O PIN fica no topo da coluna, ao lado do número, largo o bastante para o nome inteiro numa linha. No SistApp o botão Zap abre `https://zap.zapsistvale.online` (o Zap deste PC). Não passa pela tela de entrar da Gestão.
+Filtros da lista (Ativas, Resolvidas, relógio, Marcar) ficam na **mesma linha**. No PC, o pill **Off/número** fica no layout da loja (absolute no topo da coluna). O chip **Quem** fica na mesma faixa, **à esquerda** do Off, sem mudar o Off. Fora do Digite e fora de Anteriores. No celular, Quem fica na barra Digite. Enter envia; Shift+Enter pula linha; depois do PIN a mensagem sai sozinha. **18/12 ensaio OK** (Enter · PIN auto · Quem): PR **#505** / `75d6b797` — sobe na loja só com «pode mudar o Zap» + senha. No SistApp o botão Zap abre `https://zap.zapsistvale.online` (o Zap deste PC). Não passa pela tela de entrar da Gestão.
 
 Os PINs conhecidos ficam neste PC para abrir rápido. Se o PIN não está na lista, o Zap pergunta na hora para a loja. A lista sozinha não recusa ninguém. A loja é relida uma vez por dia.
 

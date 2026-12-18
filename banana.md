@@ -1297,6 +1297,36 @@ Rotas: `backup-completo.xlsx` Â· `backup-abertos.zip` Â· `congelamento-statu
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### Zap pacote Quem/PIN/Enter · aguarda senha · 18/12/2026
+
+| | |
+|---|---|
+| **OK Renan** | Enter · PIN auto · Quem («ficou»). |
+| **Base loja** | `52bc3e2f` · branch `zap-loja-release-20261217`. |
+| **SHA alvo** | tip `cursor/zap-pacote-quem-pin-enter-ca39` (= PR **#505**) · **1 commit** sobre `52bc3e2f`. |
+| **Bugbot** | Cancelar PIN / consulta operador: solta trava + timeout 8s/20s (não bloqueia envio). |
+| **Layout** | Off = CSS/DOM loja no `wa-top`; Quem absolute à esquerda (`-168px`), sem empurrar Off. |
+| **Onde** | Ensaio `:8011` · `https://wa-teste.zapsistvale.online/atendimento-whatsapp/?conv=28`. **Não** loja. |
+| **Loja** | Pronto **só** com «pode mudar o Zap» + senha. PC2 prepara; **não** deploy sozinho. |
+
+### Zap ensaio — Digite + Quem ao lado do Off · 18/12/2026
+
+| | |
+|---|---|
+| **Bug** | Digite mostrava comentário Jinja cru; Quem tinha ido pro cabeçalho Anteriores. |
+| **Fix** | Comentário Jinja em 1 linha; depois Quem no flex com Off (ver checkpoint acima). |
+| **Onde** | Ensaio `:8011` · `wa-teste.zapsistvale.online`. **Não** loja. |
+
+### Zap ensaio — base loja + Quem/PIN/Enter · 18/12/2026
+
+| | |
+| --- | --- |
+| **Regra** | Após envio loja → ensaio = loja → só então patches. |
+| **Base loja** | `52bc3e2f` (`zap-loja-release-20261217`). PC2 whatsapp estava em `bce7742c` (ancestral). |
+| **Patches** | Quem perto do Off · PIN retoma envio · Enter/Shift+Enter · anti-clip estreito. |
+| **Onde** | Ensaio `E:\projetos\zap teste\agro-consulta` · `:8011` · túnel `wa-teste.zapsistvale.online`. **Não** loja. |
+| **Conferir** | `https://wa-teste.zapsistvale.online/atendimento-whatsapp/?conv=28` · Digite editável · Quem ao lado do Off · Enviar+PIN · Enter. |
+
 ### Zap loja — aviso fora do horário, barra e conversão · 07/12/2026
 
 | | |

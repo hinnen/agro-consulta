@@ -41,6 +41,7 @@ Atualizado **12/12/2026**.
 - Um sistema no ar, uma branch (`whatsapp`). Teste fica na `zap-teste`, noutro endereço. QR de teste pode ser o pessoal. A loja não se mistura.
 - Os 3 Zaps em uso são o mesmo produto e a versão final. Aplicativo e o de dentro do Sistvale são idênticos. O do computador tem os Ajustes, e o que mudar ali vale nos dois celulares. Só mudam com a frase dele e a senha na mesma mensagem.
 - Mudança nova: primeiro na pasta do teste (`zap-teste`), testar à vontade. O Zap das lojas só muda com «pode mudar o Zap» e a senha na mesma mensagem. Senha antiga não vale. Erro achado depois também não autoriza sozinho.
+- **Depois que sobe na loja:** o ensaio volta a ser **igual à loja** (mesmo SHA/base). Só então entram patches novos em cima. Não deixar o ensaio numa base antiga.
 
 19/11, autorizado: PIN de 7 dias no Zap aberto pelo Sistvale foi para a loja. O instalado e o computador continuam no prazo curto. Para voltar: tag `zap-antes-pin-7d-2026-11-19`.
 
@@ -86,6 +87,7 @@ Já está no ar. O Renan viu e fechou o assunto por agora. Depois mexe de novo.
 - Lista: hora hoje, Ontem, dia da semana nesta semana, data `05/11/26` antes disso.
 - A palavra WhatsApp saiu do topo da lista.
 - Quem e o número ficam na mesma linha, com conversa aberta ou sem nenhuma. Não cobrem a busca.
+- 18/12 ensaio: Enter · PIN auto · Quem aprovados (Off igual loja; Quem à esquerda). PR #505 pronto; loja só com «pode mudar o Zap» + senha.
 - Celular em faixas, sem a barra larga.
 
 Nada pendente deste pacote. A loja (`producao`) não entrou.
