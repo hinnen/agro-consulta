@@ -1309,6 +1309,18 @@ Rotas: `backup-completo.xlsx` Â· `backup-abertos.zip` Â· `congelamento-statu
 | **Conferir** | Ctrl+F5 · Quem à esquerda do Off · Digite limpo · PIN retoma envio · Enter envia / Shift+Enter quebra linha. |
 | **OK Renan (ensaio)** | Enter · PIN auto · Quem («ficou»). |
 
+### Zap loja — pacote PIN edge limpo · 🟡 pronto · 18/12/2026
+
+| | |
+|---|---|
+| **Base** | Live `91e81109`. |
+| **Branch** | `cursor/zap-pin-loja-pack-ca39` · PR **#508** → `whatsapp`. |
+| **SHA alvo PC2** | **`3d58d312`** (tip docs `87886681`). |
+| **O quê** | PIN edge · Digite/áudio sobrevivem · Bugbot timeout/celular/boot. |
+| **TTL** | 15s **só** `AGRO_WA_TESTE` / flag ensaio; loja ~45s. |
+| **Deploy** | **Não**. PC2 só com «pode mudar o Zap» + senha. Sem migrate. |
+| **Ensaio** | PR **#507** · SHA `6cd7f1f3`. |
+
 ### Zap ensaio — Digite + Quem ao lado do Off · 18/12/2026
 
 | | |

@@ -11118,11 +11118,28 @@ def _agro_next_seguro(raw_next: str | None) -> str:
     return n
 
 
+def _agro_destino_pos_login(request, raw_next: str | None) -> str:
+    """Loja: / . Ensaio wa-teste/:8011: Zap atendimento (não a Gestão)."""
+    n = _agro_next_seguro(raw_next)
+    if n != "/":
+        return n
+    try:
+        from produtos.atendimento_whatsapp_util import modo_ensaio_whatsapp
+
+        if modo_ensaio_whatsapp(request):
+            return "/atendimento-whatsapp/?conv=28"
+    except Exception:
+        pass
+    return n
+
+
 @require_http_methods(["GET", "POST"])
 @ensure_csrf_cookie
 def agro_entrar(request):
     """Login da loja — tela GM Agro Mais (substitui /admin/login/ no fluxo do painel)."""
-    next_url = _agro_next_seguro(request.GET.get("next") or request.POST.get("next"))
+    next_url = _agro_destino_pos_login(
+        request, request.GET.get("next") or request.POST.get("next")
+    )
     if request.user.is_authenticated:
         return redirect(next_url)
 
@@ -11150,12 +11167,29 @@ def agro_entrar(request):
 @require_http_methods(["GET", "POST"])
 def agro_sair(request):
     logout(request)
+    try:
+        from urllib.parse import quote
+
+        from produtos.atendimento_whatsapp_util import modo_ensaio_whatsapp
+
+        if modo_ensaio_whatsapp(request):
+            nxt = quote("/atendimento-whatsapp/?conv=28", safe="/")
+            return redirect(f"/entrar/?next={nxt}")
+    except Exception:
+        pass
     return redirect("agro_entrar")
 
 
 @ensure_csrf_cookie
 @login_required(login_url="/entrar/")
 def home(request):
+    try:
+        from produtos.atendimento_whatsapp_util import modo_ensaio_whatsapp
+
+        if modo_ensaio_whatsapp(request):
+            return redirect("/atendimento-whatsapp/?conv=28")
+    except Exception:
+        pass
     nav = _home_admin_navegacao()
     u = ""
     if getattr(request, "user", None) and request.user.is_authenticated:
@@ -11209,6 +11243,14 @@ def dashboard_gerencial_view(request):
     # A raiz ``/`` é esta view; probes (Render, uptime) usam HEAD e não precisam do BI completo.
     if request.method == "HEAD":
         return HttpResponse(status=200)
+    try:
+        from produtos.atendimento_whatsapp_util import modo_ensaio_whatsapp
+
+        # Ensaio wa-teste/:8011: raiz abre o Zap, não a Gestão.
+        if modo_ensaio_whatsapp(request):
+            return redirect("/atendimento-whatsapp/?conv=28")
+    except Exception:
+        pass
     sync_status = None
     if request.GET.get("sync") == "1" and request.user.is_authenticated:
         di, df, _lbl, _k = _dashboard_periodo_from_request(request)

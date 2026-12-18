@@ -173,11 +173,15 @@ def expirar_operador_pdv_fresco(request) -> None:
         pass
 
 
+# Ensaio wa-teste: TTL curto para dar pra testar o PIN (loja continua ~45s).
+PDV_OPERADOR_FRESCO_TTL_ENSAIO_S = 15
+
+
 def _ttl_operador_fresco_pdv(ttl_s: int | None) -> int:
     if ttl_s is not None:
         return int(ttl_s)
     if os.environ.get("AGRO_WA_TESTE") == "1":
-        return 8 * 3600
+        return int(PDV_OPERADOR_FRESCO_TTL_ENSAIO_S)
     return PDV_OPERADOR_FRESCO_TTL_S
 
 

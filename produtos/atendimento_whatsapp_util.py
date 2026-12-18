@@ -306,28 +306,35 @@ def ensaio_whatsapp_local() -> bool:
     return os.environ.get("AGRO_WA_TESTE") == "1"
 
 
+# Hosts exatos do ensaio (não usar startswith — evita forjar Host e pular PIN da loja).
+_ENSAIO_HOSTS_EXATOS = frozenset({"wa-teste.zapsistvale.online"})
+_ENSAIO_LOOPBACK = frozenset({"127.0.0.1", "localhost", "::1"})
+
+
 def modo_ensaio_whatsapp(request=None) -> bool:
-    """Ensaio Zap (8011 / AGRO_WA_TESTE) — sem regras de PIN da loja."""
+    """Ensaio Zap (AGRO_WA_TESTE / wa-teste.zapsistvale.online / :8011 local)."""
     if ensaio_whatsapp_local():
         return True
     if request is not None:
-        try:
-            if ":8011" in (request.get_host() or ""):
-                return True
-        except Exception:
-            pass
+        # Host cru (get_host() pode estourar DisallowedHost).
+        host = str((getattr(request, "META", {}) or {}).get("HTTP_HOST") or "").lower()
+        host_sem_porta = host.split(":", 1)[0]
+        if host_sem_porta in _ENSAIO_HOSTS_EXATOS:
+            return True
+        # Porta 8011 só em loopback — não aceita evil.com:8011.
+        if host.endswith(":8011") and host_sem_porta in _ENSAIO_LOOPBACK:
+            return True
     return False
 
 
 def sincronizar_operador_ensaio(request) -> str:
-    """Marca operador + TTL fresco a partir do login Django (só ensaio)."""
+    """No ensaio: grava nome do login se faltar. NÃO renova TTL (PIN curto pra testar)."""
     if not modo_ensaio_whatsapp(request):
         return ""
     user = getattr(request, "user", None)
     if user is None or not getattr(user, "is_authenticated", False):
         return ""
     from produtos.caixa_util import rotulo_usuario_django
-    from produtos.pdv_transf_loja_util import marcar_operador_pdv_fresco
 
     rot = (rotulo_usuario_django(user) or "").strip()
     if not rot:
@@ -339,11 +346,11 @@ def sincronizar_operador_ensaio(request) -> str:
             sess["pdv_operador_user_id"] = int(user.pk)
         except (TypeError, ValueError, AttributeError):
             sess.pop("pdv_operador_user_id", None)
-    marcar_operador_pdv_fresco(request)
-    try:
-        sess.modified = True
-    except Exception:
-        pass
+        try:
+            sess.modified = True
+        except Exception:
+            pass
+    # Não chama marcar_operador_pdv_fresco — senão o TTL de 15s nunca vence no ensaio.
     return rot[:120]
 
 
