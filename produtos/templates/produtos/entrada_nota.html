@@ -1049,6 +1049,17 @@
     .nfe-foto-thumb.is-prod {
       object-fit: cover;
     }
+    .nfe-grade-itens .nfe-foto-btn {
+      padding: 0;
+      cursor: pointer;
+    }
+    .nfe-grade-itens .nfe-foto-btn:hover {
+      border-color: rgb(16 185 129);
+    }
+    .nfe-grade-itens .nfe-foto-btn:disabled {
+      cursor: not-allowed;
+      opacity: 0.55;
+    }
     .nfe-grade-itens col.nfe-col-desc {
       width: 22%;
     }
@@ -1547,6 +1558,7 @@
       <div class="rounded-xl border-2 border-orange-200 bg-gradient-to-br from-orange-50/80 to-white pt-3 pb-2 px-1 sm:px-1.5 space-y-2">
         <div class="relative flex flex-wrap items-center gap-x-3 gap-y-1.5">
           <h2 class="text-sm font-black uppercase text-slate-900 tracking-tight shrink-0">2 · Produtos</h2>
+          <button type="button" class="nfe-wiz-help min-h-[36px] min-w-[36px] rounded-lg border-2 border-orange-400 bg-white text-sm font-black text-orange-950 hover:bg-orange-50 shrink-0" data-help-w="2" title="Ajuda" aria-label="Ajuda da etapa produtos">?</button>
           <div class="grid flex-1 grid-cols-1 items-stretch gap-2 min-w-0 lg:grid-cols-2">
           <label id="nfe-rateio-acrescimos-wrap" class="inline-flex h-full items-center gap-2 rounded-lg border-2 border-amber-300 bg-amber-50/90 px-3 py-2 cursor-pointer min-h-[3.25rem]" title="">
             <input type="checkbox" id="nfe-chk-rateio-acrescimos" class="h-4 w-4 accent-amber-600 shrink-0" disabled>
@@ -1596,7 +1608,7 @@
           </colgroup>
           <thead class="bg-slate-100 text-[10px] sm:text-[11px] font-black uppercase text-slate-600 whitespace-nowrap">
             <tr>
-              <th class="nfe-col-foto text-center align-bottom px-1 py-2" title="Foto do cadastro (quando houver).">Foto</th>
+              <th class="nfe-col-foto text-center align-bottom px-1 py-2" title="Foto do cadastro. Clique para colar ou escolher arquivo.">Foto</th>
               <th class="text-left align-bottom px-2 py-2" title="Em cima: descrição da NF. Embaixo (verde): nome do cadastro SisVale quando a linha está casada.">Descrição</th>
               <th class="nfe-col-cod text-left align-bottom px-1 py-2" title="Código interno / GM da linha na NF">Cód.</th>
               <th class="text-left align-bottom px-2 py-2" title="EAN ou código de barras">EAN</th>
@@ -2400,10 +2412,10 @@
   /** Abrir Lançamentos (contas a pagar) com foco no título recém-criado. */
   const URL_LANC_CP = "{% url 'lancamentos_contas_pagar' %}";
   const URL_CAD_PRODUTO_NOVO = "{% url 'produtos_cadastro_erp' %}?novo=1";
+  const URL_CADASTRO_ERP_LISTA = "{% url 'produtos_cadastro_erp' %}";
   /** Miniatura quando a API não manda foto (mesmo recurso que o wizard PDV). */
   const ENT_NFE_PLACEHOLDER_PROD_IMG = "{% static 'img/agro-mais-logo-buscador.png' %}";
-  /** Path ou URL absoluta (evitar host fixo no iframe — usar só pathname + origem atual). */
-  const ENTRADA_NFE_TMPL_CADASTRO_PROD = "{% url 'produtos_cadastro_erp_produto' produto_id='__AGRO_PH__' %}";
+  const ENTRADA_NFE_TMPL_FOTO = "{% url 'produto_foto_bytes' produto_id='__AGRO_PH__' %}";
 
   /** Evita o texto literal "undefined" quando o valor JS ou JSON veio ausente. */
   function entradaNfeStrCampo(v) {
@@ -6744,6 +6756,18 @@
   document.addEventListener('keydown', (e) => {
     const mv = document.getElementById('modal-nfe-bip-vinculo');
     if (e.key === 'Escape' && mv && !mv.classList.contains('hidden')) entradaNfeBipModalVinculoFechar();
+    const fotoOv = document.getElementById('nfe-foto-overlay');
+    if (e.key === 'Escape' && fotoOv && !fotoOv.classList.contains('hidden')) {
+      e.preventDefault();
+      entradaNfeFotoOverlayFechar();
+      return;
+    }
+    const cadPainel = document.getElementById('nfe-cadastro-painel');
+    if (e.key === 'Escape' && cadPainel && !cadPainel.classList.contains('hidden')) {
+      e.preventDefault();
+      entradaNfeCadastroPainelFechar();
+      return;
+    }
     if (e.key === 'F2') {
       const mp = document.getElementById('modal-prod');
       if (mp && !mp.classList.contains('hidden')) {
@@ -6798,6 +6822,15 @@
           'Notas com XML podem trazer lote e datas — aparecem na linha com indicação XML.',
           '«Pular lote e validade em todos os itens» dispensa a etapa inteira.',
           'Por linha: preencha e «Aplicar na linha», ou marque «Sem lote/validade neste item».',
+        ],
+      },
+      '2': {
+        titulo: 'Ajuda rápida · Produtos',
+        resumo: 'Casa cada linha da nota com o cadastro. Foto e nome abrem atalhos, sem sair da nota.',
+        itens: [
+          'Clique na foto: escolher arquivo ou colar (Ctrl+V). Grava no cadastro e atualiza a miniatura. Sem foto = logo da loja.',
+          'Clique no nome verde: abre o mesmo Editar produto do Cadastro (abas). A faixa laranja volta para a nota.',
+          'ESC fecha a foto ou o cadastro e volta à grade. Ajuda longa fica neste «?».',
         ],
       },
       '3': {
@@ -8135,17 +8168,16 @@
 
   /** Sempre o mesmo host da página (nunca o domínio que vier embutido no HTML do servidor). */
   function entradaNfeUrlCadastroProdNovaJanela(produtoId) {
-    let path = String(ENTRADA_NFE_TMPL_CADASTRO_PROD || '').replace('__AGRO_PH__', encodeURIComponent(String(produtoId)));
-    if (!path.trim()) {
-      path = `/produtos/cadastro-erp/produto/${encodeURIComponent(String(produtoId))}/`;
-    }
+    const base = String(URL_CADASTRO_ERP_LISTA || '/produtos/cadastro-erp/').split('?')[0] || '/produtos/cadastro-erp/';
+    const q = new URLSearchParams();
+    q.set('abrir', String(produtoId || '').trim());
+    q.set('embed', 'entrada');
+    let path = `${base}?${q.toString()}`;
     if (!path.startsWith('/')) path = `/${path}`;
     const proto = window.location.protocol || 'https:';
     const host = window.location.hostname;
     const port = window.location.port ? `:${window.location.port}` : '';
-    if (!host) {
-      return path;
-    }
+    if (!host) return path;
     return `${proto}//${host}${port}${path}`;
   }
 
@@ -8163,6 +8195,8 @@
     window.entradaNfeCadastroPainelFechar = entradaNfeCadastroPainelFechar;
   window.addLinhaRow = addLinhaRow;
   window.entradaNfeAplicarProdutoNaLinha = entradaNfeAplicarProdutoNaLinha;
+  window.entradaNfeFotoOverlayFechar = entradaNfeFotoOverlayFechar;
+  window.entradaNfeFotoAplicarArquivo = entradaNfeFotoAplicarArquivo;
 
   function entradaNfeCadastroPainelAbrir(url, tr) {
     const painel = document.getElementById('nfe-cadastro-painel');
@@ -8413,9 +8447,158 @@
     return entradaNfeEanDigitosValidos(tr?.dataset?.nfeEanCatalogo || '');
   }
 
+  function entradaNfeFotoUrlDoPid(pid, v) {
+    const id = String(pid || '').trim();
+    if (!id || !entradaNfeProdutoIdErpValido(id)) return '';
+    let path = String(ENTRADA_NFE_TMPL_FOTO || '').replace('__AGRO_PH__', encodeURIComponent(id));
+    if (!path.trim()) path = `/api/produtos/foto/${encodeURIComponent(id)}/`;
+    const q = `i=0&w=96${v ? `&v=${encodeURIComponent(String(v).slice(0, 16))}` : ''}`;
+    return path.indexOf('?') >= 0 ? `${path}&${q}` : `${path}?${q}`;
+  }
+
+  function entradaNfeLinhaApplyFotoUi(tr, srcOpt) {
+    if (!tr || tr.dataset.nfeLinhaModo === 'compact') return;
+    const img = tr.querySelector('.nfe-foto-img');
+    const btn = tr.querySelector('.nfe-foto-btn');
+    if (!img) return;
+    const pid = String(tr.querySelector('.in-prod-id')?.value || '').trim();
+    let src = String(srcOpt || tr.dataset.nfeFotoUrl || '').trim();
+    if (!src && entradaNfeProdutoIdErpValido(pid)) src = entradaNfeFotoUrlDoPid(pid);
+    if (!src) src = ENT_NFE_PLACEHOLDER_PROD_IMG;
+    img.onerror = function () {
+      img.onerror = null;
+      img.src = ENT_NFE_PLACEHOLDER_PROD_IMG;
+      delete tr.dataset.nfeFotoUrl;
+    };
+    img.src = src;
+    if (src && src !== ENT_NFE_PLACEHOLDER_PROD_IMG) tr.dataset.nfeFotoUrl = src;
+    if (btn) {
+      btn.disabled = !entradaNfeProdutoIdErpValido(pid);
+      btn.title = entradaNfeProdutoIdErpValido(pid)
+        ? 'Foto do cadastro — clique para escolher arquivo ou colar (Ctrl+V)'
+        : 'Vincule o produto para gravar a foto';
+    }
+  }
+
+  let entradaNfeFotoLinhaAlvo = null;
+  function entradaNfeFotoOverlayEl() {
+    return document.getElementById('nfe-foto-overlay');
+  }
+  function entradaNfeFotoOverlayFechar() {
+    const ov = entradaNfeFotoOverlayEl();
+    if (ov) ov.classList.add('hidden');
+    entradaNfeFotoLinhaAlvo = null;
+    const inp = document.getElementById('nfe-foto-file');
+    if (inp) inp.value = '';
+    const prev = document.getElementById('nfe-foto-preview');
+    if (prev) {
+      prev.removeAttribute('src');
+      prev.classList.add('hidden');
+    }
+    const st = document.getElementById('nfe-foto-status');
+    if (st) st.textContent = '';
+  }
+  function entradaNfeFotoOverlayAbrir(tr) {
+    const pid = String(tr?.querySelector('.in-prod-id')?.value || '').trim();
+    if (!entradaNfeProdutoIdErpValido(pid)) {
+      if (typeof showMsg === 'function') showMsg('Vincule o produto da linha antes de gravar a foto.', false);
+      return;
+    }
+    entradaNfeFotoLinhaAlvo = tr;
+    const ov = entradaNfeFotoOverlayEl();
+    if (!ov) return;
+    ov.classList.remove('hidden');
+    const zona = document.getElementById('nfe-foto-zona');
+    try { zona?.focus(); } catch (_) {}
+  }
+  function entradaNfeFotoComprimir(file, cb) {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = function () {
+      try {
+        let w = img.naturalWidth || img.width || 1;
+        let h = img.naturalHeight || img.height || 1;
+        const maxLado = 900;
+        if (w > maxLado || h > maxLado) {
+          if (w >= h) { h = Math.round((h * maxLado) / w); w = maxLado; }
+          else { w = Math.round((w * maxLado) / h); h = maxLado; }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, w);
+        canvas.height = Math.max(1, h);
+        const ctx = canvas.getContext('2d');
+        if (!ctx) { cb(null); return; }
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        cb(canvas.toDataURL('image/jpeg', 0.78));
+      } catch (_) { cb(null); }
+      finally { try { URL.revokeObjectURL(url); } catch (_) {} }
+    };
+    img.onerror = function () { try { URL.revokeObjectURL(url); } catch (_) {} cb(null); };
+    img.src = url;
+  }
+  async function entradaNfeFotoGravarDataUrl(dataUrl) {
+    const tr = entradaNfeFotoLinhaAlvo;
+    const pid = String(tr?.querySelector('.in-prod-id')?.value || '').trim();
+    if (!tr || !entradaNfeProdutoIdErpValido(pid)) return;
+    const m = String(dataUrl || '').match(/^data:([^;]+);base64,(.+)$/);
+    if (!m) {
+      if (typeof showMsg === 'function') showMsg('Foto inválida.', true);
+      return;
+    }
+    const st = document.getElementById('nfe-foto-status');
+    if (st) st.textContent = 'Gravando…';
+    const prev = document.getElementById('nfe-foto-preview');
+    if (prev) { prev.src = dataUrl; prev.classList.remove('hidden'); }
+    try {
+      const r = await fetch(URL_OVERLAY_SALVAR, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') },
+        body: JSON.stringify({
+          produto_id: pid,
+          foto_somente: true,
+          delivery: { imagem_base64: m[2], imagem_mime: m[1] || 'image/jpeg', foto_acao: 'SUBSTITUIR' },
+        }),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.ok) {
+        if (st) st.textContent = j.erro || 'Não gravou a foto.';
+        if (typeof showMsg === 'function') showMsg(j.erro || 'Não gravou a foto.', true);
+        return;
+      }
+      const imgUrl = String((j.produto && j.produto.imagem) || dataUrl).trim();
+      tr.dataset.nfeFotoUrl = imgUrl;
+      entradaNfeLinhaApplyFotoUi(tr, imgUrl);
+      if (st) st.textContent = 'Foto gravada.';
+      setTimeout(() => entradaNfeFotoOverlayFechar(), 280);
+    } catch (_) {
+      if (st) st.textContent = 'Falha de rede ao gravar a foto.';
+    }
+  }
+  function entradaNfeFotoAplicarArquivo(f) {
+    if (!f) return;
+    const t = String(f.type || '').toLowerCase();
+    const n = String(f.name || '').toLowerCase();
+    const ok = (t.indexOf('image/') === 0 && t.indexOf('svg') === -1) || /\.(jpe?g|png|webp|gif|bmp)$/.test(n);
+    if (!ok) {
+      if (typeof showMsg === 'function') showMsg('Use JPEG, PNG, WEBP, GIF ou BMP.', true);
+      return;
+    }
+    entradaNfeFotoComprimir(f, (dataUrl) => {
+      if (!dataUrl) {
+        if (typeof showMsg === 'function') showMsg('Não deu para ler a imagem.', true);
+        return;
+      }
+      void entradaNfeFotoGravarDataUrl(dataUrl);
+    });
+  }
+
   /** Nome SisVale sob Descrição; GM sob Cód.; EAN cadastro sob EAN. Inputs de cima = XML. */
   function entradaNfeLinhaApplyCatalogoUi(tr) {
     if (!tr || tr.dataset.nfeLinhaModo === 'compact') return;
+    entradaNfeLinhaApplyFotoUi(tr);
     const pid = String(tr.querySelector('.in-prod-id')?.value || '').trim();
     const nomeCat = entradaNfeLinhaNomeCatalogoTexto(tr);
     const nomeLimpo = entradaNfeLinhaNomeCatalogoLimpo(tr);
@@ -8499,7 +8682,8 @@
 
   function entradaNfeLinhaApplyFoto(tr) {
     if (!tr || tr.dataset.nfeLinhaModo === 'compact') return;
-    const img = tr.querySelector('.nfe-foto-thumb');
+    const img = tr.querySelector('.nfe-foto-thumb, .nfe-foto-img');
+    const btn = tr.querySelector('.nfe-foto-btn');
     if (!img) return;
     const logo = String(typeof ENT_NFE_PLACEHOLDER_PROD_IMG !== 'undefined' ? ENT_NFE_PLACEHOLDER_PROD_IMG : '').trim()
       || '/static/img/agro-mais-logo-buscador.png';
@@ -8514,6 +8698,12 @@
       img.hidden = false;
       img.src = logo;
     };
+    if (btn) {
+      btn.disabled = !entradaNfeProdutoIdErpValido(pid);
+      btn.title = entradaNfeProdutoIdErpValido(pid)
+        ? 'Foto do cadastro — clique para escolher arquivo ou colar (Ctrl+V)'
+        : 'Vincule o produto para gravar a foto';
+    }
     if (!entradaNfeProdutoIdErpValido(pid)) {
       usarLogo();
       return;
@@ -8523,7 +8713,8 @@
       img.hidden = false;
       if (img.naturalWidth > 0) img.classList.add('is-prod');
     };
-    img.src = `/api/produtos/foto/${encodeURIComponent(pid)}/?i=0&w=64`;
+    const srcOpt = String(tr.dataset.nfeFotoUrl || '').trim();
+    img.src = srcOpt || `/api/produtos/foto/${encodeURIComponent(pid)}/?i=0&w=64`;
   }
 
   /** Atualiza margem % a partir de V. unit e P. venda (P. venda não é alterado automaticamente). */
@@ -8688,7 +8879,9 @@
 
     tr.innerHTML = `
       <td class="nfe-col-foto nfe-foto-cell">
-        <span class="nfe-foto-slot" aria-hidden="true"><img class="nfe-foto-thumb" alt="" width="38" height="38" loading="lazy" decoding="async" src="${String(typeof ENT_NFE_PLACEHOLDER_PROD_IMG !== 'undefined' ? ENT_NFE_PLACEHOLDER_PROD_IMG : '').replace(/"/g, '') || '/static/img/agro-mais-logo-buscador.png'}"></span>
+        <button type="button" class="nfe-foto-btn nfe-foto-slot" title="Foto do cadastro — clique para escolher arquivo ou colar">
+          <img class="nfe-foto-thumb nfe-foto-img" alt="" width="38" height="38" loading="lazy" decoding="async" src="${String(typeof ENT_NFE_PLACEHOLDER_PROD_IMG !== 'undefined' ? ENT_NFE_PLACEHOLDER_PROD_IMG : '').replace(/"/g, '') || '/static/img/agro-mais-logo-buscador.png'}">
+        </button>
       </td>
       <td class="nfe-desc-cell px-2 py-1">
         <input type="text" class="in-desc w-full min-w-0 rounded border border-slate-200 px-1 py-1 text-xs font-semibold" value="" title="Descrição da NF (fornecedor)">
@@ -11027,6 +11220,7 @@
       || entradaNfeStrCampo(p.Nome)
       || String(p.id != null ? p.id : '').trim();
     tr.querySelector('.in-prod-id').value = String(p.id != null ? p.id : '').trim();
+    if (String(p.imagem || '').trim()) tr.dataset.nfeFotoUrl = String(p.imagem).trim();
     entradaNfeSyncEditProdBtn(tr);
     tr.dataset.nfeNomeCatalogo = nome.slice(0, 500).trim();
     tr.dataset.nfeMatchTipo = '';
@@ -11233,6 +11427,12 @@
     entradaNfeAgendarAutosaveRascunho();
   });
   document.getElementById('tbody-itens').addEventListener('click', (e) => {
+    const fotoBtn = e.target.closest('.nfe-foto-btn');
+    if (fotoBtn) {
+      e.preventDefault();
+      entradaNfeFotoOverlayAbrir(fotoBtn.closest('tr'));
+      return;
+    }
     const nomeBtn = e.target.closest('.nfe-desc-catalogo.is-on');
     if (nomeBtn) {
       const trNome = nomeBtn.closest('tr');
@@ -13473,6 +13673,21 @@
   </script>
 {% if not entrada_embed %}{% include "produtos/_atalho_voltar_pdv.html" %}{% endif %}
 {% include "produtos/_screensaver_pin.html" %}
+<div id="nfe-foto-overlay" class="hidden fixed inset-0 z-[90] flex items-center justify-center p-4 bg-slate-900/60" role="dialog" aria-modal="true" aria-labelledby="nfe-foto-overlay-titulo">
+  <div class="w-full max-w-md rounded-2xl border-2 border-emerald-600 bg-white p-5 shadow-2xl">
+    <div class="flex items-center justify-between gap-2">
+      <h2 id="nfe-foto-overlay-titulo" class="text-sm font-black uppercase text-slate-900">Foto do produto</h2>
+      <button type="button" id="nfe-foto-overlay-fechar" class="min-h-[44px] px-3 rounded-xl border-2 border-slate-300 text-xs font-black uppercase">Fechar</button>
+    </div>
+    <p class="text-xs font-semibold text-slate-600 mt-2 leading-snug">Escolha o arquivo ou cole com <strong>Ctrl+V</strong>. Grava no cadastro (mesma foto do Cadastro / PDV).</p>
+    <div id="nfe-foto-zona" tabindex="0" class="mt-3 rounded-xl border-2 border-dashed border-emerald-300 bg-emerald-50/60 px-3 py-3 focus:outline-none focus:border-emerald-500">
+      <p class="text-xs font-bold text-emerald-900 mb-1.5">Clique aqui e cole (Ctrl+V), ou escolha o arquivo.</p>
+      <input type="file" id="nfe-foto-file" accept="image/jpeg,image/png,image/webp,image/gif,image/bmp,.jpg,.jpeg,.png,.webp,.gif,.bmp" class="w-full text-sm font-semibold" />
+      <img id="nfe-foto-preview" alt="" class="mt-2 max-h-28 rounded-lg border border-slate-200 hidden object-contain bg-white" />
+    </div>
+    <p id="nfe-foto-status" class="mt-2 text-xs font-semibold text-slate-600" role="status"></p>
+  </div>
+</div>
 <div id="nfe-cadastro-painel" class="hidden fixed inset-0 z-[80] flex flex-col bg-slate-900">
   <button type="button" id="nfe-cadastro-voltar" class="shrink-0 min-h-[4.75rem] px-6 text-2xl font-black uppercase tracking-wide text-white bg-orange-500 hover:bg-orange-600 border-b-4 border-orange-800">← Voltar para a nota</button>
   <iframe id="nfe-cadastro-frame" title="Cadastro do produto" class="flex-1 w-full min-h-0 bg-white border-0"></iframe>
@@ -13480,6 +13695,43 @@
 <script>
   document.getElementById('nfe-cadastro-voltar')?.addEventListener('click', () => {
     if (typeof entradaNfeCadastroPainelFechar === 'function') entradaNfeCadastroPainelFechar();
+  });
+  document.getElementById('nfe-foto-overlay-fechar')?.addEventListener('click', () => {
+    if (typeof window.entradaNfeFotoOverlayFechar === 'function') window.entradaNfeFotoOverlayFechar();
+  });
+  document.getElementById('nfe-foto-file')?.addEventListener('change', (ev) => {
+    const f = ev.target && ev.target.files && ev.target.files[0];
+    if (f && typeof window.entradaNfeFotoAplicarArquivo === 'function') window.entradaNfeFotoAplicarArquivo(f);
+  });
+  document.getElementById('nfe-foto-zona')?.addEventListener('paste', (ev) => {
+    const items = ev.clipboardData && ev.clipboardData.items;
+    if (!items) return;
+    for (let i = 0; i < items.length; i += 1) {
+      if (items[i].kind === 'file') {
+        const f = items[i].getAsFile();
+        if (f) {
+          ev.preventDefault();
+          if (typeof window.entradaNfeFotoAplicarArquivo === 'function') window.entradaNfeFotoAplicarArquivo(f);
+          return;
+        }
+      }
+    }
+  });
+  document.addEventListener('paste', (ev) => {
+    const ov = document.getElementById('nfe-foto-overlay');
+    if (!ov || ov.classList.contains('hidden')) return;
+    const items = ev.clipboardData && ev.clipboardData.items;
+    if (!items) return;
+    for (let i = 0; i < items.length; i += 1) {
+      if (items[i].kind === 'file') {
+        const f = items[i].getAsFile();
+        if (f) {
+          ev.preventDefault();
+          if (typeof window.entradaNfeFotoAplicarArquivo === 'function') window.entradaNfeFotoAplicarArquivo(f);
+          return;
+        }
+      }
+    }
   });
   window.addEventListener('message', (ev) => {
     if (ev.origin !== location.origin || !ev.data) return;

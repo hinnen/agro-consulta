@@ -2754,12 +2754,21 @@ def _api_produtos_gestao_overlay_salvar_core(request):
                 legado=legado_cb_promovido,
                 principal=cb_salvar,
             )
-    erro_cb_loja = validar_codigo_barras_loja_para_salvar(
-        cb_salvar,
-        produto_externo_id=pid_validar,
+    foto_somente = str(payload.get("foto_somente") or "").strip().lower() in (
+        "1",
+        "true",
+        "yes",
+        "on",
+        "sim",
+        "s",
     )
-    if erro_cb_loja:
-        return JsonResponse({"ok": False, "erro": erro_cb_loja}, status=409)
+    if not foto_somente:
+        erro_cb_loja = validar_codigo_barras_loja_para_salvar(
+            cb_salvar,
+            produto_externo_id=pid_validar,
+        )
+        if erro_cb_loja:
+            return JsonResponse({"ok": False, "erro": erro_cb_loja}, status=409)
 
     if pid.lower() in ("__novo__", "novo", "_novo"):
         from produtos.agro_fonte_config import agro_catalogo_usa_postgres
@@ -2775,6 +2784,37 @@ def _api_produtos_gestao_overlay_salvar_core(request):
         payload = dict(payload)
         payload["produto_id"] = novo_id
         pid = novo_id
+
+    if foto_somente:
+        from produtos.catalogo_delivery_util import delivery_de_extras
+        from produtos.fotos_produto_util import (
+            delivery_com_extras,
+            gravar_slot_foto,
+            overlay_get_or_create,
+            url_foto_produto,
+            versao_galeria,
+        )
+
+        ov_foto = overlay_get_or_create(pid)
+        if ov_foto is None:
+            return JsonResponse({"ok": False, "erro": "Não foi possível abrir o cadastro."}, status=500)
+        d_in = payload.get("delivery") if isinstance(payload.get("delivery"), dict) else {}
+        b64 = str(d_in.get("imagem_base64") or payload.get("imagem_base64") or "").strip()
+        mime = str(d_in.get("imagem_mime") or payload.get("imagem_mime") or "image/jpeg").strip()[:40]
+        ok_foto, err_foto = gravar_slot_foto(
+            ov_foto, indice=0, imagem_base64=b64, imagem_mime=mime
+        )
+        if not ok_foto:
+            return JsonResponse({"ok": False, "erro": err_foto or "Foto inválida."}, status=400)
+        ov_foto.refresh_from_db()
+        d_gal = delivery_com_extras(
+            delivery_de_extras(ov_foto.cadastro_extras), processar_extras=False
+        )
+        v_gal = versao_galeria(d_gal, ov_foto.atualizado_em)
+        img_url = url_foto_produto(pid, 0, v=v_gal, w=192)
+        return JsonResponse(
+            {"ok": True, "produto": {"id": pid, "imagem": img_url}, "fonte": "agro_pg"}
+        )
 
     def _txt(key, mx=300):
         return str(payload.get(key) or "").strip()[:mx]

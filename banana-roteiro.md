@@ -1,5 +1,7 @@
 # BANANA ROTEIRO — ler isto **antes** do `banana.md`
 
+**Só no teste (18/12 · Entrada NF etapa produtos):** clique na foto (colar/arquivo) e no nome (Editar produto do Cadastro + faixa laranja). Sem loja. Ver CHECKPOINT **NF-FOTO-EDITAR-OVERLAY**.
+
 **No ar (18/12b · v27.26.274):** foto na lista do cadastro + grade da nota + ESC no overlay. Corte `c0554758` sobre `0c3ad9a5`. Render `dep-dcipgf0n74is73dllbog` Live **17:32 (São Paulo)**. Sem migrate. `/healthz` 200. Ctrl+F5. Ver CHECKPOINT.
 
 **No ar (18/12 · v27.26.244):** Lista Delivery + catálogo (frete/0165 · GPS · Zap comprovante Jacupiranga · operação/0164). Corte `0c3ad9a5` sobre `ec7e237f`. Render `dep-dcio6l8m7kps73899d3g` Live **16:03 (São Paulo)**. Migrate **0164+0165** OK. `/healthz` 200. Ctrl+F5. Ver CHECKPOINT.
