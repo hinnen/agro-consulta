@@ -1733,7 +1733,7 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 | Pacote | Status | Migrate | O quê |
 | ------ | ------ | ------- | ----- |
-| **LISTA-DELIVERY-GESTAO** | 🟡 **só no teste** | **NÃO** | Lista do Delivery. **Configurar Delivery** = painel quase tela cheia (grupo + peso/ordem). Verificação 18/12: overlay PG; grupo não copia peso; cadastro modal; busca/filtros do Cadastro. Fix: salvar card **não** apaga foto do tamanho (MANTER). |
+| **LISTA-DELIVERY-GESTAO** | 🟡 **só no teste** | **NÃO** | Lista do Delivery. Card com **Ligar/Desligar** + **Configurar**. Textos longos só no **?** (modal). Painel quase tela cheia (grupo + peso/ordem). Foto do tamanho **não** some ao salvar. |
 
 **Prova nuvem:** `manage.py test produtos.tests_lista_delivery` **13/13** · `manage.py check` OK. Sem Chrome/loja. Sem produção.
 

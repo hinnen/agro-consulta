@@ -61,9 +61,9 @@
   <header class="shrink-0 border-b border-slate-200 bg-white">
     <div class="max-w-[1400px] mx-auto px-4 sm:px-6 py-5 flex flex-wrap items-start justify-between gap-4">
       <div class="min-w-0">
-        <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Lista do Delivery</h1>
-        <p class="text-sm text-slate-500 mt-1">O que está no celular. Busca e filtros iguais ao Cadastro produtos.</p>
-        <p class="text-sm text-slate-700 mt-2 max-w-3xl">Tamanhos no mesmo card: <b>Vincular tamanhos</b>. Categoria, foto e título: <b>Configurar Delivery</b>.</p>
+        <h1 class="text-2xl font-bold text-slate-900 tracking-tight inline-flex items-center gap-2">Lista do Delivery
+          <button type="button" data-ajuda="lista" class="inline-flex items-center justify-center min-h-[36px] min-w-[36px] rounded-full border border-slate-300 bg-white text-sm font-black text-slate-600" title="Ajuda">?</button>
+        </h1>
       </div>
       <div class="flex flex-wrap items-center gap-2 shrink-0">
         {% include "produtos/_pdv_voltar_link.html" with link_class="inline-flex items-center justify-center min-h-[40px] px-3 rounded-lg text-sm font-semibold text-slate-600 border border-slate-300 bg-white hover:bg-slate-50" %}
@@ -120,10 +120,11 @@
   <div id="dl-modal" class="fixed inset-0 z-[90] hidden items-center justify-center bg-slate-900/50 p-4">
     <div class="w-full max-w-lg rounded-xl bg-white border border-slate-200 shadow-2xl p-5 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between gap-2 mb-3">
-        <h2 class="text-lg font-bold text-slate-900">Tamanhos deste card</h2>
+        <h2 class="text-lg font-bold text-slate-900 inline-flex items-center gap-2">Tamanhos deste card
+          <button type="button" data-ajuda="tamanhos" class="inline-flex items-center justify-center min-h-[36px] min-w-[36px] rounded-full border border-slate-300 bg-white text-sm font-black text-slate-600" title="Ajuda">?</button>
+        </h2>
         <button type="button" id="dl-modal-x" class="min-h-[44px] min-w-[44px] rounded-lg border border-slate-300 bg-white font-black">✕</button>
       </div>
-      <p class="text-sm text-slate-600 mb-3">Já vinculados aparecem na hora, com <b>Desligar</b>. A busca serve só para achar outro GM e <b>Ligar</b>.</p>
       <input type="search" id="dl-emb-q" autocomplete="off" placeholder="Buscar outro nome ou GM para ligar…"
         class="w-full min-h-[44px] px-3 rounded-lg border border-emerald-600 text-sm font-semibold mb-2" />
       <div id="dl-emb-busca" class="space-y-1 text-sm"></div>
@@ -134,13 +135,14 @@
     <div class="dl-cfg-shell w-full h-[calc(100dvh-1rem)] max-h-[100dvh] rounded-2xl bg-white border border-slate-200 shadow-2xl flex flex-col overflow-hidden">
       <div class="shrink-0 flex items-start justify-between gap-3 px-4 sm:px-6 py-3 border-b border-slate-200">
         <div class="min-w-0">
-          <h2 class="text-lg font-bold text-slate-900">Configurar Delivery</h2>
+          <h2 class="text-lg font-bold text-slate-900 inline-flex items-center gap-2">Configurar Delivery
+            <button type="button" data-ajuda="card" class="inline-flex items-center justify-center min-h-[36px] min-w-[36px] rounded-full border border-slate-300 bg-white text-sm font-black text-slate-600" title="Ajuda">?</button>
+          </h2>
           <p id="dl-cfg-nome" class="text-sm font-semibold text-slate-600"></p>
         </div>
         <button type="button" id="dl-cfg-x" class="min-h-[44px] min-w-[44px] rounded-lg border border-slate-300 bg-white font-black">✕</button>
       </div>
       <div class="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 py-4">
-        <p class="text-sm text-slate-700 mb-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2">Isto edita o <b>card inteiro</b>, não um GM só. Ligado, categoria, estoque, título, descrição e foto valem para o grupo. <b>Peso e ordem</b> são de cada tamanho, na tabela ao lado.</p>
         <div class="grid grid-cols-1 xl:grid-cols-2 gap-6 items-start">
           <div class="min-w-0 space-y-3">
             <label class="flex items-center gap-2 min-h-[44px]"><input type="checkbox" id="cfg-ativo" class="w-5 h-5"><span class="font-bold">Ligado no celular</span></label>
@@ -188,6 +190,16 @@
         <button type="button" id="dl-cfg-x2" class="min-h-[44px] px-4 rounded-lg border font-bold">Cancelar</button>
         <button type="button" id="dl-cfg-salvar" class="min-h-[44px] px-5 rounded-lg bg-emerald-600 text-white font-black uppercase">Salvar</button>
       </div>
+    </div>
+  </div>
+
+  <div id="dl-ajuda" class="fixed inset-0 z-[95] hidden items-center justify-center bg-slate-900/50 p-4">
+    <div class="w-full max-w-lg rounded-xl bg-white border border-slate-200 shadow-2xl p-5">
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <h2 id="dl-ajuda-t" class="text-lg font-bold text-slate-900">Ajuda</h2>
+        <button type="button" id="dl-ajuda-x" class="min-h-[44px] min-w-[44px] rounded-lg border border-slate-300 bg-white font-black">✕</button>
+      </div>
+      <div id="dl-ajuda-b" class="text-sm text-slate-700 space-y-2 leading-snug"></div>
     </div>
   </div>
 
@@ -272,7 +284,10 @@
         '<p class="text-lg font-bold text-slate-900 leading-snug">' + esc(it.nome_vitrine) + "</p>" +
         nomeCad +
         '<div class="flex flex-wrap gap-1">' + badges + "</div>" +
-        '<div class="grid grid-cols-1 sm:grid-cols-3 md:grid-cols-1 lg:grid-cols-3 gap-2 mt-auto">' +
+        '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-auto">' +
+        (it.ligado
+          ? '<button type="button" data-act="off" class="' + btn + ' border border-slate-300 bg-white text-slate-800">Desligar</button>'
+          : '<button type="button" data-act="on" class="' + btn + ' border border-emerald-800 bg-emerald-600 text-white">Ligar no Delivery</button>') +
         '<button type="button" data-act="cfg" class="' + btn + ' border border-orange-400 bg-orange-50 text-orange-900">Configurar Delivery</button>' +
         '<a href="' + esc(it.url_cadastro) + '" class="' + btn + ' border border-blue-300 bg-blue-50 text-blue-800">Abrir cadastro</a>' +
         '<button type="button" data-act="grupo" class="' + btn + ' border border-emerald-800 bg-emerald-600 text-white">Vincular tamanhos</button>' +
@@ -458,8 +473,44 @@
       if (!art) return;
       var id = art.getAttribute("data-id");
       var act = btn.getAttribute("data-act");
+      if (act === "on" || act === "off") {
+        patch(id, { ativo: act === "on", propagar_vinculados: true }).then(function () { load(); });
+        return;
+      }
       if (act === "grupo") abrirEditorTamanhos(id);
       if (act === "cfg") abrirCfg(id);
+    });
+    var ajudaTxt = {
+      lista: {
+        t: "Lista do Delivery",
+        b: "<p>O que está no celular. Busca e filtros iguais ao Cadastro produtos.</p><p><b>Ligar / Desligar</b> mostra ou tira o card da vitrine.</p><p><b>Vincular tamanhos</b> junta 1 kg, 3 kg, 15 kg no mesmo card.</p><p><b>Configurar Delivery</b> edita o card: categoria, título, foto e peso de cada tamanho.</p>"
+      },
+      tamanhos: {
+        t: "Tamanhos deste card",
+        b: "<p>Já vinculados aparecem na hora, com <b>Desligar</b>. A busca serve só para achar outro GM e <b>Ligar</b>.</p>"
+      },
+      card: {
+        t: "Configurar Delivery",
+        b: "<p>Isto edita o <b>card inteiro</b>, não um GM só.</p><p>Ligado, categoria, estoque, título, descrição e foto valem para o grupo.</p><p><b>Peso e ordem</b> são de cada tamanho, na tabela ao lado.</p>"
+      }
+    };
+    function abrirAjuda(chave) {
+      var a = ajudaTxt[chave];
+      if (!a) return;
+      document.getElementById("dl-ajuda-t").textContent = a.t;
+      document.getElementById("dl-ajuda-b").innerHTML = a.b;
+      document.getElementById("dl-ajuda").classList.remove("hidden");
+      document.getElementById("dl-ajuda").classList.add("flex");
+    }
+    document.body.addEventListener("click", function (ev) {
+      var b = ev.target.closest("[data-ajuda]");
+      if (!b) return;
+      ev.preventDefault();
+      abrirAjuda(b.getAttribute("data-ajuda"));
+    });
+    document.getElementById("dl-ajuda-x").addEventListener("click", function () {
+      document.getElementById("dl-ajuda").classList.add("hidden");
+      document.getElementById("dl-ajuda").classList.remove("flex");
     });
     document.getElementById("dl-modal-x").addEventListener("click", fecharEditorTamanhos);
     document.getElementById("dl-emb-q").addEventListener("input", function () {
