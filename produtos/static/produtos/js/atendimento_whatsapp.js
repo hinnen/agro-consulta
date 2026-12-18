@@ -2991,21 +2991,41 @@
     aguardandoPinEnvio = true;
     var tSeg = window.setTimeout(function () {
       if (!aguardandoPinEnvio) return;
-      aguardandoPinEnvio = false;
+      soltarPin(true);
       avisarEnvio('PIN demorou — tente de novo.');
     }, 20000);
-    function soltarPin() {
+    function restaurarDigite() {
+      if (textoVolta && $('wa-input')) {
+        $('wa-input').value = textoVolta;
+        atualizarBarra();
+      }
+    }
+    function soltarPin(restaurar) {
       window.clearTimeout(tSeg);
       aguardandoPinEnvio = false;
+      if (restaurar) restaurarDigite();
     }
     function retomarEnvio() {
-      soltarPin();
-      enviarPayload(payload, textoVolta);
+      window.clearTimeout(tSeg);
+      aguardandoPinEnvio = false;
+      var p = clonarPayload(payload);
+      var volta = textoVolta;
+      // Se o Digite mudou enquanto o PIN abria, manda o texto atual (não o velho do payload).
+      if (!payloadTemAnexo(p)) {
+        var atual = $('wa-input') ? String($('wa-input').value || '') : '';
+        if (atual !== String((payload && payload.texto) || '')) {
+          p.texto = atual;
+          volta = atual;
+        }
+      }
+      enviarPayload(p, volta);
     }
     if (typeof window.gmSspinGarantirOperador === 'function') {
       window.gmSspinGarantirOperador(retomarEnvio, {
         titulo: 'Digite o PIN para atender',
-        onCancel: soltarPin,
+        onCancel: function () {
+          soltarPin(true);
+        },
       });
       return true;
     }
@@ -3013,12 +3033,14 @@
       window.gmSspinAbrirSeErroPin &&
       window.gmSspinAbrirSeErroPin(msg, retomarEnvio, {
         titulo: 'Digite o PIN para atender',
-        onCancel: soltarPin,
+        onCancel: function () {
+          soltarPin(true);
+        },
       })
     ) {
       return true;
     }
-    soltarPin();
+    soltarPin(true);
     return false;
   }
 
@@ -3119,10 +3141,7 @@
           if (pedePin) {
             try { localStorage.removeItem('gm_sspin_operador'); } catch (_) {}
             pintarOperadorPin();
-            if (textoVolta && $('wa-input')) {
-              $('wa-input').value = textoVolta;
-              atualizarBarra();
-            }
+            // Não restaura o Digite antes do PIN: evita editar e depois reenviar texto velho.
             if (!aguardandoPinEnvio) {
               var alvoPin = payload;
               if (payloadTemAnexo(payload)) {
@@ -3132,6 +3151,10 @@
               if (pedirPinERetomarEnvio(alvoPin, textoVolta, j.erro || 'Digite o PIN para atender.')) {
                 return;
               }
+            }
+            if (textoVolta && $('wa-input')) {
+              $('wa-input').value = textoVolta;
+              atualizarBarra();
             }
             trocarOperadorPin();
           }
