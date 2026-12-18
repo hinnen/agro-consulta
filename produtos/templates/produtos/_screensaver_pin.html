@@ -647,10 +647,10 @@
         return r.json().then(function (d) { return { ok: r.ok, data: d }; });
       })
       .then(function (res) {
-        validando = false;
         if (res.ok && res.data && res.data.ok) {
           var op = (res.data.operador || '').trim();
           if (!op) {
+            validando = false;
             if (msg) msg.textContent = 'PIN ok, mas sem nome no cadastro — confira RH.';
             return;
           }
@@ -665,9 +665,12 @@
           }).catch(function () {});
           if (gestaoMode && res.data.gestao_nonce) gestaoNonceAtual = String(res.data.gestao_nonce);
           if (input) input.value = '';
+          // validando só cai depois do closeLock — evita timeout matar o sucesso.
           closeLock();
+          validando = false;
           return;
         }
+        validando = false;
         if (msg) {
           msg.textContent = (res.data && res.data.erro) || 'PIN incorreto. 1ª vez? digite 1234 para cadastrar.';
         }
@@ -859,6 +862,24 @@
     openLock(true);
   };
 
+  /** PIN em validação no servidor (fetch aberto). */
+  window.gmSspinEstaValidando = function () {
+    return !!validando;
+  };
+
+  /**
+   * Cancela pedido ativo de PIN (GarantirOperador / AbrirSeErroPin).
+   * Se estiver validando, espera o resultado: sucesso ainda dispara onSuccess
+   * (não descarta envio); falha chama onCancel.
+   */
+  var __gmSspinPedidoAtivo = null;
+  window.gmSspinCancelarPedido = function () {
+    if (__gmSspinPedidoAtivo && typeof __gmSspinPedidoAtivo.cancel === 'function') {
+      return __gmSspinPedidoAtivo.cancel();
+    }
+    return false;
+  };
+
   /** Detecta erro do servidor «precisa PIN / modo descanso» (toast sem teclado). */
   window.gmSspinErroPedePin = function (erro) {
     var t = String(erro == null ? '' : erro);
@@ -885,6 +906,34 @@
     var callbackExecutado = false;
     var originalCloseLock = closeLock;
     var originalShow = showPinPanel;
+    var pedidoId = Date.now() + Math.random();
+    function limparPedidoAtivo() {
+      if (__gmSspinPedidoAtivo && __gmSspinPedidoAtivo.id === pedidoId) {
+        __gmSspinPedidoAtivo = null;
+      }
+    }
+    function chamarCancel() {
+      if (typeof opts.onCancel === 'function') {
+        try { opts.onCancel(); } catch (eCancel) {}
+      }
+    }
+    __gmSspinPedidoAtivo = {
+      id: pedidoId,
+      cancel: function () {
+        if (callbackExecutado) return false;
+        if (validando) {
+          /* Timeout durante validação: não mata — sucesso ainda chama cb. */
+          return 'deferred';
+        }
+        callbackExecutado = true;
+        showPinPanel = originalShow;
+        closeLock = originalCloseLock;
+        limparPedidoAtivo();
+        originalCloseLock();
+        chamarCancel();
+        return true;
+      }
+    };
     showPinPanel = function () {
       originalShow();
       if (titleEl) titleEl.textContent = tituloAcao;
@@ -896,14 +945,14 @@
       if (callbackExecutado) return;
       callbackExecutado = true;
       closeLock = originalCloseLock;
+      limparPedidoAtivo();
       var nome = '';
       try { nome = (localStorage.getItem(LS_OPERADOR) || '').trim(); } catch (eN) {}
       if (!nome) {
-        if (typeof opts.onCancel === 'function') {
-          try { opts.onCancel(); } catch (eCancel) {}
-        }
+        chamarCancel();
         return;
       }
+      // PIN ok mesmo após timeout durante validação — não descarta a ação.
       try { cb(nome); } catch (eCb) {}
     };
     openLock(true);
@@ -977,6 +1026,34 @@
       var callbackExecutado = false;
       var originalCloseLock = closeLock;
       var originalShow = showPinPanel;
+      var pedidoId = Date.now() + Math.random();
+      function limparPedidoAtivo() {
+        if (__gmSspinPedidoAtivo && __gmSspinPedidoAtivo.id === pedidoId) {
+          __gmSspinPedidoAtivo = null;
+        }
+      }
+      function chamarCancel() {
+        if (typeof opts.onCancel === 'function') {
+          try { opts.onCancel(); } catch (eCancel) {}
+        }
+      }
+      __gmSspinPedidoAtivo = {
+        id: pedidoId,
+        cancel: function () {
+          if (callbackExecutado || done) return false;
+          if (validando) {
+            /* Validação em curso: deixa terminar — sucesso ainda envia. */
+            return 'deferred';
+          }
+          callbackExecutado = true;
+          showPinPanel = originalShow;
+          closeLock = originalCloseLock;
+          limparPedidoAtivo();
+          originalCloseLock();
+          chamarCancel();
+          return true;
+        }
+      };
       showPinPanel = function () {
         originalShow();
         if (titleEl) titleEl.textContent = tituloAcao;
@@ -988,15 +1065,15 @@
         if (callbackExecutado) return;
         callbackExecutado = true;
         closeLock = originalCloseLock;
+        limparPedidoAtivo();
         var nome = '';
         try { nome = (localStorage.getItem(LS_OPERADOR) || '').trim(); } catch (eN) {}
         if (!nome) {
           /* PIN cancelado / falhou — não segue a ação */
-          if (typeof opts.onCancel === 'function') {
-            try { opts.onCancel(); } catch (eCancel) {}
-          }
+          chamarCancel();
           return;
         }
+        /* PIN ok (mesmo se timeout pediu cancel durante validação) — segue. */
         finish(nome);
       };
       openLock(true);

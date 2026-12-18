@@ -3000,11 +3000,7 @@
       guardado.texto = textoGuardado;
     }
     aguardandoPinEnvio = true;
-    var tSeg = window.setTimeout(function () {
-      if (!vivo) return;
-      soltarPin(true);
-      avisarEnvio('PIN demorou — tente de novo.');
-    }, 20000);
+    var tSeg = 0;
     function restaurarDigite() {
       if (ehAnexo || !textoGuardado || !$('wa-input')) return;
       var atualDig = String($('wa-input').value || '').trim();
@@ -3022,6 +3018,22 @@
       aguardandoPinEnvio = false;
       if (restaurar) restaurarDigite();
     }
+    function fecharPinTimeout() {
+      if (!vivo) return;
+      // PIN ainda validando no servidor: espera — não descarta envio concluído.
+      if (typeof window.gmSspinEstaValidando === 'function' && window.gmSspinEstaValidando()) {
+        tSeg = window.setTimeout(fecharPinTimeout, 4000);
+        return;
+      }
+      soltarPin(true);
+      try {
+        if (typeof window.gmSspinCancelarPedido === 'function') {
+          window.gmSspinCancelarPedido();
+        }
+      } catch (_) {}
+      avisarEnvio('PIN demorou — tente de novo.');
+    }
+    tSeg = window.setTimeout(fecharPinTimeout, 20000);
     function retomarEnvio() {
       if (!vivo) return;
       vivo = false;
@@ -4519,6 +4531,11 @@
         pintarOperadorPin();
         return;
       }
+      // Resposta atrasada não pode apagar operador / reabrir PIN no meio do envio.
+      if (aguardandoPinEnvio || enviandoMsg) return;
+      try {
+        if (document.body.classList.contains('sspin-locked')) return;
+      } catch (_) {}
       try { localStorage.removeItem('gm_sspin_operador'); } catch (_) {}
       pintarOperadorPin();
       trocarOperadorPin();

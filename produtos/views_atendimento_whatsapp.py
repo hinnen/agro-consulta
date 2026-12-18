@@ -360,10 +360,17 @@ def atendimento_whatsapp_celular_view(request):
     if not request.user.is_authenticated:
         return redirect("/atendimento-whatsapp/celular/login/")
     destaque = (request.GET.get("sistapp") or "").strip() in ("1", "true", "sim", "yes")
+    from produtos.atendimento_whatsapp_util import modo_ensaio_whatsapp
+
+    ensaio = modo_ensaio_whatsapp(request)
     resp = render(
         request,
         "produtos/atendimento_whatsapp_celular.html",
-        {"wa_pwa_destaque": destaque, "wa_sistapp": destaque},
+        {
+            "wa_pwa_destaque": destaque,
+            "wa_sistapp": destaque,
+            "zap_ensaio_pc": ensaio,
+        },
     )
     resp["Cache-Control"] = "no-store"
     return resp
