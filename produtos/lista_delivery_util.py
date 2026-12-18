@@ -418,7 +418,10 @@ def _ids_embalagens_irmas(d: dict, dono: str) -> list[str]:
 
 
 def _copiar_foto_delivery(destino: dict, origem: dict, *, foto_acao: str) -> None:
+    """MANTER = não mexe na foto do tamanho. REMOVER/SUBSTITUIR = card inteiro."""
     acao = str(foto_acao or "").strip().upper()
+    if acao in ("", "MANTER"):
+        return
     if acao == "REMOVER":
         destino["imagem_base64"] = ""
         destino["imagem_mime"] = ""

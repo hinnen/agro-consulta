@@ -293,6 +293,51 @@ class ListaDeliveryListarTests(SimpleTestCase):
         self.assertEqual(int(irmao.cadastro_extras["delivery"]["ordem"] or 0), 3)
         self.assertEqual(dono.cadastro_extras["delivery"]["peso_texto"], "15 kg")
 
+    def test_propaga_manter_nao_apaga_foto_do_tamanho(self):
+        from produtos import lista_delivery_util as u
+
+        dono = ProdutoGestaoOverlayAgro(
+            produto_externo_id="D1",
+            nome="Adulto 15kg",
+            cadastro_extras={
+                "delivery": {
+                    "ativo": True,
+                    "titulo": "Golden",
+                    "imagem_base64": "",
+                    "embalagens": [{"produto_id": "D2"}],
+                }
+            },
+        )
+        irmao = ProdutoGestaoOverlayAgro(
+            produto_externo_id="D2",
+            nome="Adulto 1kg",
+            cadastro_extras={
+                "delivery": {
+                    "ativo": True,
+                    "peso_texto": "1 kg",
+                    "imagem_base64": "FOTOIRMAO",
+                    "imagem_mime": "image/jpeg",
+                }
+            },
+        )
+        dono.save = lambda **k: None
+        irmao.save = lambda **k: None
+
+        def _ov(pid):
+            return dono if pid == "D1" else irmao
+
+        qs = MagicMock()
+        qs.first.return_value = None
+        with patch.object(u, "obter_overlay_para_patch", side_effect=_ov), patch.object(
+            Produto.objects, "filter", return_value=qs
+        ), patch.object(u, "_cats_map", return_value={}):
+            u.gravar_delivery_patch(
+                "D1",
+                config={"ativo": True, "titulo": "Golden", "foto_acao": "MANTER"},
+                propagar_vinculados=True,
+            )
+        self.assertEqual(irmao.cadastro_extras["delivery"]["imagem_base64"], "FOTOIRMAO")
+
 
 class ListaDeliveryUrlsTests(SimpleTestCase):
     def test_rotas_existem(self):
