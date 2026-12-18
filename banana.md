@@ -1315,7 +1315,8 @@ Rotas: `backup-completo.xlsx` Â· `backup-abertos.zip` Â· `congelamento-statu
 |---|---|
 | **Pedido** | Renan «pode fazer tambem» — follow-up PIN no ensaio. |
 | **Base** | Live `91e81109` + arquivos de `597363af`. Branch `cursor/zap-pin-edge-ensaio-ca39`. |
-| **O quê** | Cancelar PIN solta trava; consulta operador 8s → teclado; timeout envio 20s. |
+| **O quê** | Cancelar PIN solta trava; consulta 8s → teclado; timeout 20s; não reenvia texto velho do Digite. |
+| **SHA ensaio** | `98fcde47` · PR **#507**. |
 | **Onde** | `:8011` · `https://wa-teste.zapsistvale.online/atendimento-whatsapp/?conv=28`. **Não** loja. |
 | **Loja** | Só com «pode mudar o Zap» + senha. |
 
