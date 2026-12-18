@@ -634,7 +634,7 @@ Env opcional: `AGRO_NOVO_PRODUTO_COD_MIN` (piso da sequÃªncia; padrÃ£o **401
 
 ### 4.7 Entrada de nota fiscal
 
-- **Etapa produtos (18/12 · só teste · NF-FOTO-EDITAR-OVERLAY):** clique na **foto** = overlay arquivo/Ctrl+V (grava no cadastro); sem foto = logo. Clique no **nome** = overlay **Editar produto** do Cadastro (abas) + faixa laranja **← Voltar para a nota**. Não abre mais a tela antiga DETALHE. ESC fecha. Ajuda no **?**.
+- **Etapa produtos (18/12 · 🟢 pronto envio · NF-FOTO-EDITAR-OVERLAY):** clique na **foto** = overlay arquivo/Ctrl+V (grava no cadastro); sem foto = logo. Clique no **nome** = overlay **Editar produto** do Cadastro (abas) + faixa laranja **← Voltar para a nota**. Não abre mais a tela antiga DETALHE. Alvo **v27.26.276**. Loja só frase+senha.
 - `/entrada-nota/` â€” wizard 8 passos (fornecedor â†’ â€¦ â†’ financeiro â†’ finalizar PIN).
 - **Grade itens (`NF-GRADE-FOTO-LARGURA` · 18/12 · ✅ Live v27.26.274):** foto à esquerda, descrição ao lado (sem sobrepor); sem foto = logo da loja (não grava). Corte **v27.26.274**.
 - **Nº NF vazio (`NF-SEM-NUMERO` · 07/10):** ao confirmar fornecedor (ou no save/PIN/CP), gera código interno **`SEM-DDMM-XXXX`** — pesquisável no Contas a pagar; não parece NF real. «não tem» digitado continua válido.
@@ -1737,13 +1737,34 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 🟡 só no teste — **18/12** · **NF-FOTO-EDITAR-OVERLAY** · etapa 2 Entrada de Notas
+### 🟢 Pronto para envio — Entrada NF foto overlay + Editar produto · 18/12 · **aguarda frase+senha**
 
 | Pacote | Status | Migrate | O quê |
 | ------ | ------ | ------- | ----- |
-| **NF-FOTO-EDITAR-OVERLAY** | 🟡 **só no teste** | **NÃO** | Clique na **foto** da grade: overlay arquivo ou Ctrl+V, grava no cadastro (`foto_somente` no overlay). Sem foto = logo. Clique no **nome**: overlay **Editar produto** (abas), faixa laranja **← Voltar para a nota**. ESC fecha. Ajuda no **?**. |
+| **NF-FOTO-EDITAR-OVERLAY** | 🟢 **pronto para produção** · **aguarda frase+senha** | **NÃO** | Clique na **foto** da grade: overlay arquivo ou Ctrl+V, grava no cadastro. Sem foto = logo. Clique no **nome**: overlay **Editar produto** (abas), faixa laranja **← Voltar para a nota**. |
 
-**Não** subiu na loja. Sem migrate. Prova: `produtos.tests_nf_entrada_foto_overlay` **2/2**. Chrome da loja não conferido neste chat.
+**Corte:** `24b3d170` sobre loja `c0554758` (**v27.26.274**). Alvo **v27.26.276**. Origem teste `3288abe9`. Sem branch `deploy/` no remoto. Sem merge `teste`.
+
+**Scripts:** `bash scripts/cutover_loja_checklist_1812_nf_foto_editar.sh` → `DRY_OK`. **Na senha (vendas pausadas):** `bash scripts/cutover_loja_checklist_1812_nf_foto_editar.sh --exec "manda pra loja" 99738595`
+
+**Docs:** `docs/DEPLOY-PREP-CHECKLIST-1812-nf-foto-editar.md` · volta `docs/ROLLBACK-CHECKLIST-1812-nf-foto-editar.md` → `c0554758`.
+
+**Prova path:** `produtos.tests_nf_entrada_foto_overlay` **2/2** · lista foto **3/3** · ESC cadastro **3/3** · `manage.py check` OK · dry-run corte 6 arquivos. Sem `producao`. Sem Chrome neste preparo. PIN **9999** não usado (gravação de foto/PIN da nota não entra nesta prova).
+
+**Risco loja aberta:** restart do Render pode derrubar PDV uns minutos — **pausar vendas**. Código **não** mexe em caixa, finalizar venda, NFC-e nem Repasse. Gravar foto na grade altera o cadastro (overlay).
+
+**Não comprovado:** clique foto/nome no PC da loja; concorrência Postgres; colar foto de verdade neste chat.
+
+**Renan:** falta pausa + frase + senha. Depois Ctrl+F5 → Entrada de NF → etapa produtos.
+
+### ✅ CHECKLIST ÚNICO — **18/12** · PACOTE PRONTO · Entrada NF foto overlay + Editar produto · 🟢 **pronto para envio à produção**
+
+| # | Pacote (palavras de loja) | Migrate | Status |
+| - | ------------------------- | ------- | ------ |
+| 1 | **Foto na entrada de nota** — clicar na foto: arquivo ou Ctrl+V, grava no cadastro; sem foto = logo | **NÃO** | 🟢 **pronto para envio à produção** · PREP `24b3d170` · alvo **v27.26.276** |
+| 2 | **Editar produto na nota** — clicar no nome abre o Editar produto (abas) por cima da nota; faixa laranja **← Voltar para a nota** | **NÃO** | 🟢 **pronto para envio à produção** |
+
+Não merge `teste` inteiro. **Sem frase+senha = sem loja.** Fora: Zap horário/ponte · RT-SN · NCM em massa · resto só-teste.
 
 ### ✅ No ar — Foto cadastro + grade da nota + ESC · 18/12 · **v27.26.274** @ `c0554758`
 
