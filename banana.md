@@ -1297,6 +1297,19 @@ Rotas: `backup-completo.xlsx` Â· `backup-abertos.zip` Â· `congelamento-statu
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### Zap loja — Esperando badge/bip · ✅ Live · 18/12/2026
+
+| | |
+|---|---|
+| **Onde** | PC2-Centro · branch `whatsapp` · `C:\AgroWhatsApp\repo`. |
+| **Autorizado** | «pode mudar o Zap» + senha na mesma mensagem. |
+| **Pacote** | PR #510 · tag `pronto-loja-zap-espera-badge-bip-v27.26.86` · **v27.26.86**. |
+| **Commit** | `797ff5e0` · ff-only de `7d0eafe6`. Sem migrate. |
+| **Parado** | `git pull --ff-only` → reinício Django 8000 (`--noreload`) → healthz ok. Ponte Z-API (Baileys off). Ensaio não mexido. |
+| **Smoke** | healthz 200 · HEAD `797ff5e0` · VERSION `27.26.86`. |
+| **Conferir** | Ctrl+F5 · Loja=Centro · badge Esperando · som ~5 min · Silenciar · marcar não lida. |
+| **Rollback** | tag `rollback/pre-zap-espera-badge-bip-v272686` → `7d0eafe6`. |
+
 ### Zap loja — Quem/PIN/Enter · ✅ Live · 18/12/2026
 
 | | |

@@ -6,6 +6,8 @@ Vale no Cursor da nuvem e no Cursor instalado. Renan chama o detalhe com `@Zap-d
 
 Atualizado **18/12/2026**.
 
+18/12 noite: PC2 em `797ff5e0` (PR #510 · tag `pronto-loja-zap-espera-badge-bip-v27.26.86` · **v27.26.86**). Badge Esperando + Loja + som Sans 5 min · marcar não lida. Fast-forward de `7d0eafe6`. Sem migrate. Django reiniciado (`--noreload`). healthz 200. Ponte Z-API (sem Baileys). Ensaio **não** tocado.
+
 18/12 tarde: PC2 em `3d58d312` (release `zap-loja-release-20261218b`). PIN edge Bugbot · Digite/áudio após PIN · timeout/cancelar · celular. Fast-forward de `91e81109`. Sem migrate. Ponte `iniciar.bat` (pid 13784). healthz ok. TTL loja ~45s.
 
 18/12: PC2 passou por `75763e89` / docs `91e81109` (release `zap-loja-release-20261218`). Quem à esquerda do Off · Digite limpo · PIN retoma · Enter/Shift+Enter.
