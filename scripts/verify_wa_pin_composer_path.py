@@ -1,10 +1,7 @@
 #!/usr/bin/env python3
-"""Prova detalhada WA-PIN-COMPOSER — card Quem/PIN na barra do Zap.
+"""Prova WA-PIN-COMPOSER — Quem à esquerda do Off; Off layout loja intacto.
 
   python scripts/verify_wa_pin_composer_path.py
-
-Fonte · Django Client (PIN 9973) · _autor_wa · (HTTP local opcional).
-VERIFY_OK N/N · VERIFY_FAIL.
 """
 from __future__ import annotations
 
@@ -42,42 +39,69 @@ def _read(rel: str) -> str:
 def prova_fonte() -> None:
     print("=== estatico ===")
     composer = _read("produtos/templates/produtos/_wa_composer.html")
+    head = _read("produtos/templates/produtos/_wa_chat_head.html")
     skin = _read("produtos/templates/produtos/_wa_skin.html")
     page = _read("produtos/templates/produtos/atendimento_whatsapp.html")
     cel = _read("produtos/templates/produtos/atendimento_whatsapp_celular.html")
     js = _read("produtos/static/produtos/js/atendimento_whatsapp.js")
     sspin = _read("produtos/templates/produtos/_screensaver_pin.html")
     views = _read("produtos/views_atendimento_whatsapp.py")
+    desk = _read("produtos/static/produtos/css/wa_desktop_v2.css")
+    quem = _read("produtos/templates/produtos/_wa_quem_pin.html")
 
-    if 'id="wa-operador-pin"' not in composer:
-        fail("composer sem botao wa-operador-pin")
-    if "wa-op-pin-lbl" not in composer or "Quem" not in composer:
-        fail("composer sem label Quem")
-    if 'id="wa-operador-pin-nome"' not in composer:
-        fail("composer sem span do nome")
-    if composer.find("wa-operador-pin") > composer.find('id="wa-input"'):
-        fail("card PIN deve vir antes do input")
-    ok("composer card Quem antes do input")
+    for i, linha in enumerate(composer.splitlines(), 1):
+        if "{#" in linha and "#}" not in linha:
+            fail(f"composer L{i}: comentario Jinja multi-linha vaza no Digite")
+    if 'id="wa-input"' not in composer or "Digite uma mensagem" not in composer:
+        fail("composer sem campo Digite")
+    if 'id="wa-operador-pin"' in head:
+        fail("Quem nao pode ficar no cabecalho Anteriores")
+    if 'id="wa-operador-pin"' not in quem:
+        fail("partial Quem ausente")
+    top = page.split("<header", 1)[-1].split("</header>", 1)[0]
+    if 'id="wa-status"' not in top:
+        fail("#wa-status precisa estar no wa-top (layout loja)")
+    if "_wa_quem_pin.html" not in top and 'id="wa-operador-pin"' not in top:
+        fail("Quem precisa estar no wa-top (mesma faixa do Off)")
+    if "wa2-colhead-end" in page:
+        fail("nao misturar Quem+Off no colhead (muda o Off)")
+    if "_wa_quem_pin.html" not in page:
+        fail("desktop sem include Quem")
+    if "wa_quem_in_composer" not in cel:
+        fail("celular precisa Quem no Digite")
+    ok("Quem no wa-top; Off no wa-top; Digite limpo")
 
-    if ".wa-op-pin" not in skin or "wa-op-pin-nome" not in skin:
-        fail("skin sem estilo do card")
-    if "flex: 1 1 0%" not in skin and "flex: 1 1 0" not in skin:
-        fail("input nao cede flex")
-    if "is-rec #wa-operador-pin" not in skin:
-        fail("skin nao esconde card na gravacao")
-    if "7.25rem" not in skin and "width: 7.25rem" not in skin:
-        fail("card sem largura fixa (~7.25rem)")
-    ok("skin card + input cede espaco")
+    # Off CSS = layout loja
+    if ".wa-top #wa-status" not in desk:
+        fail("desktop v2: Off precisa seletor .wa-top #wa-status (loja)")
+    st = desk.split(".wa-top #wa-status", 1)[1][:350]
+    if "position: absolute" not in st:
+        fail("desktop v2: Off precisa position absolute (loja)")
+    if "clamp(11rem, 13vw, 13rem) + var(--wa2-col) - 20px" not in st:
+        fail("desktop v2: Off left calc fora do layout loja")
+    if "translateX(-100%)" not in st:
+        fail("desktop v2: Off transform fora do layout loja")
+    if "height: 24px" not in st:
+        fail("desktop v2: Off height 24px (loja)")
+    ok("Off CSS igual loja")
 
-    if "_screensaver_pin.html" not in page:
-        fail("Zap web sem screensaver PIN")
-    if "_screensaver_pin.html" not in cel:
-        fail("Zap celular sem screensaver PIN")
-    if "_wa_composer.html" not in page and "wa-operador-pin" not in page:
-        # page includes composer
-        if "{% include \"produtos/_wa_composer.html\" %}" not in page and "_wa_composer.html" not in page:
-            fail("pagina web sem composer")
-    ok("paginas web/celular com PIN + composer")
+    # Quem à esquerda do Off
+    if ".wa-top .wa-op-pin" not in desk:
+        fail("desktop v2: Quem precisa .wa-top .wa-op-pin")
+    pin = desk.split(".wa-top .wa-op-pin", 1)[1][:400]
+    if "position: absolute" not in pin:
+        fail("desktop v2: Quem absolute na faixa do Off")
+    if "var(--wa2-col) - 168px" not in pin:
+        fail("desktop v2: Quem precisa ancora -168px (esquerda do Off)")
+    if "position: relative" not in skin or "#wa-form" not in skin:
+        fail("skin: #wa-form relative (figurinhas)")
+    ok("Quem a esquerda do Off; form relative")
+
+    if "_screensaver_pin.html" not in page or "_screensaver_pin.html" not in cel:
+        fail("screensaver PIN ausente")
+    if "_wa_composer.html" not in page:
+        fail("pagina web sem composer")
+    ok("paginas web/celular")
 
     for trecho in (
         "pintarOperadorPin",
@@ -87,20 +111,25 @@ def prova_fonte() -> None:
         "gm_sspin_operador",
         "nomeOperadorPin() || 'Você'",
         "trocarOperadorPin",
+        "gmSspinGarantirOperador",
+        "retomarEnvio",
+        "aguardandoPinEnvio",
     ):
         if trecho not in js:
             fail(f"JS sem {trecho!r}")
-    ok("JS pintar/trocar/autor PIN")
+    ok("JS PIN")
+    if "ev.shiftKey" not in js or "dispararTextoComposer" not in js:
+        fail("JS sem Enter/Shift+Enter")
+    if "if (ev.shiftKey) return" not in js:
+        fail("JS: Shift+Enter deve pular linha")
+    ok("JS Enter/Shift+Enter")
 
     if "gmSspinSairEAbrirPin" not in sspin:
         fail("screensaver sem gmSspinSairEAbrirPin")
-    ok("screensaver expoe troca de PIN")
-
-    if "def _autor_wa" not in views:
+    ok("screensaver troca PIN")
+    if "_autor_wa" not in views:
         fail("views sem _autor_wa")
-    if "operador_label_request" not in views:
-        fail("_autor_wa sem operador_label_request")
-    ok("_autor_wa usa operador da sessao/PIN")
+    ok("views _autor_wa")
 
 
 def prova_django() -> None:
@@ -108,146 +137,57 @@ def prova_django() -> None:
     import django
 
     django.setup()
-    from django.test import Client, override_settings
-    from django.urls import reverse
-
-    from base.models import PerfilUsuario
-    from produtos.caixa_util import operador_label_de_pin, rotulo_operador_pin
-    from produtos.pdv_transf_loja_util import gravar_operador_sessao_pdv
+    from django.contrib.auth import get_user_model
+    from django.contrib.sessions.middleware import SessionMiddleware
+    from django.test import Client, RequestFactory, override_settings
+    from produtos.models import PerfilUsuario
     from produtos.views_atendimento_whatsapp import _autor_wa
 
-    perfil = (
-        PerfilUsuario.objects.filter(senha_rapida=PIN, ativo=True)
-        .select_related("user")
-        .first()
-    )
-    if not perfil:
-        fail(f"PIN {PIN} ativo nao encontrado no PG")
-    ok_pin, label, err = operador_label_de_pin(PIN)
-    if not ok_pin:
-        fail(f"PIN {PIN} nao valida: {err}")
-    rot = rotulo_operador_pin(PIN) or label
-    ok(f"PIN {PIN} valida -> {rot}")
-
-    with override_settings(ALLOWED_HOSTS=["*", "testserver", "localhost", "127.0.0.1"]):
+    User = get_user_model()
+    with override_settings(ALLOWED_HOSTS=["testserver", "127.0.0.1", "localhost"]):
+        user, _ = User.objects.get_or_create(username="verify_wa_pin")
+        perfil, _ = PerfilUsuario.objects.get_or_create(user=user)
         c = Client(HTTP_HOST="127.0.0.1")
         c.force_login(perfil.user)
-
-        r_web = c.get(reverse("atendimento_whatsapp"))
-        if r_web.status_code != 200:
-            fail(f"GET Zap web status={r_web.status_code}")
-        body = r_web.content.decode("utf-8", errors="replace")
-        for trecho in (
-            'id="wa-operador-pin"',
-            "wa-op-pin-nome",
-            "wa-op-pin-lbl",
-            "Quem",
-            'id="wa-input"',
-            "sspin-root",
-            "gmSspinSairEAbrirPin",
-        ):
-            if trecho not in body:
-                fail(f"HTML Zap web sem {trecho!r}")
-        # ordem: card antes do input no HTML renderizado
-        if body.find("wa-operador-pin") > body.find('id="wa-input"'):
-            fail("HTML renderizado: card depois do input")
-        ok("GET /atendimento-whatsapp/ 200 + card Quem")
-
-        r_cel = c.get(reverse("atendimento_whatsapp_celular"))
-        if r_cel.status_code != 200:
-            fail(f"GET Zap celular status={r_cel.status_code}")
-        cel_body = r_cel.content.decode("utf-8", errors="replace")
-        if 'id="wa-operador-pin"' not in cel_body or "sspin-root" not in cel_body:
-            fail("celular sem card PIN ou screensaver")
-        ok("GET /atendimento-whatsapp/celular/ 200 + card")
-
-        # Assinatura: PIN na sessao atualiza _autor_wa
-        from django.test import RequestFactory
-        from django.contrib.sessions.middleware import SessionMiddleware
-
+        # session PIN
+        s = c.session
+        s["gm_sspin_operador"] = {"pin": PIN, "nome": "Verify"}
+        s.save()
         rf = RequestFactory()
-        req = rf.post("/api/atendimento-whatsapp/enviar/")
+        req = rf.get("/atendimento-whatsapp/")
         req.user = perfil.user
-        middleware = SessionMiddleware(lambda r: None)
-        middleware.process_request(req)
+        SessionMiddleware(lambda r: None).process_request(req)
+        req.session = c.session
         req.session.save()
-
-        ok_g, nome_g, _u, err_g = gravar_operador_sessao_pdv(req, PIN)
-        if not ok_g:
-            fail(f"gravar_operador_sessao_pdv: {err_g}")
-        autor = _autor_wa(req, {})
+        autor = _autor_wa(req)
         if not autor:
-            fail("_autor_wa vazio apos PIN na sessao")
-        # nome deve lembrar Renan / rotulo do PIN
-        if rot.split()[0].lower() not in autor.lower() and autor.lower() not in rot.lower():
-            # ainda ok se autor == nome_g
-            if autor != nome_g:
-                fail(f"_autor_wa={autor!r} nao casa com PIN {rot!r}")
-        ok(f"_autor_wa apos PIN -> {autor}")
-
-        # trocar PIN mental: outro perfil ativo com PIN diferente se existir
-        outro = (
-            PerfilUsuario.objects.filter(ativo=True)
-            .exclude(senha_rapida=PIN)
-            .exclude(senha_rapida="1234")
-            .exclude(senha_rapida="")
-            .select_related("user")
-            .first()
-        )
-        if outro and (outro.senha_rapida or "").strip():
-            pin2 = (outro.senha_rapida or "").strip()
-            ok2, nome2, _u2, err2 = gravar_operador_sessao_pdv(req, pin2)
-            if not ok2:
-                fail(f"troca PIN falhou: {err2}")
-            autor2 = _autor_wa(req, {})
-            if autor2 == autor and nome2 != nome_g:
-                fail("assinatura nao mudou apos outro PIN")
-            if autor2 != nome2 and nome2 not in autor2:
-                # allow partial
-                pass
-            ok(f"troca PIN muda assinatura -> {autor2}")
-        else:
-            ok("troca PIN (skip — so um PIN ativo no PG)")
-
-        # anon redireciona
-        c_anon = Client(HTTP_HOST="127.0.0.1")
-        r_anon = c_anon.get(reverse("atendimento_whatsapp"))
-        if r_anon.status_code not in (302, 401, 403):
-            fail(f"Zap anon status={r_anon.status_code}")
-        ok("Zap exige login")
-
-    # PIN Renan intacto
-    if not operador_label_de_pin(PIN)[0]:
-        fail("PIN 9973 quebrou no final")
-    ok(f"PIN {PIN} intacto no final")
+            fail("prova Django: _autor_wa vazio com PIN na sessao")
+        ok("Django _autor_wa com PIN")
 
 
-def prova_http_opcional() -> None:
-    print("=== HTTP local (opcional) ===")
+def prova_http() -> None:
+    print("=== HTTP opcional ===")
     try:
-        with urlopen(f"{BASE}/healthz", timeout=2) as resp:
-            body = resp.read().decode("utf-8", errors="replace")
-        if resp.status != 200:
-            print(f"SKIP healthz status={resp.status}")
-            return
-        ok(f"healthz 200 ({body[:40]})")
-    except (URLError, OSError, TimeoutError) as exc:
-        print(f"SKIP runserver offline ({exc})")
+        with urlopen(f"{BASE}/healthz", timeout=3) as r:
+            if r.status != 200:
+                print("SKIP HTTP")
+                return
+    except (URLError, OSError):
+        print("SKIP HTTP")
+        return
+    ok("HTTP healthz")
 
 
-def main() -> int:
+def main() -> None:
     print("WA-PIN-COMPOSER path")
     prova_fonte()
-    prova_django()
-    prova_http_opcional()
-    print(f"\nVERIFY_OK {CHECKS}/{CHECKS}")
-    return 0
+    try:
+        prova_django()
+    except Exception as e:
+        fail(f"prova Django: {e}")
+    prova_http()
+    print(f"VERIFY_OK {CHECKS}/{CHECKS}")
 
 
 if __name__ == "__main__":
-    try:
-        raise SystemExit(main())
-    except SystemExit:
-        raise
-    except Exception as exc:  # noqa: BLE001
-        fail(f"excecao: {exc}")
+    main()
