@@ -303,7 +303,7 @@
   }
   html[data-wa-skin="v2"] body.wa-skin #agro-bug-reach { display: none !important; }
 
-  /* Pill de status: continua sendo #wa-status (JS), posicionado no cabecalho da coluna. */
+  /* Pill Off/número — layout da loja (não mexer). Quem fica à esquerda, âncora separada. */
   html[data-wa-skin="v2"] .wa-skin .wa-top #wa-status {
     position: absolute; top: 20px; left: calc(clamp(11rem, 13vw, 13rem) + var(--wa2-col) - 20px);
     transform: translateX(-100%); z-index: 3;
@@ -346,7 +346,7 @@
   }
   html[data-wa-skin="v2"] .wa-skin #wa-qr-box #wa-pair-code { color: var(--wa2-chip-on-fg) !important; }
 
-  /* Cabecalho da coluna: 64px, padding 10/20, titulo 22/28 */
+  /* Cabecalho da coluna: 64px (faixa onde Off/Quem pousam) — layout loja */
   html[data-wa-skin="v2"] .wa-skin .wa2-colhead {
     display: flex; grid-column: 1; grid-row: 2; box-sizing: border-box;
     align-items: center; height: 64px; padding: 10px 20px; background: var(--wa2-bg-panel);
@@ -628,6 +628,7 @@
     background: var(--wa2-bg-panel) !important; border-color: var(--wa2-line) !important;
   }
   html[data-wa-skin="v2"] .wa-skin #wa-form {
+    position: relative;
     box-sizing: border-box; flex: 0 0 auto; height: auto; min-height: 52px; margin: 0 12px 12px; padding: 5px !important; gap: 0 !important;
     align-items: flex-end; overflow: visible;
     border: 0 !important; border-radius: 26px; background: var(--wa2-bubble-in) !important;
@@ -654,7 +655,8 @@
   }
   html[data-wa-skin="v2"] .wa-skin #wa-input::placeholder { color: var(--wa2-text-2); }
   html[data-wa-skin="v2"] .wa-skin #wa-input:focus { outline: none; }
-  html[data-wa-skin="v2"] .wa-skin .wa-op-pin {
+  /* Chip Quem: âncora loja à esquerda do Off. Off (CSS acima) não muda. */
+  html[data-wa-skin="v2"] .wa-skin .wa-top .wa-op-pin {
     position: absolute; top: 18px; z-index: 4;
     left: calc(176px + var(--wa2-col) - 168px);
     transform: translateX(-100%);
@@ -663,13 +665,13 @@
     align-items: center; border: 0; border-radius: 9999px;
     background: var(--wa2-bg-search); color: var(--wa2-text); cursor: pointer;
   }
-  html[data-wa-skin="v2"] .wa-skin .wa-op-pin:hover { background: var(--wa2-bg-selected); }
-  html[data-wa-skin="v2"] .wa-skin .wa-op-pin-lbl {
+  html[data-wa-skin="v2"] .wa-skin .wa-top .wa-op-pin:hover { background: var(--wa2-bg-selected); }
+  html[data-wa-skin="v2"] .wa-skin .wa-top .wa-op-pin-lbl {
     flex: 0 0 auto; font-size: 12px; line-height: 16px; font-weight: 400; color: var(--wa2-text-2);
     text-transform: none; letter-spacing: 0; white-space: nowrap;
   }
-  html[data-wa-skin="v2"] .wa-skin .wa-op-pin-nome {
-    font-size: 12px; line-height: 16px; font-weight: 600; color: var(--wa2-text);
+  html[data-wa-skin="v2"] .wa-skin .wa-top .wa-op-pin-nome {
+    display: block; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--wa2-text);
     max-width: 11rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
   html[data-wa-skin="v2"] .wa-skin .wa-op-pin.is-empty { background: rgba(251, 146, 60, .18); }
