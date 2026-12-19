@@ -2727,6 +2727,7 @@
 
   function abrirConversa(id) {
     fecharGavetaFig();
+    limparGirosAudio();
     var seq = ++convAbreSeq;
     convId = Number(id) || 0;
     afterId = 0;
@@ -2848,6 +2849,7 @@
     mostrarBotoesChat(false);
     pintarAcoesArquivo();
     if ($('wa-msgs')) $('wa-msgs').innerHTML = '';
+    limparGirosAudio();
     if ($('wa-quick')) {
       $('wa-quick').classList.add('hidden');
       $('wa-quick').innerHTML = '';
@@ -3085,7 +3087,6 @@
       vistos[id] = 1;
       ids.push(id);
     }
-    Object.keys(girosAudio).forEach(por);
     if (audioTextoId) por(audioTextoId);
     var box = $('wa-msgs');
     if (box) {
@@ -3098,6 +3099,11 @@
         por(b.getAttribute('data-msg-id') || '');
       }
     }
+    Object.keys(girosAudio).forEach(function (id) {
+      var b = document.querySelector('#wa-msgs .wa-b[data-msg-id="' + String(id) + '"]');
+      if (b) por(id);
+      else delete girosAudio[id];
+    });
     return ids.slice(0, 8);
   }
 

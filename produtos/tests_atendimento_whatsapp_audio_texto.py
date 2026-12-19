@@ -89,6 +89,8 @@ class AudioTextoTests(SimpleTestCase):
         self.assertIn("function idsTextoAudioPendentes()", js)
         self.assertIn("atualizarTextosAudio();", js)
         self.assertNotIn("var ids = Object.keys(girosAudio);", js)
+        self.assertNotIn("Object.keys(girosAudio).forEach(por);", js)
+        self.assertIn("limparGirosAudio();", js)
         self.assertIn('"audio_texto_id": _id_audio_texto(carregar_bot_leve())', views)
 
     def test_arquivo_ausente_nao_sai_da_maquina(self):
