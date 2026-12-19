@@ -1297,6 +1297,16 @@ Rotas: `backup-completo.xlsx` Â· `backup-abertos.zip` Â· `congelamento-statu
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### Zap ensaio — citação e reação · 19/12/2026
+
+| | |
+|---|---|
+| **Onde** | Só ensaio `zap-teste` no PcRenan. Loja **não** mudou. |
+| **Citação** | Banco da loja já guarda o id citado. Envio Z-API ia só com destino e texto. Ensaio agora manda `messageId`. |
+| **Reação** | Cliente reage e o Zap não grava. Caminho da ponte antiga parou; webhook Z-API não lia reação. Ensaio passa a gravar. |
+| **Conferir** | Loja ainda com o defeito. Subir só com «pode mudar o Zap» + senha. |
+| **Prova** | Testes do envio e do webhook no ensaio. Sem mensagem para cliente. |
+
 ### Zap loja — Quem/PIN/Enter · ✅ Live · 18/12/2026
 
 | | |

@@ -4,7 +4,9 @@ Detalhe do Zap. A leitura de todo chat é o **`Zap.md`** (roteiro). Este arquivo
 
 Vale no Cursor da nuvem e no Cursor instalado. Renan chama o detalhe com `@Zap-documentacao`. Ao fechar o assunto, atualizar este arquivo sem perguntar se mudou algo que precisa continuar valendo.
 
-Atualizado **18/12/2026**.
+Atualizado **19/12/2026**.
+
+19/12: no ensaio (`zap-teste`, ainda não na loja) a resposta citada passa a mandar o id da mensagem para a Z-API, e a reação que chegar no webhook grava na bolha. A loja continua mandando só destino e texto. Reação de cliente não grava desde a troca da ponte antiga: o caminho da Z-API não lia reação. Sem «pode mudar o Zap» e senha, não sobe.
 
 18/12 tarde: PC2 em `3d58d312` (release `zap-loja-release-20261218b`). PIN edge Bugbot · Digite/áudio após PIN · timeout/cancelar · celular. Fast-forward de `91e81109`. Sem migrate. Ponte `iniciar.bat` (pid 13784). healthz ok. TTL loja ~45s.
 

@@ -600,6 +600,8 @@ def entradas_de_zapi(corpo: dict) -> list[dict]:
             mime = mime_url
             if not texto and tipo_midia == "audio":
                 texto = "[áudio]"
+    if reacoes_de_zapi(corpo):
+        return []
     if not texto and not tipo_midia:
         return []
     _url, _canal, _secret, numero_loja, _token = zapi_cfg()
@@ -736,6 +738,66 @@ def status_de_zapi(corpo: dict) -> list[dict]:
             }
         )
     return [s for s in saida if s["wa_id"] and (s["ack"] or s["erro"])]
+
+
+def _emoji_reacao_zapi(valor) -> str:
+    if isinstance(valor, dict):
+        valor = (
+            valor.get("value")
+            or valor.get("emoji")
+            or valor.get("text")
+            or valor.get("message")
+            or ""
+        )
+    return str(valor or "").strip()[:8]
+
+
+def reacoes_de_zapi(corpo: dict) -> list[dict]:
+    """Reação do webhook. Não vira bolha de conversa."""
+    if not isinstance(corpo, dict):
+        return []
+    msg = corpo.get("message") if isinstance(corpo.get("message"), dict) else corpo
+    if not isinstance(msg, dict):
+        return []
+    meta = msg.get("metadata") if isinstance(msg.get("metadata"), dict) else {}
+    emoji = ""
+    alvo = ""
+    reac = msg.get("reaction") if isinstance(msg.get("reaction"), dict) else None
+    if reac:
+        emoji = _emoji_reacao_zapi(reac.get("value") if "value" in reac else reac)
+        ref = reac.get("referencedMessage") if isinstance(reac.get("referencedMessage"), dict) else {}
+        alvo = str(ref.get("messageId") or ref.get("id") or reac.get("messageId") or "").strip()
+    contents = msg.get("contents") if isinstance(msg.get("contents"), list) else []
+    for bloco in contents:
+        if not isinstance(bloco, dict):
+            continue
+        tipo = str(bloco.get("type") or "").strip().lower()
+        if tipo not in ("reaction", "reaction_message"):
+            continue
+        corpo_bloco = bloco.get("body") if isinstance(bloco.get("body"), dict) else {}
+        if not emoji:
+            emoji = _emoji_reacao_zapi(
+                bloco.get("reaction")
+                or bloco.get("emoji")
+                or bloco.get("message")
+                or bloco.get("text")
+                or corpo_bloco.get("message")
+                or corpo_bloco.get("emoji")
+                or ""
+            )
+        if not alvo:
+            alvo = str(
+                bloco.get("message_id_reply")
+                or bloco.get("messageIdReply")
+                or corpo_bloco.get("id")
+                or corpo_bloco.get("messageId")
+                or bloco.get("referencedMessageId")
+                or ""
+            ).strip()
+    if not alvo:
+        return []
+    de_mim = bool(meta.get("from_me") or msg.get("fromMe"))
+    return [{"target_wa_id": alvo[:80], "emoji": emoji, "de_mim": de_mim}]
 
 
 def _agendar_envio_zapi(m: WhatsAppMensagemAgro) -> None:
@@ -1101,24 +1163,38 @@ def _enviar_zapi_mensagem(m: WhatsAppMensagemAgro) -> str:
     else:
         corpo = {"phone": destino_envio, "message": m.texto or ""}
         caminho = "send-text"
-    req = urllib.request.Request(
-        f"https://zapi.omni.z-api.io/channels/{canal}/token/{token}/{caminho}",
-        data=json.dumps(corpo).encode("utf-8"),
-        headers={
-            "Content-Type": "application/json",
-            "Authorization": "Bearer " + secret,
-        },
-        method="POST",
-    )
+    citado = str(getattr(m, "reply_wa_id", "") or "").strip()[:80]
+    if citado:
+        corpo["messageId"] = citado
+
+    def _post_zapi(corpo_envio: dict) -> dict:
+        req = urllib.request.Request(
+            f"https://zapi.omni.z-api.io/channels/{canal}/token/{token}/{caminho}",
+            data=json.dumps(corpo_envio).encode("utf-8"),
+            headers={
+                "Content-Type": "application/json",
+                "Authorization": "Bearer " + secret,
+            },
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=25) as resp:
+                raw = resp.read().decode("utf-8", errors="replace")
+        except urllib.error.HTTPError as exc:
+            detalhe = exc.read().decode("utf-8", errors="replace")[:180]
+            raise RuntimeError(detalhe or str(exc)) from exc
+        data = json.loads(raw) if raw else {}
+        return data if isinstance(data, dict) else {}
+
     try:
-        with urllib.request.urlopen(req, timeout=25) as resp:
-            raw = resp.read().decode("utf-8", errors="replace")
-    except urllib.error.HTTPError as exc:
-        detalhe = exc.read().decode("utf-8", errors="replace")[:180]
-        raise RuntimeError(detalhe or str(exc)) from exc
-    data = json.loads(raw) if raw else {}
-    if not isinstance(data, dict):
-        return ""
+        data = _post_zapi(corpo)
+    except RuntimeError:
+        # Citação recusada não pode impedir o texto de sair.
+        if not citado:
+            raise
+        corpo_solto = dict(corpo)
+        corpo_solto.pop("messageId", None)
+        data = _post_zapi(corpo_solto)
     return str(data.get("messageId") or data.get("id") or "")
 
 

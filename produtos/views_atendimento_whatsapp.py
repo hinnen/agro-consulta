@@ -41,6 +41,7 @@ from produtos.atendimento_whatsapp_util import (
     ciente_recado,
     entradas_de_evolution,
     entradas_de_zapi,
+    reacoes_de_zapi,
     status_de_zapi,
     gravar_agenda_zap,
     importar_agenda_vcard,
@@ -1167,6 +1168,14 @@ def api_atendimento_whatsapp_zapi(request):
             )
         elif st.get("ack"):
             aplicar_ack_wa(wa_id=st["wa_id"], ack=int(st["ack"]))
+    n_reacao = 0
+    for reac in reacoes_de_zapi(data):
+        aplicar_reacao_wa(
+            target_wa_id=reac.get("target_wa_id") or "",
+            emoji=reac.get("emoji") or "",
+            from_me=bool(reac.get("de_mim")),
+        )
+        n_reacao += 1
     itens = entradas_de_zapi(data)
     for kwargs in itens:
         threading.Thread(
@@ -1174,11 +1183,16 @@ def api_atendimento_whatsapp_zapi(request):
             args=(kwargs, None),
             daemon=True,
         ).start()
-    return JsonResponse({"ok": True, "n": len(itens)})
+    return JsonResponse({"ok": True, "n": len(itens) + n_reacao})
 
 
 def _drenar_fila(limite: int = 20) -> int:
-    from produtos.atendimento_whatsapp_util import aplicar_ack_wa, status_de_zapi
+    from produtos.atendimento_whatsapp_util import (
+        aplicar_ack_wa,
+        aplicar_reacao_wa,
+        reacoes_de_zapi,
+        status_de_zapi,
+    )
     from produtos.models import WhatsAppMensagemAgro
     from produtos.wa_fila_spool import apagar, listar
 
@@ -1194,6 +1208,12 @@ def _drenar_fila(limite: int = 20) -> int:
                     )
                 elif st.get("ack"):
                     aplicar_ack_wa(wa_id=st["wa_id"], ack=int(st["ack"]))
+            for reac in reacoes_de_zapi(corpo):
+                aplicar_reacao_wa(
+                    target_wa_id=reac.get("target_wa_id") or "",
+                    emoji=reac.get("emoji") or "",
+                    from_me=bool(reac.get("de_mim")),
+                )
             itens = entradas_de_zapi(corpo)
             b64 = str(pacote.get("audio_b64") or "")
             mime = str(pacote.get("audio_mime") or "")

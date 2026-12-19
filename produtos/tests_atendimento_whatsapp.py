@@ -1542,6 +1542,79 @@ class FilaEResumoTests(SimpleTestCase):
         self.assertEqual(ok, b"abc")
         self.assertEqual(err2, "")
 
+    def test_resposta_citada_manda_message_id_na_zapi(self):
+        import json
+        from io import BytesIO
+        from unittest.mock import MagicMock, patch
+
+        from produtos.atendimento_whatsapp_util import _enviar_zapi_mensagem
+
+        conv = MagicMock()
+        conv.telefone = "5513999999999"
+        msg = MagicMock()
+        msg.conversa = conv
+        msg.tipo_midia = ""
+        msg.texto = "ta bom"
+        msg.reply_wa_id = "MSGCLIENTE123"
+        pedido = {}
+
+        class _Resp(BytesIO):
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *a):
+                return False
+
+        def _abrir(req, timeout=25):
+            pedido["corpo"] = json.loads(req.data.decode())
+            return _Resp(b'{"messageId":"out1"}')
+
+        with patch("produtos.atendimento_whatsapp_util.zapi_cfg", return_value=("https://z", "c", "s", "5513", "t")):
+            with patch("produtos.atendimento_whatsapp_util._jid_envio", return_value="123@lid"):
+                with patch("produtos.atendimento_whatsapp_util.urllib.request.urlopen", side_effect=_abrir):
+                    wa = _enviar_zapi_mensagem(msg)
+        self.assertEqual(wa, "out1")
+        self.assertEqual(pedido["corpo"]["message"], "ta bom")
+        self.assertEqual(pedido["corpo"]["messageId"], "MSGCLIENTE123")
+
+    def test_reacao_omni_nao_vira_mensagem_e_traz_o_alvo(self):
+        from produtos.atendimento_whatsapp_util import entradas_de_zapi, reacoes_de_zapi
+
+        corpo = {
+            "message": {
+                "_id": "reac1",
+                "metadata": {"from_me": False},
+                "sender": {"identifier": "5511999998888"},
+                "contents": [
+                    {
+                        "type": "REACTION",
+                        "message": "💚",
+                        "message_id_reply": "MSGLOJA999",
+                    }
+                ],
+            }
+        }
+        self.assertEqual(entradas_de_zapi(corpo), [])
+        reacs = reacoes_de_zapi(corpo)
+        self.assertEqual(len(reacs), 1)
+        self.assertEqual(reacs[0]["emoji"], "💚")
+        self.assertEqual(reacs[0]["target_wa_id"], "MSGLOJA999")
+        self.assertFalse(reacs[0]["de_mim"])
+
+    def test_reacao_formato_zapi_traz_o_alvo(self):
+        from produtos.atendimento_whatsapp_util import reacoes_de_zapi
+
+        corpo = {
+            "fromMe": False,
+            "reaction": {
+                "value": "🙏",
+                "referencedMessage": {"messageId": "ABC123"},
+            },
+        }
+        reacs = reacoes_de_zapi(corpo)
+        self.assertEqual(reacs[0]["emoji"], "🙏")
+        self.assertEqual(reacs[0]["target_wa_id"], "ABC123")
+
 
 class PdfNaConversaTests(TestCase):
     def test_pdf_grava_na_mensagem_que_so_tinha_o_rotulo(self):
