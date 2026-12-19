@@ -1297,6 +1297,15 @@ Rotas: `backup-completo.xlsx` Â· `backup-abertos.zip` Â· `congelamento-statu
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### Zap ensaio — pop-up apagar e Z-API · 19/12/2026
+
+| | |
+|---|---|
+| **Onde** | Só ensaio. Loja **não** mudou. Link `https://wa-teste.zapsistvale.online`. |
+| **Pop-up** | O X da mensagem enviada abre o cartão do Zap, com a mesma pergunta. Não abre mais a caixa do navegador. Em 19/12 ~13:56 a 8011 do ensaio foi religada só com `run_zap_teste.py`. A página pública já pede o JS novo. Ponte do ensaio continua desligada. Fila continua travada: nada pendente. |
+| **Loja** | Depois de confirmar, o código da loja ainda espera a ponte antiga. A loja envia pela Z-API. No ensaio o apagar da loja passou a ir para a Z-API. Conversa só com lid, sem telefone, usa o lid. Ensaio continua na ponte de teste. |
+| **Conferir** | Ctrl+F5 · PIN · X na bolha enviada · Cancelar não apaga. Apagar de verdade no ensaio só com a ponte do ensaio ligada. Não religar a loja. Subir na loja só com «pode mudar o Zap» + senha. |
+
 ### Zap ensaio — citação e reação · 19/12/2026
 
 | | |
@@ -1304,7 +1313,7 @@ Rotas: `backup-completo.xlsx` Â· `backup-abertos.zip` Â· `congelamento-statu
 | **Onde** | Só ensaio `zap-teste` no PcRenan. Loja **não** mudou. Link `https://wa-teste.zapsistvale.online` · login `teste` / `teste` · código `df93ed62`. |
 | **Citação** | A Z-API desta loja aceita `messageId` no `send-text`. Id errado: 502 e a mensagem não sai. Ensaio manda esse campo. |
 | **Reação** | Webhook da loja manda `REACTION` com emoji em `value` e alvo em `message_id_reply`. Ensaio lê isso. Loja ainda não grava. |
-| **Conferir** | 19/12 ~13:45: envio do ensaio parado. Ponte desligada. Fila velha travada: nada pendente. Não religar a ponte sem pedido. Subir na loja só com «pode mudar o Zap» + senha. |
+| **Conferir** | 19/12 ~14:00: no PcRenan não há Z-API de teste viva. A única ligada é a da loja. O outro arquivo aponta para canal que a Z-API diz que não existe. Sem esse caminho o Renan não testa citação e reação como na loja. Fila do ensaio continua travada. Ponte desligada. Não religar sem pedido. Subir na loja só com «pode mudar o Zap» + senha. |
 | **Prova** | Fila velha mandou sozinha, 13:42, para `5513997851403` (`@RenanHinnen`): «verify ensaio enviar» e Pix de teste. Hoje na tela saiu só «oi», depois apagado no ensaio; pedido de apagar voltou ok. «a garra» não está no banco do ensaio. PC2 não mudou. |
 
 ### Zap loja — Quem/PIN/Enter · ✅ Live · 18/12/2026
