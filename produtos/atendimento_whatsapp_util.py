@@ -4632,6 +4632,59 @@ def _marcar_mensagem_apagada(mensagem_id: int) -> None:
     m.save(update_fields=campos)
 
 
+def _telefone_apagar_zapi(conv) -> str:
+    numero = _telefone_zapi(getattr(conv, "telefone", "") or "")
+    jid = str(getattr(conv, "jid", "") or "")
+    if not numero and jid.endswith("@s.whatsapp.net"):
+        numero = _telefone_zapi(jid.split("@")[0])
+    return numero or "0"
+
+
+def _zapi_apagar_mensagem(wa_id: str, phone: str) -> tuple[bool, str]:
+    """Apaga para todos pela Z-API Omni (rota de compatibilidade da loja)."""
+    _url, canal, secret, _numero, token = zapi_cfg()
+    wa = (wa_id or "").strip()
+    if not (canal and secret and token and wa):
+        return False, "Z-API sem dados para apagar."
+    consulta = urllib.parse.urlencode(
+        {"messageId": wa, "phone": (phone or "0"), "owner": "true"}
+    )
+    dest = (
+        "https://zapi.omni.z-api.io/channels/"
+        + canal
+        + "/token/"
+        + token
+        + "/messages?"
+        + consulta
+    )
+    req = urllib.request.Request(
+        dest,
+        headers={
+            "Authorization": "Bearer " + secret,
+            "Accept": "application/json",
+            "User-Agent": "Mozilla/5.0",
+        },
+        method="DELETE",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=25) as resp:
+            raw = resp.read().decode("utf-8", errors="replace")
+            code = int(getattr(resp, "status", 200) or 200)
+    except urllib.error.HTTPError as exc:
+        return False, "Z-API não apagou (" + str(int(exc.code or 0)) + ")."
+    except Exception:
+        return False, "Z-API não respondeu."
+    if code != 200:
+        return False, "Z-API não apagou."
+    try:
+        data = json.loads(raw) if raw else {}
+    except json.JSONDecodeError:
+        data = {}
+    if isinstance(data, dict) and data.get("value") is False:
+        return False, "Z-API não apagou."
+    return True, ""
+
+
 def pedir_apagar_mensagem(mensagem_id: int) -> tuple[bool, str]:
     """Apaga no Zap (pra todos) mensagem enviada pela loja/bot; some também no Agro."""
     import time
@@ -4651,6 +4704,12 @@ def pedir_apagar_mensagem(mensagem_id: int) -> tuple[bool, str]:
     if not wa:
         return False, "Essa mensagem ainda não tem ID do Zap. Espere uns segundos e tente de novo."
     conv = m.conversa
+    if zapi_modo_servico():
+        ok_z, err_z = _zapi_apagar_mensagem(wa, _telefone_apagar_zapi(conv))
+        if not ok_z:
+            return False, err_z or "Z-API não apagou."
+        _marcar_mensagem_apagada(m.pk)
+        return True, ""
     envio = _jid_envio(conv)
     recente = WhatsAppPontePedidoAgro.objects.filter(
         tipo=WhatsAppPontePedidoAgro.TIPO_APAGAR,

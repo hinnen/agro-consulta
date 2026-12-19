@@ -42,6 +42,7 @@ Atualizado **12/12/2026**.
 - Os 3 Zaps em uso são o mesmo produto e a versão final. Aplicativo e o de dentro do Sistvale são idênticos. O do computador tem os Ajustes, e o que mudar ali vale nos dois celulares. Só mudam com a frase dele e a senha na mesma mensagem.
 - Mudança nova: primeiro na pasta do teste (`zap-teste`), testar à vontade. O Zap das lojas só muda com «pode mudar o Zap» e a senha na mesma mensagem. Senha antiga não vale. Erro achado depois também não autoriza sozinho.
 - **Depois que sobe na loja:** o ensaio volta a ser **igual à loja** (mesmo SHA/base). Só então entram patches novos em cima. Não deixar o ensaio numa base antiga.
+- Confirmação do Zap usa o cartão da própria tela, não a caixa do navegador.
 
 19/11, autorizado: PIN de 7 dias no Zap aberto pelo Sistvale foi para a loja. O instalado e o computador continuam no prazo curto. Para voltar: tag `zap-antes-pin-7d-2026-11-19`.
 

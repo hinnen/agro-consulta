@@ -913,6 +913,78 @@ class ConsultaFiadoWhatsAppTests(TestCase):
         self.assertFalse(ok)
         self.assertIn("loja", err.lower())
 
+    @patch("produtos.atendimento_whatsapp_util.zapi_modo_servico", return_value=True)
+    @patch("produtos.atendimento_whatsapp_util._zapi_apagar_mensagem", return_value=(True, ""))
+    def test_apagar_mensagem_zapi_nao_usa_ponte(self, mock_zapi, _modo):
+        from produtos.atendimento_whatsapp_util import pedir_apagar_mensagem
+        from produtos.models import WhatsAppPontePedidoAgro
+
+        processar_entrada(jid="5513999000555@s.whatsapp.net", texto="Oi")
+        conv = WhatsAppConversaAgro.objects.get()
+        m = WhatsAppMensagemAgro.objects.create(
+            conversa=conv,
+            direcao=WhatsAppMensagemAgro.DIRECAO_OUT,
+            texto="erro zapi",
+            wa_id="01A1EA9883087E9EB1E0D7432E185E2B",
+            autor_nome="Loja",
+        )
+        ok, err = pedir_apagar_mensagem(m.pk)
+        self.assertTrue(ok)
+        self.assertEqual(err, "")
+        mock_zapi.assert_called_once()
+        self.assertEqual(mock_zapi.call_args[0][0], "01A1EA9883087E9EB1E0D7432E185E2B")
+        self.assertEqual(WhatsAppPontePedidoAgro.objects.count(), 0)
+        m.refresh_from_db()
+        self.assertTrue(m.apagada)
+        self.assertEqual(m.texto, "Mensagem apagada")
+
+    @patch("produtos.atendimento_whatsapp_util.zapi_modo_servico", return_value=True)
+    @patch(
+        "produtos.atendimento_whatsapp_util._zapi_apagar_mensagem",
+        return_value=(False, "Z-API não apagou."),
+    )
+    def test_apagar_mensagem_zapi_falha_nao_marca(self, _mock_zapi, _modo):
+        from produtos.atendimento_whatsapp_util import pedir_apagar_mensagem
+        from produtos.models import WhatsAppPontePedidoAgro
+
+        processar_entrada(jid="5513999000666@s.whatsapp.net", texto="Oi")
+        conv = WhatsAppConversaAgro.objects.get()
+        m = WhatsAppMensagemAgro.objects.create(
+            conversa=conv,
+            direcao=WhatsAppMensagemAgro.DIRECAO_OUT,
+            texto="fica",
+            wa_id="msgid-falha",
+            autor_nome="Loja",
+        )
+        ok, err = pedir_apagar_mensagem(m.pk)
+        self.assertFalse(ok)
+        self.assertIn("Z-API", err)
+        self.assertEqual(WhatsAppPontePedidoAgro.objects.count(), 0)
+        m.refresh_from_db()
+        self.assertFalse(m.apagada)
+        self.assertEqual(m.texto, "fica")
+
+
+class ZapiApagarMensagemTests(SimpleTestCase):
+    @patch("produtos.atendimento_whatsapp_util.zapi_cfg", return_value=("https://x", "canal1", "segredo", "55", "tok1"))
+    @patch("produtos.atendimento_whatsapp_util.urllib.request.urlopen")
+    def test_delete_manda_message_id_omni(self, mock_open, _cfg):
+        from produtos.atendimento_whatsapp_util import _zapi_apagar_mensagem
+
+        resp = mock_open.return_value.__enter__.return_value
+        resp.read.return_value = b'{"value": true}'
+        resp.status = 200
+        ok, err = _zapi_apagar_mensagem("01ABC", "5511999999999")
+        self.assertTrue(ok)
+        self.assertEqual(err, "")
+        req = mock_open.call_args[0][0]
+        self.assertEqual(req.get_method(), "DELETE")
+        self.assertIn("/channels/canal1/token/tok1/messages?", req.full_url)
+        self.assertIn("messageId=01ABC", req.full_url)
+        self.assertIn("phone=5511999999999", req.full_url)
+        self.assertIn("owner=true", req.full_url)
+        self.assertEqual(req.get_header("Authorization"), "Bearer segredo")
+
 
 class UrlAtendimentoTests(TestCase):
     def setUp(self):
