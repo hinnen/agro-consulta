@@ -8,6 +8,8 @@ Atualizado **19/12/2026**.
 
 19/12: ensaio no PcRenan, `https://wa-teste.zapsistvale.online`, porta 8011, login `teste` / `teste`. Sessão pessoal `554797691403`, separada da loja. Em 19/12 ~13:45 a ponte do ensaio foi desligada e a fila velha travada, para não mandar mais nada. Não religar sem pedido. Não é o número da loja. A loja não mudou. Sem «pode mudar o Zap» e senha, não sobe.
 
+19/12: no código do ensaio, figurinha do painel passa a sair pela Z-API em `send-sticker` (Base64 no campo `sticker`). A loja ainda grava «mídia pela Z-API ainda não» e não manda. Fila do ensaio continua travada. A porta 8011 não foi reiniciada neste passo.
+
 18/12 tarde: PC2 em `3d58d312` (release `zap-loja-release-20261218b`). PIN edge Bugbot · Digite/áudio após PIN · timeout/cancelar · celular. Fast-forward de `91e81109`. Sem migrate. Ponte `iniciar.bat` (pid 13784). healthz ok. TTL loja ~45s.
 
 18/12: PC2 passou por `75763e89` / docs `91e81109` (release `zap-loja-release-20261218`). Quem à esquerda do Off · Digite limpo · PIN retoma · Enter/Shift+Enter.

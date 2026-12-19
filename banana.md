@@ -1297,6 +1297,16 @@ Rotas: `backup-completo.xlsx` Â· `backup-abertos.zip` Â· `congelamento-statu
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### Zap ensaio — figurinha do painel pela Z-API · 19/12/2026
+
+| | |
+|---|---|
+| **Onde** | Só código do ensaio. Loja **não** mudou. PC2 **não** mudou. Pasta da porta 8011 **não** foi reiniciada. |
+| **Bug loja** | Figurinha do painel gravava «mídia pela Z-API ainda não» e não chamava a Z-API. Celular saía. Desde 03/12, 27 do painel, 0 saíram. |
+| **Fix** | Painel manda figurinha em `send-sticker`, campo `sticker` em Base64 com o tipo da imagem. Foto continua em `send-image`. |
+| **Formato** | Nesta Z-API da loja, `send-sticker` pede `phone` e `sticker`. Sem cliente real. Fila do ensaio segue travada. |
+| **Conferir** | 8011 ainda no código de antes até o ensaio carregar este patch. Envio de figurinha no ensaio só com ponte ligada e pedido. Subir na loja só com «pode mudar o Zap» + senha. |
+
 ### Zap ensaio — citação e reação · 19/12/2026
 
 | | |
