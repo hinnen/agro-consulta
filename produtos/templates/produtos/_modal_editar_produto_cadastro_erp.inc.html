@@ -3697,6 +3697,7 @@
     var del = ce.delivery && typeof ce.delivery === 'object' ? ce.delivery : {};
     modalEdit._galeriaVersao = String(produto.galeria_versao || '');
     modalEdit._fotoAcao = 'MANTER';
+    modalEdit._fotoHttp = String(produto.imagem || produto.imagem_thumb || '').trim();
     setChk('edit-delivery-ativo', !!del.ativo);
     setVal('edit-delivery-titulo', del.titulo || '');
     setVal('edit-delivery-desc', del.descricao || '');
@@ -3735,22 +3736,9 @@
     }
     var b64El = document.getElementById('edit-delivery-imagem-b64');
     var mimeEl = document.getElementById('edit-delivery-imagem-mime');
-    var prevEl = document.getElementById('edit-delivery-foto-preview');
-    var limparFoto = document.getElementById('edit-delivery-foto-limpar');
     if (b64El) b64El.value = del.imagem_base64 || '';
     if (mimeEl) mimeEl.value = del.imagem_mime || 'image/jpeg';
     if (typeof syncProdutoFotoUI === 'function') syncProdutoFotoUI();
-    if (prevEl) {
-      if (del.imagem_base64) {
-        prevEl.src = 'data:' + (del.imagem_mime || 'image/jpeg') + ';base64,' + del.imagem_base64;
-        prevEl.classList.remove('hidden');
-        if (limparFoto) limparFoto.classList.remove('hidden');
-      } else {
-        prevEl.removeAttribute('src');
-        prevEl.classList.add('hidden');
-        if (limparFoto) limparFoto.classList.add('hidden');
-      }
-    }
     var saldoTxt = document.getElementById('edit-delivery-saldo-txt');
     if (saldoTxt) {
       saldoTxt.textContent = 'carregando…';
@@ -4261,6 +4249,14 @@
     }
   });
 
+  function urlFotoPreviewLeitura() {
+    var u = String(modalEdit._fotoHttp || '').trim();
+    if (u.indexOf('/api/produtos/foto/') === -1) return '';
+    if (/[?&]w=/i.test(u)) u = u.replace(/([?&])w=\d+/i, '$1w=1200');
+    else u += (u.indexOf('?') >= 0 ? '&' : '?') + 'w=1200';
+    return u;
+  }
+
   function syncProdutoFotoUI() {
     var b64 = document.getElementById('edit-delivery-imagem-b64');
     var mime = document.getElementById('edit-delivery-imagem-mime');
@@ -4268,11 +4264,13 @@
     var dataUrl = has
       ? ('data:' + ((mime && mime.value) || 'image/jpeg') + ';base64,' + b64.value)
       : '';
+    var http = (modalEdit._fotoAcao === 'MANTER') ? urlFotoPreviewLeitura() : '';
+    var src = http || dataUrl;
     ['edit-delivery-foto-preview', 'edit-produto-foto-preview'].forEach(function (id) {
       var prev = document.getElementById(id);
       if (!prev) return;
-      if (has) {
-        prev.src = dataUrl;
+      if (src) {
+        prev.src = src;
         prev.classList.remove('hidden');
       } else {
         prev.removeAttribute('src');
@@ -5607,24 +5605,12 @@
       );
     }
     if (typeof renderDeliveryEmbalagens === 'function') renderDeliveryEmbalagens();
+    modalEdit._fotoHttp = '';
     var b64El = document.getElementById('edit-delivery-imagem-b64');
     var mimeEl = document.getElementById('edit-delivery-imagem-mime');
-    var prevEl = document.getElementById('edit-delivery-foto-preview');
-    var limparFoto = document.getElementById('edit-delivery-foto-limpar');
     if (b64El) b64El.value = del.imagem_base64 || '';
     if (mimeEl) mimeEl.value = del.imagem_mime || 'image/jpeg';
     if (typeof syncProdutoFotoUI === 'function') syncProdutoFotoUI();
-    if (prevEl) {
-      if (del.imagem_base64) {
-        prevEl.src = 'data:' + (del.imagem_mime || 'image/jpeg') + ';base64,' + del.imagem_base64;
-        prevEl.classList.remove('hidden');
-        if (limparFoto) limparFoto.classList.remove('hidden');
-      } else {
-        prevEl.removeAttribute('src');
-        prevEl.classList.add('hidden');
-        if (limparFoto) limparFoto.classList.add('hidden');
-      }
-    }
     var saldoTxt = document.getElementById('edit-delivery-saldo-txt');
     if (saldoTxt) saldoTxt.textContent = '— (produto novo)';
 

@@ -39,6 +39,36 @@ class FotoProdutoQuadradaTests(TestCase):
         self.assertGreater(canto[1], 240)
         self.assertGreater(topo_meio[0], 240)
 
+    def test_leitura_nao_grava_overlay(self):
+        src = (ROOT / "produtos/views_fotos_produto.py").read_text(encoding="utf-8")
+        bloco = src.split("def produto_foto_bytes")[1].split("def ")[0]
+        self.assertIn("Só lê o overlay", bloco)
+        self.assertNotIn(".save(", bloco)
+        modal = (ROOT / "produtos/templates/produtos/_modal_editar_produto_cadastro_erp.inc.html").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("urlFotoPreviewLeitura", modal)
+        self.assertIn("w=1200", modal)
+        self.assertIn("_fotoAcao === 'MANTER'", modal)
+
+    def test_foto_alta_inteira_nao_e_cover(self):
+        """Topo e base da foto original aparecem — cover cortaria cima/baixo."""
+        src = Image.new("RGB", (400, 800), (20, 140, 60))
+        for y in range(40):
+            for x in range(400):
+                src.putpixel((x, y), (0, 0, 220))
+                src.putpixel((x, 759 + y), (220, 180, 0))
+        buf = io.BytesIO()
+        src.save(buf, format="PNG")
+        out, _mime = foto_produto_quadrada(buf.getvalue())
+        im = Image.open(io.BytesIO(out))
+        topo = im.getpixel((600, 8))[:3]
+        base = im.getpixel((600, 1192))[:3]
+        self.assertGreater(topo[2], 150)
+        self.assertLess(topo[1], 80)
+        self.assertGreater(base[0], 150)
+        self.assertLess(base[2], 80)
+
     def test_vertical_preenche_altura(self):
         out, _mime = foto_produto_quadrada(_retangulo_png(400, 800, (20, 140, 60)))
         im = Image.open(io.BytesIO(out))

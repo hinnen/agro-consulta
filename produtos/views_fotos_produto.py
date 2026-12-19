@@ -106,6 +106,9 @@ def produto_foto_bytes(request, produto_id: str):
 
     ``w`` opcional (48–1200): miniatura para card do catálogo. Com ``v`` no query,
     permite cache longo no navegador (a versão muda ao trocar a foto).
+
+    Só lê o overlay e monta o JPEG na hora. Não grava, não apaga, não substitui
+    o arquivo já salvo no produto.
     """
     pid = str(produto_id or "").strip()[:64]
     try:

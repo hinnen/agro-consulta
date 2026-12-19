@@ -1744,7 +1744,7 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 | Pacote | Status | Migrate | O quê |
 | ------ | ------ | ------- | ----- |
-| **FOTO-ALTURA-SAC** | 🟡 **só no teste** · VERSION **27.26.280** | **NÃO** | Saco **vertical** preenchia um quadrado com branco em volta e o contain encolhia o produto. Na **leitura** tira a faixa clara e a foto útil **encosta no topo e na base** (branco só nas laterais). Não corta o produto. Cache da miniatura `f2` + slim v10. Preview do Editar maior. |
+| **FOTO-ANTIGA-INTEIRA** | 🟡 **só no teste** · VERSION **27.26.281** | **NÃO** | Foto **já no sistema**: o corte de lado/cima/baixo era o quadro na tela (`cover`), não o arquivo. A leitura monta o JPEG contain **sem gravar por cima**. Editar passa a **mostrar** a URL de leitura (não o base64 cru). **Não precisa reenviar** se a foto original ainda está no overlay. |
 | **FOTO-PDV-SLIM** | 🟡 **só no teste** · VERSION **27.26.279** | **NÃO** | O caixa lê o catálogo leve (`catalogo-slim` v10). Esse pacote **não trazia** a URL da foto do overlay — o PDV nem pedia a imagem (placeholder). Agora a linha slim leva `/api/produtos/foto/…?w=64`. Gravar/apagar foto zera o cache slim. Sem base64 no pacote. |
 | **CAD-LISTA-THUMB** | 🟡 **só no teste** · VERSION **27.26.279** | **NÃO** | Lista do Cadastro: miniatura maior (coluna ~4,25rem, `w=128`), **contain** (foto inteira), sem subir a linha. |
 | **FOTO-QUAD-CONTAIN** | 🟡 **só no teste** · VERSION **27.26.278** | **NÃO** | Foto **nova** grava JPEG **1200×1200** contain + fundo branco (não corta). Miniatura cadastro `w=128` / card `w=192`. Zoom PDV e catálogo usam **1200**. Fotos **antigas**: quadrado na **leitura**. |
