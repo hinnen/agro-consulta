@@ -2977,7 +2977,11 @@
   }
 
   function escreverFalhaAudio(bubble) {
-    if (!bubble) return;
+    if (!bubble || !recursosWa.feat_audio_texto) return;
+    if (bolhaTemFala(bubble)) {
+      limparGiroBolha(bubble);
+      return;
+    }
     limparGiroBolha(bubble);
     var el = txtUtilBolha(bubble);
     var linhas = String(el ? el.textContent || '' : '')
@@ -3059,7 +3063,9 @@
 
   function bolhaAudioAtual(mid, antiga) {
     var atual = document.querySelector('#wa-msgs .wa-b[data-msg-id="' + String(mid || '') + '"]');
-    return atual || antiga;
+    if (atual) return atual;
+    if (antiga && antiga.isConnected) return antiga;
+    return null;
   }
 
   function pedirTranscricao(mid, bubble) {
@@ -3073,14 +3079,21 @@
       headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf() },
       body: JSON.stringify({ acao: 'audio_texto', mensagem_id: Number(mid) || 0, conversa_id: convId }),
     }).then(function (j) {
+      if (!recursosWa.feat_audio_texto) return;
       var atual = bolhaAudioAtual(mid, bubble);
+      if (!atual) return;
+      if (bolhaTemFala(atual)) {
+        limparGiroBolha(atual);
+        return;
+      }
       if (!j || !j.ok) {
         limparGiroBolha(atual);
-        if (atual) garantirBotaoTranscrever(atual);
+        garantirBotaoTranscrever(atual);
         return;
       }
       if (j.estado === 'ocupado') escreverFalhaAudio(atual);
     }).catch(function () {
+      if (!recursosWa.feat_audio_texto) return;
       escreverFalhaAudio(bolhaAudioAtual(mid, bubble));
     });
   }
