@@ -1297,6 +1297,17 @@ Rotas: `backup-completo.xlsx` Â· `backup-abertos.zip` Â· `congelamento-statu
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### Zap ensaio — transcrição de áudio · 19/12/2026
+
+| | |
+|---|---|
+| **Pedido** | A prévia já está no ensaio. Colocar no mesmo ensaio a correção da transcrição do PR 513. **Não** mandar à loja. PC2 **não** mexido. **Não** enviar mensagem. Transcrição **não** entra no pacote da loja. |
+| **Onde** | Só ensaio, `zap-teste`, pasta `E:\projetos\zap teste\agro-consulta`. |
+| **O que entrou** | A conta das 4 conexões saiu. Continua um áudio por vez. Quando o texto chega, a conversa atualiza. Commit da correção `cc549998`, em cima de `d2925ca9`. |
+| **Ouvinte** | Neste PC faltava o ouvinte. Entrou só no ensaio: biblioteca e modelo em `var/wa-audio-modelo`. Áudio falado de prova, sem WhatsApp, virou «Bom dia, tem racão.» |
+| **No ar** | 8011 religada às 14:51 (horário de Brasília) com `run_zap_teste.py`. Ponte do ensaio não reiniciada. Túnel 200. Fila do «oi» travada. Interruptor «Áudio → texto» ainda desligado. |
+| **Teste** | Renan pode ligar Áudio → texto em Ajustes → Recursos e mandar um áudio curto no Zap pessoal. Eu não mandei mensagem. Loja não mudou. |
+
 ### Zap ensaio — recebimento Z-API da citação · 19/12/2026
 
 | | |
