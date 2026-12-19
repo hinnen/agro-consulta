@@ -576,6 +576,8 @@ Mesma raiz `48900774` → **mesmo certificado A1 + mesmo CSC**. Cupom segue o **
 
 **Lista cadastro — foto (`CAD-LISTA-FOTO` · 18/12 · ✅ Live v27.26.274):** coluna à esquerda do nome; menu **Colunas**; sem foto = logo da loja na lista (não grava no produto); `w=64`.
 
+**Foto não some ao salvar (`FOTO-SALVAR-MANTER` · 19/12 · 🟢 pronto para envio v27.26.277):** primeira foto grava; salvar cadastro/código da nota **não apaga** foto recém-colada. Sem migrate. Loja ainda v27.26.276.
+
 **Duas telas â€” nÃ£o confundir:**
 
 
@@ -635,6 +637,7 @@ Env opcional: `AGRO_NOVO_PRODUTO_COD_MIN` (piso da sequÃªncia; padrÃ£o **401
 ### 4.7 Entrada de nota fiscal
 
 - **Etapa produtos (18/12 · ✅ Live v27.26.276 · NF-FOTO-EDITAR-OVERLAY):** clique na **foto** = overlay arquivo/Ctrl+V (grava no cadastro); sem foto = logo. Clique no **nome** = overlay **Editar produto** do Cadastro (abas) + faixa laranja **← Voltar para a nota**. Não abre mais a tela antiga DETALHE.
+- **Foto não some (`FOTO-SALVAR-MANTER` · 19/12 · 🟢 pronto para envio v27.26.277):** depois de colar a foto na nota, o salvar do cadastro / bip da nota **não apaga** a imagem. Loja ainda v27.26.276.
 - `/entrada-nota/` â€” wizard 8 passos (fornecedor â†’ â€¦ â†’ financeiro â†’ finalizar PIN).
 - **Grade itens (`NF-GRADE-FOTO-LARGURA` · 18/12 · ✅ Live v27.26.274):** foto à esquerda, descrição ao lado (sem sobrepor); sem foto = logo da loja (não grava). Corte **v27.26.274**.
 - **Nº NF vazio (`NF-SEM-NUMERO` · 07/10):** ao confirmar fornecedor (ou no save/PIN/CP), gera código interno **`SEM-DDMM-XXXX`** — pesquisável no Contas a pagar; não parece NF real. «não tem» digitado continua válido.
@@ -1737,21 +1740,25 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 🟡 Só no teste — Foto do produto não ficava salva · 19/12
+### 🟢 CHECKLIST ÚNICO — **19/12** · PACOTE foto não ficava salva · 🟢 **pronto para envio à produção**
 
-| Pacote | Status | Migrate | O quê |
-| ------ | ------ | ------- | ----- |
-| **FOTO-SALVAR-MANTER** | 🟡 **só no teste** | **NÃO** | Foto colada no Cadastro ou na Entrada de NF **não some** ao salvar o produto / gravar código da nota. |
+| # | Pacote (palavras de loja) | Migrate | Status |
+| - | ------------------------- | ------- | ------ |
+| 1 | **Foto não some ao salvar** — colar no Cadastro ou na Entrada de NF e salvar o produto: a foto **fica**. Primeira foto também grava. | **NÃO** | 🟢 **pronto para envio à produção** · alvo **v27.26.277** |
 
-**Causa (loja):** o Cadastro mandava a foto no «Salvar no Agro» sem dizer se era **trocar** ou **manter**. Sem foto antiga, o sistema **ignorava** a foto nova. Se colava a foto na nota e em seguida salvava o cadastro (ou o bip da nota gravava o produto), a gravação **sem a foto no pedido** podia **apagar** a que tinha acabado de entrar.
+**Loja agora:** v27.26.276 @ `24b3d170`. **Origem teste:** `21defe7a`. **Não** merge `teste`. Sem tabela nova.
 
-**Correção:** Cadastro passa a marcar **trocar / manter / remover**. Na hora de gravar, se não pediu trocar, **fica a foto que já está no banco** (outro PC / outra tela).
+**Causa:** o Cadastro mandava a foto no «Salvar no Agro» sem dizer se era **trocar** ou **manter**. Sem foto antiga, o sistema **ignorava** a nova. Colar na nota e em seguida salvar o cadastro (ou o bip da nota) **podia apagar** a que tinha acabado de entrar.
 
-**Prova:** 6 testes (modal antigo não apaga · NF sem delivery não apaga · primeira foto com trocar · overlay `foto_somente` · HTML `foto_acao`) — **OK** (SQLite, migrations off). Sem migrate.
+**Correção:** Cadastro marca **trocar / manter / remover**. Se o pedido não pediu trocar, **fica a foto do banco**.
 
-**Não comprovado:** Chrome na loja; dois PCs ao mesmo tempo; colar foto de verdade.
+**Corte:** `cf8b7002` sobre `24b3d170`. Script `scripts/cutover_loja_checklist_1912_foto_salvar.sh` (dry `DRY_OK`). Docs `docs/DEPLOY-PREP-CHECKLIST-1912-foto-salvar.md` · volta `docs/ROLLBACK-CHECKLIST-1912-foto-salvar.md` → `24b3d170`.
 
-**Produção:** não enviado.
+**Prova (passo 2):** 6 testes OK (SQLite, sem migrate): modal antigo não apaga · NF sem foto no pedido não apaga · primeira foto com trocar · HTML `foto_acao` · overlay só-foto. Dry do corte OK. PIN **9999** não foi preciso (salvar overlay não pede PIN).
+
+**Não comprovado:** Chrome na loja; colar foto de verdade; dois PCs ao mesmo tempo; venda.
+
+**Loja:** ainda **não**. Só frase + senha. Fora: Zap horário/ponte · RT-SN · NCM em massa · resto só-teste.
 
 ### Zap loja — Esperando badge + som · ✅ Live · 18/12/2026
 

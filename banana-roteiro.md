@@ -1,6 +1,6 @@
 # BANANA ROTEIRO — ler isto **antes** do `banana.md`
 
-**Só no teste (19/12 · foto não ficava):** Cadastro/NF não apaga foto recém-colada. Sem migrate. Ver CHECKPOINT.
+**Pronto p/ produção (19/12 · foto não ficava):** Cadastro/NF não apaga foto recém-colada. v27.26.277 @ `21defe7a`. Sem migrate. Loja ainda v27.26.276. Ver CHECKLIST ÚNICO.
 
 **No ar (18/12c · v27.26.276):** Entrada NF foto overlay + Editar produto. Corte `24b3d170` sobre `c0554758`. Render `dep-dcipunvlk1mc73dmq3lg` Live **18:04 (São Paulo)**. Sem migrate. `/healthz` 200. PDV **v27.26.276**. Ctrl+F5. Ver CHECKPOINT.
 
