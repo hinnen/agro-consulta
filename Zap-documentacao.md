@@ -26,6 +26,8 @@ Atualizado **19/12/2026**.
 
 19/12 ~15:00: o pacote `a8b0a8a1` ainda não vai à loja. No ensaio entraram os dois acertos do texto do áudio: a conversa aberta não recarrega quando o texto fica pronto, e a tela busca o texto sem remontar. 8011 religada. Ponte do ensaio não reiniciada. PC2 não mudou. Eu não mandei mensagem.
 
+19/12 ~15:10: Renan viu o texto do áudio no ensaio e disse que parece normal. Entrou o acerto do giro ao trocar ou reabrir a conversa. 8011 religada. Ponte do ensaio não reiniciada. PC2 não mudou. Eu não mandei mensagem. Ainda **não** vai à loja.
+
 19/12 ~14:15: o ensaio mandava mensagem e não recebia. A reação pelo Zap do ensaio não foi testada, porque a mensagem não chegou. A reação do celular do cliente não apareceu no ensaio. A sessão velha do ensaio foi guardada. A página voltou a mostrar o QR. Receber só depois do Renan ler o QR com o Zap pessoal. Não é o número da loja.
 
 19/12: no ensaio, o X da mensagem enviada pergunta no cartão do Zap. A 8011 foi religada só no ensaio para a página pedir o código novo. Ponte do ensaio continua desligada e a fila continua travada. Na loja, o apagar ainda espera a ponte antiga; a loja envia pela Z-API. O ensaio já manda esse apagar para a Z-API quando a loja estiver nesse modo. A loja não mudou.
