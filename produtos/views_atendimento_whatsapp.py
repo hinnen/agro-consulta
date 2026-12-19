@@ -506,8 +506,14 @@ def api_atendimento_whatsapp_mensagens(request):
                 "abandonados": abandonados_entre(ids),
             }
         )
+    from produtos.atendimento_whatsapp_bot_config import carregar_bot_leve
+
     return JsonResponse(
-        {"ok": True, "mensagens": listar_mensagens(conversa_id=cid, after_id=after_id, limit=limit)}
+        {
+            "ok": True,
+            "mensagens": listar_mensagens(conversa_id=cid, after_id=after_id, limit=limit),
+            "audio_texto_id": _id_audio_texto(carregar_bot_leve()),
+        }
     )
 
 

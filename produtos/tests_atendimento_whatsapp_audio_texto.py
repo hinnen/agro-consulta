@@ -80,6 +80,17 @@ class AudioTextoTests(SimpleTestCase):
 
         self.assertNotIn("_bump_msg_rev", inspect.getsource(_gravar_texto))
 
+    def test_tela_busca_texto_do_audio_sem_remontar(self):
+        from pathlib import Path
+
+        raiz = Path(__file__).resolve().parents[1]
+        js = (raiz / "produtos/static/produtos/js/atendimento_whatsapp.js").read_text(encoding="utf-8")
+        views = (raiz / "produtos/views_atendimento_whatsapp.py").read_text(encoding="utf-8")
+        self.assertIn("function idsTextoAudioPendentes()", js)
+        self.assertIn("atualizarTextosAudio();", js)
+        self.assertNotIn("var ids = Object.keys(girosAudio);", js)
+        self.assertIn('"audio_texto_id": _id_audio_texto(carregar_bot_leve())', views)
+
     def test_arquivo_ausente_nao_sai_da_maquina(self):
         self.assertEqual(transcrever_arquivo(""), "")
         self.assertEqual(transcrever_arquivo(r"E:\nao-existe-audio-agro.ogg"), "")

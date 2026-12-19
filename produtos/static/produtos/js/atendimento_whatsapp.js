@@ -1763,9 +1763,11 @@
     }).then(function (j) {
       if (idSnap !== convId || seqSnap !== convAbreSeq) return;
       var rows = (j && j.mensagens) || [];
+      if (j && j.audio_texto_id != null) audioTextoId = Number(j.audio_texto_id || 0);
       pintarMsgs(rows, false);
       guardarMsgs(idSnap, rows, false);
       if (rows.length) afterId = rows[rows.length - 1].id;
+      atualizarTextosAudio();
     });
   }
 
@@ -2794,9 +2796,11 @@
           return;
         }
         var rows = j.mensagens || [];
+        if (j.audio_texto_id != null) audioTextoId = Number(j.audio_texto_id || 0);
         pintarMsgs(rows, false);
         guardarMsgs(convId, rows, false);
         if (rows.length) afterId = rows[rows.length - 1].id;
+        atualizarTextosAudio();
         rows.forEach(function (m) {
           if (m.direcao === 'in' && m.id > lastSeenIn) lastSeenIn = m.id;
         });
@@ -3072,13 +3076,39 @@
     });
   }
 
+  function idsTextoAudioPendentes() {
+    var vistos = {};
+    var ids = [];
+    function por(id) {
+      id = String(id || '');
+      if (!id || id.indexOf('tmp-') === 0 || id.indexOf('previa-') === 0 || vistos[id]) return;
+      vistos[id] = 1;
+      ids.push(id);
+    }
+    Object.keys(girosAudio).forEach(por);
+    if (audioTextoId) por(audioTextoId);
+    var box = $('wa-msgs');
+    if (box) {
+      var bolhas = box.querySelectorAll('.wa-b');
+      var inicio = Math.max(0, bolhas.length - 12);
+      for (var i = bolhas.length - 1; i >= inicio; i--) {
+        var b = bolhas[i];
+        if ((b.getAttribute('data-tipo') || '') !== 'audio') continue;
+        if (bolhaTemFala(b)) continue;
+        por(b.getAttribute('data-msg-id') || '');
+      }
+    }
+    return ids.slice(0, 8);
+  }
+
   function atualizarTextosAudio() {
-    var ids = Object.keys(girosAudio);
-    if (!ids.length || !convId || !recursosWa.feat_audio_texto) return Promise.resolve();
+    if (!convId || !recursosWa.feat_audio_texto) return Promise.resolve();
+    var ids = idsTextoAudioPendentes();
+    if (!ids.length) return Promise.resolve();
     var idSnap = convId;
     var seqSnap = convAbreSeq;
     return fetchJson(
-      '/api/atendimento-whatsapp/mensagens/?conversa_id=' + idSnap + '&ids=' + ids.slice(0, 8).join(',')
+      '/api/atendimento-whatsapp/mensagens/?conversa_id=' + idSnap + '&ids=' + ids.join(',')
     ).then(function (j) {
       if (idSnap !== convId || seqSnap !== convAbreSeq || !j || !j.ok) return;
       if (!recursosWa.feat_audio_texto) {
@@ -3091,6 +3121,7 @@
         var b = document.querySelector('#wa-msgs .wa-b[data-msg-id="' + String(id) + '"]');
         if (b && !bolhaTemFala(b)) escreverFalhaAudio(b);
       });
+      revisarAudios(false);
     });
   }
 
@@ -3112,6 +3143,7 @@
     var url = '/api/atendimento-whatsapp/mensagens/?conversa_id=' + idSnap + '&after_id=' + afterSnap;
     return fetchJson(url).then(function (j) {
       if (idSnap !== convId || seqSnap !== convAbreSeq) return;
+      if (j && j.audio_texto_id != null) audioTextoId = Number(j.audio_texto_id || 0);
       var rows = (j && j.mensagens) || [];
       if (rows.length) {
         pintarMsgs(rows, true);
