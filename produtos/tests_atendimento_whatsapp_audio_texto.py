@@ -93,10 +93,11 @@ class AudioTextoTests(SimpleTestCase):
         self.assertIn("if (proximo !== convId) limparGirosAudio();", js)
         self.assertIn("|| girosAudio[id]) mostrarGiro(b);", js)
         self.assertIn("function bolhaAudioAtual(mid, antiga)", js)
-        self.assertIn("escreverFalhaAudio(bolhaAudioAtual(mid, bubble));", js)
+        self.assertIn("function soltarGiroAudio(mid, antiga)", js)
+        self.assertIn("else soltarGiroAudio(mid, bubble);", js)
         self.assertIn("if (!bubble || !recursosWa.feat_audio_texto) return;", js)
         self.assertIn("if (bolhaTemFala(bubble)) {", js)
-        self.assertIn("if (!recursosWa.feat_audio_texto) return;", js)
+        self.assertIn("if (!recursosWa.feat_audio_texto) {", js)
         bloco = js.split("function idsTextoAudioPendentes()", 1)[1].split("function atualizarTextosAudio()", 1)[0]
         self.assertLess(bloco.find("Object.keys(girosAudio)"), bloco.find("if (audioTextoId)"))
         self.assertIn('"audio_texto_id": _id_audio_texto(carregar_bot_leve())', views)
