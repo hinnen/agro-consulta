@@ -1297,6 +1297,16 @@ Rotas: `backup-completo.xlsx` Â· `backup-abertos.zip` Â· `congelamento-statu
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### Zap ensaio — pacote para a loja, ainda não enviado · 19/12/2026
+
+| | |
+|---|---|
+| **Pedido** | Renan: tirando a transcrição, juntar o resto e preparar para o Zap da loja. **Não** enviar. Sem «pode mudar o Zap» e senha. PC2 **não** mexido. |
+| **Commit** | `b1e89bce` na `zap-teste`. Base da loja `whatsapp` `5c84037e`. |
+| **Sobe depois, se ele mandar** | Cartão ao apagar mensagem. Citação. Reação. Figurinha do painel. Prévia de foto, figurinha e status. Sem migrate. |
+| **Fica de fora** | Transcrição. Branch `cursor/transcricao-medium-20b6` não entra. Também não sobe `run_zap_teste.py` nem sessão do ensaio. |
+| **Falta** | Renan ainda não disse que olhou a prévia. No ensaio não há foto, então prévia de foto não apareceu. Loja recebe pela Z-API; o ensaio testou pela ponte pessoal. A chegada da citação e da prévia de status pela Z-API **não** foi conferida. Não mandar à loja assim. |
+
 ### Zap ensaio — prévia na citação · 19/12/2026
 
 | | |
