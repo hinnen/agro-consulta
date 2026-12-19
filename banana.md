@@ -1744,13 +1744,14 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 | Pacote | Status | Migrate | O quê |
 | ------ | ------ | ------- | ----- |
-| **FOTO-PDV-SLIM** | 🟡 **só no teste** · VERSION **27.26.279** | **NÃO** | O caixa lê o catálogo leve (`catalogo-slim` v9). Esse pacote **não trazia** a URL da foto do overlay — o PDV nem pedia a imagem (placeholder). Agora a linha slim leva `/api/produtos/foto/…?w=64`. Gravar/apagar foto zera o cache slim. Sem base64 no pacote. |
+| **FOTO-ALTURA-SAC** | 🟡 **só no teste** · VERSION **27.26.280** | **NÃO** | Saco **vertical** preenchia um quadrado com branco em volta e o contain encolhia o produto. Na **leitura** tira a faixa clara e a foto útil **encosta no topo e na base** (branco só nas laterais). Não corta o produto. Cache da miniatura `f2` + slim v10. Preview do Editar maior. |
+| **FOTO-PDV-SLIM** | 🟡 **só no teste** · VERSION **27.26.279** | **NÃO** | O caixa lê o catálogo leve (`catalogo-slim` v10). Esse pacote **não trazia** a URL da foto do overlay — o PDV nem pedia a imagem (placeholder). Agora a linha slim leva `/api/produtos/foto/…?w=64`. Gravar/apagar foto zera o cache slim. Sem base64 no pacote. |
 | **CAD-LISTA-THUMB** | 🟡 **só no teste** · VERSION **27.26.279** | **NÃO** | Lista do Cadastro: miniatura maior (coluna ~4,25rem, `w=128`), **contain** (foto inteira), sem subir a linha. |
 | **FOTO-QUAD-CONTAIN** | 🟡 **só no teste** · VERSION **27.26.278** | **NÃO** | Foto **nova** grava JPEG **1200×1200** contain + fundo branco (não corta). Miniatura cadastro `w=128` / card `w=192`. Zoom PDV e catálogo usam **1200**. Fotos **antigas**: quadrado na **leitura**. |
 
-**Causa (ensaio PcRenan):** foto do teste/GM9503 **estava no overlay** (HTTP 200). O PDV usa `produto.imagem`; o slim-v8 **não tinha** esse campo — por isso não pedia a foto.
+**Causa (ensaio PcRenan):** foto do teste/GM9503 **estava no overlay** (HTTP 200). O PDV usa `produto.imagem`; o slim-v8 **não tinha** esse campo — por isso não pedia a foto. Depois: o JPEG 1200×1200 **sem aumentar** a foto alta deixava o saco minúsculo no meio.
 
-**Conferir no PC:** Ctrl+F5 · Cadastro lista: foto preenche a linha, inteira · PDV busca o produto teste: aparece a foto (não o placeholder). Sem loja.
+**Conferir no PC:** Ctrl+F5 · Cadastro lista e Editar: saco chega perto do topo/base do quadro · PDV busca + zoom: mesma coisa. Sem loja.
 
 ### 🟢 CHECKLIST ÚNICO — **19/12** · PACOTE foto não ficava salva · 🟢 **pronto para envio à produção**
 

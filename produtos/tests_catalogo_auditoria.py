@@ -135,7 +135,7 @@ class FotoVersaoEThumbTests(SimpleTestCase):
 
         u = url_foto_produto("123", 0, v="abc123", w=192)
         self.assertIn("w=192", u)
-        self.assertIn("v=abc123", u)
+        self.assertIn("v=f2abc123", u)
 
 
 class CatalogoJsSmokeTests(SimpleTestCase):

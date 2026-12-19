@@ -29,13 +29,38 @@ class FotoProdutoQuadradaTests(TestCase):
         self.assertEqual(mime, "image/jpeg")
         im = Image.open(io.BytesIO(out))
         self.assertEqual(im.size, (1200, 1200))
-        # Centro (produto) verde; canto (faixa) branco — não cortou.
+        # Paisagem: preenche a largura; faixa só em cima/baixo.
         centro = im.getpixel((600, 600))[:3]
         canto = im.getpixel((20, 20))[:3]
+        topo_meio = im.getpixel((600, 20))[:3]
         self.assertGreater(centro[1], 100)
         self.assertLess(centro[0], 80)
         self.assertGreater(canto[0], 240)
         self.assertGreater(canto[1], 240)
+        self.assertGreater(topo_meio[0], 240)
+
+    def test_vertical_preenche_altura(self):
+        out, _mime = foto_produto_quadrada(_retangulo_png(400, 800, (20, 140, 60)))
+        im = Image.open(io.BytesIO(out))
+        self.assertEqual(im.size, (1200, 1200))
+        # Topo e base no centro = produto; cantos = faixa lateral.
+        self.assertGreater(im.getpixel((600, 8))[1], 100)
+        self.assertGreater(im.getpixel((600, 1192))[1], 100)
+        self.assertGreater(im.getpixel((8, 8))[0], 240)
+        self.assertGreater(im.getpixel((8, 600))[0], 240)
+
+    def test_quadrado_antigo_tira_faixa_e_preenche(self):
+        """Foto alta colada num 1200 com branco em volta (thumbnail sem upscale)."""
+        canvas = Image.new("RGB", (1200, 1200), (255, 255, 255))
+        prod = Image.new("RGB", (450, 900), (20, 140, 60))
+        canvas.paste(prod, ((1200 - 450) // 2, (1200 - 900) // 2))
+        buf = io.BytesIO()
+        canvas.save(buf, format="JPEG", quality=92)
+        out, _mime = foto_produto_quadrada(buf.getvalue())
+        im = Image.open(io.BytesIO(out))
+        self.assertGreater(im.getpixel((600, 12))[1], 80)
+        self.assertGreater(im.getpixel((600, 1188))[1], 80)
+        self.assertGreater(im.getpixel((10, 10))[0], 230)
 
     def test_compressao_delivery_sempre_quadrado(self):
         import base64

@@ -4910,7 +4910,7 @@
                     '" data-cart-row="1" data-cart-row-index="' +
                     cartIndex +
                     '">' +
-                    '  <span class="relative h-12 w-12 shrink-0 cursor-zoom-in overflow-hidden rounded-lg border-2 border-slate-200 bg-slate-50 outline-none focus-visible:ring-2 focus-visible:ring-emerald-400" data-pdv-photo-zoom="' +
+                    '  <span class="relative h-14 w-14 shrink-0 cursor-zoom-in overflow-hidden rounded-lg border-2 border-slate-200 bg-white outline-none focus-visible:ring-2 focus-visible:ring-emerald-400" data-pdv-photo-zoom="' +
                     escapeHtml(imgUrl) +
                     '" tabindex="0" role="button" title="Ampliar foto (Enter)">' +
                     '    <img src="' +

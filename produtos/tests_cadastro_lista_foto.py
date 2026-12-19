@@ -16,7 +16,7 @@ class CadastroListaFotoTests(TestCase):
         i_nome = html.find('data-sort="nome"')
         self.assertGreater(i_foto, 0)
         self.assertGreater(i_nome, i_foto)
-        self.assertIn("cadastro_erp_panel.js' %}?v=37", html)
+        self.assertIn("cadastro_erp_panel.js' %}?v=38", html)
         self.assertIn("img/agro-mais-logo-buscador.png", html)
         self.assertIn("PLACEHOLDER_PRODUTO", html)
         self.assertIn("cadastro-foto-thumb", html)

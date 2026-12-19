@@ -236,7 +236,7 @@ def produto_agro_para_row(
 
 
 # v9: URL da foto do overlay (sem base64). v8: inativo sai da lista.
-PDV_CATALOGO_SLIM_VERSAO = 9
+PDV_CATALOGO_SLIM_VERSAO = 10
 
 
 def invalidar_cache_catalogo_slim_pdv() -> None:

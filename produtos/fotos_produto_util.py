@@ -131,7 +131,9 @@ def url_foto_produto(
         if 48 <= ww <= 1200:
             q += f"&w={ww}"
     if v:
-        q += f"&v={str(v)[:16]}"
+        from produtos.catalogo_delivery_util import FOTO_QUAD_REV
+
+        q += f"&v={str(FOTO_QUAD_REV + str(v))[:16]}"
     return base + q
 
 

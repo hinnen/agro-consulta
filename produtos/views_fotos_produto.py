@@ -128,11 +128,16 @@ def produto_foto_bytes(request, produto_id: str):
     raw, mime = bytes_e_mime_do_slot(d, indice)
     if not raw:
         return HttpResponse(status=404)
-    from produtos.catalogo_delivery_util import FOTO_PRODUTO_LADO, FOTO_PRODUTO_QUALIDADE, foto_produto_quadrada
+    from produtos.catalogo_delivery_util import (
+        FOTO_PRODUTO_LADO,
+        FOTO_PRODUTO_QUALIDADE,
+        FOTO_QUAD_REV,
+        foto_produto_quadrada,
+    )
     from django.core.cache import cache
 
     lado_out = w or FOTO_PRODUTO_LADO
-    cache_key = f"agro:foto_sq:{pid}:{indice}:{lado_out}:{v or 'x'}"
+    cache_key = f"agro:foto_sq:{FOTO_QUAD_REV}:{pid}:{indice}:{lado_out}:{v or 'x'}"
     cached = cache.get(cache_key) if v else None
     if isinstance(cached, (bytes, bytearray)) and cached:
         raw, mime = bytes(cached), "image/jpeg"

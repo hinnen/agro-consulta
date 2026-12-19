@@ -205,6 +205,9 @@ def _strip_data_url(raw: str) -> tuple[str, str]:
 FOTO_PRODUTO_LADO = 1200
 FOTO_PRODUTO_QUALIDADE = 82
 FOTO_PRODUTO_FUNDO = (255, 255, 255)
+# Leitura/gravação: tira faixa clara do quadrado antigo e preenche o lado (saco vertical).
+FOTO_QUAD_REV = "f2"
+FOTO_FAIXA_LIMIAR = 248
 
 
 def _rgb_sobre_fundo(im, fundo: tuple[int, int, int] = FOTO_PRODUTO_FUNDO):
@@ -222,6 +225,44 @@ def _rgb_sobre_fundo(im, fundo: tuple[int, int, int] = FOTO_PRODUTO_FUNDO):
     return im.convert("RGB")
 
 
+def _cortar_faixa_clara(im, limiar: int = FOTO_FAIXA_LIMIAR):
+    """Tira margem quase branca (quadrado antigo). Não corta o desenho do produto."""
+    w, h = im.size
+    if w < 8 or h < 8:
+        return im
+    mask = im.convert("L").point(lambda p, lim=limiar: 0 if p >= lim else 255)
+    bbox = mask.getbbox()
+    if not bbox:
+        return im
+    l, t, r, b = bbox
+    cw, ch = r - l, b - t
+    if cw < w * 0.12 or ch < h * 0.12:
+        return im
+    if cw >= w * 0.97 and ch >= h * 0.97:
+        return im
+    pad = 2
+    l = max(0, l - pad)
+    t = max(0, t - pad)
+    r = min(w, r + pad)
+    b = min(h, b + pad)
+    return im.crop((l, t, r, b))
+
+
+def _preencher_lado(im, lado: int):
+    """Contain com aumento: o lado maior fica igual a ``lado`` (saco vertical preenche a altura)."""
+    from PIL import Image
+
+    w, h = im.size
+    if w <= 0 or h <= 0:
+        return im
+    ratio = min(lado / float(w), lado / float(h))
+    nw = max(1, int(round(w * ratio)))
+    nh = max(1, int(round(h * ratio)))
+    if (nw, nh) == (w, h):
+        return im
+    return im.resize((nw, nh), Image.Resampling.LANCZOS)
+
+
 def foto_produto_quadrada(
     raw: bytes,
     *,
@@ -229,7 +270,7 @@ def foto_produto_quadrada(
     qualidade: int = FOTO_PRODUTO_QUALIDADE,
     fundo: tuple[int, int, int] = FOTO_PRODUTO_FUNDO,
 ) -> tuple[bytes, str]:
-    """JPEG quadrado: a foto inteira cabe (contain), sem cortar; faixa no fundo branco do PDV."""
+    """JPEG quadrado: produto inteiro; vertical encosta no topo e na base; faixa só nas laterais."""
     if not raw:
         return b"", "image/jpeg"
     lado = max(48, min(1200, int(lado or FOTO_PRODUTO_LADO)))
@@ -239,7 +280,8 @@ def foto_produto_quadrada(
         from PIL import Image
 
         im = _rgb_sobre_fundo(Image.open(BytesIO(raw)), fundo)
-        im.thumbnail((lado, lado), Image.Resampling.LANCZOS)
+        im = _cortar_faixa_clara(im)
+        im = _preencher_lado(im, lado)
         canvas = Image.new("RGB", (lado, lado), fundo)
         x = (lado - im.width) // 2
         y = (lado - im.height) // 2
