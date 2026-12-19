@@ -777,18 +777,22 @@ def reacoes_de_zapi(corpo: dict) -> list[dict]:
         corpo_bloco = bloco.get("body") if isinstance(bloco.get("body"), dict) else {}
         if not emoji:
             emoji = _emoji_reacao_zapi(
-                bloco.get("reaction")
+                bloco.get("value")
+                or bloco.get("reaction")
                 or bloco.get("emoji")
                 or bloco.get("message")
                 or bloco.get("text")
+                or corpo_bloco.get("value")
                 or corpo_bloco.get("message")
                 or corpo_bloco.get("emoji")
                 or ""
             )
         if not alvo:
+            ref_omni = bloco.get("referenced_message") if isinstance(bloco.get("referenced_message"), dict) else {}
             alvo = str(
                 bloco.get("message_id_reply")
                 or bloco.get("messageIdReply")
+                or ref_omni.get("identifier")
                 or corpo_bloco.get("id")
                 or corpo_bloco.get("messageId")
                 or bloco.get("referencedMessageId")

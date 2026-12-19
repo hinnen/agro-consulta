@@ -1588,8 +1588,12 @@ class FilaEResumoTests(SimpleTestCase):
                 "contents": [
                     {
                         "type": "REACTION",
-                        "message": "💚",
+                        "value": "💚",
                         "message_id_reply": "MSGLOJA999",
+                        "referenced_message": {
+                            "identifier": "MSGLOJA999",
+                            "message_id": "WAIDCURTO",
+                        },
                     }
                 ],
             }
