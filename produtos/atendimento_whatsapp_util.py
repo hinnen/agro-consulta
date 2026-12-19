@@ -694,6 +694,8 @@ def completar_texto_citacao(conv, reply_wa_id: str, reply_texto: str, reply_de_s
         elif not texto or texto in ("Mensagem", "Status"):
             texto = _rotulo_mensagem_citada(alvo)
         return wid, texto[:200], False
+    if WhatsAppStatusAgro.objects.filter(wa_id=wid).exists():
+        de_status = True
     if de_status:
         if not texto:
             texto = "Status"
@@ -791,7 +793,7 @@ def entradas_de_zapi(corpo: dict) -> list[dict]:
             mime = mime_url
             if not texto and tipo_midia == "audio":
                 texto = "[áudio]"
-    if reacoes_de_zapi(corpo):
+    if reacoes_de_zapi(corpo) or reacao_citada_de_zapi(corpo):
         return []
     cit = citacao_de_zapi(corpo)
     reply_b64 = ""
@@ -955,6 +957,38 @@ def _emoji_reacao_zapi(valor) -> str:
     return str(valor or "").strip()[:8]
 
 
+def _ids_reacao(*valores) -> list[str]:
+    saida: list[str] = []
+    for valor in valores:
+        wid = _id_citacao_zapi(valor)
+        if wid and wid not in saida:
+            saida.append(wid)
+    return saida
+
+
+def _ids_alvo_bloco_zapi(bloco: dict) -> list[str]:
+    if not isinstance(bloco, dict):
+        return []
+    ref = bloco.get("referenced_message") if isinstance(bloco.get("referenced_message"), dict) else {}
+    if not ref and isinstance(bloco.get("referencedMessage"), dict):
+        ref = bloco.get("referencedMessage")
+    corpo_bloco = bloco.get("body") if isinstance(bloco.get("body"), dict) else {}
+    return _ids_reacao(
+        bloco.get("message_id_reply"),
+        bloco.get("messageIdReply"),
+        bloco.get("integration_id_reply"),
+        bloco.get("integrationIdReply"),
+        ref.get("identifier"),
+        ref.get("messageId"),
+        ref.get("message_id"),
+        ref.get("id"),
+        corpo_bloco.get("id"),
+        corpo_bloco.get("messageId"),
+        bloco.get("referencedMessageId"),
+        bloco.get("messageId"),
+    )
+
+
 def reacoes_de_zapi(corpo: dict) -> list[dict]:
     """Reação do webhook. Não vira bolha de conversa."""
     if not isinstance(corpo, dict):
@@ -964,12 +998,12 @@ def reacoes_de_zapi(corpo: dict) -> list[dict]:
         return []
     meta = msg.get("metadata") if isinstance(msg.get("metadata"), dict) else {}
     emoji = ""
-    alvo = ""
+    ids: list[str] = []
     reac = msg.get("reaction") if isinstance(msg.get("reaction"), dict) else None
     if reac:
         emoji = _emoji_reacao_zapi(reac.get("value") if "value" in reac else reac)
-        ref = reac.get("referencedMessage") if isinstance(reac.get("referencedMessage"), dict) else {}
-        alvo = str(ref.get("messageId") or ref.get("id") or reac.get("messageId") or "").strip()
+        ids.extend(_ids_alvo_bloco_zapi(reac))
+        ids = _ids_reacao(*ids)
     contents = msg.get("contents") if isinstance(msg.get("contents"), list) else []
     for bloco in contents:
         if not isinstance(bloco, dict):
@@ -990,21 +1024,278 @@ def reacoes_de_zapi(corpo: dict) -> list[dict]:
                 or corpo_bloco.get("emoji")
                 or ""
             )
-        if not alvo:
-            ref_omni = bloco.get("referenced_message") if isinstance(bloco.get("referenced_message"), dict) else {}
-            alvo = str(
-                bloco.get("message_id_reply")
-                or bloco.get("messageIdReply")
-                or ref_omni.get("identifier")
-                or corpo_bloco.get("id")
-                or corpo_bloco.get("messageId")
-                or bloco.get("referencedMessageId")
-                or ""
-            ).strip()
-    if not alvo:
+        ids = _ids_reacao(*ids, *_ids_alvo_bloco_zapi(bloco))
+    if not ids:
         return []
-    de_mim = bool(meta.get("from_me") or msg.get("fromMe"))
-    return [{"target_wa_id": alvo[:80], "emoji": emoji, "de_mim": de_mim}]
+    de_mim = bool(meta.get("from_me") or msg.get("fromMe") or corpo.get("fromMe"))
+    return [{"target_wa_id": ids[0], "target_ids": ids, "emoji": emoji, "de_mim": de_mim}]
+
+
+def _so_emoji_reacao(texto: str) -> bool:
+    t = str(texto or "").strip()
+    if not t or len(t) > 12:
+        return False
+    return not any(ch.isalnum() or ch.isspace() for ch in t)
+
+
+def _texto_zapi_sem_midia(corpo: dict) -> str:
+    if not isinstance(corpo, dict):
+        return ""
+    msg = corpo.get("message") if isinstance(corpo.get("message"), dict) else corpo
+    if not isinstance(msg, dict):
+        return ""
+    texto = ""
+    contents = msg.get("contents") if isinstance(msg.get("contents"), list) else []
+    for bloco in contents:
+        if not isinstance(bloco, dict):
+            continue
+        tipo = str(bloco.get("type") or "").strip().upper()
+        if tipo in {"AUDIO", "IMAGE", "VIDEO", "DOCUMENT", "STICKER", "REACTION", "REACTION_MESSAGE"}:
+            if tipo not in {"REACTION", "REACTION_MESSAGE"}:
+                return ""
+            continue
+        for chave in ("message", "text", "caption", "body"):
+            valor = bloco.get(chave)
+            if isinstance(valor, dict):
+                valor = valor.get("message") or valor.get("text") or ""
+            if str(valor or "").strip():
+                texto = str(valor).strip()
+                break
+        if texto:
+            break
+    if not texto:
+        bruto = msg.get("text") if msg.get("text") is not None else msg.get("body")
+        if isinstance(bruto, dict):
+            texto = str(bruto.get("message") or bruto.get("text") or "")
+        else:
+            texto = str(bruto or "")
+    return str(texto or "").strip()
+
+
+def _ids_citacao_zapi(corpo: dict) -> list[str]:
+    if not isinstance(corpo, dict):
+        return []
+    msg = corpo.get("message") if isinstance(corpo.get("message"), dict) else corpo
+    if not isinstance(msg, dict):
+        return []
+    ids: list[str] = []
+    for lista in (
+        msg.get("contents") if isinstance(msg.get("contents"), list) else [],
+        msg.get("attachments") if isinstance(msg.get("attachments"), list) else [],
+    ):
+        for bloco in lista:
+            ids = _ids_reacao(*ids, *_ids_alvo_bloco_zapi(bloco if isinstance(bloco, dict) else {}))
+    ids = _ids_reacao(
+        *ids,
+        msg.get("referenceMessageId"),
+        corpo.get("referenceMessageId"),
+        msg.get("message_id_reply"),
+    )
+    return ids
+
+
+def reacao_citada_de_zapi(corpo: dict) -> dict | None:
+    """Emoji sozinho citando outra mensagem. A loja às vezes manda a reação assim."""
+    if reacoes_de_zapi(corpo):
+        return None
+    if not _so_emoji_reacao(_texto_zapi_sem_midia(corpo)):
+        return None
+    ids = _ids_citacao_zapi(corpo)
+    if not ids:
+        return None
+    msg = corpo.get("message") if isinstance(corpo.get("message"), dict) else corpo
+    meta = msg.get("metadata") if isinstance(msg, dict) and isinstance(msg.get("metadata"), dict) else {}
+    de_mim = bool(
+        (meta or {}).get("from_me")
+        or (msg.get("fromMe") if isinstance(msg, dict) else False)
+        or corpo.get("fromMe")
+    )
+    return {
+        "target_wa_id": ids[0],
+        "target_ids": ids,
+        "emoji": _texto_zapi_sem_midia(corpo)[:8],
+        "de_mim": de_mim,
+    }
+
+
+def _quem_avisou_zapi(corpo: dict) -> dict:
+    vazio = {"jid": "", "telefone": "", "jid_lid": "", "nome": "", "de_mim": False, "wa_id": "", "ts": None}
+    if not isinstance(corpo, dict):
+        return vazio
+    msg = corpo.get("message") if isinstance(corpo.get("message"), dict) else corpo
+    if not isinstance(msg, dict):
+        return vazio
+    meta = msg.get("metadata") if isinstance(msg.get("metadata"), dict) else {}
+    _url, _canal, _secret, numero_loja, _token = zapi_cfg()
+    loja = _telefone_zapi(numero_loja)
+
+    def _pessoa(valor: str) -> tuple[str, str]:
+        s = str(valor or "").strip()
+        if s.endswith("@lid"):
+            return "", s
+        return _telefone_zapi(s), ""
+
+    sender = msg.get("sender") if isinstance(msg.get("sender"), dict) else {}
+    recipient = msg.get("recipient") if isinstance(msg.get("recipient"), dict) else {}
+    sender_id, sender_lid = _pessoa(str(sender.get("identifier") or ""))
+    recip_id, recip_lid = _pessoa(str(recipient.get("identifier") or ""))
+    phone, phone_lid = _pessoa(str(msg.get("phone") or corpo.get("phone") or ""))
+    jid_lid = sender_lid or recip_lid or phone_lid
+    de_mim = bool(meta.get("from_me") or msg.get("fromMe") or corpo.get("fromMe") or (loja and sender_id == loja))
+    if de_mim:
+        telefone = recip_id or phone
+        if loja and telefone == loja:
+            telefone = sender_id if sender_id != loja else ""
+    else:
+        telefone = sender_id or phone
+        if loja and telefone == loja:
+            de_mim = True
+            telefone = recip_id or phone
+            if telefone == loja:
+                telefone = ""
+    nome = str((sender.get("name") if not de_mim else "") or "")
+    if nome == telefone:
+        nome = ""
+    return {
+        "jid": (telefone + "@s.whatsapp.net") if telefone else jid_lid,
+        "telefone": telefone,
+        "jid_lid": jid_lid,
+        "nome": nome,
+        "de_mim": de_mim,
+        "wa_id": str(msg.get("_id") or msg.get("messageId") or msg.get("id") or corpo.get("messageId") or "")[:80],
+        "ts": _ts_envio_zapi(msg),
+    }
+
+
+def achar_mensagem_por_wa_ids(ids) -> WhatsAppMensagemAgro | None:
+    vistos: list[str] = []
+    for bruto in ids or []:
+        wid = _id_citacao_zapi(bruto)
+        if not wid or wid in vistos:
+            continue
+        vistos.append(wid)
+        m = (
+            WhatsAppMensagemAgro.objects.filter(wa_id=wid)
+            .exclude(tipo_midia="reaction")
+            .select_related("conversa")
+            .first()
+        )
+        if m is not None:
+            return m
+    return None
+
+
+def gravar_reacao_de_status(
+    *,
+    jid: str,
+    telefone: str = "",
+    jid_lid: str = "",
+    nome: str = "",
+    emoji: str = "",
+    status_wa_id: str = "",
+    evento_wa_id: str = "",
+    ts=None,
+    de_mim: bool = False,
+    reply_midia_b64: str = "",
+    reply_mime: str = "",
+    reply_tipo_midia: str = "",
+) -> WhatsAppMensagemAgro | None:
+    """Reação do cliente num status. Aparece na conversa como Status, com a foto se houver."""
+    em = str(emoji or "").strip()[:8]
+    alvo = _id_citacao_zapi(status_wa_id)
+    if not em or not alvo or de_mim:
+        return None
+    if not (jid or telefone or jid_lid):
+        return None
+    st = WhatsAppStatusAgro.objects.filter(wa_id=alvo).first()
+    tem_foto = bool((reply_midia_b64 or "").strip()) or bool(st and str(getattr(st.arquivo, "name", "") or ""))
+    tipo = (reply_tipo_midia or (st.tipo_midia if st else "") or "").strip().lower()
+    if tem_foto and tipo == "sticker":
+        rotulo = "Status · [figurinha]"
+    elif tem_foto:
+        rotulo = "Status · [imagem]"
+    else:
+        rotulo = "Status"
+    evento = _id_citacao_zapi(evento_wa_id) or ("rst-" + alvo)[:80]
+    msg, err = processar_entrada(
+        jid=jid or (telefone + "@s.whatsapp.net" if telefone else jid_lid),
+        texto=em,
+        nome=nome,
+        wa_id=evento,
+        de_mim=False,
+        ts=ts,
+        telefone=telefone,
+        jid_lid=jid_lid,
+        reply_wa_id=alvo,
+        reply_texto=rotulo,
+        reply_de_status=True,
+        reply_midia_b64=reply_midia_b64,
+        reply_mime=reply_mime,
+        reply_tipo_midia=reply_tipo_midia or ("image" if tem_foto else ""),
+        historico=True,
+    )
+    if err == "duplicada":
+        return WhatsAppMensagemAgro.objects.filter(wa_id=evento).first()
+    if err or msg is None:
+        return None
+    conv = msg.conversa
+    conv.ultima_em = timezone.now()
+    conv.ultima_preview = _preview(msg.texto)
+    conv.nao_lidas = int(conv.nao_lidas or 0) + 1
+    conv.aguardando_loja = True
+    conv.save(update_fields=["ultima_em", "ultima_preview", "nao_lidas", "aguardando_loja"])
+    _bump_msg_rev(conv)
+    return msg
+
+
+def receber_reacoes_zapi(corpo: dict) -> int:
+    """Grava reação de conversa ou de status. Não manda WhatsApp."""
+    avisos = list(reacoes_de_zapi(corpo))
+    citada = reacao_citada_de_zapi(corpo)
+    if citada:
+        avisos.append(citada)
+    if not avisos:
+        return 0
+    quem = _quem_avisou_zapi(corpo)
+    cit = citacao_de_zapi(corpo)
+    previa_b64 = ""
+    if cit.get("reply_url"):
+        bruto = _baixar_https_bytes(str(cit.get("reply_url") or ""))
+        if bruto:
+            previa_b64 = base64.b64encode(bruto).decode("ascii")
+    n = 0
+    for reac in avisos:
+        ids = list(reac.get("target_ids") or [])
+        if reac.get("target_wa_id"):
+            ids = _ids_reacao(reac.get("target_wa_id"), *ids)
+        alvo = achar_mensagem_por_wa_ids(ids)
+        if alvo is not None:
+            aplicar_reacao_wa(
+                target_wa_id=alvo.wa_id,
+                emoji=str(reac.get("emoji") or ""),
+                from_me=bool(reac.get("de_mim") or quem.get("de_mim")),
+            )
+            n += 1
+            continue
+        if quem.get("de_mim"):
+            n += 1
+            continue
+        status_id = ids[0] if ids else ""
+        gravar_reacao_de_status(
+            jid=str(quem.get("jid") or ""),
+            telefone=str(quem.get("telefone") or ""),
+            jid_lid=str(quem.get("jid_lid") or ""),
+            nome=str(quem.get("nome") or ""),
+            emoji=str(reac.get("emoji") or ""),
+            status_wa_id=status_id,
+            evento_wa_id=str(quem.get("wa_id") or ""),
+            ts=quem.get("ts"),
+            reply_midia_b64=previa_b64,
+            reply_mime=str(cit.get("reply_mime") or ""),
+            reply_tipo_midia=str(cit.get("reply_tipo_midia") or ""),
+        )
+        n += 1
+    return n
 
 
 def _agendar_envio_zapi(m: WhatsAppMensagemAgro) -> None:
@@ -3151,12 +3442,13 @@ def aplicar_reacao_wa(
     jid: str = "",
     telefone: str = "",
     jid_lid: str = "",
+    target_ids=None,
 ) -> WhatsAppMensagemAgro | None:
     """Grava reação no alvo (entrada do cliente ou eco). Não cria bolha."""
-    wid = (target_wa_id or "").strip()[:80]
-    if not wid:
+    ids = _ids_reacao(target_wa_id, *(target_ids or []))
+    if not ids:
         return None
-    m = WhatsAppMensagemAgro.objects.filter(wa_id=wid).select_related("conversa").first()
+    m = achar_mensagem_por_wa_ids(ids)
     if m is None:
         return None
     em = str(emoji or "").strip()[:8]

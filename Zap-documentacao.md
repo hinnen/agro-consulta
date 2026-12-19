@@ -6,6 +6,8 @@ Vale no Cursor da nuvem e no Cursor instalado. Renan chama o detalhe com `@Zap-d
 
 Atualizado **19/12/2026**.
 
+19/12 ~16:05: no ensaio, reação do cliente em mensagem comum grava no alvo, e reação em status aparece como Status, com a foto quando houver. 8011 e ponte do ensaio religadas. Número pessoal `554797691403`. Túnel 200. Prova local sem WhatsApp. A tela não foi conferida porque o PIN pediu o código. PC2 não mexido. Loja não mudou. Eu não mandei mensagem.
+
 19/12: PC2 em `ccd6a1eb`, pacote `bc056182` (citação, reação, figurinha, prévia, recibo e transcrição com os acertos até `ac7b7e97`). Ficou de fora o que é só do ensaio e a ponte. Sem migrate. Modelo de áudio já estava no disco; não baixou de novo. Django reiniciado (`--noreload`). healthz 200. Ponte não mexida. Ensaio **não** tocado. Rollback: `5c84037e`.
 
 19/12: ensaio alinhado ao código da loja. Um ensaio só, `https://wa-teste.zapsistvale.online`, porta 8011. Produto igual a `ccd6a1eb`. Commit do ensaio `a1678683`. Login do ensaio continua o de teste; a senha não vai no Git. Ficam no ensaio só o jeito de ligar e a sessão de teste. 8011 respondeu. Login entrou. 8011 não reiniciada: o código do produto já era o da loja. PC2 não mexido. Eu não mandei mensagem.

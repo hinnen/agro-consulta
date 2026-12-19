@@ -2171,3 +2171,142 @@ class PixAtendentePainelTests(TestCase):
         self.assertIsNone(m)
         self.assertEqual(err, "duplicada")
         self.assertEqual(WhatsAppMensagemAgro.objects.filter(conversa=conv).count(), 1)
+
+
+class ReacaoStatusEConversaTests(TestCase):
+    def test_reacao_acha_o_id_do_whatsapp_quando_o_aviso_traz_os_dois(self):
+        from produtos.atendimento_whatsapp_util import receber_reacoes_zapi
+
+        conv = WhatsAppConversaAgro.objects.create(
+            telefone="5511999990001",
+            jid="5511999990001@s.whatsapp.net",
+            loja=WhatsAppConversaAgro.LOJA_CENTRO,
+        )
+        msg = WhatsAppMensagemAgro.objects.create(
+            conversa=conv,
+            direcao=WhatsAppMensagemAgro.DIRECAO_OUT,
+            texto="pode vir",
+            wa_id="3EB0CHATREACAO1",
+        )
+        corpo = {
+            "message": {
+                "_id": "reac-chat-1",
+                "metadata": {"from_me": False},
+                "sender": {"identifier": "5511999990001", "name": "Ana"},
+                "contents": [
+                    {
+                        "type": "REACTION",
+                        "value": "👍",
+                        "message_id_reply": "OMNIIDQUE NAO ESTA",
+                        "integration_id_reply": "3EB0CHATREACAO1",
+                    }
+                ],
+            }
+        }
+        self.assertEqual(receber_reacoes_zapi(corpo), 1)
+        msg.refresh_from_db()
+        self.assertEqual(msg.reacoes, [{"emoji": "👍", "from_me": False}])
+        self.assertEqual(WhatsAppMensagemAgro.objects.filter(conversa=conv).count(), 1)
+
+    def test_emoji_citando_mensagem_vira_reacao_e_nao_bolha(self):
+        from produtos.atendimento_whatsapp_util import entradas_de_zapi, receber_reacoes_zapi
+
+        conv = WhatsAppConversaAgro.objects.create(
+            telefone="5511999990002",
+            jid="5511999990002@s.whatsapp.net",
+            loja=WhatsAppConversaAgro.LOJA_CENTRO,
+        )
+        msg = WhatsAppMensagemAgro.objects.create(
+            conversa=conv,
+            direcao=WhatsAppMensagemAgro.DIRECAO_OUT,
+            texto="ta bom",
+            wa_id="MSGLOJATA BOM",
+        )
+        corpo = {
+            "message": {
+                "_id": "reac-cit-1",
+                "metadata": {"from_me": False},
+                "sender": {"identifier": "5511999990002"},
+                "contents": [
+                    {
+                        "type": "TEXT",
+                        "message": "🙏",
+                        "message_id_reply": "MSGLOJATA BOM",
+                    }
+                ],
+            }
+        }
+        self.assertEqual(entradas_de_zapi(corpo), [])
+        self.assertEqual(receber_reacoes_zapi(corpo), 1)
+        msg.refresh_from_db()
+        self.assertEqual(msg.reacoes[0]["emoji"], "🙏")
+        self.assertEqual(WhatsAppMensagemAgro.objects.filter(conversa=conv).count(), 1)
+
+    def test_reacao_de_status_aparece_como_status_com_foto(self):
+        import base64
+
+        from produtos.atendimento_whatsapp_util import (
+            _url_previa_citacao,
+            entradas_de_zapi,
+            receber_reacoes_zapi,
+        )
+        from produtos.models import WhatsAppStatusAgro
+
+        png = base64.b64decode(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+        )
+        corpo = {
+            "message": {
+                "_id": "reac-status-1",
+                "metadata": {"from_me": False},
+                "sender": {"identifier": "5511999990003", "name": "Bia"},
+                "isStatusReply": True,
+                "statusImage": {
+                    "imageUrl": "https://example.invalid/status.png",
+                    "mimeType": "image/png",
+                },
+                "contents": [
+                    {
+                        "type": "TEXT",
+                        "message": "🙏",
+                        "message_id_reply": "STATUSFOTO1553",
+                    }
+                ],
+            }
+        }
+        self.assertEqual(entradas_de_zapi(corpo), [])
+        with patch(
+            "produtos.atendimento_whatsapp_util._baixar_https_bytes",
+            return_value=png,
+        ):
+            self.assertEqual(receber_reacoes_zapi(corpo), 1)
+        gravada = WhatsAppMensagemAgro.objects.get(wa_id="reac-status-1")
+        self.assertEqual(gravada.texto, "🙏")
+        self.assertEqual(gravada.reply_wa_id, "STATUSFOTO1553")
+        self.assertTrue(str(gravada.reply_texto).startswith("Status"))
+        self.assertNotEqual(gravada.reply_texto, "Mensagem")
+        self.assertIn("imagem", gravada.reply_texto)
+        self.assertTrue(WhatsAppStatusAgro.objects.filter(wa_id="STATUSFOTO1553").exclude(arquivo="").exists())
+        self.assertTrue(_url_previa_citacao(gravada))
+
+    def test_reacao_de_status_sem_foto_nao_vira_mensagem(self):
+        from produtos.atendimento_whatsapp_util import receber_reacoes_zapi
+
+        corpo = {
+            "message": {
+                "_id": "reac-status-2",
+                "metadata": {"from_me": False},
+                "sender": {"identifier": "5511999990004"},
+                "contents": [
+                    {
+                        "type": "REACTION",
+                        "value": "🙏",
+                        "message_id_reply": "STATUSSEMFOTO",
+                    }
+                ],
+            }
+        }
+        self.assertEqual(receber_reacoes_zapi(corpo), 1)
+        gravada = WhatsAppMensagemAgro.objects.get(wa_id="reac-status-2")
+        self.assertEqual(gravada.reply_texto, "Status")
+        self.assertEqual(gravada.texto, "🙏")

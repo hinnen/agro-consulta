@@ -264,9 +264,7 @@ function contextoCitacao(msg) {
   );
 }
 
-async function baixarPreviaCitacaoStatus(msg) {
-  const ctx = contextoCitacao(msg);
-  const q = ctx && ctx.quotedMessage;
+async function baixarPreviaDeConteudo(q) {
   if (!q) return { b64: "", mime: "", tipo: "" };
   const node = q.imageMessage || q.stickerMessage || q.videoMessage || null;
   const tipo = q.stickerMessage ? "sticker" : q.videoMessage ? "video" : q.imageMessage ? "image" : "";
@@ -296,6 +294,17 @@ async function baixarPreviaCitacaoStatus(msg) {
     return { b64: Buffer.from(thumb).toString("base64"), mime: "image/jpeg", tipo: "image" };
   }
   return { b64: "", mime: "", tipo: "" };
+}
+
+async function baixarPreviaCitacaoStatus(msg) {
+  const ctx = contextoCitacao(msg);
+  return baixarPreviaDeConteudo(ctx && ctx.quotedMessage);
+}
+
+async function baixarPreviaStatusPorId(statusId) {
+  const hit = msgCache.get(String(statusId || ""));
+  if (!hit) return { b64: "", mime: "", tipo: "" };
+  return baixarPreviaDeConteudo(conteudoDe(hit));
 }
 
 function mensagemCitada(item, destJid) {
@@ -1257,6 +1266,42 @@ async function baixarSaidaArquivo(id) {
   return buf.length ? buf : null;
 }
 
+async function enviarReacaoStatus(m) {
+  const key = m.key || {};
+  const c = conteudoDe(m);
+  const reac = c && c.reactionMessage;
+  if (!reac) return;
+  if (key.fromMe) return;
+  const targetId = String((reac.key && reac.key.id) || "").slice(0, 80);
+  if (!targetId) return;
+  const emoji = String(reac.text || "");
+  if (!emoji) return;
+  let jid = autorDeStatus(m);
+  const lid = String(key.participant || "").endsWith("@lid") ? String(key.participant) : "";
+  if (jid.endsWith("@lid")) {
+    const pn = pnDeLid(jid);
+    if (pn) jid = pn;
+  }
+  if (!ehChatPrivado(jid)) return;
+  const tel = telefoneDeJid(jid) || telefoneDeJid(telefoneDeKey(key));
+  const previa = await baixarPreviaStatusPorId(targetId);
+  await post("/api/atendimento-whatsapp/bridge/reacao/", {
+    jid,
+    jid_lid: lid,
+    telefone: tel,
+    nome: String(m.pushName || "").slice(0, 120),
+    target_wa_id: targetId,
+    evento_wa_id: String(key.id || ""),
+    emoji,
+    de_mim: false,
+    de_status: true,
+    ts: Math.floor((tsMs(m) || Date.now()) / 1000),
+    reply_midia_b64: previa.b64 || "",
+    reply_mime: previa.mime || "",
+    reply_tipo_midia: previa.tipo || "",
+  });
+}
+
 async function enviarReacao(m) {
   const key = m.key || {};
   const c = conteudoDe(m);
@@ -1266,6 +1311,10 @@ async function enviarReacao(m) {
   if (!targetId) return;
   const emoji = String(reac.text || "");
   const orig = String(key.remoteJid || "");
+  if (ehStatusBroadcast(orig)) {
+    await enviarReacaoStatus(m);
+    return;
+  }
   if (ehStatusOuGrupo(orig)) return;
   const lid = orig.endsWith("@lid") ? orig : "";
   let jid = jidDaMensagem(m);
@@ -1738,7 +1787,9 @@ async function ligar() {
         guardarMsgCache(m);
         const raw = String((m && m.key && m.key.remoteJid) || "");
         if (ehStatusBroadcast(raw)) {
-          await enviarStatus(m);
+          const cStatus = conteudoDe(m);
+          if (cStatus && cStatus.reactionMessage) await enviarReacaoStatus(m);
+          else await enviarStatus(m);
           continue;
         }
         if (ehStatusOuGrupo(raw)) continue;
