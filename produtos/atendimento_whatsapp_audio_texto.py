@@ -2,7 +2,8 @@
 
 O modelo fica em var/wa-audio-modelo (fora do git). Sem o interruptor, não transcreve.
 Um áudio por vez, fora do pedido que gravou a mensagem. Não segura conexão durante o Whisper.
-Se o banco já está no teto, desiste — não enfileira.
+Se o banco recusar a conexão, desiste — não enfileira. Não conta as outras conexões:
+o Zap em uso já passa de quatro, e essa conta abria conexão extra em cada áudio.
 """
 from __future__ import annotations
 
@@ -20,7 +21,6 @@ _MODELO = "medium"
 _ESPERA = "Transcrevendo..."
 _FALHA = "Não deu pra transcrever. Tenta de novo mais tarde."
 _PROMPT_PT = "Português do Brasil."
-_CAP = 4
 _FALHAS_MAX = 8
 
 _trabalho = threading.Lock()
@@ -67,18 +67,9 @@ def texto_falha(texto_atual: str) -> str:
     return f"{base}\n{_FALHA}"
 
 
-def pode_iniciar(*, ocupado: bool, conexoes: int, cap: int = _CAP) -> bool:
-    """`conexoes` é quantas já estão abertas, sem contar esta decisão."""
-    if ocupado:
-        return False
-    try:
-        n = int(conexoes)
-        teto = int(cap)
-    except (TypeError, ValueError):
-        return False
-    if teto < 1:
-        return False
-    return n < teto
+def pode_iniciar(*, ocupado: bool) -> bool:
+    """Um áudio por vez. A tela e o banco seguem livres."""
+    return not ocupado
 
 
 def juntar_transcricao(texto_atual: str, falado: str) -> str:
@@ -332,81 +323,32 @@ def _gravar_texto(msg, novo: str) -> None:
         conv.save(update_fields=["ultima_preview"])
 
 
-def _conexoes_agora() -> int | None:
-    """Quantas conexões de cliente já existem, sem contar esta consulta. None se não deu para olhar."""
-    from django.conf import settings
-
-    db = settings.DATABASES.get("default") or {}
-    engine = str(db.get("ENGINE") or "")
-    if "sqlite" in engine:
-        return 0
-    if "postgres" not in engine:
-        return None
-    try:
-        import psycopg
-    except ImportError:
-        return None
-    kwargs = {
-        "dbname": db.get("NAME") or "",
-        "connect_timeout": 1,
-    }
-    user = db.get("USER") or ""
-    password = db.get("PASSWORD") or ""
-    host = db.get("HOST") or ""
-    port = db.get("PORT") or ""
-    if user:
-        kwargs["user"] = user
-    if password:
-        kwargs["password"] = password
-    if host:
-        kwargs["host"] = host
-    if port:
-        kwargs["port"] = port
-    conn = None
-    try:
-        conn = psycopg.connect(**kwargs)
-        conn.autocommit = True
-        with conn.cursor() as cur:
-            cur.execute("SET statement_timeout = 250")
-            cur.execute(
-                """
-                SELECT count(*) FROM pg_stat_activity
-                WHERE datname = current_database()
-                  AND pid <> pg_backend_pid()
-                  AND backend_type = 'client backend'
-                """
-            )
-            row = cur.fetchone()
-        return int(row[0]) if row else None
-    except Exception:
-        return None
-    finally:
-        if conn is not None:
-            try:
-                conn.close()
-            except Exception:
-                pass
-
-
 @contextmanager
 def _banco_liberado():
-    """Uma conexão curta, se ainda cabe no teto. Fecha ao sair."""
+    """Uma conexão curta. Fecha ao sair. Se o banco recusar, desiste."""
     from django.db import close_old_connections, connection
+    from django.db.utils import InterfaceError, OperationalError
 
     close_old_connections()
-    n = _conexoes_agora()
-    if n is None or not pode_iniciar(ocupado=False, conexoes=n):
-        yield False
-        return
+    aberto = False
     try:
-        connection.ensure_connection()
-        if connection.vendor == "postgresql":
-            with connection.cursor() as cur:
-                cur.execute("SET statement_timeout = 400")
-                cur.execute("SET lock_timeout = 250")
+        try:
+            connection.ensure_connection()
+            aberto = True
+            if connection.vendor == "postgresql":
+                with connection.cursor() as cur:
+                    cur.execute("SET statement_timeout = 400")
+                    cur.execute("SET lock_timeout = 250")
+        except (OperationalError, InterfaceError):
+            yield False
+            return
         yield True
     finally:
-        connection.close()
+        if aberto:
+            try:
+                connection.close()
+            except Exception:
+                pass
         close_old_connections()
 
 
@@ -676,7 +618,7 @@ def agendar_transcricao(msg_id: int) -> str:
     mid = int(msg_id or 0)
     if mid <= 0:
         return "ocupado"
-    if _trabalho.locked():
+    if not pode_iniciar(ocupado=_trabalho.locked()):
         _pedir_falha(mid)
         return "ocupado"
 

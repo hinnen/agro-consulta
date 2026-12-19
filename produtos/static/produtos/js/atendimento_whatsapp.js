@@ -63,6 +63,8 @@
   var recursosWa = {};
   var audioTextoId = 0;
   var girosAudio = {};
+  var pedidosAudioSeq = {};
+  var pedidosAudioVivos = {};
   var FALHA_AUDIO = 'Não deu pra transcrever. Tenta de novo mais tarde.';
   var respostasProntas = '';
   var xferAvisarCliente = true;
@@ -1542,8 +1544,22 @@
         }
         var quote = '';
         if (!m.apagada && (m.reply_texto || m.reply_wa_id)) {
+          var prev = '';
+          if (m.reply_midia_url) {
+            var figPrev = String(m.reply_texto || '').indexOf('figurinha') >= 0;
+            prev =
+              '<img class="wa-quote-prev' +
+              (figPrev ? ' is-fig' : '') +
+              '" alt="" src="' +
+              escapeHtml(m.reply_midia_url) +
+              '" />';
+          }
           quote =
-            '<div class="wa-quote"><span class="wa-quote-bar"></span><span class="wa-quote-txt">' +
+            '<div class="wa-quote" data-reply-wa-id="' +
+            escapeHtml(String(m.reply_wa_id || '')) +
+            '" role="button" title="Ir para a mensagem citada"><span class="wa-quote-bar"></span>' +
+            prev +
+            '<span class="wa-quote-txt">' +
             escapeHtml(m.reply_texto || 'Mensagem') +
             '</span></div>';
         }
@@ -1749,9 +1765,11 @@
     }).then(function (j) {
       if (idSnap !== convId || seqSnap !== convAbreSeq) return;
       var rows = (j && j.mensagens) || [];
+      if (j && j.audio_texto_id != null) audioTextoId = Number(j.audio_texto_id || 0);
       pintarMsgs(rows, false);
       guardarMsgs(idSnap, rows, false);
       if (rows.length) afterId = rows[rows.length - 1].id;
+      atualizarTextosAudio();
     });
   }
 
@@ -2711,8 +2729,10 @@
 
   function abrirConversa(id) {
     fecharGavetaFig();
+    var proximo = Number(id) || 0;
+    if (proximo !== convId) limparGirosAudio();
     var seq = ++convAbreSeq;
-    convId = Number(id) || 0;
+    convId = proximo;
     afterId = 0;
     var item = document.querySelector('#wa-lista .wa-item[data-id="' + convId + '"]');
     document.querySelectorAll('#wa-lista .wa-item.is-on').forEach(function (el) {
@@ -2780,9 +2800,11 @@
           return;
         }
         var rows = j.mensagens || [];
+        if (j.audio_texto_id != null) audioTextoId = Number(j.audio_texto_id || 0);
         pintarMsgs(rows, false);
         guardarMsgs(convId, rows, false);
         if (rows.length) afterId = rows[rows.length - 1].id;
+        atualizarTextosAudio();
         rows.forEach(function (m) {
           if (m.direcao === 'in' && m.id > lastSeenIn) lastSeenIn = m.id;
         });
@@ -2830,6 +2852,7 @@
     mostrarBotoesChat(false);
     pintarAcoesArquivo();
     if ($('wa-msgs')) $('wa-msgs').innerHTML = '';
+    limparGirosAudio();
     if ($('wa-quick')) {
       $('wa-quick').classList.add('hidden');
       $('wa-quick').innerHTML = '';
@@ -2956,7 +2979,11 @@
   }
 
   function escreverFalhaAudio(bubble) {
-    if (!bubble) return;
+    if (!bubble || !recursosWa.feat_audio_texto) return;
+    if (bolhaTemFala(bubble)) {
+      limparGiroBolha(bubble);
+      return;
+    }
     limparGiroBolha(bubble);
     var el = txtUtilBolha(bubble);
     var linhas = String(el ? el.textContent || '' : '')
@@ -3031,15 +3058,42 @@
         if (btn) btn.remove();
         return;
       }
-      if (novo || String(audioTextoId || '') === id) mostrarGiro(b);
+      if (novo || String(audioTextoId || '') === id || girosAudio[id]) mostrarGiro(b);
       garantirBotaoTranscrever(b);
     });
   }
 
+  function bolhaAudioAtual(mid, antiga) {
+    var atual = document.querySelector('#wa-msgs .wa-b[data-msg-id="' + String(mid || '') + '"]');
+    if (atual) return atual;
+    if (antiga && antiga.isConnected) return antiga;
+    return null;
+  }
+
+  function soltarGiroAudio(mid, antiga) {
+    var atual = bolhaAudioAtual(mid, antiga);
+    if (atual) limparGiroBolha(atual);
+    else {
+      var id = String(mid || '');
+      if (id) delete girosAudio[id];
+    }
+    return atual;
+  }
+
   function pedirTranscricao(mid, bubble) {
+    var id = String(mid || '');
     if (!recursosWa.feat_audio_texto) {
-      limparGiroBolha(bubble);
+      soltarGiroAudio(mid, bubble);
       return;
+    }
+    if (id && pedidosAudioVivos[id]) {
+      mostrarGiro(bolhaAudioAtual(mid, bubble) || bubble);
+      return;
+    }
+    var seq = (pedidosAudioSeq[id] || 0) + 1;
+    if (id) {
+      pedidosAudioSeq[id] = seq;
+      pedidosAudioVivos[id] = seq;
     }
     mostrarGiro(bubble);
     fetchJson('/api/atendimento-whatsapp/recurso-acao/', {
@@ -3047,24 +3101,76 @@
       headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf() },
       body: JSON.stringify({ acao: 'audio_texto', mensagem_id: Number(mid) || 0, conversa_id: convId }),
     }).then(function (j) {
-      if (!j || !j.ok) {
-        limparGiroBolha(bubble);
-        if (bubble) garantirBotaoTranscrever(bubble);
+      if (id && pedidosAudioSeq[id] !== seq) return;
+      if (!recursosWa.feat_audio_texto) {
+        soltarGiroAudio(mid, bubble);
         return;
       }
-      if (j.estado === 'ocupado') escreverFalhaAudio(bubble);
+      var atual = bolhaAudioAtual(mid, bubble);
+      if (atual && bolhaTemFala(atual)) {
+        limparGiroBolha(atual);
+        return;
+      }
+      if (!j || !j.ok) {
+        atual = soltarGiroAudio(mid, bubble);
+        if (atual) garantirBotaoTranscrever(atual);
+        return;
+      }
+      if (j.estado === 'ocupado') {
+        if (atual) escreverFalhaAudio(atual);
+        else soltarGiroAudio(mid, bubble);
+      }
     }).catch(function () {
-      escreverFalhaAudio(bubble);
+      if (id && pedidosAudioSeq[id] !== seq) return;
+      if (!recursosWa.feat_audio_texto) {
+        soltarGiroAudio(mid, bubble);
+        return;
+      }
+      var atual = bolhaAudioAtual(mid, bubble);
+      if (atual) escreverFalhaAudio(atual);
+      else soltarGiroAudio(mid, bubble);
+    }).then(function () {
+      if (id && pedidosAudioVivos[id] === seq) delete pedidosAudioVivos[id];
     });
   }
 
+  function idsTextoAudioPendentes() {
+    var vistos = {};
+    var ids = [];
+    function por(id) {
+      id = String(id || '');
+      if (!id || id.indexOf('tmp-') === 0 || id.indexOf('previa-') === 0 || vistos[id]) return;
+      vistos[id] = 1;
+      ids.push(id);
+    }
+    Object.keys(girosAudio).forEach(function (id) {
+      var b = document.querySelector('#wa-msgs .wa-b[data-msg-id="' + String(id) + '"]');
+      if (b) por(id);
+      else delete girosAudio[id];
+    });
+    if (audioTextoId) por(audioTextoId);
+    var box = $('wa-msgs');
+    if (box) {
+      var bolhas = box.querySelectorAll('.wa-b');
+      var inicio = Math.max(0, bolhas.length - 12);
+      for (var i = bolhas.length - 1; i >= inicio; i--) {
+        var b = bolhas[i];
+        if ((b.getAttribute('data-tipo') || '') !== 'audio') continue;
+        if (bolhaTemFala(b)) continue;
+        por(b.getAttribute('data-msg-id') || '');
+      }
+    }
+    return ids.slice(0, 8);
+  }
+
   function atualizarTextosAudio() {
-    var ids = Object.keys(girosAudio);
-    if (!ids.length || !convId || !recursosWa.feat_audio_texto) return Promise.resolve();
+    if (!convId || !recursosWa.feat_audio_texto) return Promise.resolve();
+    var ids = idsTextoAudioPendentes();
+    if (!ids.length) return Promise.resolve();
     var idSnap = convId;
     var seqSnap = convAbreSeq;
     return fetchJson(
-      '/api/atendimento-whatsapp/mensagens/?conversa_id=' + idSnap + '&ids=' + ids.slice(0, 8).join(',')
+      '/api/atendimento-whatsapp/mensagens/?conversa_id=' + idSnap + '&ids=' + ids.join(',')
     ).then(function (j) {
       if (idSnap !== convId || seqSnap !== convAbreSeq || !j || !j.ok) return;
       if (!recursosWa.feat_audio_texto) {
@@ -3077,6 +3183,7 @@
         var b = document.querySelector('#wa-msgs .wa-b[data-msg-id="' + String(id) + '"]');
         if (b && !bolhaTemFala(b)) escreverFalhaAudio(b);
       });
+      revisarAudios(false);
     });
   }
 
@@ -3098,6 +3205,7 @@
     var url = '/api/atendimento-whatsapp/mensagens/?conversa_id=' + idSnap + '&after_id=' + afterSnap;
     return fetchJson(url).then(function (j) {
       if (idSnap !== convId || seqSnap !== convAbreSeq) return;
+      if (j && j.audio_texto_id != null) audioTextoId = Number(j.audio_texto_id || 0);
       var rows = (j && j.mensagens) || [];
       if (rows.length) {
         pintarMsgs(rows, true);
@@ -4697,29 +4805,31 @@
       ev.stopPropagation();
       var mid = Number(btn.getAttribute('data-apagar-msg') || 0);
       if (!mid) return;
-      if (
-        !window.confirm(
-          'Apagar esta mensagem no WhatsApp do cliente também? (Como “Apagar para todos”.)'
-        )
-      ) {
-        return;
-      }
-      btn.disabled = true;
-      btn.textContent = '…';
-      fetchJson('/api/atendimento-whatsapp/apagar-mensagem/', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf() },
-        body: JSON.stringify({ mensagem_id: mid }),
-      }).then(function (j) {
-        if (!j || !j.ok) {
-          window.alert((j && j.erro) || 'Não apagou.');
-          btn.disabled = false;
-          btn.textContent = '×';
-          return;
-        }
-        if (!convId) return;
-        fetchJson('/api/atendimento-whatsapp/mensagens/?conversa_id=' + convId).then(function (mj) {
-          pintarMsgs((mj && mj.mensagens) || [], false);
+      waDlg({
+        mode: 'confirm',
+        title: 'Apagar mensagem',
+        text: 'Apagar esta mensagem no WhatsApp do cliente também? (Como “Apagar para todos”.)',
+        okLabel: 'Apagar',
+        cancelLabel: 'Cancelar',
+      }).then(function (ok) {
+        if (!ok) return;
+        btn.disabled = true;
+        btn.textContent = '…';
+        fetchJson('/api/atendimento-whatsapp/apagar-mensagem/', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf() },
+          body: JSON.stringify({ mensagem_id: mid }),
+        }).then(function (j) {
+          if (!j || !j.ok) {
+            waAlert((j && j.erro) || 'Não apagou.');
+            btn.disabled = false;
+            btn.textContent = '×';
+            return;
+          }
+          if (!convId) return;
+          fetchJson('/api/atendimento-whatsapp/mensagens/?conversa_id=' + convId).then(function (mj) {
+            pintarMsgs((mj && mj.mensagens) || [], false);
+          });
         });
       });
     });
@@ -5285,6 +5395,20 @@
         menuCtx.setAttribute('data-mid', mid);
       });
       msgs.addEventListener('click', function (ev) {
+        var quoteEl = ev.target.closest('.wa-quote[data-reply-wa-id]');
+        if (quoteEl) {
+          var citado = quoteEl.getAttribute('data-reply-wa-id') || '';
+          if (citado) {
+            var alvoCit = document.querySelector('#wa-msgs .wa-b[data-wa-id="' + citado.replace(/"/g, '') + '"]');
+            if (alvoCit) {
+              ev.preventDefault();
+              alvoCit.scrollIntoView({ block: 'center', behavior: 'smooth' });
+              alvoCit.classList.add('is-citada');
+              setTimeout(function () { alvoCit.classList.remove('is-citada'); }, 1600);
+            }
+          }
+          return;
+        }
         var act = ev.target.closest('[data-wa-act]');
         if (!act) return;
         var mid = act.getAttribute('data-msg-id') || '';

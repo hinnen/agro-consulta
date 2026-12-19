@@ -913,6 +913,89 @@ class ConsultaFiadoWhatsAppTests(TestCase):
         self.assertFalse(ok)
         self.assertIn("loja", err.lower())
 
+    @patch("produtos.atendimento_whatsapp_util.zapi_modo_servico", return_value=True)
+    @patch("produtos.atendimento_whatsapp_util._zapi_apagar_mensagem", return_value=(True, ""))
+    def test_apagar_mensagem_zapi_nao_usa_ponte(self, mock_zapi, _modo):
+        from produtos.atendimento_whatsapp_util import pedir_apagar_mensagem
+        from produtos.models import WhatsAppPontePedidoAgro
+
+        processar_entrada(jid="5513999000555@s.whatsapp.net", texto="Oi")
+        conv = WhatsAppConversaAgro.objects.get()
+        m = WhatsAppMensagemAgro.objects.create(
+            conversa=conv,
+            direcao=WhatsAppMensagemAgro.DIRECAO_OUT,
+            texto="erro zapi",
+            wa_id="01A1EA9883087E9EB1E0D7432E185E2B",
+            autor_nome="Loja",
+        )
+        ok, err = pedir_apagar_mensagem(m.pk)
+        self.assertTrue(ok)
+        self.assertEqual(err, "")
+        mock_zapi.assert_called_once()
+        self.assertEqual(mock_zapi.call_args[0][0], "01A1EA9883087E9EB1E0D7432E185E2B")
+        self.assertEqual(mock_zapi.call_args[0][1], "5513999000555")
+        self.assertEqual(WhatsAppPontePedidoAgro.objects.count(), 0)
+        m.refresh_from_db()
+        self.assertTrue(m.apagada)
+        self.assertEqual(m.texto, "Mensagem apagada")
+
+    @patch("produtos.atendimento_whatsapp_util.zapi_modo_servico", return_value=True)
+    @patch(
+        "produtos.atendimento_whatsapp_util._zapi_apagar_mensagem",
+        return_value=(False, "Z-API não apagou."),
+    )
+    def test_apagar_mensagem_zapi_falha_nao_marca(self, _mock_zapi, _modo):
+        from produtos.atendimento_whatsapp_util import pedir_apagar_mensagem
+        from produtos.models import WhatsAppPontePedidoAgro
+
+        processar_entrada(jid="5513999000666@s.whatsapp.net", texto="Oi")
+        conv = WhatsAppConversaAgro.objects.get()
+        m = WhatsAppMensagemAgro.objects.create(
+            conversa=conv,
+            direcao=WhatsAppMensagemAgro.DIRECAO_OUT,
+            texto="fica",
+            wa_id="msgid-falha",
+            autor_nome="Loja",
+        )
+        ok, err = pedir_apagar_mensagem(m.pk)
+        self.assertFalse(ok)
+        self.assertIn("Z-API", err)
+        self.assertEqual(WhatsAppPontePedidoAgro.objects.count(), 0)
+        m.refresh_from_db()
+        self.assertFalse(m.apagada)
+        self.assertEqual(m.texto, "fica")
+
+    def test_apagar_zapi_usa_lid_quando_nao_tem_telefone(self):
+        from produtos.atendimento_whatsapp_util import _telefone_apagar_zapi
+
+        conv = WhatsAppConversaAgro(
+            jid="201812074319879@lid",
+            jid_lid="201812074319879@lid",
+            telefone="",
+        )
+        self.assertEqual(_telefone_apagar_zapi(conv), "201812074319879@lid")
+
+
+class ZapiApagarMensagemTests(SimpleTestCase):
+    @patch("produtos.atendimento_whatsapp_util.zapi_cfg", return_value=("https://x", "canal1", "segredo", "55", "tok1"))
+    @patch("produtos.atendimento_whatsapp_util.urllib.request.urlopen")
+    def test_delete_manda_message_id_omni(self, mock_open, _cfg):
+        from produtos.atendimento_whatsapp_util import _zapi_apagar_mensagem
+
+        resp = mock_open.return_value.__enter__.return_value
+        resp.read.return_value = b'{"value": true}'
+        resp.status = 200
+        ok, err = _zapi_apagar_mensagem("01ABC", "5511999999999")
+        self.assertTrue(ok)
+        self.assertEqual(err, "")
+        req = mock_open.call_args[0][0]
+        self.assertEqual(req.get_method(), "DELETE")
+        self.assertIn("/channels/canal1/token/tok1/messages?", req.full_url)
+        self.assertIn("messageId=01ABC", req.full_url)
+        self.assertIn("phone=5511999999999", req.full_url)
+        self.assertIn("owner=true", req.full_url)
+        self.assertEqual(req.get_header("Authorization"), "Bearer segredo")
+
 
 class UrlAtendimentoTests(TestCase):
     def setUp(self):
@@ -1518,6 +1601,76 @@ class FilaEResumoTests(SimpleTestCase):
         self.assertTrue(pedido["corpo"]["audio"].startswith("data:audio/ogg;base64,"))
         self.assertTrue(pedido["corpo"]["waveform"])
 
+    def test_figurinha_de_saida_vai_no_send_sticker(self):
+        import json
+        from io import BytesIO
+        from unittest.mock import MagicMock, patch
+
+        from produtos.atendimento_whatsapp_util import _enviar_zapi_mensagem
+
+        webp = b"RIFF" + (20).to_bytes(4, "little") + b"WEBP" + b"xxxx"
+
+        class _Arq:
+            name = "fig.webp"
+
+            def open(self, modo):
+                return None
+
+            def read(self):
+                return webp
+
+            def close(self):
+                return None
+
+        conv = MagicMock()
+        conv.telefone = "5513999999999"
+        msg = MagicMock()
+        msg.conversa = conv
+        msg.tipo_midia = "sticker"
+        msg.texto = "[figurinha]"
+        msg.arquivo = _Arq()
+        msg.reply_wa_id = ""
+        pedido = {}
+
+        class _Resp(BytesIO):
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *a):
+                return False
+
+        def _abrir(req, timeout=25):
+            pedido["url"] = req.full_url
+            pedido["corpo"] = json.loads(req.data.decode())
+            return _Resp(b'{"messageId":"fig1"}')
+
+        with patch("produtos.atendimento_whatsapp_util.zapi_cfg", return_value=("https://z", "c", "s", "5513", "t")):
+            with patch("produtos.atendimento_whatsapp_util._jid_envio", return_value="123@lid"):
+                with patch("produtos.atendimento_whatsapp_util.urllib.request.urlopen", side_effect=_abrir):
+                    wa = _enviar_zapi_mensagem(msg)
+        self.assertEqual(wa, "fig1")
+        self.assertTrue(pedido["url"].endswith("/send-sticker"))
+        self.assertEqual(pedido["corpo"]["phone"], "123@lid")
+        self.assertTrue(pedido["corpo"]["sticker"].startswith("data:image/webp;base64,"))
+        self.assertNotIn("image", pedido["corpo"])
+
+    def test_video_ainda_nao_vai_pela_zapi(self):
+        from unittest.mock import MagicMock, patch
+
+        from produtos.atendimento_whatsapp_util import _enviar_zapi_mensagem
+
+        conv = MagicMock()
+        conv.telefone = "5513999999999"
+        msg = MagicMock()
+        msg.conversa = conv
+        msg.tipo_midia = "video"
+        msg.texto = "[vídeo]"
+        with patch("produtos.atendimento_whatsapp_util.zapi_cfg", return_value=("https://z", "c", "s", "5513", "t")):
+            with patch("produtos.atendimento_whatsapp_util._jid_envio", return_value="123@lid"):
+                with self.assertRaises(RuntimeError) as ctx:
+                    _enviar_zapi_mensagem(msg)
+        self.assertIn("ainda não", str(ctx.exception))
+
     def test_palpite_de_mp3_nao_pula_conversao(self):
         from unittest.mock import patch
 
@@ -1541,6 +1694,303 @@ class FilaEResumoTests(SimpleTestCase):
         ok, err2 = _b64_para_bytes(base64.b64encode(b"abc").decode(), teto=MAX_IMAGEM_ZAPI_BYTES)
         self.assertEqual(ok, b"abc")
         self.assertEqual(err2, "")
+
+    def test_resposta_citada_manda_message_id_na_zapi(self):
+        import json
+        from io import BytesIO
+        from unittest.mock import MagicMock, patch
+
+        from produtos.atendimento_whatsapp_util import _enviar_zapi_mensagem
+
+        conv = MagicMock()
+        conv.telefone = "5513999999999"
+        msg = MagicMock()
+        msg.conversa = conv
+        msg.tipo_midia = ""
+        msg.texto = "ta bom"
+        msg.reply_wa_id = "MSGCLIENTE123"
+        pedido = {}
+
+        class _Resp(BytesIO):
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *a):
+                return False
+
+        def _abrir(req, timeout=25):
+            pedido["corpo"] = json.loads(req.data.decode())
+            return _Resp(b'{"messageId":"out1"}')
+
+        with patch("produtos.atendimento_whatsapp_util.zapi_cfg", return_value=("https://z", "c", "s", "5513", "t")):
+            with patch("produtos.atendimento_whatsapp_util._jid_envio", return_value="123@lid"):
+                with patch("produtos.atendimento_whatsapp_util.urllib.request.urlopen", side_effect=_abrir):
+                    wa = _enviar_zapi_mensagem(msg)
+        self.assertEqual(wa, "out1")
+        self.assertEqual(pedido["corpo"]["message"], "ta bom")
+        self.assertEqual(pedido["corpo"]["messageId"], "MSGCLIENTE123")
+
+    def test_reacao_omni_nao_vira_mensagem_e_traz_o_alvo(self):
+        from produtos.atendimento_whatsapp_util import entradas_de_zapi, reacoes_de_zapi
+
+        corpo = {
+            "message": {
+                "_id": "reac1",
+                "metadata": {"from_me": False},
+                "sender": {"identifier": "5511999998888"},
+                "contents": [
+                    {
+                        "type": "REACTION",
+                        "value": "💚",
+                        "message_id_reply": "MSGLOJA999",
+                        "referenced_message": {
+                            "identifier": "MSGLOJA999",
+                            "message_id": "WAIDCURTO",
+                        },
+                    }
+                ],
+            }
+        }
+        self.assertEqual(entradas_de_zapi(corpo), [])
+        reacs = reacoes_de_zapi(corpo)
+        self.assertEqual(len(reacs), 1)
+        self.assertEqual(reacs[0]["emoji"], "💚")
+        self.assertEqual(reacs[0]["target_wa_id"], "MSGLOJA999")
+        self.assertFalse(reacs[0]["de_mim"])
+
+    def test_reacao_formato_zapi_traz_o_alvo(self):
+        from produtos.atendimento_whatsapp_util import reacoes_de_zapi
+
+        corpo = {
+            "fromMe": False,
+            "reaction": {
+                "value": "🙏",
+                "referencedMessage": {"messageId": "ABC123"},
+            },
+        }
+        reacs = reacoes_de_zapi(corpo)
+        self.assertEqual(reacs[0]["emoji"], "🙏")
+        self.assertEqual(reacs[0]["target_wa_id"], "ABC123")
+
+    def test_citacao_omni_traz_o_id_da_mensagem_citada(self):
+        from django.test import override_settings
+
+        from produtos.atendimento_whatsapp_util import entradas_de_zapi
+
+        corpo = {
+            "message": {
+                "_id": "resp1",
+                "sender": {"identifier": "5511999998888", "name": "Ana"},
+                "contents": [
+                    {
+                        "type": "TEXT",
+                        "message": "Pode ser no tamanho G?",
+                        "message_id_reply": "4F2B7E9A1C3D5E6F708192A3B4C5D6E7",
+                        "integration_id_reply": "3EB0AFBEEA29FFE7ED8A83",
+                    }
+                ],
+            }
+        }
+        with override_settings(AGRO_WA_ZAPI_NUMERO="5513997673389"):
+            itens = entradas_de_zapi(corpo)
+        self.assertEqual(len(itens), 1)
+        self.assertEqual(itens[0]["texto"], "Pode ser no tamanho G?")
+        self.assertEqual(itens[0]["reply_wa_id"], "4F2B7E9A1C3D5E6F708192A3B4C5D6E7")
+        self.assertFalse(itens[0]["reply_de_status"])
+
+    def test_citacao_no_anexo_omni_tambem_traz_o_id(self):
+        from django.test import override_settings
+
+        from produtos.atendimento_whatsapp_util import entradas_de_zapi
+
+        corpo = {
+            "message": {
+                "_id": "resp-fig",
+                "sender": {"identifier": "5511999998888"},
+                "contents": [{"type": "TEXT", "message": "essa"}],
+                "attachments": [
+                    {
+                        "type": "STICKER",
+                        "message_id_reply": "FIGCITADA99",
+                    }
+                ],
+            }
+        }
+        with override_settings(AGRO_WA_ZAPI_NUMERO="5513997673389"):
+            itens = entradas_de_zapi(corpo)
+        self.assertEqual(itens[0]["reply_wa_id"], "FIGCITADA99")
+
+    def test_citacao_so_com_id_do_whatsapp_quando_nao_ha_id_omni(self):
+        from django.test import override_settings
+
+        from produtos.atendimento_whatsapp_util import entradas_de_zapi
+
+        corpo = {
+            "message": {
+                "_id": "resp2",
+                "sender": {"identifier": "5511999998888"},
+                "contents": [
+                    {
+                        "type": "TEXT",
+                        "message": "vi sim",
+                        "integration_id_reply": "3EB0SOLOID",
+                    }
+                ],
+            }
+        }
+        with override_settings(AGRO_WA_ZAPI_NUMERO="5513997673389"):
+            itens = entradas_de_zapi(corpo)
+        self.assertEqual(itens[0]["reply_wa_id"], "3EB0SOLOID")
+
+    def test_resposta_de_status_classica_baixa_a_previa(self):
+        import base64
+        from io import BytesIO
+        from unittest.mock import patch
+
+        from django.test import override_settings
+
+        from produtos.atendimento_whatsapp_util import entradas_de_zapi
+
+        png = base64.b64decode(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+        )
+
+        class _Resp(BytesIO):
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *a):
+                return False
+
+        def _abrir(req, timeout=25):
+            self.assertTrue(str(req.full_url).startswith("https://exemplo.invalid/status.jpg"))
+            return _Resp(png)
+
+        corpo = {
+            "isStatusReply": True,
+            "messageId": "STATUSREPLY1",
+            "phone": "5511999998888",
+            "fromMe": False,
+            "referenceMessageId": "3EB054C12BAAC70228AAB6",
+            "type": "ReceivedCallback",
+            "text": {"message": "gostei"},
+            "statusImage": {
+                "imageUrl": "https://exemplo.invalid/status.jpg",
+                "thumbnailUrl": "https://exemplo.invalid/status-thumb.jpg",
+                "caption": "oferta",
+                "mimeType": "image/jpeg",
+            },
+        }
+        with override_settings(AGRO_WA_ZAPI_NUMERO="5513997673389"):
+            with patch("produtos.atendimento_whatsapp_util.urllib.request.urlopen", side_effect=_abrir):
+                itens = entradas_de_zapi(corpo)
+        self.assertEqual(len(itens), 1)
+        self.assertTrue(itens[0]["reply_de_status"])
+        self.assertEqual(itens[0]["reply_wa_id"], "3EB054C12BAAC70228AAB6")
+        self.assertEqual(itens[0]["reply_texto"], "Status · oferta")
+        self.assertEqual(base64.b64decode(itens[0]["reply_midia_b64"]), png)
+        self.assertEqual(itens[0]["reply_tipo_midia"], "image")
+
+    def test_reacao_continua_sem_virar_citacao(self):
+        from produtos.atendimento_whatsapp_util import entradas_de_zapi, reacoes_de_zapi
+
+        corpo = {
+            "message": {
+                "_id": "reac2",
+                "metadata": {"from_me": False},
+                "sender": {"identifier": "5511999998888"},
+                "contents": [
+                    {
+                        "type": "REACTION",
+                        "value": "💚",
+                        "message_id_reply": "MSGLOJA999",
+                    }
+                ],
+            }
+        }
+        self.assertEqual(entradas_de_zapi(corpo), [])
+        self.assertEqual(reacoes_de_zapi(corpo)[0]["target_wa_id"], "MSGLOJA999")
+
+
+class CitacaoRecebidaZapiTests(TestCase):
+    def test_grava_citacao_do_cliente_e_previa_de_status(self):
+        import base64
+        import copy
+        from unittest.mock import patch
+
+        from produtos.atendimento_whatsapp_bot_config import BOT_DEFAULT
+        from produtos.atendimento_whatsapp_util import _url_previa_citacao, processar_entrada
+        from produtos.models import WhatsAppStatusAgro
+
+        cfg = copy.deepcopy(BOT_DEFAULT)
+        cfg["bot_ligado"] = False
+        png = base64.b64decode(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+        )
+        b64 = base64.b64encode(png).decode()
+        jid = "5513999000791@s.whatsapp.net"
+        with patch("produtos.atendimento_whatsapp_bot_config.carregar_bot", return_value=cfg):
+            foto, err_foto = processar_entrada(
+                jid=jid,
+                texto="[imagem]",
+                wa_id="FOTOCLIENTE1",
+                tipo_midia="image",
+                midia_b64=b64,
+                mime="image/png",
+                historico=True,
+            )
+            self.assertEqual(err_foto, "")
+            cit, err_cit = processar_entrada(
+                jid=jid,
+                texto="essa foto",
+                wa_id="CITAFOTO1",
+                reply_wa_id="FOTOCLIENTE1",
+                historico=True,
+            )
+            self.assertEqual(err_cit, "")
+            self.assertEqual(cit.reply_wa_id, "FOTOCLIENTE1")
+            self.assertEqual(cit.reply_texto, "[imagem]")
+            self.assertTrue(_url_previa_citacao(cit).endswith(f"/midia/{int(foto.pk)}/"))
+
+            fig, err_fig = processar_entrada(
+                jid=jid,
+                texto="[figurinha]",
+                wa_id="FIGCLIENTE1",
+                tipo_midia="sticker",
+                midia_b64=b64,
+                mime="image/png",
+                historico=True,
+            )
+            self.assertEqual(err_fig, "")
+            cit_fig, err_cf = processar_entrada(
+                jid=jid,
+                texto="essa",
+                wa_id="CITAFIG1",
+                reply_wa_id="FIGCLIENTE1",
+                historico=True,
+            )
+            self.assertEqual(err_cf, "")
+            self.assertEqual(cit_fig.reply_texto, "[figurinha]")
+            self.assertIn(f"/midia/{int(fig.pk)}/", _url_previa_citacao(cit_fig))
+
+            st_msg, err_st = processar_entrada(
+                jid=jid,
+                texto="gostei",
+                wa_id="RESPSTATUS1",
+                reply_wa_id="STATUSWA1",
+                reply_texto="Status · oferta",
+                reply_de_status=True,
+                reply_midia_b64=b64,
+                reply_mime="image/png",
+                reply_tipo_midia="image",
+                historico=True,
+            )
+            self.assertEqual(err_st, "")
+            self.assertEqual(st_msg.reply_texto, "Status · oferta")
+            st = WhatsAppStatusAgro.objects.get(wa_id="STATUSWA1")
+            self.assertEqual(st.autor_jid, "preview-citacao")
+            self.assertTrue(str(st.arquivo.name))
+            self.assertIn(f"/status/midia/{int(st.pk)}/", _url_previa_citacao(st_msg))
 
 
 class PdfNaConversaTests(TestCase):

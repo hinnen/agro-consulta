@@ -4,7 +4,9 @@ Detalhe do Zap. A leitura de todo chat é o **`Zap.md`** (roteiro). Este arquivo
 
 Vale no Cursor da nuvem e no Cursor instalado. Renan chama o detalhe com `@Zap-documentacao`. Ao fechar o assunto, atualizar este arquivo sem perguntar se mudou algo que precisa continuar valendo.
 
-Atualizado **18/12/2026**.
+Atualizado **19/12/2026**.
+
+19/12: PC2 recebeu o pacote `bc056182` (citação, reação, figurinha, prévia, recibo e transcrição com os acertos até `ac7b7e97`). Ficou de fora o que é só do ensaio e a ponte. Sem migrate. Modelo de áudio já estava no disco; não baixou de novo. Django reiniciado (`--noreload`). healthz 200. Ponte não mexida. Ensaio **não** tocado. Rollback: `5c84037e`.
 
 18/12 noite: PC2 em `797ff5e0` (PR #510 · tag `pronto-loja-zap-espera-badge-bip-v27.26.86` · **v27.26.86**). Badge Esperando + Loja + som Sans 5 min · marcar não lida. Fast-forward de `7d0eafe6`. Sem migrate. Django reiniciado (`--noreload`). healthz 200. Ponte Z-API (sem Baileys). Ensaio **não** tocado.
 

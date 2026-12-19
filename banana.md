@@ -744,6 +744,7 @@ Env opcional: `AGRO_NOVO_PRODUTO_COD_MIN` (piso da sequÃªncia; padrÃ£o **401
 ### 4.16 WhatsApp lojas (`/atendimento-whatsapp/`)
 
 - Uso próprio · **QR no celular** (não API Meta) · 1 número · bot pergunta **Centro ou Vila** · duas filas no Agro.
+- **19/12 na loja:** citação, reação, figurinha, prévia, recibo e transcrição do pacote `bc056182`. Sem migrate. Ponte não mexida.
 - **07/12 na loja (`90960bf6`):** aviso fora do horário com variáveis e feriados, Centro e Vila separados. Barra lateral com Vendas Fechadas e botão Voltar/Conversas. Aviso no celular continua. Conversão de venda grava casado ou fora (migrate `0158`). O gancho simulado fica fechado.
 - Ponte Node: `whatsapp_atendimento/iniciar.bat` (PC ligado). Postgres = conversas.
 - **Servidor no PC (`WA-SERVIDOR-PC` · 02/11 lab):** Django+mídia+Postgres `agro_wa` **neste Windows** (não Render WA). Scripts `whatsapp_atendimento/servidor_pc/` · doc `docs/WHATSAPP-SERVIDOR-PC.md` · internet = Cloudflare Tunnel. **Não** aponta `DATABASE_URL` do PDV loja.
@@ -1296,6 +1297,19 @@ Rotas: `backup-completo.xlsx` Â· `backup-abertos.zip` Â· `congelamento-statu
 ---
 
 ## CHECKPOINT DE ATUALIZAÇÃO
+
+### Zap loja — citação, reação e transcrição · ✅ Live · 19/12/2026
+
+| | |
+|---|---|
+| **Onde** | PC2-Centro · branch `whatsapp` · `C:\AgroWhatsApp\repo`. |
+| **Autorizado** | «pode mudar o Zap» + senha na mesma conversa. |
+| **Pacote** | `bc056182` · sem `e00ab421` sozinho · sem `run_zap_teste.py` · ponte fora. |
+| **Commit** | código da loja sobre `5c84037e`. Sem migrate. VERSION `27.26.86`. |
+| **Parado** | receptor 8791 → Django 8000 parado → arquivos da loja → collectstatic → Django `--noreload` → healthz ok. Ponte pid 3104 intacta. Modelo de áudio já no disco. Ensaio não mexido. |
+| **Smoke** | healthz local e público 200 · página do Zap 200. |
+| **Conferir** | Ctrl+F5 · citação · reação · figurinha · transcrever áudio. |
+| **Rollback** | `5c84037e`. |
 
 ### Zap loja — Esperando badge/bip · ✅ Live · 18/12/2026
 

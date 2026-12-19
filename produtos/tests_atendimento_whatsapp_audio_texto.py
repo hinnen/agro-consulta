@@ -4,7 +4,6 @@ from __future__ import annotations
 from django.test import SimpleTestCase
 
 from produtos.atendimento_whatsapp_audio_texto import (
-    _CAP,
     _FALHA,
     _MODELO,
     aparelho,
@@ -64,13 +63,46 @@ class AudioTextoTests(SimpleTestCase):
         self.assertEqual(juntar_transcricao(_FALHA, "tem ração"), "tem ração")
         self.assertEqual(juntar_transcricao("legenda\n" + _FALHA, "tem ração"), "legenda\ntem ração")
 
-    def test_um_por_vez_e_teto_de_quatro(self):
-        self.assertEqual(_CAP, 4)
-        self.assertFalse(pode_iniciar(ocupado=True, conexoes=0))
-        self.assertFalse(pode_iniciar(ocupado=False, conexoes=4))
-        self.assertFalse(pode_iniciar(ocupado=False, conexoes=5))
-        self.assertTrue(pode_iniciar(ocupado=False, conexoes=3))
-        self.assertTrue(pode_iniciar(ocupado=False, conexoes=0))
+    def test_um_por_vez(self):
+        self.assertFalse(pode_iniciar(ocupado=True))
+        self.assertTrue(pode_iniciar(ocupado=False))
+
+    def test_nao_conta_conexao_nem_abre_sonda(self):
+        from produtos import atendimento_whatsapp_audio_texto as mod
+
+        self.assertFalse(hasattr(mod, "_CAP"))
+        self.assertFalse(hasattr(mod, "_conexoes_agora"))
+
+    def test_texto_pronto_nao_recarrega_a_conversa(self):
+        import inspect
+
+        from produtos.atendimento_whatsapp_audio_texto import _gravar_texto
+
+        self.assertNotIn("_bump_msg_rev", inspect.getsource(_gravar_texto))
+
+    def test_tela_busca_texto_do_audio_sem_remontar(self):
+        from pathlib import Path
+
+        raiz = Path(__file__).resolve().parents[1]
+        js = (raiz / "produtos/static/produtos/js/atendimento_whatsapp.js").read_text(encoding="utf-8")
+        views = (raiz / "produtos/views_atendimento_whatsapp.py").read_text(encoding="utf-8")
+        self.assertIn("function idsTextoAudioPendentes()", js)
+        self.assertIn("atualizarTextosAudio();", js)
+        self.assertNotIn("var ids = Object.keys(girosAudio);", js)
+        self.assertNotIn("Object.keys(girosAudio).forEach(por);", js)
+        self.assertIn("if (proximo !== convId) limparGirosAudio();", js)
+        self.assertIn("|| girosAudio[id]) mostrarGiro(b);", js)
+        self.assertIn("function bolhaAudioAtual(mid, antiga)", js)
+        self.assertIn("function soltarGiroAudio(mid, antiga)", js)
+        self.assertIn("else soltarGiroAudio(mid, bubble);", js)
+        self.assertIn("if (id && pedidosAudioVivos[id]) {", js)
+        self.assertIn("if (id && pedidosAudioSeq[id] !== seq) return;", js)
+        self.assertIn("if (!bubble || !recursosWa.feat_audio_texto) return;", js)
+        self.assertIn("if (bolhaTemFala(bubble)) {", js)
+        self.assertIn("if (!recursosWa.feat_audio_texto) {", js)
+        bloco = js.split("function idsTextoAudioPendentes()", 1)[1].split("function atualizarTextosAudio()", 1)[0]
+        self.assertLess(bloco.find("Object.keys(girosAudio)"), bloco.find("if (audioTextoId)"))
+        self.assertIn('"audio_texto_id": _id_audio_texto(carregar_bot_leve())', views)
 
     def test_arquivo_ausente_nao_sai_da_maquina(self):
         self.assertEqual(transcrever_arquivo(""), "")
