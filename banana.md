@@ -1297,6 +1297,20 @@ Rotas: `backup-completo.xlsx` Â· `backup-abertos.zip` Â· `congelamento-statu
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### Zap ensaio — pacote junto, ainda não enviado · 19/12/2026
+
+| | |
+|---|---|
+| **Pedido** | Renan: a transcrição parece funcionar. Juntar tudo e conferir, para a pausa da loja ser curta. **Não** enviar. Sem «pode mudar o Zap» e senha. PC2 **não** mexido. Sem mensagem. Sem Z-API da loja. |
+| **Onde** | Só ensaio, `zap-teste`, pasta `E:\projetos\zap teste\agro-consulta`. |
+| **Loja atrás** | `whatsapp` continua `5c84037e`. A loja não tem commit que o ensaio não tenha. Atrás só deste pacote. |
+| **Sobe depois, se ele mandar** | Cartão de apagar. Citação. Reação. Figurinha do painel. Prévia de foto, figurinha e status. Recebimento da loja gravando citação e prévia de status. Transcrição sem a conta das 4 conexões. Passo do ouvinte da loja. Sem migrate novo. |
+| **Não sobe** | `run_zap_teste.py`. Sessão e pasta do ensaio. Ouvinte instalado só no Python do ensaio. Número e Z-API da loja não foram usados. |
+| **Ouvinte da loja** | Com o Zap ainda no ar, no PC da loja, pasta `C:\AgroWhatsApp\repo`: `.venv\Scripts\python.exe scripts\preparar_ouvinte_zap_loja.py`. Esperar «Ouvinte da loja pronto.» Não usar o jeito de ligar o ensaio. PC2 não foi conferido agora. |
+| **Pausa curta** | Antes: preparar o ouvinte. Na hora: ligar o receptor `8791`, parar só o Django da porta 8000, trazer o código, `collectstatic`, subir de novo com `--noreload`, healthz, Ctrl+F5, a tela puxa a fila. Não religar Baileys. Túnel só se o Zap não responder. Cerca de 3 minutos se o ouvinte já estiver pronto. Volta: código `5c84037e` e o mesmo Django. |
+| **Conferido** | Código das sete peças. 8011 no ar desde 14:51, depois do código. Página pede o JS novo. Áudios do Renan às 14:53 e 14:54 viraram texto. Fila do «oi» travada. Ponte do ensaio recebendo. Prova com aviso falso gravou citação e prévia de status e limpou. |
+| **Falta** | Frase e senha. Caminho vivo da Z-API da loja não aparece no ensaio. Ouvinte do PC2 não foi olhado. Pacote **não** vai à loja agora. |
+
 ### Zap ensaio — transcrição de áudio · 19/12/2026
 
 | | |

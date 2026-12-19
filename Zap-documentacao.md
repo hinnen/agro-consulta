@@ -20,7 +20,9 @@ Atualizado **19/12/2026**.
 
 19/12 ~14:43: no código do ensaio, o recebimento da loja passa a gravar a citação do cliente e a prévia de status. Reação continua. Conferido com aviso falso, sem mandar mensagem e sem a Z-API da loja. 8011 religada. Ponte do ensaio não foi reiniciada. Fila do «oi» continua travada. No ensaio não há Z-API de teste, então esse caminho da loja ainda não aparece na tela. PC2 não mudou. Pacote continua sem ir à loja.
 
-19/12 ~14:51: a correção da transcrição do PR 513 entrou no ensaio. A conta das 4 conexões saiu. O ouvinte ficou só neste PC de ensaio. 8011 religada. Ponte do ensaio não reiniciada. Áudio de prova, sem WhatsApp, virou texto. O interruptor «Áudio → texto» continua desligado até o Renan ligar. Transcrição não entra no pacote da loja. PC2 não mudou. Eu não mandei mensagem.
+19/12 ~14:51: a correção da transcrição do PR 513 entrou no ensaio. A conta das 4 conexões saiu. O ouvinte ficou só neste PC de ensaio. 8011 religada. Ponte do ensaio não reiniciada. Áudio de prova, sem WhatsApp, virou texto. PC2 não mudou. Eu não mandei mensagem.
+
+19/12 ~15:00: o pacote do ensaio junta apagar, citação, reação, figurinha, prévia, recebimento da loja e transcrição. Ainda **não** vai à loja. Sem migrate novo. O ouvinte do ensaio não se copia. Na loja, com o Zap ainda no ar: na pasta `C:\AgroWhatsApp\repo`, `.venv\Scripts\python.exe scripts\preparar_ouvinte_zap_loja.py`, até «Ouvinte da loja pronto.» Não usar `run_zap_teste.py`. Pausa curta: receptor `8791`, parar só o Django 8000, trazer o código, `collectstatic`, subir `--noreload`, healthz, Ctrl+F5. Cerca de 3 minutos se o ouvinte já estiver pronto. PC2 não mudou.
 
 19/12 ~14:15: o ensaio mandava mensagem e não recebia. A reação pelo Zap do ensaio não foi testada, porque a mensagem não chegou. A reação do celular do cliente não apareceu no ensaio. A sessão velha do ensaio foi guardada. A página voltou a mostrar o QR. Receber só depois do Renan ler o QR com o Zap pessoal. Não é o número da loja.
 
@@ -153,7 +155,7 @@ Quem ainda não escolheu a loja recebe só o menu. Quem já tem loja recebe só 
 
 Em Ajustes → Recursos, «Áudio → texto» continua desligado. 15/12: a transcrição que cede entrou na loja. A mensagem grava na hora. Um áudio por vez, no processador, em português, sem segurar a tela nem o banco. Se o banco está no teto ou ocupado, desiste e mostra «Não deu pra transcrever. Tenta de novo mais tarde.». Áudio sem texto ganha o botão Transcrever. Desligar no meio para. Não ligar até o Renan virar o interruptor.
 
-19/12: depois dessa correção a transcrição parou. Ela recusava começar se o banco já tinha 4 conexões. O Zap em uso passa disso, então nenhum áudio virava texto. No ensaio, a conta das 4 saiu. Continua um áudio por vez, sem segurar o banco enquanto ouve. A loja não mudou.
+19/12: depois dessa correção a transcrição parou. Ela recusava começar se o banco já tinha 4 conexões. O Zap em uso passa disso, então nenhum áudio virava texto. No ensaio, a conta das 4 saiu. Continua um áudio por vez, sem segurar o banco enquanto ouve. A loja não mudou. O passo do ouvinte da loja está na nota de 19/12 ~15:00. Não usar o jeito de ligar o ensaio.
 
 ## Cuidado
 
