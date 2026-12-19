@@ -63,6 +63,8 @@
   var recursosWa = {};
   var audioTextoId = 0;
   var girosAudio = {};
+  var pedidosAudioSeq = {};
+  var pedidosAudioVivos = {};
   var FALHA_AUDIO = 'Não deu pra transcrever. Tenta de novo mais tarde.';
   var respostasProntas = '';
   var xferAvisarCliente = true;
@@ -3079,9 +3081,19 @@
   }
 
   function pedirTranscricao(mid, bubble) {
+    var id = String(mid || '');
     if (!recursosWa.feat_audio_texto) {
       soltarGiroAudio(mid, bubble);
       return;
+    }
+    if (id && pedidosAudioVivos[id]) {
+      mostrarGiro(bolhaAudioAtual(mid, bubble) || bubble);
+      return;
+    }
+    var seq = (pedidosAudioSeq[id] || 0) + 1;
+    if (id) {
+      pedidosAudioSeq[id] = seq;
+      pedidosAudioVivos[id] = seq;
     }
     mostrarGiro(bubble);
     fetchJson('/api/atendimento-whatsapp/recurso-acao/', {
@@ -3089,6 +3101,7 @@
       headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf() },
       body: JSON.stringify({ acao: 'audio_texto', mensagem_id: Number(mid) || 0, conversa_id: convId }),
     }).then(function (j) {
+      if (id && pedidosAudioSeq[id] !== seq) return;
       if (!recursosWa.feat_audio_texto) {
         soltarGiroAudio(mid, bubble);
         return;
@@ -3108,6 +3121,7 @@
         else soltarGiroAudio(mid, bubble);
       }
     }).catch(function () {
+      if (id && pedidosAudioSeq[id] !== seq) return;
       if (!recursosWa.feat_audio_texto) {
         soltarGiroAudio(mid, bubble);
         return;
@@ -3115,6 +3129,8 @@
       var atual = bolhaAudioAtual(mid, bubble);
       if (atual) escreverFalhaAudio(atual);
       else soltarGiroAudio(mid, bubble);
+    }).then(function () {
+      if (id && pedidosAudioVivos[id] === seq) delete pedidosAudioVivos[id];
     });
   }
 
