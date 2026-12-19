@@ -1297,6 +1297,16 @@ Rotas: `backup-completo.xlsx` Â· `backup-abertos.zip` Â· `congelamento-statu
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### Zap ensaio — texto do áudio sem remontar · 19/12/2026
+
+| | |
+|---|---|
+| **Pedido** | O pacote `a8b0a8a1` ainda não pode ir à loja. Colocar no mesmo ensaio os acertos `2fa1a8c8` e `8813189f` do PR 513. Reiniciar a 8011 se precisar. Sem mensagem. PC2 **não** mexido. **Não** enviar à loja. |
+| **Onde** | Só ensaio, `zap-teste`, pasta `E:\projetos\zap teste\agro-consulta`. |
+| **O que entrou** | O texto pronto do áudio não recarrega a conversa aberta. A tela busca o texto sem remontar a lista e sem trocar o player. Commits no ensaio: `4b9d5448` e `c7ad3fa3`. |
+| **No ar** | 8011 religada às 14:59 (horário de Brasília) com `run_zap_teste.py`. Página e JS novos no ar. Túnel 200. Ponte do ensaio não reiniciada. Porta 8000 deste PC não mexida. Loja não mudou. |
+| **Falta** | Renan ainda não disse que viu o texto entrar sem a conversa pular. Pacote **não** vai à loja sem «pode mudar o Zap» e senha. |
+
 ### Zap ensaio — pacote junto, ainda não enviado · 19/12/2026
 
 | | |
