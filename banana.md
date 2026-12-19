@@ -1763,9 +1763,9 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 O PREP **v27.26.277** (só item 1) ficou **velho** — não usar.
 
-**Corte:** `scripts/cutover_loja_checklist_1912b_foto_pacote.sh` dry **DRY_OK** (reconferido 19/12 13:30 São Paulo) · candidato **`84577002`** sobre `24b3d170` · VERSION **27.26.281** · `origin/producao` ainda `24b3d170`. Docs `docs/DEPLOY-PREP-CHECKLIST-1912b-foto-pacote.md` · volta `docs/ROLLBACK-CHECKLIST-1912b-foto-pacote.md` → `24b3d170`.
+**Corte:** `scripts/cutover_loja_checklist_1912b_foto_pacote.sh` dry **DRY_OK** (reforço 19/12 **13:42 São Paulo**) · candidato **`84577002`** sobre `24b3d170` · VERSION **27.26.281** · `origin/producao` ainda `24b3d170`. **Sem** `--exec`. Docs `docs/DEPLOY-PREP-CHECKLIST-1912b-foto-pacote.md` · volta `docs/ROLLBACK-CHECKLIST-1912b-foto-pacote.md` → `24b3d170`.
 
-**Prova (reconferida):** testes foto quadrada + lista + overlay HTML **14/14** OK · `verify_foto_pdv` **14/14**. PIN **9999** não foi preciso (este caminho não pede PIN). Testes que precisam de banco Postgres **não** rodaram neste ambiente.
+**Prova (reforço 13:42):** testes foto quadrada + lista + overlay HTML **14/14** OK · `verify_foto_pdv` **14/14**. PIN **9999** não foi preciso (este caminho não pede PIN). Testes que precisam de banco Postgres **não** rodaram neste ambiente.
 
 **Fotos antigas (à parte):** o corte que a loja via era o **quadro na tela**. O arquivo no cadastro em geral **ainda tem** o saco inteiro. A leitura monta o quadrado sem cortar; Editar deixa de mostrar o JPEG cru. **Não comprovado:** abrir na loja um produto antigo de verdade (Chrome). Se alguma foto **já foi gravada** como quadrado recortado (pedacinho perdido), esse pedaço **não volta**.
 

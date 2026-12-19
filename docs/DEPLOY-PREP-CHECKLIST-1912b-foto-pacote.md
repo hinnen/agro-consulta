@@ -30,7 +30,7 @@ Não mexe em caixa, finalizar venda, NFC-e, Repasse, estoque. Sem tabela nova.
 bash scripts/cutover_loja_checklist_1912b_foto_pacote.sh
 ```
 
-Deve imprimir `DRY_OK`. Se `producao` não for mais `24b3d170`, **pare e refaça**.
+Deve imprimir `DRY_OK`. Reforço 19/12 **13:42 São Paulo**: `DRY_OK`, candidato `84577002`, `origin/producao` ainda `24b3d170`. Se `producao` não for mais `24b3d170`, **pare e refaça**. Sem `--exec` neste passo.
 
 ## Loja
 

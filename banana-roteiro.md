@@ -1,6 +1,6 @@
 # BANANA ROTEIRO — ler isto **antes** do `banana.md`
 
-**Pronto p/ produção (19/12b · pacote foto):** não some ao salvar · quadrado sem corte · PDV mostra foto · miniatura Cadastro · foto antiga inteira na leitura. Alvo **v27.26.281** · PREP `6efdcc9f`. Sem migrate. Loja ainda v27.26.276. Sem loja. Ver CHECKLIST ÚNICO.
+**Pronto p/ produção (19/12b · pacote foto):** não some ao salvar · quadrado sem corte · PDV mostra foto · miniatura Cadastro · foto antiga inteira na leitura. Alvo **v27.26.281** · PREP `6efdcc9f`. Dry **DRY_OK** (reforço 13:42 São Paulo) · sem `--exec`. Sem migrate. Loja ainda v27.26.276. Sem loja. Ver CHECKLIST ÚNICO.
 
 **No ar (18/12c · v27.26.276):** Entrada NF foto overlay + Editar produto. Corte `24b3d170` sobre `c0554758`. Render `dep-dcipunvlk1mc73dmq3lg` Live **18:04 (São Paulo)**. Sem migrate. `/healthz` 200. PDV **v27.26.276**. Ctrl+F5. Ver CHECKPOINT.
 
