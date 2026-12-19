@@ -259,7 +259,7 @@
 
     function cardHtml(it) {
       var foto = it.foto
-        ? '<img src="' + esc(it.foto) + '" alt="" class="h-24 w-24 shrink-0 rounded-lg object-cover border border-slate-200 bg-slate-50">'
+        ? '<img src="' + esc(it.foto) + '" alt="" class="h-24 w-24 shrink-0 rounded-lg object-contain border border-slate-200 bg-white">'
         : '<div class="h-24 w-24 shrink-0 rounded-lg bg-slate-100 border border-slate-200"></div>';
       var nomeCad = it.nome_cadastro_diferente
         ? '<p class="text-xs text-slate-500 mt-0.5">Cadastro: ' + esc(it.nome_cadastro) + "</p>"

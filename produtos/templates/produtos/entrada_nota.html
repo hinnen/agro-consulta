@@ -1047,7 +1047,8 @@
       background: #fff;
     }
     .nfe-foto-thumb.is-prod {
-      object-fit: cover;
+      object-fit: contain;
+      background: #fff;
     }
     .nfe-grade-itens .nfe-foto-btn {
       padding: 0;
@@ -2492,7 +2493,7 @@
     return (
       `<button type="button" class="nfe-pdv-ac-btn flex w-full items-stretch gap-2 rounded-xl px-2 py-2 text-left ${hl}">`
       + '<span class="relative h-11 w-11 shrink-0 cursor-zoom-in overflow-hidden rounded-lg border border-slate-200 bg-slate-50 outline-none" role="presentation" title="Miniatura do produto">'
-      + `<img src="${escText(imgSrc)}" alt="" class="pointer-events-none h-full w-full object-cover" />`
+      + `<img src="${escText(imgSrc)}" alt="" class="pointer-events-none h-full w-full object-contain bg-white" />`
       + '</span>'
       + '<span class="flex min-w-0 flex-1 flex-col justify-center gap-0.5 overflow-hidden">'
       + `<span class="truncate text-sm font-black text-slate-900">${escText(nm)}</span>`

@@ -1740,6 +1740,16 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### 🟡 Só no teste — Foto quadrada sem corte · 19/12
+
+| Pacote | Status | Migrate | O quê |
+| ------ | ------ | ------- | ----- |
+| **FOTO-QUAD-CONTAIN** | 🟡 **só no teste** · VERSION **27.26.278** | **NÃO** | Foto **nova** grava JPEG **1200×1200** contain + fundo branco (não corta). Miniatura lista `w=64` / card `w=192`. Zoom PDV e catálogo usam **1200**. Fotos **antigas**: quadrado na **leitura** (não apaga, não grava logo). |
+
+**Telas (contain + fundo branco, sem cover):** PDV (lista rações, autocomplete, carrinho, zoom); catálogo delivery (card + foto grande); cadastro lista; modal Editar (já contain); Entrada NF (grade + sugestão). Hub Fotos / lote: contain.
+
+**Conferir no PC:** Ctrl+F5 · salvar foto no cadastro / nota / lote → miniatura inteira · clicar = grande nítida · catálogo painel nítido. Sem loja.
+
 ### 🟢 CHECKLIST ÚNICO — **19/12** · PACOTE foto não ficava salva · 🟢 **pronto para envio à produção**
 
 | # | Pacote (palavras de loja) | Migrate | Status |

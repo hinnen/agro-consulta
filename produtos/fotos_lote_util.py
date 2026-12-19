@@ -629,33 +629,12 @@ def validar_imagem(raw: bytes) -> tuple[bytes, str]:
     quadros = getattr(im, "n_frames", 1) or 1
     if quadros > 1 or getattr(im, "is_animated", False):
         raise FotoLoteErro("Foto animada não entra.")
-    if (
-        formato == "WEBP"
-        and _webp_simples(raw)
-        and quadros == 1
-        and largura <= 1024
-        and altura <= 1024
-        and len(raw) <= MAX_WEBP_BYTES
-    ):
-        return raw, "image/webp"
-    if im.mode in ("RGBA", "P", "LA"):
-        fundo = Image.new("RGB", im.size, (255, 255, 255))
-        if im.mode == "P":
-            im = im.convert("RGBA")
-        if im.mode in ("RGBA", "LA"):
-            fundo.paste(im, mask=im.split()[-1])
-        else:
-            fundo.paste(im)
-        im = fundo
-    else:
-        im = im.convert("RGB")
-    im.thumbnail((900, 900), Image.Resampling.LANCZOS)
-    buf = io.BytesIO()
-    im.save(buf, format="JPEG", quality=78, optimize=True)
-    saida = buf.getvalue()
+    from produtos.catalogo_delivery_util import foto_produto_quadrada
+
+    saida, mime_out = foto_produto_quadrada(raw)
     if not saida or len(saida) > MAX_JPEG_BYTES:
         raise FotoLoteErro("Não consegui ler a foto.")
-    return saida, "image/jpeg"
+    return saida, mime_out or "image/jpeg"
 
 
 def _miniatura(jpeg: bytes) -> str:

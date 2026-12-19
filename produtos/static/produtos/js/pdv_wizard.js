@@ -4636,6 +4636,10 @@
         var img = document.getElementById('pdv-product-photo-pop-img');
         if (!dlg || !img) return;
         var u = String(url || '').trim() || String(assets.placeholderProduto || '');
+        if (u.indexOf('/api/produtos/foto/') !== -1) {
+            if (/[?&]w=/i.test(u)) u = u.replace(/([?&])w=\d+/i, '$1w=1200');
+            else u += (u.indexOf('?') >= 0 ? '&' : '?') + 'w=1200';
+        }
         img.src = u;
         if (typeof dlg.showModal === 'function') {
             try {
@@ -4911,7 +4915,7 @@
                     '" tabindex="0" role="button" title="Ampliar foto (Enter)">' +
                     '    <img src="' +
                     escapeHtml(imgUrl) +
-                    '" alt="" class="pointer-events-none h-full w-full object-cover">' +
+                    '" alt="" class="pointer-events-none h-full w-full object-contain bg-white">' +
                     '  </span>' +
                     '  <div class="pdv-cart-line overflow-hidden">' +
                     '    <span class="pdv-cart-nome" title="' +

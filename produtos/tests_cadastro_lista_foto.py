@@ -21,6 +21,9 @@ class CadastroListaFotoTests(TestCase):
         self.assertIn("PLACEHOLDER_PRODUTO", html)
         self.assertIn("cadastro-foto-thumb", html)
         self.assertIn("cadastro-foto-slot", html)
+        bloco = html.split(".cadastro-foto-thumb,")[1].split(".is-logo-loja")[0]
+        self.assertIn("object-fit: contain", bloco)
+        self.assertNotIn("object-fit: cover", bloco)
         self.assertIn("padding: 0 !important", html)
         self.assertIn('data-col="foto"', html)
         self.assertIn('data-coluna="foto"', html)
