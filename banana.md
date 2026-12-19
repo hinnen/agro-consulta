@@ -1297,6 +1297,16 @@ Rotas: `backup-completo.xlsx` Â· `backup-abertos.zip` Â· `congelamento-statu
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### Zap ensaio — transcrição até ac7b7e97 · 19/12/2026
+
+| | |
+|---|---|
+| **Pedido** | A loja não pode receber o pacote `e00ab421`. No ensaio, colocar os acertos da transcrição até `ac7b7e97`. Reiniciar a 8011 se precisar. Sem mensagem. PC2 **não** mexido. **Não** subir à loja. |
+| **Onde** | Só ensaio, `zap-teste`, pasta `E:\projetos\zap teste\agro-consulta`. |
+| **O que entrou** | Falha do áudio vale na bolha da tela. Resposta atrasada não marca fala pronta e não apaga giro de pedido novo. Falha solta o giro mesmo sem a bolha. Commits no ensaio: `6bcef770`, `fe664821`, `9b550739`, `b1b94400`. O JS ficou igual ao de `ac7b7e97`. |
+| **No ar** | 8011 religada às 15:33 (horário de Brasília) com `run_zap_teste.py`. JS novo no ar. Túnel 200. Ponte do ensaio não reiniciada. Loja não mudou. |
+| **Falta** | Renan ainda não testou estes acertos. Pacote **não** vai à loja sem «pode mudar o Zap» e senha. |
+
 ### Zap ensaio — pacote junto com transcrição · 19/12/2026
 
 | | |
