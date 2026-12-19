@@ -1304,7 +1304,7 @@ Rotas: `backup-completo.xlsx` Â· `backup-abertos.zip` Â· `congelamento-statu
 | **Pedido** | Renan viu o texto do áudio e disse que parece normal. Colocar no mesmo ensaio o acerto do giro ao trocar ou reabrir a conversa, PR 513 até `3bad2ca6`. Reiniciar a 8011 se precisar. Sem mensagem. PC2 **não** mexido. **Não** enviar à loja. |
 | **Onde** | Só ensaio, `zap-teste`, pasta `E:\projetos\zap teste\agro-consulta`. |
 | **O que entrou** | Ao trocar de conversa, o giro antigo some. Reabrir a mesma conversa não perde o giro. O áudio que ainda gira entra na busca do texto. Commits no ensaio: `a096558c` e `79463a10`. |
-| **No ar** | 8011 religada com `run_zap_teste.py`. JS novo no ar. Túnel 200. Ponte do ensaio não reiniciada. Loja não mudou. |
+| **No ar** | 8011 religada às 15:10 (horário de Brasília) com `run_zap_teste.py`. JS novo no ar. Túnel 200. Ponte do ensaio não reiniciada. Loja não mudou. |
 | **Falta** | Renan ainda não disse que viu o giro ao trocar ou reabrir. Pacote **não** vai à loja sem «pode mudar o Zap» e senha. |
 
 ### Zap ensaio — texto do áudio sem remontar · 19/12/2026
