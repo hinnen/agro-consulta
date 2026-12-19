@@ -1304,8 +1304,8 @@ Rotas: `backup-completo.xlsx` Â· `backup-abertos.zip` Â· `congelamento-statu
 | **Onde** | Só ensaio `zap-teste` no PcRenan. Loja **não** mudou. Link `https://wa-teste.zapsistvale.online` · login `teste` / `teste` · código `df93ed62`. |
 | **Citação** | A Z-API desta loja aceita `messageId` no `send-text`. Id errado: 502 e a mensagem não sai. Ensaio manda esse campo. |
 | **Reação** | Webhook da loja manda `REACTION` com emoji em `value` e alvo em `message_id_reply`. Ensaio lê isso. Loja ainda não grava. |
-| **Conferir** | A 8011 está sem Z-API e desconectada. Não pedir o teste ao Renan até haver Z-API de teste no PcRenan, com número diferente do da loja. A da loja não serve. Subir na loja só com «pode mudar o Zap» + senha. |
-| **Prova** | 3 testes no Python da pasta do ensaio, ok. Sem mensagem para cliente. No PC só existe a Z-API da loja. O outro arquivo de chave aponta para canal que a Z-API diz que não existe. |
+| **Conferir** | 19/12 ~13:44: ensaio ligado no Zap pessoal `554797691403`, sem QR. Não é o número da loja. Caminho é a ponte local, não a Z-API da loja. Isso não prova o defeito de citação e reação da loja. Subir na loja só com «pode mudar o Zap» + senha. |
+| **Prova** | Tela: conectado, ponte viva, sem QR. Na primeira ligação a fila velha do ensaio mandou texto e Pix de teste para `5513997851403`. A fila que falhou ficou presa. PC2 não mudou. |
 
 ### Zap loja — Quem/PIN/Enter · ✅ Live · 18/12/2026
 

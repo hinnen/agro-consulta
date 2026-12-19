@@ -21,6 +21,7 @@ config/build_stamp.json
 # Ponte WhatsApp (sessão QR — não versionar)
 whatsapp_atendimento/auth/
 whatsapp_atendimento/auth-zap-teste/
+whatsapp_atendimento/auth-zap-teste-renan-20261216/
 whatsapp_atendimento/auth-pessoal/
 var/wa-teste-media/
 var/tmp/
