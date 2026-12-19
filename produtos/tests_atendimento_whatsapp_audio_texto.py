@@ -73,6 +73,13 @@ class AudioTextoTests(SimpleTestCase):
         self.assertFalse(hasattr(mod, "_CAP"))
         self.assertFalse(hasattr(mod, "_conexoes_agora"))
 
+    def test_texto_pronto_nao_recarrega_a_conversa(self):
+        import inspect
+
+        from produtos.atendimento_whatsapp_audio_texto import _gravar_texto
+
+        self.assertNotIn("_bump_msg_rev", inspect.getsource(_gravar_texto))
+
     def test_arquivo_ausente_nao_sai_da_maquina(self):
         self.assertEqual(transcrever_arquivo(""), "")
         self.assertEqual(transcrever_arquivo(r"E:\nao-existe-audio-agro.ogg"), "")

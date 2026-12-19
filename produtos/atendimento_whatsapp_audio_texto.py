@@ -308,7 +308,7 @@ def pedir_parada() -> None:
 
 
 def _gravar_texto(msg, novo: str) -> None:
-    from produtos.atendimento_whatsapp_util import TEXTO_MAX, _bump_msg_rev, _preview
+    from produtos.atendimento_whatsapp_util import TEXTO_MAX, _preview
     from produtos.models import WhatsAppMensagemAgro
 
     novo = (novo or "")[:TEXTO_MAX]
@@ -321,7 +321,6 @@ def _gravar_texto(msg, novo: str) -> None:
     if not mais_nova:
         conv.ultima_preview = _preview(novo)
         conv.save(update_fields=["ultima_preview"])
-    _bump_msg_rev(conv)
 
 
 @contextmanager
