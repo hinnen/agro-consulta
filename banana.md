@@ -1302,9 +1302,9 @@ Rotas: `backup-completo.xlsx` Â· `backup-abertos.zip` Â· `congelamento-statu
 | | |
 |---|---|
 | **Onde** | Só ensaio. Loja **não** mudou. Link `https://wa-teste.zapsistvale.online`. |
-| **Pop-up** | O X da mensagem enviada abre o cartão do Zap, com a mesma pergunta. Não abre mais a caixa do navegador. |
-| **Loja** | Depois de confirmar, o código da loja ainda espera a ponte antiga. A loja envia pela Z-API. No ensaio o apagar da loja passou a ir para a Z-API. Ensaio continua na ponte de teste. |
-| **Conferir** | Ctrl+F5 · PIN · X na bolha enviada · Cancelar não apaga. A página do computador precisa pedir o JS novo; senão o endereço público ainda entrega a caixa velha. Apagar de verdade no ensaio só com a ponte do ensaio ligada. Não religar a loja. Subir na loja só com «pode mudar o Zap» + senha. |
+| **Pop-up** | O X da mensagem enviada abre o cartão do Zap, com a mesma pergunta. Não abre mais a caixa do navegador. Em 19/12 ~13:56 a 8011 do ensaio foi religada só com `run_zap_teste.py`. A página pública já pede o JS novo. Ponte do ensaio continua desligada. Fila continua travada: nada pendente. |
+| **Loja** | Depois de confirmar, o código da loja ainda espera a ponte antiga. A loja envia pela Z-API. No ensaio o apagar da loja passou a ir para a Z-API. Conversa só com lid, sem telefone, usa o lid. Ensaio continua na ponte de teste. |
+| **Conferir** | Ctrl+F5 · PIN · X na bolha enviada · Cancelar não apaga. Apagar de verdade no ensaio só com a ponte do ensaio ligada. Não religar a loja. Subir na loja só com «pode mudar o Zap» + senha. |
 
 ### Zap ensaio — citação e reação · 19/12/2026
 
