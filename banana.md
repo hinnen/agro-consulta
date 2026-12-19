@@ -1297,6 +1297,18 @@ Rotas: `backup-completo.xlsx` Â· `backup-abertos.zip` Â· `congelamento-statu
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### Zap ensaio — pacote junto com transcrição · 19/12/2026
+
+| | |
+|---|---|
+| **Pedido** | Depois do acerto `3bad2ca6`, juntar tudo num pacote só. Isolar o que é do ensaio. **Não** enviar à loja. Sem «pode mudar o Zap» e senha. PC2 **não** mexido. Sem mensagem. |
+| **Onde** | Só ensaio, `zap-teste`, pasta `E:\projetos\zap teste\agro-consulta`. |
+| **Commit** | Topo da `zap-teste` para copiar, depois desta nota. Base da loja `whatsapp` `5c84037e`. A loja está atrás só deste pacote. |
+| **Sobe depois, se ele mandar** | Cartão de apagar. Citação. Reação. Figurinha do painel. Prévia. Recebimento da loja. Transcrição com os últimos acertos: sem a conta das 4 conexões, texto sem remontar a conversa, giro ao trocar ou reabrir. Passo do ouvinte da loja. Sem migrate novo. |
+| **Fica de fora** | `run_zap_teste.py`. Sessão, pasta e túnel do ensaio. Ouvinte e modelo só deste PC. Número pessoal. Não copiar a pasta `var` nem a sessão do ensaio. |
+| **No ar** | 8011 desde 15:10 (horário de Brasília), depois do código do giro. JS novo no ar. Túnel 200. Ponte do ensaio não reiniciada. Loja não mudou. |
+| **Falta** | Frase e senha. Caminho vivo da Z-API da loja não aparece no ensaio. Ouvinte do PC2 não foi olhado. Renan ainda não disse que viu o giro ao trocar conversa. Pacote **não** vai à loja agora. |
+
 ### Zap ensaio — giro do áudio ao trocar conversa · 19/12/2026
 
 | | |
