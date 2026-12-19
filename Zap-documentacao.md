@@ -18,6 +18,8 @@ Atualizado **19/12/2026**.
 
 19/12 ~14:40: pacote do ensaio preparado, **não** enviado à loja. Commit `b1e89bce`. Sobe, se o Renan mandar com a frase e a senha: cartão de apagar, citação, reação, figurinha do painel, prévia. Transcrição fica de fora. PC2 não mudou. Falta o Renan olhar a prévia. A loja recebe pela Z-API; isso não foi conferido no ensaio.
 
+19/12 ~14:43: no código do ensaio, o recebimento da loja passa a gravar a citação do cliente e a prévia de status. Reação continua. Conferido com aviso falso, sem mandar mensagem e sem a Z-API da loja. 8011 religada. Ponte do ensaio não foi reiniciada. Fila do «oi» continua travada. No ensaio não há Z-API de teste, então esse caminho da loja ainda não aparece na tela. PC2 não mudou. Pacote continua sem ir à loja.
+
 19/12 ~14:15: o ensaio mandava mensagem e não recebia. A reação pelo Zap do ensaio não foi testada, porque a mensagem não chegou. A reação do celular do cliente não apareceu no ensaio. A sessão velha do ensaio foi guardada. A página voltou a mostrar o QR. Receber só depois do Renan ler o QR com o Zap pessoal. Não é o número da loja.
 
 19/12: no ensaio, o X da mensagem enviada pergunta no cartão do Zap. A 8011 foi religada só no ensaio para a página pedir o código novo. Ponte do ensaio continua desligada e a fila continua travada. Na loja, o apagar ainda espera a ponte antiga; a loja envia pela Z-API. O ensaio já manda esse apagar para a Z-API quando a loja estiver nesse modo. A loja não mudou.

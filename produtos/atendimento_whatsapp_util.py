@@ -514,6 +514,197 @@ def _telefone_zapi(valor: str) -> str:
     return digitos
 
 
+def _id_citacao_zapi(valor) -> str:
+    return str(valor or "").strip()[:80]
+
+
+def _baixar_https_bytes(url: str) -> bytes:
+    endereco = str(url or "").strip()
+    if not endereco.startswith("https://"):
+        return b""
+    resto = endereco[8:].split("/", 1)[0]
+    if not resto or resto.startswith(":"):
+        return b""
+    try:
+        req = urllib.request.Request(endereco, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=25) as resp:
+            bruto = resp.read(MAX_MIDIA_BYTES + 1)
+        if bruto and len(bruto) <= MAX_MIDIA_BYTES:
+            return bruto
+    except Exception:
+        return b""
+    return b""
+
+
+def _url_https(valor) -> str:
+    texto = str(valor or "").strip()
+    if texto.startswith("https://"):
+        return texto
+    return ""
+
+
+def _midia_status_citado(bloco: dict) -> tuple[str, str, str, str]:
+    """Endereço, mime, tipo e legenda da prévia de status. Vídeo usa a miniatura."""
+    if not isinstance(bloco, dict):
+        return "", "", "", ""
+    imagem = bloco.get("statusImage") if isinstance(bloco.get("statusImage"), dict) else None
+    if imagem:
+        url = _url_https(imagem.get("imageUrl")) or _url_https(imagem.get("thumbnailUrl"))
+        return (
+            url,
+            str(imagem.get("mimeType") or "image/jpeg")[:80],
+            "image",
+            str(imagem.get("caption") or "").strip(),
+        )
+    figurinha = bloco.get("statusSticker") if isinstance(bloco.get("statusSticker"), dict) else None
+    if figurinha:
+        url = _url_https(
+            figurinha.get("stickerUrl")
+            or figurinha.get("imageUrl")
+            or figurinha.get("thumbnailUrl")
+        )
+        return (
+            url,
+            str(figurinha.get("mimeType") or "image/webp")[:80],
+            "sticker",
+            "",
+        )
+    video = bloco.get("statusVideo") if isinstance(bloco.get("statusVideo"), dict) else None
+    if video:
+        url = _url_https(video.get("thumbnailUrl") or video.get("jpegThumbnail"))
+        return (
+            url,
+            "image/jpeg",
+            "image",
+            str(video.get("caption") or "").strip(),
+        )
+    return "", "", "", ""
+
+
+def _id_citacao_no_bloco(bloco: dict) -> str:
+    if not isinstance(bloco, dict):
+        return ""
+    return _id_citacao_zapi(
+        bloco.get("message_id_reply")
+        or bloco.get("messageIdReply")
+        or bloco.get("integration_id_reply")
+        or bloco.get("integrationIdReply")
+        or ""
+    )
+
+
+def citacao_de_zapi(corpo: dict) -> dict:
+    """Citação do webhook da loja. Omni manda o id no conteúdo; o formato clássico manda referenceMessageId."""
+    vazio = {
+        "reply_wa_id": "",
+        "reply_texto": "",
+        "reply_de_status": False,
+        "reply_url": "",
+        "reply_mime": "",
+        "reply_tipo_midia": "",
+    }
+    if not isinstance(corpo, dict):
+        return vazio
+    msg = corpo.get("message") if isinstance(corpo.get("message"), dict) else corpo
+    if not isinstance(msg, dict):
+        return vazio
+    reply_id = ""
+    for lista in (
+        msg.get("contents") if isinstance(msg.get("contents"), list) else [],
+        msg.get("attachments") if isinstance(msg.get("attachments"), list) else [],
+    ):
+        for bloco in lista:
+            if not isinstance(bloco, dict):
+                continue
+            reply_id = _id_citacao_no_bloco(bloco)
+            if reply_id:
+                break
+        if reply_id:
+            break
+    if not reply_id:
+        reply_id = _id_citacao_zapi(
+            msg.get("referenceMessageId")
+            or corpo.get("referenceMessageId")
+            or msg.get("message_id_reply")
+            or ""
+        )
+    de_status = bool(msg.get("isStatusReply") or corpo.get("isStatusReply"))
+    url, mime, tipo, legenda = _midia_status_citado(msg)
+    if not url and not de_status:
+        url2, mime2, tipo2, legenda2 = _midia_status_citado(corpo)
+        if url2 or mime2 or tipo2 or legenda2:
+            url, mime, tipo, legenda = url2, mime2, tipo2, legenda2
+    if url or legenda or msg.get("statusImage") or msg.get("statusVideo") or msg.get("statusSticker") or corpo.get("statusImage") or corpo.get("statusVideo") or corpo.get("statusSticker"):
+        de_status = True
+    if msg.get("statusAudio") or corpo.get("statusAudio"):
+        de_status = True
+    texto = ""
+    if de_status:
+        if tipo == "sticker":
+            texto = "Status · [figurinha]"
+        elif tipo == "image" and url:
+            texto = ("Status · " + legenda) if legenda else "Status · [imagem]"
+        elif legenda:
+            texto = "Status · " + legenda
+        else:
+            texto = "Status"
+    return {
+        "reply_wa_id": reply_id,
+        "reply_texto": texto[:200],
+        "reply_de_status": de_status,
+        "reply_url": url,
+        "reply_mime": mime,
+        "reply_tipo_midia": tipo,
+    }
+
+
+def _rotulo_mensagem_citada(alvo: WhatsAppMensagemAgro) -> str:
+    tipo = str(getattr(alvo, "tipo_midia", "") or "").strip()
+    texto = str(getattr(alvo, "texto", "") or "").strip()
+    if tipo == "sticker":
+        return "[figurinha]"
+    if tipo == "image":
+        return (texto or "[imagem]")[:200]
+    if tipo == "video":
+        return (texto or "[vídeo]")[:200]
+    if tipo == "audio":
+        return "[áudio]"
+    if tipo == "document":
+        return (texto or "[arquivo]")[:200]
+    return (texto or "Mensagem")[:200]
+
+
+def completar_texto_citacao(conv, reply_wa_id: str, reply_texto: str, reply_de_status: bool) -> tuple[str, str, bool]:
+    """A Z-API manda o id citado. O texto da bolha sai da mensagem já gravada."""
+    wid = _id_citacao_zapi(reply_wa_id)
+    texto = str(reply_texto or "").strip()[:200]
+    de_status = bool(reply_de_status)
+    if not wid:
+        return "", texto, de_status
+    alvo = None
+    if conv is not None:
+        alvo = (
+            WhatsAppMensagemAgro.objects.filter(conversa=conv, wa_id=wid)
+            .exclude(tipo_midia="reaction")
+            .first()
+        )
+    if alvo is not None:
+        if str(getattr(alvo, "tipo_midia", "") or "") == "sticker":
+            texto = "[figurinha]"
+        elif not texto or texto in ("Mensagem", "Status"):
+            texto = _rotulo_mensagem_citada(alvo)
+        return wid, texto[:200], False
+    if de_status:
+        if not texto:
+            texto = "Status"
+        elif not texto.lower().startswith("status"):
+            texto = ("Status · " + texto)[:200]
+        return wid, texto[:200], True
+    if not texto:
+        texto = "Mensagem"
+    return wid, texto[:200], False
+
+
 def entradas_de_zapi(corpo: dict) -> list[dict]:
     """Traduz o webhook da Z-API Omni. Status e grupo não viram conversa."""
     if not isinstance(corpo, dict):
@@ -602,6 +793,12 @@ def entradas_de_zapi(corpo: dict) -> list[dict]:
                 texto = "[áudio]"
     if reacoes_de_zapi(corpo):
         return []
+    cit = citacao_de_zapi(corpo)
+    reply_b64 = ""
+    if cit.get("reply_de_status") and cit.get("reply_url"):
+        bruto_previa = _baixar_https_bytes(str(cit.get("reply_url") or ""))
+        if bruto_previa:
+            reply_b64 = base64.b64encode(bruto_previa).decode("ascii")
     if not texto and not tipo_midia:
         return []
     _url, _canal, _secret, numero_loja, _token = zapi_cfg()
@@ -649,6 +846,12 @@ def entradas_de_zapi(corpo: dict) -> list[dict]:
             "midia_url": midia_url,
             "telefone": telefone,
             "jid_lid": jid_lid,
+            "reply_wa_id": str(cit.get("reply_wa_id") or "")[:80],
+            "reply_texto": str(cit.get("reply_texto") or "")[:200],
+            "reply_de_status": bool(cit.get("reply_de_status")),
+            "reply_midia_b64": reply_b64,
+            "reply_mime": str(cit.get("reply_mime") or "")[:80],
+            "reply_tipo_midia": str(cit.get("reply_tipo_midia") or "")[:16],
         }
     ]
 
@@ -3815,6 +4018,10 @@ def processar_entrada(
             eco_vivo = eco_vivo.filter(tipo_midia=tipo_n)
         if eco_vivo.exists():
             return None, "duplicada"
+
+    reply_wa_id, reply_texto, reply_de_status = completar_texto_citacao(
+        conv, reply_wa_id, reply_texto, bool(reply_de_status)
+    )
 
     direcao = WhatsAppMensagemAgro.DIRECAO_OUT if de_mim else WhatsAppMensagemAgro.DIRECAO_IN
     msg = WhatsAppMensagemAgro(

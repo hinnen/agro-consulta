@@ -1297,6 +1297,16 @@ Rotas: `backup-completo.xlsx` Â· `backup-abertos.zip` Â· `congelamento-statu
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### Zap ensaio — recebimento Z-API da citação · 19/12/2026
+
+| | |
+|---|---|
+| **Pedido** | Acertar no ensaio o recebimento da citação do cliente e da prévia de status pelo caminho da loja. **Não** enviar. PC2 **não** mexido. Transcrição de fora. |
+| **Onde** | Só código da `zap-teste` no PcRenan. Loja **não** mudou. Sem Z-API da loja e sem o número da loja. |
+| **O que entrou** | O recebimento da loja passa a gravar a citação do cliente, a reação continua, e a prévia de status é gravada quando o aviso da Z-API traz a imagem. |
+| **Conferido** | Prova com aviso falso, sem rede da loja e sem mandar mensagem. 8011 religada às 14:43 (horário de Brasília). Fila do «oi» continua travada. Ponte do ensaio não foi reiniciada. |
+| **Ainda não dá para ver no ensaio** | Não há Z-API de teste. O ensaio recebe pela ponte pessoal, então o caminho da loja não aparece na tela. Renan ainda não disse que olhou a prévia. Prévia de foto no chat do ensaio ainda não foi vista. Pacote **não** vai à loja sem «pode mudar o Zap» e senha. |
+
 ### Zap ensaio — pacote para a loja, ainda não enviado · 19/12/2026
 
 | | |
@@ -1305,7 +1315,7 @@ Rotas: `backup-completo.xlsx` Â· `backup-abertos.zip` Â· `congelamento-statu
 | **Commit** | `b1e89bce` na `zap-teste`. Base da loja `whatsapp` `5c84037e`. |
 | **Sobe depois, se ele mandar** | Cartão ao apagar mensagem. Citação. Reação. Figurinha do painel. Prévia de foto, figurinha e status. Sem migrate. |
 | **Fica de fora** | Transcrição. Branch `cursor/transcricao-medium-20b6` não entra. Também não sobe `run_zap_teste.py` nem sessão do ensaio. |
-| **Falta** | Renan ainda não disse que olhou a prévia. No ensaio não há foto, então prévia de foto não apareceu. Loja recebe pela Z-API; o ensaio testou pela ponte pessoal. A chegada da citação e da prévia de status pela Z-API **não** foi conferida. Não mandar à loja assim. |
+| **Falta** | Renan ainda não disse que olhou a prévia. No ensaio não há foto, então prévia de foto não apareceu. O código de recebimento da loja agora grava citação e prévia de status; isso foi conferido com aviso falso. Na tela do ensaio o caminho da Z-API ainda não aparece, porque não há Z-API de teste. Não mandar à loja sem a frase e a senha. |
 
 ### Zap ensaio — prévia na citação · 19/12/2026
 
