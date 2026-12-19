@@ -202,35 +202,118 @@ def _strip_data_url(raw: str) -> tuple[str, str]:
     return s, mime
 
 
-def comprimir_imagem_upload(
+FOTO_PRODUTO_LADO = 1200
+FOTO_PRODUTO_QUALIDADE = 82
+FOTO_PRODUTO_FUNDO = (255, 255, 255)
+# Leitura/gravação: tira faixa clara do quadrado antigo e preenche o lado (saco vertical).
+FOTO_QUAD_REV = "f2"
+FOTO_FAIXA_LIMIAR = 248
+
+
+def _rgb_sobre_fundo(im, fundo: tuple[int, int, int] = FOTO_PRODUTO_FUNDO):
+    from PIL import Image
+
+    if im.mode in ("RGBA", "P", "LA"):
+        canvas = Image.new("RGB", im.size, fundo)
+        if im.mode == "P":
+            im = im.convert("RGBA")
+        if im.mode in ("RGBA", "LA"):
+            canvas.paste(im, mask=im.split()[-1])
+        else:
+            canvas.paste(im)
+        return canvas
+    return im.convert("RGB")
+
+
+def _cortar_faixa_clara(im, limiar: int = FOTO_FAIXA_LIMIAR):
+    """Tira margem quase branca (quadrado antigo). Não corta o desenho do produto."""
+    w, h = im.size
+    if w < 8 or h < 8:
+        return im
+    mask = im.convert("L").point(lambda p, lim=limiar: 0 if p >= lim else 255)
+    bbox = mask.getbbox()
+    if not bbox:
+        return im
+    l, t, r, b = bbox
+    cw, ch = r - l, b - t
+    if cw < w * 0.12 or ch < h * 0.12:
+        return im
+    if cw >= w * 0.97 and ch >= h * 0.97:
+        return im
+    pad = 2
+    l = max(0, l - pad)
+    t = max(0, t - pad)
+    r = min(w, r + pad)
+    b = min(h, b + pad)
+    return im.crop((l, t, r, b))
+
+
+def _preencher_lado(im, lado: int):
+    """Contain com aumento: o lado maior fica igual a ``lado`` (saco vertical preenche a altura)."""
+    from PIL import Image
+
+    w, h = im.size
+    if w <= 0 or h <= 0:
+        return im
+    ratio = min(lado / float(w), lado / float(h))
+    nw = max(1, int(round(w * ratio)))
+    nh = max(1, int(round(h * ratio)))
+    if (nw, nh) == (w, h):
+        return im
+    return im.resize((nw, nh), Image.Resampling.LANCZOS)
+
+
+def foto_produto_quadrada(
     raw: bytes,
     *,
-    max_lado: int = 1200,
-    qualidade: int = 82,
+    lado: int = FOTO_PRODUTO_LADO,
+    qualidade: int = FOTO_PRODUTO_QUALIDADE,
+    fundo: tuple[int, int, int] = FOTO_PRODUTO_FUNDO,
 ) -> tuple[bytes, str]:
-    """
-    Redimensiona e grava JPEG (mais leve no Postgres).
-    Sem Pillow: devolve o original.
-    """
+    """JPEG quadrado: produto inteiro; vertical encosta no topo e na base; faixa só nas laterais."""
     if not raw:
         return b"", "image/jpeg"
+    lado = max(48, min(1200, int(lado or FOTO_PRODUTO_LADO)))
     try:
         from io import BytesIO
 
         from PIL import Image
 
-        im = Image.open(BytesIO(raw))
-        if im.mode in ("RGBA", "P", "LA"):
-            fundo = Image.new("RGB", im.size, (255, 255, 255))
-            if im.mode == "P":
-                im = im.convert("RGBA")
-            if im.mode in ("RGBA", "LA"):
-                fundo.paste(im, mask=im.split()[-1])
-            else:
-                fundo.paste(im)
-            im = fundo
-        else:
-            im = im.convert("RGB")
+        im = _rgb_sobre_fundo(Image.open(BytesIO(raw)), fundo)
+        im = _cortar_faixa_clara(im)
+        im = _preencher_lado(im, lado)
+        canvas = Image.new("RGB", (lado, lado), fundo)
+        x = (lado - im.width) // 2
+        y = (lado - im.height) // 2
+        canvas.paste(im, (x, y))
+        buf = BytesIO()
+        canvas.save(buf, format="JPEG", quality=int(qualidade or FOTO_PRODUTO_QUALIDADE), optimize=True)
+        return buf.getvalue(), "image/jpeg"
+    except Exception:
+        return raw, "image/jpeg"
+
+
+def comprimir_imagem_upload(
+    raw: bytes,
+    *,
+    max_lado: int = 1200,
+    qualidade: int = 82,
+    quadrado: bool = False,
+) -> tuple[bytes, str]:
+    """
+    Redimensiona e grava JPEG (mais leve no Postgres).
+    ``quadrado=True``: contain + fundo (foto de produto). Sem Pillow: devolve o original.
+    """
+    if not raw:
+        return b"", "image/jpeg"
+    if quadrado:
+        return foto_produto_quadrada(raw, lado=max_lado, qualidade=qualidade)
+    try:
+        from io import BytesIO
+
+        from PIL import Image
+
+        im = _rgb_sobre_fundo(Image.open(BytesIO(raw)))
         im.thumbnail((max_lado, max_lado), Image.Resampling.LANCZOS)
         buf = BytesIO()
         im.save(buf, format="JPEG", quality=qualidade, optimize=True)
@@ -497,12 +580,12 @@ def _comprimir_imagem_base64_delivery(b64: str, mime: str) -> tuple[str, str]:
     if not raw:
         return "", "image/jpeg"
 
-    # Já leve — mantém (PNG transparente etc.).
-    if len(raw) <= 180_000 and len(b64) <= 240_000:
-        return b64, mime
-
-    for lado, qual in ((900, 78), (720, 72), (560, 68)):
-        out, mime_out = comprimir_imagem_upload(raw, max_lado=lado, qualidade=qual)
+    for lado, qual in (
+        (FOTO_PRODUTO_LADO, FOTO_PRODUTO_QUALIDADE),
+        (900, 78),
+        (720, 72),
+    ):
+        out, mime_out = foto_produto_quadrada(raw, lado=lado, qualidade=qual)
         if not out:
             continue
         b64_out = base64.b64encode(out).decode("ascii")
@@ -563,7 +646,7 @@ def aplicar_imagem_delivery_no_row(row: dict, ov) -> None:
 
         v = versao_galeria(d, getattr(ov, "atualizado_em", None))
         row["imagem"] = url_foto_produto(pid, 0, v=v)
-        row["imagem_thumb"] = url_foto_produto(pid, 0, v=v, w=64)
+        row["imagem_thumb"] = url_foto_produto(pid, 0, v=v, w=128)
         n_extra = 0
         extras = d.get("imagens_extras") if isinstance(d.get("imagens_extras"), list) else []
         for item in extras[:3]:
@@ -669,9 +752,9 @@ def _urls_imagem_produto_catalogo(pid: str, d: dict, ov=None) -> tuple[str, str]
         from produtos.fotos_produto_util import url_foto_produto, versao_galeria
 
         v = versao_galeria(d, getattr(ov, "atualizado_em", None) if ov else None)
-        # Card ~76px CSS → 192px cobre 2x/3x. Painel mais largo → 720.
+        # Card ~76px CSS → 192px cobre 2x/3x. Painel/zoom → 1200 (arquivo salvo).
         thumb = url_foto_produto(pid, 0, v=v, w=192)
-        full = url_foto_produto(pid, 0, v=v, w=720)
+        full = url_foto_produto(pid, 0, v=v, w=1200)
         return thumb, full
     except Exception:
         u = _imagem_data_url(d)

@@ -385,7 +385,7 @@
           var imgP = document.createElement("img");
           imgP.src = srcFull;
           imgP.alt = dono.nome || "";
-          imgP.className = "w-full h-full object-cover";
+          imgP.className = "w-full h-full object-contain bg-white";
           imgP.decoding = "async";
           foto.appendChild(imgP);
         } else {
@@ -1033,7 +1033,7 @@
         img.height = 76;
         img.loading = "lazy";
         img.decoding = "async";
-        img.className = "w-full h-full object-cover";
+        img.className = "w-full h-full object-contain bg-white";
         foto.appendChild(img);
       } else {
         foto.textContent = String(p.marca || p.nome || "?").charAt(0);

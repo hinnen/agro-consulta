@@ -131,7 +131,9 @@ def url_foto_produto(
         if 48 <= ww <= 1200:
             q += f"&w={ww}"
     if v:
-        q += f"&v={str(v)[:16]}"
+        from produtos.catalogo_delivery_util import FOTO_QUAD_REV
+
+        q += f"&v={str(FOTO_QUAD_REV + str(v))[:16]}"
     return base + q
 
 
@@ -171,23 +173,40 @@ def gravar_slot_foto(
     if not b64:
         return False, "Foto muito grande ou inválida."
 
-    ex = dict(ov.cadastro_extras) if isinstance(ov.cadastro_extras, dict) else {}
-    d = delivery_de_extras(ex)
-    d = delivery_com_extras(d, processar_extras=False)
+    from django.db import transaction
 
-    if i == 0:
-        d["imagem_base64"] = b64
-        d["imagem_mime"] = mime
-    else:
-        extras = list(d.get("imagens_extras") or [])
-        while len(extras) < MAX_EXTRAS:
-            extras.append({"imagem_base64": "", "imagem_mime": "image/jpeg"})
-        extras[i - 1] = {"imagem_base64": b64, "imagem_mime": mime}
-        d["imagens_extras"] = extras
+    with transaction.atomic():
+        locked = (
+            ProdutoGestaoOverlayAgro.objects.select_for_update().filter(pk=ov.pk).first()
+            if getattr(ov, "pk", None)
+            else None
+        )
+        alvo = locked if locked is not None else ov
+        ex = dict(alvo.cadastro_extras) if isinstance(alvo.cadastro_extras, dict) else {}
+        d = delivery_de_extras(ex)
+        d = delivery_com_extras(d, processar_extras=False)
 
-    ex["delivery"] = d
-    ov.cadastro_extras = ex
-    ov.save(update_fields=["cadastro_extras", "atualizado_em"])
+        if i == 0:
+            d["imagem_base64"] = b64
+            d["imagem_mime"] = mime
+        else:
+            extras = list(d.get("imagens_extras") or [])
+            while len(extras) < MAX_EXTRAS:
+                extras.append({"imagem_base64": "", "imagem_mime": "image/jpeg"})
+            extras[i - 1] = {"imagem_base64": b64, "imagem_mime": mime}
+            d["imagens_extras"] = extras
+
+        ex["delivery"] = d
+        alvo.cadastro_extras = ex
+        alvo.save(update_fields=["cadastro_extras", "atualizado_em"])
+        if locked is not None and locked.pk == ov.pk:
+            ov.cadastro_extras = ex
+    try:
+        from produtos.catalogo_agro import invalidar_cache_catalogo_slim_pdv
+
+        invalidar_cache_catalogo_slim_pdv()
+    except Exception:
+        pass
     return True, ""
 
 
@@ -211,6 +230,12 @@ def apagar_slot_foto(ov: ProdutoGestaoOverlayAgro, *, indice: int) -> tuple[bool
     ex["delivery"] = d
     ov.cadastro_extras = ex
     ov.save(update_fields=["cadastro_extras", "atualizado_em"])
+    try:
+        from produtos.catalogo_agro import invalidar_cache_catalogo_slim_pdv
+
+        invalidar_cache_catalogo_slim_pdv()
+    except Exception:
+        pass
     return True, ""
 
 

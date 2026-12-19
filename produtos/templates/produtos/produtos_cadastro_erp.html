@@ -47,10 +47,10 @@
     }
     .cadastro-erp-shell #cadastro-tabela-produtos th.cadastro-col-foto,
     .cadastro-erp-shell #cadastro-tabela-produtos td.cadastro-col-foto {
-      width: 2.75rem;
-      min-width: 2.75rem;
-      max-width: 3.25rem;
-      padding: 0 !important;
+      width: 4.25rem;
+      min-width: 4.25rem;
+      max-width: 4.75rem;
+      padding: 0.12rem 0.15rem !important;
       vertical-align: stretch;
       line-height: 0;
       position: relative;
@@ -66,8 +66,8 @@
       display: block;
       width: 100%;
       height: 100%;
-      object-fit: cover;
-      background: #e2e8f0;
+      object-fit: contain;
+      background: #fff;
     }
     .cadastro-foto-thumb.is-logo-loja {
       object-fit: contain;
@@ -863,7 +863,7 @@
       });
     })();
   </script>
-  <script src="{% static 'produtos/js/cadastro_erp_panel.js' %}?v=36"></script>
+  <script src="{% static 'produtos/js/cadastro_erp_panel.js' %}?v=38"></script>
   <script src="{% static 'produtos/js/cadastro_erp_grupos.js' %}?v=4"></script>
 {% include "produtos/_screensaver_pin.html" with sspin_idle_min=5 sspin_gestao=1 %}
 </body>

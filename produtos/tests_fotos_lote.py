@@ -833,6 +833,60 @@ class GravacaoTests(TestCase):
         self.assertFalse(str(ov.cadastro_extras["delivery"].get("imagem_base64") or "").strip())
         self.assertEqual(ov.cadastro_extras["delivery"]["descricao"], "limpa de proposito")
 
+    def test_salvar_nf_sem_delivery_nao_apaga_foto(self):
+        _produto("nf-foto-keep", "Areia Pipicat 4kg", marca="Pipicat")
+        jpeg = _jpeg()
+        import base64
+
+        b64 = base64.b64encode(jpeg).decode("ascii")
+        ProdutoGestaoOverlayAgro.objects.create(
+            produto_externo_id="nf-foto-keep",
+            cadastro_extras={"delivery": {"imagem_base64": b64, "imagem_mime": "image/jpeg"}},
+        )
+        r = self.client.post(
+            "/api/produtos/gestao/overlay/",
+            data=__import__("json").dumps(
+                {
+                    "produto_id": "nf-foto-keep",
+                    "origem_entrada_nf": True,
+                    "c_prod_nf": "ABC-99",
+                }
+            ),
+            content_type="application/json",
+        )
+        self.assertEqual(r.status_code, 200, r.content[:400])
+        ov = ProdutoGestaoOverlayAgro.objects.get(produto_externo_id="nf-foto-keep")
+        self.assertEqual(ov.cadastro_extras["delivery"]["imagem_base64"], b64)
+
+    def test_primeira_foto_com_foto_acao_substituir(self):
+        _produto("cad-foto-nova", "Areia Pipicat 4kg", marca="Pipicat")
+        jpeg = _jpeg()
+        import base64
+
+        b64 = base64.b64encode(jpeg).decode("ascii")
+        ProdutoGestaoOverlayAgro.objects.create(
+            produto_externo_id="cad-foto-nova",
+            cadastro_extras={"delivery": {"ativo": False}},
+        )
+        r = self.client.post(
+            "/api/produtos/gestao/overlay/",
+            data=__import__("json").dumps(
+                {
+                    "produto_id": "cad-foto-nova",
+                    "delivery": {
+                        "ativo": False,
+                        "imagem_base64": b64,
+                        "imagem_mime": "image/jpeg",
+                        "foto_acao": "SUBSTITUIR",
+                    },
+                }
+            ),
+            content_type="application/json",
+        )
+        self.assertEqual(r.status_code, 200, r.content[:500])
+        ov = ProdutoGestaoOverlayAgro.objects.get(produto_externo_id="cad-foto-nova")
+        self.assertTrue(str(ov.cadastro_extras["delivery"].get("imagem_base64") or "").strip())
+
 
 @FONTE
 class ModoSimplificadoTests(TestCase):

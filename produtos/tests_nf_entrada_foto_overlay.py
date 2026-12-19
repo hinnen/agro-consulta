@@ -24,6 +24,15 @@ class NfEntradaFotoContratoTests(SimpleTestCase):
         self.assertIn("foto_somente: true", html)
         self.assertIn("← Voltar para a nota", html)
 
+    def test_cadastro_modal_envia_foto_acao(self):
+        html = (
+            Path(__file__).resolve().parent
+            / "templates/produtos/_modal_editar_produto_cadastro_erp.inc.html"
+        ).read_text(encoding="utf-8")
+        self.assertIn("foto_acao: modalEdit._fotoAcao || 'MANTER'", html)
+        self.assertIn("modalEdit._fotoAcao = 'SUBSTITUIR'", html)
+        self.assertIn("modalEdit._fotoAcao = 'REMOVER'", html)
+
     def test_foto_somente_nao_exige_codigo_barras(self):
         rf = RequestFactory()
         req = rf.post(

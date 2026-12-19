@@ -629,33 +629,12 @@ def validar_imagem(raw: bytes) -> tuple[bytes, str]:
     quadros = getattr(im, "n_frames", 1) or 1
     if quadros > 1 or getattr(im, "is_animated", False):
         raise FotoLoteErro("Foto animada não entra.")
-    if (
-        formato == "WEBP"
-        and _webp_simples(raw)
-        and quadros == 1
-        and largura <= 1024
-        and altura <= 1024
-        and len(raw) <= MAX_WEBP_BYTES
-    ):
-        return raw, "image/webp"
-    if im.mode in ("RGBA", "P", "LA"):
-        fundo = Image.new("RGB", im.size, (255, 255, 255))
-        if im.mode == "P":
-            im = im.convert("RGBA")
-        if im.mode in ("RGBA", "LA"):
-            fundo.paste(im, mask=im.split()[-1])
-        else:
-            fundo.paste(im)
-        im = fundo
-    else:
-        im = im.convert("RGB")
-    im.thumbnail((900, 900), Image.Resampling.LANCZOS)
-    buf = io.BytesIO()
-    im.save(buf, format="JPEG", quality=78, optimize=True)
-    saida = buf.getvalue()
+    from produtos.catalogo_delivery_util import foto_produto_quadrada
+
+    saida, mime_out = foto_produto_quadrada(raw)
     if not saida or len(saida) > MAX_JPEG_BYTES:
         raise FotoLoteErro("Não consegui ler a foto.")
-    return saida, "image/jpeg"
+    return saida, mime_out or "image/jpeg"
 
 
 def _miniatura(jpeg: bytes) -> str:
@@ -2281,6 +2260,48 @@ def decidir_delivery_modal(ov, d_del: dict, raw_del: dict) -> tuple[str, Any]:
                 out[chave] = valor
         return "protegido", out
     return "normal", d_del
+
+
+def aplicar_foto_delivery_no_commit(ov, ex: dict, payload: dict) -> dict:
+    """Na hora de gravar: se o POST não pediu trocar a foto, vale a foto já no banco.
+
+    Evita o Salvamento do Cadastro/NF (sem foto no JSON) apagar a foto que a outra
+    tela ou o outro PC acabou de colar.
+    """
+    if ov is None or not getattr(ov, "pk", None) or not isinstance(ex, dict):
+        return ex
+    from produtos.fotos_produto_util import versao_galeria
+    from produtos.models import ProdutoGestaoOverlayAgro
+
+    locked = ProdutoGestaoOverlayAgro.objects.select_for_update().filter(pk=ov.pk).first()
+    if locked is None:
+        return ex
+    extras = locked.cadastro_extras
+    latest_d = extras.get("delivery") if isinstance(extras, dict) else {}
+    if not isinstance(latest_d, dict):
+        latest_d = {}
+    raw_del = payload.get("delivery") if isinstance(payload.get("delivery"), dict) else {}
+    acao = str(raw_del.get("foto_acao") or "").strip().upper()
+    cliente = str(raw_del.get("galeria_versao") or "").strip()
+    atual = versao_galeria(latest_d, getattr(locked, "atualizado_em", None))
+    if "delivery" not in payload:
+        acao = "MANTER"
+    elif acao not in {"MANTER", "SUBSTITUIR", "REMOVER"}:
+        acao = "SUBSTITUIR" if cliente and cliente == atual else "MANTER"
+    if acao == "SUBSTITUIR" and cliente and cliente != atual:
+        acao = "MANTER"
+    if acao in {"SUBSTITUIR", "REMOVER"}:
+        return ex
+    d = dict(ex.get("delivery")) if isinstance(ex.get("delivery"), dict) else {}
+    if not latest_d and not d:
+        return ex
+    for chave in _CHAVES_FOTO:
+        if chave in latest_d:
+            d[chave] = latest_d[chave]
+        else:
+            d.pop(chave, None)
+    ex["delivery"] = d
+    return ex
 
 
 def _tem_foto_valor(chave: str, valor) -> bool:

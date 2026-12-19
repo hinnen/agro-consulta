@@ -3472,6 +3472,9 @@ def _api_produtos_gestao_overlay_salvar_core(request):
         erro_planograma = aplicar_planograma_em_extras(ex, payload.get("planograma"))
         if erro_planograma:
             return JsonResponse({"ok": False, "erro": erro_planograma}, status=400)
+    from produtos.fotos_lote_util import aplicar_foto_delivery_no_commit
+
+    ex = aplicar_foto_delivery_no_commit(ov, ex, payload)
     ov.cadastro_extras = ex
 
     if db is not None and client is not None and somente_agro_overlay and isinstance(ex.get("fiscal"), dict):
@@ -3662,17 +3665,9 @@ def _api_produtos_gestao_overlay_salvar_core(request):
         if isinstance(cur_cat, dict) and cur_cat.get("version"):
             cache.set(CATALOGO_PDV_CACHE_PREV_ENTRY_KEY, cur_cat, timeout=86400 * 3)
         cache.delete(CATALOGO_PDV_CACHE_ENTRY_KEY)
-        hoje_slim = timezone.localdate().isoformat()
-        # Literais v2–v5: provas antigas. v6–v8: o caixa usa a chave nova.
-        cache.delete(f"pdv_catalogo_slim_v8:{hoje_slim}")
-        cache.delete(f"pdv_catalogo_slim_v7:{hoje_slim}")
-        cache.delete(f"pdv_catalogo_slim_v6:{hoje_slim}")
-        cache.delete(f"pdv_catalogo_slim_v5:{hoje_slim}")
-        cache.delete(f"pdv_catalogo_slim_v4:{hoje_slim}")
-        cache.delete(f"pdv_catalogo_slim_v3:{hoje_slim}")
-        cache.delete(f"pdv_catalogo_slim_v2:{hoje_slim}")
-        from produtos.catalogo_agro import invalidar_cache_facetas_gestao
+        from produtos.catalogo_agro import invalidar_cache_catalogo_slim_pdv, invalidar_cache_facetas_gestao
 
+        invalidar_cache_catalogo_slim_pdv()
         invalidar_cache_facetas_gestao()
     except Exception:
         pass
@@ -32429,7 +32424,7 @@ def api_pdv_catalogo_slim(request):
         "ok": True,
         "slim": True,
         "produtos": produtos,
-        "catalog_version": f"slim-v8-{hoje}-{len(produtos)}",
+        "catalog_version": f"slim-v{cat_agro.PDV_CATALOGO_SLIM_VERSAO}-{hoje}-{len(produtos)}",
         "catalog_updated_at": timezone.now().isoformat(),
     }
     cache.set(ck, body, timeout=1800)
