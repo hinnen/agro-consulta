@@ -1303,7 +1303,7 @@ Rotas: `backup-completo.xlsx` Â· `backup-abertos.zip` Â· `congelamento-statu
 |---|---|
 | **Pedido** | Renan: a transcrição parece funcionar. Juntar tudo e conferir, para a pausa da loja ser curta. **Não** enviar. Sem «pode mudar o Zap» e senha. PC2 **não** mexido. Sem mensagem. Sem Z-API da loja. |
 | **Onde** | Só ensaio, `zap-teste`, pasta `E:\projetos\zap teste\agro-consulta`. |
-| **Commit** | `a8a24373` na `zap-teste`. Base da loja `whatsapp` `5c84037e`. |
+| **Commit** | Topo da `zap-teste` para copiar. Pacote junto em `a8a24373`. Base da loja `whatsapp` `5c84037e`. |
 | **Loja atrás** | `whatsapp` continua `5c84037e`. A loja não tem commit que o ensaio não tenha. Atrás só deste pacote. |
 | **Sobe depois, se ele mandar** | Cartão de apagar. Citação. Reação. Figurinha do painel. Prévia de foto, figurinha e status. Recebimento da loja gravando citação e prévia de status. Transcrição sem a conta das 4 conexões. Passo do ouvinte da loja. Sem migrate novo. |
 | **Não sobe** | `run_zap_teste.py`. Sessão e pasta do ensaio. Ouvinte instalado só no Python do ensaio. Número e Z-API da loja não foram usados. |
