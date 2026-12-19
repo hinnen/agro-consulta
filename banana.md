@@ -1297,6 +1297,17 @@ Rotas: `backup-completo.xlsx` Â· `backup-abertos.zip` Â· `congelamento-statu
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### Zap ensaio — citação · 19/12/2026
+
+| | |
+|---|---|
+| **Onde** | Só ensaio no PcRenan. Loja **não** mudou. PC2 **não** mudou. Link `https://wa-teste.zapsistvale.online`. |
+| **Passou** | Apagar, receber, reação do cliente no Zap, reação do ensaio no celular. Figurinha ainda não testada. |
+| **Citação** | Cliente cita e o ensaio mostra. Citação do ensaio não ia no WhatsApp do cliente: a ponte mandava o texto sem a citação. Agora manda a citação junto. |
+| **Clique** | Clique na citação leva até a mensagem citada, quando ela está na conversa. |
+| **Status** | Resposta a status da loja mostra «Status» na citação. |
+| **Conferir** | Ctrl+F5. Citar no ensaio e ver no celular do cliente. Clicar na citação. Cliente responde o status e o ensaio mostra Status. Eu não mandei mensagem. |
+
 ### Zap ensaio — não recebe mensagem · 19/12/2026
 
 | | |

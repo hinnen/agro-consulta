@@ -12,6 +12,8 @@ Atualizado **19/12/2026**.
 
 19/12 ~14:12: o QR sumiu porque a ponte do ensaio estava desligada. O «oi» das 14:06 para `5513997851403` foi travado de novo e não saiu. Depois a ponte do ensaio voltou. O Zap pessoal `554797691403` religou sozinho, sem QR. A 8011 não foi reiniciada.
 
+19/12 ~14:30: no ensaio, citação do painel passa a ir no WhatsApp do cliente, o clique na citação sobe até a mensagem, e resposta a status mostra Status. 8011 e ponte do ensaio foram religadas. Número pessoal `554797691403`. Loja não mudou.
+
 19/12 ~14:15: o ensaio mandava mensagem e não recebia. A reação pelo Zap do ensaio não foi testada, porque a mensagem não chegou. A reação do celular do cliente não apareceu no ensaio. A sessão velha do ensaio foi guardada. A página voltou a mostrar o QR. Receber só depois do Renan ler o QR com o Zap pessoal. Não é o número da loja.
 
 19/12: no ensaio, o X da mensagem enviada pergunta no cartão do Zap. A 8011 foi religada só no ensaio para a página pedir o código novo. Ponte do ensaio continua desligada e a fila continua travada. Na loja, o apagar ainda espera a ponte antiga; a loja envia pela Z-API. O ensaio já manda esse apagar para a Z-API quando a loja estiver nesse modo. A loja não mudou.

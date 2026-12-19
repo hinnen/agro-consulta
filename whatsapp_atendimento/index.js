@@ -242,7 +242,23 @@ function quoteInfoDe(msg) {
     else if (q.documentMessage) reply_texto = String(q.documentMessage.fileName || "[arquivo]");
     else if (q.stickerMessage) reply_texto = "[figurinha]";
   }
+  const origem = String(ctx.remoteJid || "").toLowerCase();
+  if (origem === "status@broadcast" || origem.endsWith("status@broadcast")) {
+    reply_texto = reply_texto ? "Status · " + reply_texto : "Status";
+  }
   return { reply_wa_id, reply_texto: reply_texto.slice(0, 200) };
+}
+
+function mensagemCitada(item, destJid) {
+  const qid = String((item && item.reply_wa_id) || "").trim();
+  if (!qid) return null;
+  const hit = msgCache.get(qid);
+  if (hit) return hit;
+  const txt = String((item && item.reply_texto) || "").trim() || "Mensagem";
+  return {
+    key: { remoteJid: destJid || "", id: qid, fromMe: false },
+    message: { conversation: txt.slice(0, 200) },
+  };
 }
 
 function ackNivelDeStatus(st) {
@@ -2318,7 +2334,7 @@ async function enviarPixComBotao(jidOrList, intro, chave) {
   throw lastErr || new Error("pix_copy falhou");
 }
 
-async function enviarComRetry(jidOrList, content) {
+async function enviarComRetry(jidOrList, content, options) {
   const destinos = Array.isArray(jidOrList)
     ? jidOrList.filter(Boolean)
     : [jidOrList].filter(Boolean);
@@ -2327,7 +2343,9 @@ async function enviarComRetry(jidOrList, content) {
   for (const jid of destinos) {
     for (let i = 0; i < 2; i++) {
       try {
-        const sent = await sock.sendMessage(jid, content);
+        const sent = options
+          ? await sock.sendMessage(jid, content, options)
+          : await sock.sendMessage(jid, content);
         if (sent) guardarMsgCache(sent);
         if (destinos.length > 1) console.log("envio ok via", jid);
         return sent;
@@ -2496,14 +2514,10 @@ async function puxarSaida() {
             continue;
           }
           content = { text: txt };
-          const qid = String(item.reply_wa_id || "").trim();
-          if (qid) {
-            const hit = msgCache.get(qid);
-            if (hit) content.quoted = hit;
-          }
         }
         const dest = destinosEnvio(item);
-        const sent = await enviarComRetry(dest, content);
+        const citada = mensagemCitada(item, dest[0]);
+        const sent = await enviarComRetry(dest, content, citada ? { quoted: citada } : undefined);
         if (sent) guardarMsgCache(sent);
         const waId = sent && sent.key && sent.key.id;
         console.log("Enviado ok:", item.id, "->", dest.join("|"), waId || "");

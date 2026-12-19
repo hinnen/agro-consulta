@@ -1543,7 +1543,9 @@
         var quote = '';
         if (!m.apagada && (m.reply_texto || m.reply_wa_id)) {
           quote =
-            '<div class="wa-quote"><span class="wa-quote-bar"></span><span class="wa-quote-txt">' +
+            '<div class="wa-quote" data-reply-wa-id="' +
+            escapeHtml(String(m.reply_wa_id || '')) +
+            '" role="button" title="Ir para a mensagem citada"><span class="wa-quote-bar"></span><span class="wa-quote-txt">' +
             escapeHtml(m.reply_texto || 'Mensagem') +
             '</span></div>';
         }
@@ -5287,6 +5289,20 @@
         menuCtx.setAttribute('data-mid', mid);
       });
       msgs.addEventListener('click', function (ev) {
+        var quoteEl = ev.target.closest('.wa-quote[data-reply-wa-id]');
+        if (quoteEl) {
+          var citado = quoteEl.getAttribute('data-reply-wa-id') || '';
+          if (citado) {
+            var alvoCit = document.querySelector('#wa-msgs .wa-b[data-wa-id="' + citado.replace(/"/g, '') + '"]');
+            if (alvoCit) {
+              ev.preventDefault();
+              alvoCit.scrollIntoView({ block: 'center', behavior: 'smooth' });
+              alvoCit.classList.add('is-citada');
+              setTimeout(function () { alvoCit.classList.remove('is-citada'); }, 1600);
+            }
+          }
+          return;
+        }
         var act = ev.target.closest('[data-wa-act]');
         if (!act) return;
         var mid = act.getAttribute('data-msg-id') || '';
