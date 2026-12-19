@@ -1313,7 +1313,7 @@ Rotas: `backup-completo.xlsx` Â· `backup-abertos.zip` Â· `congelamento-statu
 | **Onde** | Só ensaio `zap-teste` no PcRenan. Loja **não** mudou. Link `https://wa-teste.zapsistvale.online` · login `teste` / `teste` · código `df93ed62`. |
 | **Citação** | A Z-API desta loja aceita `messageId` no `send-text`. Id errado: 502 e a mensagem não sai. Ensaio manda esse campo. |
 | **Reação** | Webhook da loja manda `REACTION` com emoji em `value` e alvo em `message_id_reply`. Ensaio lê isso. Loja ainda não grava. |
-| **Conferir** | 19/12 ~13:45: envio do ensaio parado. Ponte desligada. Fila velha travada: nada pendente. Não religar a ponte sem pedido. Subir na loja só com «pode mudar o Zap» + senha. |
+| **Conferir** | 19/12 ~14:00: no PcRenan não há Z-API de teste viva. A única ligada é a da loja. O outro arquivo aponta para canal que a Z-API diz que não existe. Sem esse caminho o Renan não testa citação e reação como na loja. Fila do ensaio continua travada. Ponte desligada. Não religar sem pedido. Subir na loja só com «pode mudar o Zap» + senha. |
 | **Prova** | Fila velha mandou sozinha, 13:42, para `5513997851403` (`@RenanHinnen`): «verify ensaio enviar» e Pix de teste. Hoje na tela saiu só «oi», depois apagado no ensaio; pedido de apagar voltou ok. «a garra» não está no banco do ensaio. PC2 não mudou. |
 
 ### Zap loja — Quem/PIN/Enter · ✅ Live · 18/12/2026
