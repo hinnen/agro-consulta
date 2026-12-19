@@ -34,7 +34,7 @@ Deve imprimir `DRY_OK`. Reforço 19/12 **13:42 São Paulo**: `DRY_OK`, candidato
 
 ## Loja
 
-Ainda **não**. Só frase + senha na mesma mensagem. Na senha: o script com `--exec`. Depois **Ctrl+F5**.
+✅ **Live v27.26.281** @ `84577002` · Render `dep-dcjb860ae00c73a9rld0` **13:43 (São Paulo)** · `/healthz` 200 · PDV **v27.26.281**. Depois **Ctrl+F5**.
 
 ## Volta
 
