@@ -49,7 +49,7 @@ Usar com moderação. Não colocar em atualização técnica de rotina. Não usa
 
 ## Regras do projeto
 
-- Antes de agir: ler `banana-roteiro.md` inteiro e seguir o mapa dele. No `banana.md` e nos docs do assunto, só os trechos necessários.
+- Antes de agir: ler `banana-roteiro.md` por trecho (status recente, §0, §1, módulo e palavras-chave) e seguir o mapa. No `banana.md`, no CHECKPOINT e nos docs do assunto, só os trechos necessários. Não abrir o CHECKPOINT inteiro nem código grande inteiro. Na mesma sessão, não reler o que não mudou.
 - Postgres é a fonte da verdade entre os PCs da loja. Vínculo de nota, preço, estoque, financeiro, preset e filtro salvo não podem ficar só no navegador, num PC ou no Mongo.
 - Ao fechar uma entrega: commit na branch `teste` e `git push origin teste`, sem pedir autorização; **já** registrar no checklist do `banana.md` como **só no teste** (passo 1 — automático; Renan não precisa pedir). Não enviar trabalho pela metade.
 - Prova é no PC local. Site de teste no Render não libera a loja.

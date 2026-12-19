@@ -12,8 +12,17 @@ alwaysApply: true
 - **Renan usa ditado (voz → texto):** se a mensagem vier **estranha**, **incompleta** ou **não bater** com o contexto do chat → **perguntar o que ele quis dizer** e pedir para repetir **antes** de agir em trecho ambíguo. Não inventar interpretação.
 - Renan não é programador.
 
+## Leitura (19/12/2026, Renan)
+
+- **`banana-roteiro.md`:** não ler o diário antigo do topo. Ler só a linha de status mais recente, a §0 (regras duras), a §1 (ordem de leitura), a linha do módulo no fluxograma e as palavras-chave do CHECKPOINT (§3). O resto do roteiro só se a tarefa pedir.
+- **`banana.md`:** só trechos — linhas 1–41, §0, o módulo da tarefa e, no CHECKPOINT, **só** os blocos que a busca achar. **Proibido** abrir o CHECKPOINT inteiro ou o `banana.md` inteiro, salvo o roteiro §5 ou pedido explícito do Renan.
+- **Código grande** (`views.py`, templates e JS de tela, e arquivos parecidos): **proibido** ler o arquivo inteiro. Ler só o trecho da tarefa.
+- **Mesma sessão:** não reler `banana.md`, `banana-roteiro.md` nem código já lido se o arquivo **não mudou**. Se mudou, ou se a tarefa for outra, reler só o trecho novo.
+- **Worker:** no máximo **1** por vez. **Antes** de disparar, perguntar ao Renan se a tarefa precisa dele. Não disparar enquanto ele não responder.
+
 ## Lembretes (ação)
 
 - **Nunca subo nada na loja (produção)** sem você pedir na **mesma mensagem** com **frase explícita + senha**.
 - **Teste** = site Render branch `teste` — você valida lá; **não** conta máquina local.
 - Entreguei fix/feature/deploy → **registro no `banana.md`** (CHECKPOINT) **sem perguntar** se devo atualizar.
+- Postgres continua a fonte da verdade. Dado real da loja não fica só no navegador, num PC ou no Mongo.

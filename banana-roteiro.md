@@ -1,5 +1,9 @@
 # BANANA ROTEIRO — ler isto **antes** do `banana.md`
 
+**Leitura (19/12):** não ler este arquivo inteiro. Só a linha de status mais recente, §0, §1, o módulo no §2 e as palavras-chave §3. Ver `modo-economico.mdc`.
+
+**Só no teste (19/12):** leitura econômica — roteiro e CHECKPOINT por trecho; no máximo 1 worker, perguntando antes. Sem migrate. Loja continua **v27.26.281**. Ver CHECKPOINT.
+
 **No ar (19/12b · v27.26.281):** pacote foto — não some ao salvar · quadrado sem corte · PDV mostra foto · miniatura Cadastro · antigas inteiras na leitura. Corte `84577002` sobre `24b3d170`. Render `dep-dcjb860ae00c73a9rld0` Live **13:43 (São Paulo)**. Sem migrate. `/healthz` 200. PDV **v27.26.281**. Ctrl+F5. Ver CHECKPOINT.
 
 **No ar (18/12c · v27.26.276):** Entrada NF foto overlay + Editar produto. Corte `24b3d170` sobre `c0554758`. Render `dep-dcipunvlk1mc73dmq3lg` Live **18:04 (São Paulo)**. Sem migrate. `/healthz` 200. PDV **v27.26.276**. Ctrl+F5. Ver CHECKPOINT.
@@ -238,11 +242,12 @@ Também em `AGENTS.md` (seção Checklist → loja) e no topo do `banana.md`.
 ## 1. Todo chat — ordem fixa
 
 ```
-1. Ler ESTE arquivo inteiro (banana-roteiro.md)
+1. Ler ESTE arquivo por trecho (19/12/2026): linha de status mais recente, §0, §1, linha do módulo no §2 e palavras-chave §3. Não ler o diário antigo do topo nem este arquivo inteiro, salvo se a tarefa pedir.
 2. Ler banana.md linhas 1–41 (regras duras: produção, teste, registro)
 3. Ler banana.md §0 TL;DR (seção «## 0.»)
 4. CHECKPOINT: grep no banana.md pela palavra-chave do módulo (tabela §3)
    → ler só os blocos ### que baterem + a linha de versão (teste/loja)
+   → proibido abrir o CHECKPOINT inteiro
 5. Seguir fluxograma §2 conforme a tarefa
 6. Se §2 não cobrir → escada §4
 ```

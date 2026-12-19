@@ -15,7 +15,7 @@
 | DecisÃ£o permanente no changelog       | *"atualize o AGENTS"* (raro; sÃ³ quando vocÃª pedir)    |
 
 
-**Assistente:** **1Âª aÃ§Ã£o** = ler **`banana-roteiro.md` inteiro** e seguir o fluxograma (trechos do `banana.md`, nÃ£o o arquivo todo â€” ver roteiro Â§5). Registrar alteraÃ§Ãµes no `banana.md` quando necessÃ¡rio **sem pedir**. WIP e checkpoint no CHECKPOINT. Modo econÃ´mico: rule `.cursor/rules/modo-economico.mdc`.
+**Assistente:** **1ª ação** = ler **`banana-roteiro.md` por trecho** (status recente, §0, §1, módulo e §3; não o diário antigo) e seguir o fluxograma (trechos do `banana.md`, não o arquivo todo — ver roteiro §5). CHECKPOINT só pelos blocos da busca. Registrar alterações no `banana.md` quando necessário **sem pedir**. WIP e checkpoint no CHECKPOINT. Modo econômico: rule `.cursor/rules/modo-economico.mdc`.
 
 **ProduÃ§Ã£o (regra dura â€” 2026-06-22, senha 2026-06-24):** **Nunca** `git push origin producao`, merge `teste`â†’`producao`, cherry-pick na loja ou deploy Render de produÃ§Ã£o **sem as duas coisas abaixo na mesma mensagem do Renan:**
 
@@ -1739,6 +1739,14 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 | 1 | **AJUSTE-QTD-BIP** | 🟢 Pronto | **NÃO** | alterar **6→5** depois soma **7** · −10/+10 só no item da vez |
 
 ## CHECKPOINT DE ATUALIZAÇÃO
+
+### 🟡 Só no teste — Leitura econômica · 19/12
+
+| Pacote | Status | Migrate | O quê |
+| ------ | ------ | ------- | ----- |
+| **LEITURA-ECONOMICA-1912** | 🟡 **só no teste** | **NÃO** | Roteiro por trecho, sem o diário antigo. CHECKPOINT e código grande só por trecho. Mesma sessão não relê arquivo que não mudou. No máximo 1 worker, e só depois de perguntar. Travas da loja, senha e Postgres iguais. |
+
+**Não é loja.** Só regra de leitura do assistente. Sem migrate. Sem push `producao`.
 
 ### ✅ No ar — Pacote foto · 19/12b · **v27.26.281** @ `84577002`
 

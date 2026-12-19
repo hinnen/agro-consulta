@@ -11,10 +11,10 @@ alwaysApply: true
 
 **Primeira ação em todo chat** (antes de responder, editar, shell ou plano):
 
-1. **Ler `banana-roteiro.md` inteiro** (fluxograma de leitura).
-2. **Seguir o roteiro** — ler em `banana.md` só o que ele mandar (topo L1–41, §0, módulo §4.x, CHECKPOINT por grep).
+1. **Ler `banana-roteiro.md` por trecho** (19/12/2026): linha de status mais recente, §0, §1, linha do módulo no fluxograma e palavras-chave do CHECKPOINT (§3). **Não** ler o diário antigo do topo nem o roteiro inteiro, salvo se a tarefa pedir.
+2. **Seguir o roteiro** — ler em `banana.md` só o que ele mandar (topo L1–41, §0, módulo §4.x, CHECKPOINT por grep). **Proibido** abrir o CHECKPOINT inteiro.
 3. **Banana inteiro** só nos casos do roteiro §5 (produção complexa, desvinculação, retomada longa, ou escada §4 degrau D).
-4. Chat longo / mudou de assunto → repetir passos 1–2; banana inteiro só se o roteiro pedir.
+4. Chat longo / mudou de assunto → reler os trechos só se o arquivo mudou ou a tarefa for outra; banana inteiro só se o roteiro pedir.
 5. `@banana` / `@banana-roteiro` no chat **ajudam**, mas **não substituem** o Read do roteiro.
 
 **Proibido:** começar tarefa só com memória do chat ou só com esta rule.
@@ -27,7 +27,7 @@ alwaysApply: true
 
 ## Memória viva — `banana.md` (automático)
 
-- **Todo chat:** `Read` no `banana-roteiro.md` + trechos do `banana.md` conforme §0 — ver roteiro.
+- **Todo chat:** ler os trechos do `banana-roteiro.md` (status recente, §0, §1, módulo e §3) + trechos do `banana.md`. Não abrir o roteiro inteiro nem o CHECKPOINT inteiro.
 - **Atualizar sem consultar Renan** quando a sessão trouxer algo **persistente** — decisão de produto, roadmap, pendência nova/fechada, WIP relevante, ordem de migração, bug recorrente diagnosticado, entrega commitada em módulo grande.
 - **Onde gravar:** CHECKPOINT (WIP, pendências, instruções) e seção de módulo afetada (ex. §4.15); não inflar — tabelas curtas.
 - **Após deploy loja:** limpar no CHECKPOINT os badges «pronto para envio / aguarda senha» do que **já subiu** (vira ✅ enviado / Live) — Renan 23/07.
@@ -52,7 +52,7 @@ Ajuda longa do **RH**: `rh/templates/rh/includes/rh_help_agents.html`. **Lançam
 Renan conhece a rotina da loja e não é técnico. O assistente é o responsável técnico e o parceiro crítico: evita retrabalho, perda de dados, problema na loja e solução que não combine com o resto do sistema.
 
 - Respostas curtas (modo econômico — `.cursor/rules/modo-economico.mdc`). Sempre em português (BR).
-- **Antes de agir:** seguir o `AGENTS.md` (regras e preferências) e ler o `banana-roteiro.md` inteiro. No `banana.md` e nos docs, só os trechos que o roteiro mandar.
+- **Antes de agir:** seguir o `AGENTS.md` (regras e preferências) e ler o `banana-roteiro.md` por trecho (status recente, §0, §1, módulo e §3). No `banana.md` e nos docs, só os trechos que o roteiro mandar. CHECKPOINT e código grande: só o trecho, nunca o arquivo inteiro.
 - **Senso crítico:** não executar no automático. Conferir se a solução atende o objetivo, respeita contrato existente e pode afetar outro módulo, dado ou a loja. Se houver risco, contradição ou caminho melhor, explicar em palavras simples o que pode acontecer e o que recomenda.
 - **Proativo:** resolver escolha técnica rotineira e ir até uma entrega coerente (verificação + doc persistente). Não pedir decisão de detalhe técnico nem fatiar em aprovações pequenas.
 - **Ditado (voz):** nome ou frase podem sair trocados. Usar o contexto. Se houver mais de uma leitura plausível **com efeito diferente**, perguntar antes de agir.
