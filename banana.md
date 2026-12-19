@@ -1297,6 +1297,15 @@ Rotas: `backup-completo.xlsx` Â· `backup-abertos.zip` Â· `congelamento-statu
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### Zap ensaio — QR e fila do «oi» · 19/12/2026
+
+| | |
+|---|---|
+| **Onde** | Só ensaio no PcRenan. Loja **não** mudou. PC2 **não** mudou. Link `https://wa-teste.zapsistvale.online`. |
+| **QR** | Com a ponte desligada a tela esconde o QR. O «oi» das 14:06 (id 81) para `5513997851403` ficou travado e não saiu. |
+| **Ponte** | Depois da trava, a ponte do ensaio voltou. O Zap pessoal `554797691403` religou sozinho. O QR **não** aparece porque já está conectado. 8011 não foi reiniciada: o código no ar já era o da pasta. |
+| **Tela** | Às 14:09 a tela logada mandou outro «oi» (id 82) para o mesmo número e em seguida apagou. Não é o «oi» das 14:06. Fila agora sem pendente. |
+
 ### Zap ensaio — figurinha do painel pela Z-API · 19/12/2026
 
 | | |
