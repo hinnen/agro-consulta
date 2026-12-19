@@ -3472,6 +3472,9 @@ def _api_produtos_gestao_overlay_salvar_core(request):
         erro_planograma = aplicar_planograma_em_extras(ex, payload.get("planograma"))
         if erro_planograma:
             return JsonResponse({"ok": False, "erro": erro_planograma}, status=400)
+    from produtos.fotos_lote_util import aplicar_foto_delivery_no_commit
+
+    ex = aplicar_foto_delivery_no_commit(ov, ex, payload)
     ov.cadastro_extras = ex
 
     if db is not None and client is not None and somente_agro_overlay and isinstance(ex.get("fiscal"), dict):

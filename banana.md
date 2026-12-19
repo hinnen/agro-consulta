@@ -1737,6 +1737,22 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### 🟡 Só no teste — Foto do produto não ficava salva · 19/12
+
+| Pacote | Status | Migrate | O quê |
+| ------ | ------ | ------- | ----- |
+| **FOTO-SALVAR-MANTER** | 🟡 **só no teste** | **NÃO** | Foto colada no Cadastro ou na Entrada de NF **não some** ao salvar o produto / gravar código da nota. |
+
+**Causa (loja):** o Cadastro mandava a foto no «Salvar no Agro» sem dizer se era **trocar** ou **manter**. Sem foto antiga, o sistema **ignorava** a foto nova. Se colava a foto na nota e em seguida salvava o cadastro (ou o bip da nota gravava o produto), a gravação **sem a foto no pedido** podia **apagar** a que tinha acabado de entrar.
+
+**Correção:** Cadastro passa a marcar **trocar / manter / remover**. Na hora de gravar, se não pediu trocar, **fica a foto que já está no banco** (outro PC / outra tela).
+
+**Prova:** 6 testes (modal antigo não apaga · NF sem delivery não apaga · primeira foto com trocar · overlay `foto_somente` · HTML `foto_acao`) — **OK** (SQLite, migrations off). Sem migrate.
+
+**Não comprovado:** Chrome na loja; dois PCs ao mesmo tempo; colar foto de verdade.
+
+**Produção:** não enviado.
+
 ### Zap loja — Esperando badge + som · ✅ Live · 18/12/2026
 
 | | |

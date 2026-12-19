@@ -3696,6 +3696,7 @@
 
     var del = ce.delivery && typeof ce.delivery === 'object' ? ce.delivery : {};
     modalEdit._galeriaVersao = String(produto.galeria_versao || '');
+    modalEdit._fotoAcao = 'MANTER';
     setChk('edit-delivery-ativo', !!del.ativo);
     setVal('edit-delivery-titulo', del.titulo || '');
     setVal('edit-delivery-desc', del.descricao || '');
@@ -4093,7 +4094,8 @@
         embalagens: payloadDeliveryEmbalagens(),
         imagem_base64: gv('edit-delivery-imagem-b64'),
         imagem_mime: gv('edit-delivery-imagem-mime') || 'image/jpeg',
-        galeria_versao: modalEdit._galeriaVersao || ''
+        galeria_versao: modalEdit._galeriaVersao || '',
+        foto_acao: modalEdit._fotoAcao || 'MANTER'
       },
       planograma: {
         largura_cm: gv('edit-plano-largura'),
@@ -4289,6 +4291,7 @@
     var mime = document.getElementById('edit-delivery-imagem-mime');
     if (b64) b64.value = '';
     if (mime) mime.value = 'image/jpeg';
+    modalEdit._fotoAcao = 'REMOVER';
     ['edit-delivery-foto', 'edit-produto-foto'].forEach(function (id) {
       var inp = document.getElementById(id);
       if (inp) inp.value = '';
@@ -4310,6 +4313,7 @@
       if (!m) return;
       if (mime) mime.value = m[1] || 'image/jpeg';
       if (b64) b64.value = m[2] || '';
+      modalEdit._fotoAcao = 'SUBSTITUIR';
       syncProdutoFotoUI();
     }
 
@@ -5448,7 +5452,9 @@
         imagem_mime: (function () {
           var el = document.getElementById('edit-delivery-imagem-mime');
           return el ? String(el.value || 'image/jpeg') : 'image/jpeg';
-        })()
+        })(),
+        galeria_versao: modalEdit._galeriaVersao || '',
+        foto_acao: modalEdit._fotoAcao || 'MANTER'
       },
       kit: {
         usar: chkForm('edit-kit-ativo'),

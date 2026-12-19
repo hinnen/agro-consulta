@@ -2283,6 +2283,48 @@ def decidir_delivery_modal(ov, d_del: dict, raw_del: dict) -> tuple[str, Any]:
     return "normal", d_del
 
 
+def aplicar_foto_delivery_no_commit(ov, ex: dict, payload: dict) -> dict:
+    """Na hora de gravar: se o POST não pediu trocar a foto, vale a foto já no banco.
+
+    Evita o Salvamento do Cadastro/NF (sem foto no JSON) apagar a foto que a outra
+    tela ou o outro PC acabou de colar.
+    """
+    if ov is None or not getattr(ov, "pk", None) or not isinstance(ex, dict):
+        return ex
+    from produtos.fotos_produto_util import versao_galeria
+    from produtos.models import ProdutoGestaoOverlayAgro
+
+    locked = ProdutoGestaoOverlayAgro.objects.select_for_update().filter(pk=ov.pk).first()
+    if locked is None:
+        return ex
+    extras = locked.cadastro_extras
+    latest_d = extras.get("delivery") if isinstance(extras, dict) else {}
+    if not isinstance(latest_d, dict):
+        latest_d = {}
+    raw_del = payload.get("delivery") if isinstance(payload.get("delivery"), dict) else {}
+    acao = str(raw_del.get("foto_acao") or "").strip().upper()
+    cliente = str(raw_del.get("galeria_versao") or "").strip()
+    atual = versao_galeria(latest_d, getattr(locked, "atualizado_em", None))
+    if "delivery" not in payload:
+        acao = "MANTER"
+    elif acao not in {"MANTER", "SUBSTITUIR", "REMOVER"}:
+        acao = "SUBSTITUIR" if cliente and cliente == atual else "MANTER"
+    if acao == "SUBSTITUIR" and cliente and cliente != atual:
+        acao = "MANTER"
+    if acao in {"SUBSTITUIR", "REMOVER"}:
+        return ex
+    d = dict(ex.get("delivery")) if isinstance(ex.get("delivery"), dict) else {}
+    if not latest_d and not d:
+        return ex
+    for chave in _CHAVES_FOTO:
+        if chave in latest_d:
+            d[chave] = latest_d[chave]
+        else:
+            d.pop(chave, None)
+    ex["delivery"] = d
+    return ex
+
+
 def _tem_foto_valor(chave: str, valor) -> bool:
     if chave == "imagens_extras":
         if not isinstance(valor, list):
