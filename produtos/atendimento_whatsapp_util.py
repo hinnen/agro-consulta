@@ -2654,8 +2654,67 @@ def serializar_mensagem(m: WhatsAppMensagemAgro) -> dict:
         "erro": "" if apagada else (getattr(m, "erro_envio", None) or "")[:180],
         "reply_wa_id": (getattr(m, "reply_wa_id", None) or "")[:80],
         "reply_texto": (getattr(m, "reply_texto", None) or "")[:200],
+        "reply_midia_url": _url_previa_citacao(m),
         "reacoes": reacoes,
     }
+
+
+def _url_previa_citacao(m: WhatsAppMensagemAgro) -> str:
+    wid = (getattr(m, "reply_wa_id", None) or "").strip()
+    if not wid or bool(getattr(m, "apagada", False)):
+        return ""
+    alvo = (
+        WhatsAppMensagemAgro.objects.filter(conversa_id=m.conversa_id, wa_id=wid)
+        .exclude(tipo_midia="reaction")
+        .first()
+    )
+    if alvo and str(getattr(alvo.arquivo, "name", "") or "") and (alvo.tipo_midia or "") in (
+        "image",
+        "sticker",
+    ):
+        return f"/api/atendimento-whatsapp/midia/{int(alvo.pk)}/"
+    st = WhatsAppStatusAgro.objects.filter(wa_id=wid).first()
+    if st and str(getattr(st.arquivo, "name", "") or ""):
+        return f"/api/atendimento-whatsapp/status/midia/{int(st.pk)}/"
+    return ""
+
+
+def _guardar_previa_status_citado(
+    *,
+    reply_wa_id: str,
+    reply_de_status: bool,
+    reply_midia_b64: str,
+    reply_mime: str,
+    reply_tipo_midia: str,
+    jid: str,
+) -> None:
+    if not reply_de_status:
+        return
+    wa = (reply_wa_id or "").strip()[:80]
+    b64 = (reply_midia_b64 or "").strip()
+    if not wa or not b64:
+        return
+    if WhatsAppStatusAgro.objects.filter(wa_id=wa).exclude(arquivo="").exists():
+        return
+    tipo = (reply_tipo_midia or "image").strip().lower()[:16] or "image"
+    if tipo not in ("image", "sticker", "video"):
+        tipo = "image"
+    agora = timezone.now()
+    st = WhatsAppStatusAgro.objects.filter(wa_id=wa).first()
+    if st is None:
+        st = WhatsAppStatusAgro(
+            autor_jid="preview-citacao",
+            wa_id=wa,
+            texto="",
+            tipo_midia=tipo,
+            criado_em=agora,
+            expira_em=agora + timedelta(hours=24),
+        )
+    err = anexar_midia(st, tipo_midia=tipo, midia_b64=b64, mime=reply_mime or "")  # type: ignore[arg-type]
+    if err:
+        return
+    st.tipo_midia = tipo
+    st.save()
 
 
 def _preencher_nomes_da_tela(rows: list) -> None:
@@ -3565,6 +3624,10 @@ def processar_entrada(
     nome_loja: str = "",
     reply_wa_id: str = "",
     reply_texto: str = "",
+    reply_de_status: bool = False,
+    reply_midia_b64: str = "",
+    reply_mime: str = "",
+    reply_tipo_midia: str = "",
     buraco: bool = False,
     buraco_desde=0,
 ) -> tuple[WhatsAppMensagemAgro | None, str]:
@@ -3772,6 +3835,17 @@ def processar_entrada(
         msg.save()
     except IntegrityError:
         return None, "duplicada"
+    try:
+        _guardar_previa_status_citado(
+            reply_wa_id=reply_wa_id,
+            reply_de_status=bool(reply_de_status),
+            reply_midia_b64=reply_midia_b64,
+            reply_mime=reply_mime,
+            reply_tipo_midia=reply_tipo_midia,
+            jid=jid_n,
+        )
+    except Exception:
+        pass
     if getattr(msg.arquivo, "name", ""):
         from produtos.atendimento_whatsapp_audio_texto import agendar_transcricao, deve_transcrever
         from produtos.atendimento_whatsapp_recursos import recurso_on
@@ -5551,6 +5625,7 @@ def listar_status(*, limit_autores: int = 20) -> list[dict]:
     lim = max(1, min(int(limit_autores or 20), 40))
     rows = list(
         WhatsAppStatusAgro.objects.filter(expira_em__gte=agora)
+        .exclude(autor_jid="preview-citacao")
         .order_by("-criado_em", "-id")[:120]
     )
     por_autor: dict[str, dict] = {}

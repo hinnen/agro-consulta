@@ -1004,6 +1004,10 @@
     font-size: 12px; line-height: 16px; color: var(--wa2-text-2);
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0;
   }
+  html[data-wa-skin="v2"] .wa-skin .wa-quote-prev {
+    width: 36px; height: 36px; object-fit: cover; border-radius: 4px; flex: 0 0 auto;
+  }
+  html[data-wa-skin="v2"] .wa-skin .wa-quote-prev.is-fig { object-fit: contain; background: transparent; }
   html[data-wa-skin="v2"] .wa-skin .wa-ack {
     font-size: 11px; letter-spacing: -1px; margin-left: 2px; opacity: .85;
   }

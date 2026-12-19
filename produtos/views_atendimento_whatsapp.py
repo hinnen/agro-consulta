@@ -1274,6 +1274,10 @@ def api_atendimento_whatsapp_bridge_entrada(request):
         "nome_loja": str(data.get("nome_loja") or ""),
         "reply_wa_id": str(data.get("reply_wa_id") or "")[:80],
         "reply_texto": str(data.get("reply_texto") or "")[:200],
+        "reply_de_status": bool(data.get("reply_de_status")),
+        "reply_midia_b64": str(data.get("reply_midia_b64") or ""),
+        "reply_mime": str(data.get("reply_mime") or ""),
+        "reply_tipo_midia": str(data.get("reply_tipo_midia") or "")[:16],
         "buraco": bool(data.get("buraco")),
         "buraco_desde": data.get("buraco_desde") or 0,
     }

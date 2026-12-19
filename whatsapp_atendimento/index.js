@@ -243,10 +243,59 @@ function quoteInfoDe(msg) {
     else if (q.stickerMessage) reply_texto = "[figurinha]";
   }
   const origem = String(ctx.remoteJid || "").toLowerCase();
-  if (origem === "status@broadcast" || origem.endsWith("status@broadcast")) {
+  const reply_status = origem === "status@broadcast" || origem.endsWith("status@broadcast");
+  if (reply_status) {
     reply_texto = reply_texto ? "Status · " + reply_texto : "Status";
   }
-  return { reply_wa_id, reply_texto: reply_texto.slice(0, 200) };
+  return { reply_wa_id, reply_texto: reply_texto.slice(0, 200), reply_status };
+}
+
+function contextoCitacao(msg) {
+  const m = conteudoDe(msg);
+  if (!m) return null;
+  return (
+    (m.extendedTextMessage && m.extendedTextMessage.contextInfo) ||
+    (m.imageMessage && m.imageMessage.contextInfo) ||
+    (m.videoMessage && m.videoMessage.contextInfo) ||
+    (m.audioMessage && m.audioMessage.contextInfo) ||
+    (m.documentMessage && m.documentMessage.contextInfo) ||
+    (m.stickerMessage && m.stickerMessage.contextInfo) ||
+    null
+  );
+}
+
+async function baixarPreviaCitacaoStatus(msg) {
+  const ctx = contextoCitacao(msg);
+  const q = ctx && ctx.quotedMessage;
+  if (!q) return { b64: "", mime: "", tipo: "" };
+  const node = q.imageMessage || q.stickerMessage || q.videoMessage || null;
+  const tipo = q.stickerMessage ? "sticker" : q.videoMessage ? "video" : q.imageMessage ? "image" : "";
+  if (!node || !tipo) return { b64: "", mime: "", tipo: "" };
+  if (tipo === "video") {
+    const thumbV = node.jpegThumbnail;
+    if (thumbV && thumbV.length) {
+      return { b64: Buffer.from(thumbV).toString("base64"), mime: "image/jpeg", tipo: "image" };
+    }
+    return { b64: "", mime: "", tipo: "" };
+  }
+  const mime = String(node.mimetype || (tipo === "sticker" ? "image/webp" : "image/jpeg"));
+  try {
+    if (node.mediaKey || node.url || node.directPath) {
+      const kind = tipo === "sticker" ? "sticker" : "image";
+      const stream = await downloadContentFromMessage(node, kind, {});
+      const buf = await streamParaBuf(stream);
+      if (buf && buf.length && buf.length <= 2500000) {
+        return { b64: Buffer.from(buf).toString("base64"), mime, tipo };
+      }
+    }
+  } catch (e) {
+    console.error("previa status:", e.message || e);
+  }
+  const thumb = node.jpegThumbnail;
+  if (thumb && thumb.length) {
+    return { b64: Buffer.from(thumb).toString("base64"), mime: "image/jpeg", tipo: "image" };
+  }
+  return { b64: "", mime: "", tipo: "" };
 }
 
 function mensagemCitada(item, destJid) {
@@ -1275,6 +1324,7 @@ async function enviarEntrada(m, extra) {
   const midia = await baixarMidia(m);
   const tel = telefoneDeJid(jid) || telefoneDeJid(telefoneDeKey(key));
   const quote = quoteInfoDe(m);
+  const previa = quote.reply_status ? await baixarPreviaCitacaoStatus(m) : { b64: "", mime: "", tipo: "" };
   try {
     await post("/api/atendimento-whatsapp/bridge/entrada/", {
       jid,
@@ -1293,6 +1343,10 @@ async function enviarEntrada(m, extra) {
       nome_arquivo: nomeArquivoDe(m),
       reply_wa_id: quote.reply_wa_id || "",
       reply_texto: quote.reply_texto || "",
+      reply_de_status: !!quote.reply_status,
+      reply_midia_b64: previa.b64 || "",
+      reply_mime: previa.mime || "",
+      reply_tipo_midia: previa.tipo || "",
       buraco: !!(extra && extra.buraco),
       buraco_desde: extra && extra.buraco ? buracoDesde : 0,
     });

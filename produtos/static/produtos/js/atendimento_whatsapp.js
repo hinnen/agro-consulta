@@ -1542,10 +1542,22 @@
         }
         var quote = '';
         if (!m.apagada && (m.reply_texto || m.reply_wa_id)) {
+          var prev = '';
+          if (m.reply_midia_url) {
+            var figPrev = String(m.reply_texto || '').indexOf('figurinha') >= 0;
+            prev =
+              '<img class="wa-quote-prev' +
+              (figPrev ? ' is-fig' : '') +
+              '" alt="" src="' +
+              escapeHtml(m.reply_midia_url) +
+              '" />';
+          }
           quote =
             '<div class="wa-quote" data-reply-wa-id="' +
             escapeHtml(String(m.reply_wa_id || '')) +
-            '" role="button" title="Ir para a mensagem citada"><span class="wa-quote-bar"></span><span class="wa-quote-txt">' +
+            '" role="button" title="Ir para a mensagem citada"><span class="wa-quote-bar"></span>' +
+            prev +
+            '<span class="wa-quote-txt">' +
             escapeHtml(m.reply_texto || 'Mensagem') +
             '</span></div>';
         }

@@ -1297,12 +1297,22 @@ Rotas: `backup-completo.xlsx` Â· `backup-abertos.zip` Â· `congelamento-statu
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### Zap ensaio — prévia na citação · 19/12/2026
+
+| | |
+|---|---|
+| **Onde** | Só ensaio no PcRenan. Loja **não** mudou. PC2 **não** mudou. Link `https://wa-teste.zapsistvale.online`. |
+| **Passou** | Renan: citação de status, outras citações, clique até a mensagem, figurinha do painel. |
+| **Prévia** | Citação de foto mostra a foto. Citação de figurinha, do cliente ou do Renan, mostra a figurinha pequena. Citação nova de status com imagem mostra a imagem do status, não só a palavra Status. |
+| **Antigo** | Resposta antiga a status continua só com o texto: a foto daquele status não tinha sido guardada. Figurinha já citada na conversa já pode mostrar a prévia depois do Ctrl+F5. |
+| **Conferir** | Ctrl+F5. Olhar citação de figurinha que já está na conversa. Mandar uma foto e citar. Cliente responde um status com imagem. Eu não mandei mensagem. 8011 e ponte do ensaio religadas. Número pessoal `554797691403`. |
+
 ### Zap ensaio — citação · 19/12/2026
 
 | | |
 |---|---|
 | **Onde** | Só ensaio no PcRenan. Loja **não** mudou. PC2 **não** mudou. Link `https://wa-teste.zapsistvale.online`. |
-| **Passou** | Apagar, receber, reação do cliente no Zap, reação do ensaio no celular. Figurinha ainda não testada. |
+| **Passou** | Apagar, receber, reação do cliente no Zap, reação do ensaio no celular. Depois o Renan também testou figurinha do painel, citação e clique. |
 | **Citação** | Cliente cita e o ensaio mostra. Citação do ensaio não ia no WhatsApp do cliente: a ponte mandava o texto sem a citação. Agora manda a citação junto. |
 | **Clique** | Clique na citação leva até a mensagem citada, quando ela está na conversa. |
 | **Status** | Resposta a status da loja mostra «Status» na citação. |
