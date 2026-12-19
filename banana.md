@@ -1305,7 +1305,7 @@ Rotas: `backup-completo.xlsx` Â· `backup-abertos.zip` Â· `congelamento-statu
 | **Pedido** | Corrigir só o ensaio. Loja não muda. Sem mensagem para cliente. Reação em status foto precisa aparecer como status, com a foto quando houver. Reação do cliente em mensagem comum precisa aparecer no app. |
 | **Onde** | Só ensaio, `zap-teste`, pasta `E:\projetos\zap teste\agro-consulta`. PC2 **não** mexido. |
 | **O que mudou** | Reação em mensagem comum grava no alvo, inclusive quando o aviso traz outro id da mesma mensagem. Reação em status não vira bolha «Mensagem»: entra na conversa como Status, com a prévia da foto se a foto chegar. |
-| **No ar** | 8011 e ponte do ensaio religadas. Número pessoal `554797691403`. Túnel 200. Prova local sem WhatsApp: reação de conversa e status com foto. Tela não conferida: o PIN do ensaio pediu o código. Eu não mandei mensagem. |
+| **No ar** | Commit `d31fbbe9`. 8011 e ponte do ensaio religadas. Número pessoal `554797691403`. Túnel 200. Prova local sem WhatsApp: reação de conversa e status com foto. Tela não conferida: o PIN do ensaio pediu o código. Eu não mandei mensagem. |
 | **Falta** | Renan testar no ensaio: reação do cliente numa mensagem comum, e reação num status foto. Loja continua como está. |
 
 ### Zap ensaio — alinhado à loja · 19/12/2026
