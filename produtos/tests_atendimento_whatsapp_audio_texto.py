@@ -95,6 +95,8 @@ class AudioTextoTests(SimpleTestCase):
         self.assertIn("function bolhaAudioAtual(mid, antiga)", js)
         self.assertIn("function soltarGiroAudio(mid, antiga)", js)
         self.assertIn("else soltarGiroAudio(mid, bubble);", js)
+        self.assertIn("if (id && pedidosAudioVivos[id]) {", js)
+        self.assertIn("if (id && pedidosAudioSeq[id] !== seq) return;", js)
         self.assertIn("if (!bubble || !recursosWa.feat_audio_texto) return;", js)
         self.assertIn("if (bolhaTemFala(bubble)) {", js)
         self.assertIn("if (!recursosWa.feat_audio_texto) {", js)
