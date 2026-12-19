@@ -90,7 +90,10 @@ class AudioTextoTests(SimpleTestCase):
         self.assertIn("atualizarTextosAudio();", js)
         self.assertNotIn("var ids = Object.keys(girosAudio);", js)
         self.assertNotIn("Object.keys(girosAudio).forEach(por);", js)
-        self.assertIn("limparGirosAudio();", js)
+        self.assertIn("if (proximo !== convId) limparGirosAudio();", js)
+        self.assertIn("|| girosAudio[id]) mostrarGiro(b);", js)
+        bloco = js.split("function idsTextoAudioPendentes()", 1)[1].split("function atualizarTextosAudio()", 1)[0]
+        self.assertLess(bloco.find("Object.keys(girosAudio)"), bloco.find("if (audioTextoId)"))
         self.assertIn('"audio_texto_id": _id_audio_texto(carregar_bot_leve())', views)
 
     def test_arquivo_ausente_nao_sai_da_maquina(self):
