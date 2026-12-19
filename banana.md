@@ -1301,11 +1301,11 @@ Rotas: `backup-completo.xlsx` Â· `backup-abertos.zip` Â· `congelamento-statu
 
 | | |
 |---|---|
-| **Onde** | Só código do ensaio. Loja **não** mudou. PC2 **não** mudou. Este passo **não** reiniciou a 8011. |
+| **Onde** | Um ensaio só: `zap-teste` = código da loja + citação, reação, cartão de apagar e figurinha. Loja **não** mudou. PC2 **não** mudou. |
 | **Bug loja** | Figurinha do painel gravava «mídia pela Z-API ainda não» e não chamava a Z-API. Celular saía. Desde 03/12, 27 do painel, 0 saíram. |
 | **Fix** | Painel manda figurinha em `send-sticker`, campo `sticker` em Base64 com o tipo da imagem. Foto continua em `send-image`. |
 | **Formato** | Nesta Z-API da loja, `send-sticker` pede `phone` e `sticker`. Sem cliente real. Fila do ensaio segue travada. |
-| **Conferir** | 8011 ainda sem este patch até o ensaio carregar. No PcRenan não há Z-API de teste viva. Envio de figurinha no ensaio só com ponte ligada e pedido. Subir na loja só com «pode mudar o Zap» + senha. |
+| **Conferir** | Link único `https://wa-teste.zapsistvale.online`. As quatro correções estão nesse código. No PcRenan não há Z-API de teste viva, então citação e reação da loja ainda não dá para conferir nesse ensaio. Fila travada. Ponte desligada. Subir na loja só com «pode mudar o Zap» + senha. |
 
 ### Zap ensaio — pop-up apagar e Z-API · 19/12/2026
 
