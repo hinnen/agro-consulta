@@ -4697,29 +4697,31 @@
       ev.stopPropagation();
       var mid = Number(btn.getAttribute('data-apagar-msg') || 0);
       if (!mid) return;
-      if (
-        !window.confirm(
-          'Apagar esta mensagem no WhatsApp do cliente também? (Como “Apagar para todos”.)'
-        )
-      ) {
-        return;
-      }
-      btn.disabled = true;
-      btn.textContent = '…';
-      fetchJson('/api/atendimento-whatsapp/apagar-mensagem/', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf() },
-        body: JSON.stringify({ mensagem_id: mid }),
-      }).then(function (j) {
-        if (!j || !j.ok) {
-          window.alert((j && j.erro) || 'Não apagou.');
-          btn.disabled = false;
-          btn.textContent = '×';
-          return;
-        }
-        if (!convId) return;
-        fetchJson('/api/atendimento-whatsapp/mensagens/?conversa_id=' + convId).then(function (mj) {
-          pintarMsgs((mj && mj.mensagens) || [], false);
+      waDlg({
+        mode: 'confirm',
+        title: 'Apagar mensagem',
+        text: 'Apagar esta mensagem no WhatsApp do cliente também? (Como “Apagar para todos”.)',
+        okLabel: 'Apagar',
+        cancelLabel: 'Cancelar',
+      }).then(function (ok) {
+        if (!ok) return;
+        btn.disabled = true;
+        btn.textContent = '…';
+        fetchJson('/api/atendimento-whatsapp/apagar-mensagem/', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf() },
+          body: JSON.stringify({ mensagem_id: mid }),
+        }).then(function (j) {
+          if (!j || !j.ok) {
+            waAlert((j && j.erro) || 'Não apagou.');
+            btn.disabled = false;
+            btn.textContent = '×';
+            return;
+          }
+          if (!convId) return;
+          fetchJson('/api/atendimento-whatsapp/mensagens/?conversa_id=' + convId).then(function (mj) {
+            pintarMsgs((mj && mj.mensagens) || [], false);
+          });
         });
       });
     });
