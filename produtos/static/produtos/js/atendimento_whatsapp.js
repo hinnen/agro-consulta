@@ -3068,9 +3068,19 @@
     return null;
   }
 
+  function soltarGiroAudio(mid, antiga) {
+    var atual = bolhaAudioAtual(mid, antiga);
+    if (atual) limparGiroBolha(atual);
+    else {
+      var id = String(mid || '');
+      if (id) delete girosAudio[id];
+    }
+    return atual;
+  }
+
   function pedirTranscricao(mid, bubble) {
     if (!recursosWa.feat_audio_texto) {
-      limparGiroBolha(bolhaAudioAtual(mid, bubble));
+      soltarGiroAudio(mid, bubble);
       return;
     }
     mostrarGiro(bubble);
@@ -3079,22 +3089,32 @@
       headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf() },
       body: JSON.stringify({ acao: 'audio_texto', mensagem_id: Number(mid) || 0, conversa_id: convId }),
     }).then(function (j) {
-      if (!recursosWa.feat_audio_texto) return;
+      if (!recursosWa.feat_audio_texto) {
+        soltarGiroAudio(mid, bubble);
+        return;
+      }
       var atual = bolhaAudioAtual(mid, bubble);
-      if (!atual) return;
-      if (bolhaTemFala(atual)) {
+      if (atual && bolhaTemFala(atual)) {
         limparGiroBolha(atual);
         return;
       }
       if (!j || !j.ok) {
-        limparGiroBolha(atual);
-        garantirBotaoTranscrever(atual);
+        atual = soltarGiroAudio(mid, bubble);
+        if (atual) garantirBotaoTranscrever(atual);
         return;
       }
-      if (j.estado === 'ocupado') escreverFalhaAudio(atual);
+      if (j.estado === 'ocupado') {
+        if (atual) escreverFalhaAudio(atual);
+        else soltarGiroAudio(mid, bubble);
+      }
     }).catch(function () {
-      if (!recursosWa.feat_audio_texto) return;
-      escreverFalhaAudio(bolhaAudioAtual(mid, bubble));
+      if (!recursosWa.feat_audio_texto) {
+        soltarGiroAudio(mid, bubble);
+        return;
+      }
+      var atual = bolhaAudioAtual(mid, bubble);
+      if (atual) escreverFalhaAudio(atual);
+      else soltarGiroAudio(mid, bubble);
     });
   }
 
