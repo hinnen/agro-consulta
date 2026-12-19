@@ -3057,9 +3057,14 @@
     });
   }
 
+  function bolhaAudioAtual(mid, antiga) {
+    var atual = document.querySelector('#wa-msgs .wa-b[data-msg-id="' + String(mid || '') + '"]');
+    return atual || antiga;
+  }
+
   function pedirTranscricao(mid, bubble) {
     if (!recursosWa.feat_audio_texto) {
-      limparGiroBolha(bubble);
+      limparGiroBolha(bolhaAudioAtual(mid, bubble));
       return;
     }
     mostrarGiro(bubble);
@@ -3068,14 +3073,15 @@
       headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf() },
       body: JSON.stringify({ acao: 'audio_texto', mensagem_id: Number(mid) || 0, conversa_id: convId }),
     }).then(function (j) {
+      var atual = bolhaAudioAtual(mid, bubble);
       if (!j || !j.ok) {
-        limparGiroBolha(bubble);
-        if (bubble) garantirBotaoTranscrever(bubble);
+        limparGiroBolha(atual);
+        if (atual) garantirBotaoTranscrever(atual);
         return;
       }
-      if (j.estado === 'ocupado') escreverFalhaAudio(bubble);
+      if (j.estado === 'ocupado') escreverFalhaAudio(atual);
     }).catch(function () {
-      escreverFalhaAudio(bubble);
+      escreverFalhaAudio(bolhaAudioAtual(mid, bubble));
     });
   }
 
