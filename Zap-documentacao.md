@@ -12,6 +12,8 @@ Atualizado **19/12/2026**.
 
 19/12 ~14:12: o QR sumiu porque a ponte do ensaio estava desligada. O «oi» das 14:06 para `5513997851403` foi travado de novo e não saiu. Depois a ponte do ensaio voltou. O Zap pessoal `554797691403` religou sozinho, sem QR. A 8011 não foi reiniciada.
 
+19/12 ~14:15: o ensaio mandava e não recebia. A reação do celular do cliente não chegou na ponte nem na tela. A sessão velha do ensaio foi guardada. A página voltou a mostrar o QR. Receber só depois do Renan ler o QR com o Zap pessoal. Não é o número da loja.
+
 19/12: no ensaio, o X da mensagem enviada pergunta no cartão do Zap. A 8011 foi religada só no ensaio para a página pedir o código novo. Ponte do ensaio continua desligada e a fila continua travada. Na loja, o apagar ainda espera a ponte antiga; a loja envia pela Z-API. O ensaio já manda esse apagar para a Z-API quando a loja estiver nesse modo. A loja não mudou.
 
 19/12 ~14:00: no PcRenan não existe Z-API de teste separada e viva. A da loja não foi usada. Sem essa Z-API de teste o ensaio não tem o mesmo caminho da loja, e citação e reação da loja não dá para conferir aí.
