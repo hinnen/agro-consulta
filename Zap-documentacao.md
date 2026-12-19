@@ -151,6 +151,8 @@ Quem ainda não escolheu a loja recebe só o menu. Quem já tem loja recebe só 
 
 Em Ajustes → Recursos, «Áudio → texto» continua desligado. 15/12: a transcrição que cede entrou na loja. A mensagem grava na hora. Um áudio por vez, no processador, em português, sem segurar a tela nem o banco. Se o banco está no teto ou ocupado, desiste e mostra «Não deu pra transcrever. Tenta de novo mais tarde.». Áudio sem texto ganha o botão Transcrever. Desligar no meio para. Não ligar até o Renan virar o interruptor.
 
+19/12: depois dessa correção a transcrição parou. Ela recusava começar se o banco já tinha 4 conexões. O Zap em uso passa disso, então nenhum áudio virava texto. No ensaio, a conta das 4 saiu. Continua um áudio por vez, sem segurar o banco enquanto ouve. A loja não mudou.
+
 ## Cuidado
 
 - Dois processos da ponte ao mesmo tempo derrubam o envio (conflito 440).

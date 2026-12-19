@@ -4,7 +4,6 @@ from __future__ import annotations
 from django.test import SimpleTestCase
 
 from produtos.atendimento_whatsapp_audio_texto import (
-    _CAP,
     _FALHA,
     _MODELO,
     aparelho,
@@ -64,13 +63,15 @@ class AudioTextoTests(SimpleTestCase):
         self.assertEqual(juntar_transcricao(_FALHA, "tem ração"), "tem ração")
         self.assertEqual(juntar_transcricao("legenda\n" + _FALHA, "tem ração"), "legenda\ntem ração")
 
-    def test_um_por_vez_e_teto_de_quatro(self):
-        self.assertEqual(_CAP, 4)
-        self.assertFalse(pode_iniciar(ocupado=True, conexoes=0))
-        self.assertFalse(pode_iniciar(ocupado=False, conexoes=4))
-        self.assertFalse(pode_iniciar(ocupado=False, conexoes=5))
-        self.assertTrue(pode_iniciar(ocupado=False, conexoes=3))
-        self.assertTrue(pode_iniciar(ocupado=False, conexoes=0))
+    def test_um_por_vez(self):
+        self.assertFalse(pode_iniciar(ocupado=True))
+        self.assertTrue(pode_iniciar(ocupado=False))
+
+    def test_nao_conta_conexao_nem_abre_sonda(self):
+        from produtos import atendimento_whatsapp_audio_texto as mod
+
+        self.assertFalse(hasattr(mod, "_CAP"))
+        self.assertFalse(hasattr(mod, "_conexoes_agora"))
 
     def test_arquivo_ausente_nao_sai_da_maquina(self):
         self.assertEqual(transcrever_arquivo(""), "")
