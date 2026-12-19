@@ -1302,8 +1302,8 @@ Rotas: `backup-completo.xlsx` Â· `backup-abertos.zip` Â· `congelamento-statu
 | | |
 |---|---|
 | **Onde** | Só ensaio no PcRenan. Loja **não** mudou. PC2 **não** mudou. |
-| **Envio** | A ponte mandava. A reação feita no ensaio chegou no celular. |
-| **Receber** | Mensagem e reação do celular do cliente não chegaram na 8011. Nenhuma entrada nova hoje. A reação do cliente parou antes da tela do Zap. |
+| **Envio** | A ponte mandava mensagem. Reação pelo Zap do ensaio **não** foi testada, porque a mensagem não chegou. |
+| **Receber** | Mensagem e reação do celular do cliente não aparecem no ensaio. Nenhuma entrada nova hoje. A reação do cliente parou antes da tela do Zap. |
 | **Agora** | Sessão velha do ensaio foi guardada. A página mostra QR de novo. Ainda não recebe até o Renan ler o QR com o Zap pessoal `554797691403`. Fila sem pendente. O «oi» das 14:06 continua travado. |
 
 ### Zap ensaio — QR e fila do «oi» · 19/12/2026
