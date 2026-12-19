@@ -87,7 +87,7 @@ Já está no ar. O Renan viu e fechou o assunto por agora. Depois mexe de novo.
 - Lista: hora hoje, Ontem, dia da semana nesta semana, data `05/11/26` antes disso.
 - A palavra WhatsApp saiu do topo da lista.
 - Quem e o número ficam na mesma linha, com conversa aberta ou sem nenhuma. Não cobrem a busca.
-- 19/12 na loja: citação, reação, figurinha, prévia, recibo e transcrição do pacote `bc056182`. Sem o que é só do ensaio. Ponte não mexida.
+- 19/12 na loja (`ccd6a1eb`): citação, reação, figurinha, prévia, recibo e transcrição do pacote `bc056182`. Sem o que é só do ensaio. Ponte não mexida.
 - 18/12 na loja (`797ff5e0` / v27.26.86): badge Esperando da Loja (Centro padrão) · marcar não lida · som Sans a cada 5 min com Silenciar. Celular = Todas.
 - 18/12 na loja (`3d58d312`): PIN edge Bugbot · Digite/áudio após PIN · Quem/Enter do pacote anterior. TTL loja ~45s.
 - Celular em faixas, sem a barra larga.

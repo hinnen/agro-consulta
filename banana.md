@@ -1305,7 +1305,7 @@ Rotas: `backup-completo.xlsx` Â· `backup-abertos.zip` Â· `congelamento-statu
 | **Onde** | PC2-Centro · branch `whatsapp` · `C:\AgroWhatsApp\repo`. |
 | **Autorizado** | «pode mudar o Zap» + senha na mesma conversa. |
 | **Pacote** | `bc056182` · sem `e00ab421` sozinho · sem `run_zap_teste.py` · ponte fora. |
-| **Commit** | código da loja sobre `5c84037e`. Sem migrate. VERSION `27.26.86`. |
+| **Commit** | `ccd6a1eb` sobre `5c84037e`. Sem migrate. VERSION `27.26.86`. |
 | **Parado** | receptor 8791 → Django 8000 parado → arquivos da loja → collectstatic → Django `--noreload` → healthz ok. Ponte pid 3104 intacta. Modelo de áudio já no disco. Ensaio não mexido. |
 | **Smoke** | healthz local e público 200 · página do Zap 200. |
 | **Conferir** | Ctrl+F5 · citação · reação · figurinha · transcrever áudio. |
