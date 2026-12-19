@@ -576,7 +576,7 @@ Mesma raiz `48900774` → **mesmo certificado A1 + mesmo CSC**. Cupom segue o **
 
 **Lista cadastro — foto (`CAD-LISTA-FOTO` · 18/12 · ✅ Live v27.26.274):** coluna à esquerda do nome; menu **Colunas**; sem foto = logo da loja na lista (não grava no produto); `w=64`.
 
-**Foto não some ao salvar (`FOTO-SALVAR-MANTER` · 19/12 · 🟢 pronto para envio v27.26.277):** primeira foto grava; salvar cadastro/código da nota **não apaga** foto recém-colada. Sem migrate. Loja ainda v27.26.276.
+**Foto não some ao salvar (`FOTO-SALVAR-MANTER` · 19/12 · 🟢 pacote v27.26.281):** primeira foto grava; salvar cadastro/código da nota **não apaga** foto recém-colada. Sem migrate. Loja ainda v27.26.276.
 
 **Duas telas â€” nÃ£o confundir:**
 
@@ -637,7 +637,7 @@ Env opcional: `AGRO_NOVO_PRODUTO_COD_MIN` (piso da sequÃªncia; padrÃ£o **401
 ### 4.7 Entrada de nota fiscal
 
 - **Etapa produtos (18/12 · ✅ Live v27.26.276 · NF-FOTO-EDITAR-OVERLAY):** clique na **foto** = overlay arquivo/Ctrl+V (grava no cadastro); sem foto = logo. Clique no **nome** = overlay **Editar produto** do Cadastro (abas) + faixa laranja **← Voltar para a nota**. Não abre mais a tela antiga DETALHE.
-- **Foto não some (`FOTO-SALVAR-MANTER` · 19/12 · 🟢 pronto para envio v27.26.277):** depois de colar a foto na nota, o salvar do cadastro / bip da nota **não apaga** a imagem. Loja ainda v27.26.276.
+- **Foto não some (`FOTO-SALVAR-MANTER` · 19/12 · 🟢 pacote v27.26.281):** depois de colar a foto na nota, o salvar do cadastro / bip da nota **não apaga** a imagem. Loja ainda v27.26.276.
 - `/entrada-nota/` â€” wizard 8 passos (fornecedor â†’ â€¦ â†’ financeiro â†’ finalizar PIN).
 - **Grade itens (`NF-GRADE-FOTO-LARGURA` · 18/12 · ✅ Live v27.26.274):** foto à esquerda, descrição ao lado (sem sobrepor); sem foto = logo da loja (não grava). Corte **v27.26.274**.
 - **Nº NF vazio (`NF-SEM-NUMERO` · 07/10):** ao confirmar fornecedor (ou no save/PIN/CP), gera código interno **`SEM-DDMM-XXXX`** — pesquisável no Contas a pagar; não parece NF real. «não tem» digitado continua válido.
@@ -1740,36 +1740,27 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 🟡 Só no teste — Foto no PDV + miniatura da lista · 19/12
-
-| Pacote | Status | Migrate | O quê |
-| ------ | ------ | ------- | ----- |
-| **FOTO-ANTIGA-INTEIRA** | 🟡 **só no teste** · VERSION **27.26.281** | **NÃO** | Foto **já no sistema**: o corte de lado/cima/baixo era o quadro na tela (`cover`), não o arquivo. A leitura monta o JPEG contain **sem gravar por cima**. Editar passa a **mostrar** a URL de leitura (não o base64 cru). **Não precisa reenviar** se a foto original ainda está no overlay. |
-| **FOTO-PDV-SLIM** | 🟡 **só no teste** · VERSION **27.26.279** | **NÃO** | O caixa lê o catálogo leve (`catalogo-slim` v10). Esse pacote **não trazia** a URL da foto do overlay — o PDV nem pedia a imagem (placeholder). Agora a linha slim leva `/api/produtos/foto/…?w=64`. Gravar/apagar foto zera o cache slim. Sem base64 no pacote. |
-| **CAD-LISTA-THUMB** | 🟡 **só no teste** · VERSION **27.26.279** | **NÃO** | Lista do Cadastro: miniatura maior (coluna ~4,25rem, `w=128`), **contain** (foto inteira), sem subir a linha. |
-| **FOTO-QUAD-CONTAIN** | 🟡 **só no teste** · VERSION **27.26.278** | **NÃO** | Foto **nova** grava JPEG **1200×1200** contain + fundo branco (não corta). Miniatura cadastro `w=128` / card `w=192`. Zoom PDV e catálogo usam **1200**. Fotos **antigas**: quadrado na **leitura**. |
-
-**Causa (ensaio PcRenan):** foto do teste/GM9503 **estava no overlay** (HTTP 200). O PDV usa `produto.imagem`; o slim-v8 **não tinha** esse campo — por isso não pedia a foto. Depois: o JPEG 1200×1200 **sem aumentar** a foto alta deixava o saco minúsculo no meio.
-
-**Conferir no PC:** Ctrl+F5 · Cadastro lista e Editar: saco chega perto do topo/base do quadro · PDV busca + zoom: mesma coisa. Sem loja.
-
-### 🟢 CHECKLIST ÚNICO — **19/12** · PACOTE foto não ficava salva · 🟢 **pronto para envio à produção**
+### 🟢 CHECKLIST ÚNICO — **19/12b** · PACOTE foto · 🟢 **pronto para envio à produção**
 
 | # | Pacote (palavras de loja) | Migrate | Status |
 | - | ------------------------- | ------- | ------ |
-| 1 | **Foto não some ao salvar** — colar no Cadastro ou na Entrada de NF e salvar o produto: a foto **fica**. Primeira foto também grava. | **NÃO** | 🟢 **pronto para envio à produção** · alvo **v27.26.277** |
+| 1 | **Foto não some ao salvar** — Cadastro ou Entrada de NF: a foto **fica**. Primeira foto também grava. | **NÃO** | 🟢 **pronto** |
+| 2 | **Foto quadrada sem corte** — nova: saco vertical preenche a altura; faixa branca só nas laterais. | **NÃO** | 🟢 **pronto** |
+| 3 | **PDV mostra a foto** — busca slim do caixa passa a trazer a foto do cadastro. | **NÃO** | 🟢 **pronto** |
+| 4 | **Miniatura da lista Cadastro** — foto maior e inteira na coluna. | **NÃO** | 🟢 **pronto** |
+| 5 | **Foto já no sistema** — a tela deixa de cortar; **não regrava** o arquivo. Editar mostra a leitura (não o recorte cru). | **NÃO** | 🟢 **pronto** (Renan: confiar nos testes; ensaio sem foto antiga cortada) |
 
-**Loja agora:** v27.26.276 @ `24b3d170`. **Origem teste:** `21defe7a`. **Não** merge `teste`. Sem tabela nova.
+**Loja agora:** v27.26.276 @ `24b3d170`. **Origem teste:** `20b84554` (v27.26.281). **Não** merge `teste`. Sem tabela nova.
 
-**Causa:** o Cadastro mandava a foto no «Salvar no Agro» sem dizer se era **trocar** ou **manter**. Sem foto antiga, o sistema **ignorava** a nova. Colar na nota e em seguida salvar o cadastro (ou o bip da nota) **podia apagar** a que tinha acabado de entrar.
+O PREP **v27.26.277** (só item 1) ficou **velho** — não usar.
 
-**Correção:** Cadastro marca **trocar / manter / remover**. Se o pedido não pediu trocar, **fica a foto do banco**.
+**Corte:** `scripts/cutover_loja_checklist_1912b_foto_pacote.sh` dry **DRY_OK** · candidato sobre `24b3d170` · VERSION **27.26.281**. Docs `docs/DEPLOY-PREP-CHECKLIST-1912b-foto-pacote.md` · volta `docs/ROLLBACK-CHECKLIST-1912b-foto-pacote.md` → `24b3d170`.
 
-**Corte:** `cf8b7002` sobre `24b3d170`. Script `scripts/cutover_loja_checklist_1912_foto_salvar.sh` (dry `DRY_OK`). Docs `docs/DEPLOY-PREP-CHECKLIST-1912-foto-salvar.md` · volta `docs/ROLLBACK-CHECKLIST-1912-foto-salvar.md` → `24b3d170`.
+**Prova:** testes foto quadrada + lista + overlay HTML **14/14** OK · `verify_foto_pdv` **14/14** · GET da foto **não** chama save · preview Editar usa URL `w=1200` quando é **manter**. PIN **9999** não foi preciso.
 
-**Prova (passo 2):** 6 testes OK (SQLite, sem migrate): modal antigo não apaga · NF sem foto no pedido não apaga · primeira foto com trocar · HTML `foto_acao` · overlay só-foto. Dry do corte OK. PIN **9999** não foi preciso (salvar overlay não pede PIN).
+**Fotos antigas (à parte):** o corte que a loja via era o **quadro na tela**. O arquivo no cadastro em geral **ainda tem** o saco inteiro. A leitura monta o quadrado sem cortar; Editar deixa de mostrar o JPEG cru. **Não comprovado:** abrir na loja um produto antigo de verdade (Chrome). Se alguma foto **já foi gravada** como quadrado recortado (pedacinho perdido), esse pedaço **não volta**.
 
-**Não comprovado:** Chrome na loja; colar foto de verdade; dois PCs ao mesmo tempo; venda.
+**Não comprovado:** Chrome na loja; colar foto de verdade; dois PCs; venda.
 
 **Loja:** ainda **não**. Só frase + senha. Fora: Zap horário/ponte · RT-SN · NCM em massa · resto só-teste.
 
