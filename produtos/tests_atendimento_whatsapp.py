@@ -1601,6 +1601,76 @@ class FilaEResumoTests(SimpleTestCase):
         self.assertTrue(pedido["corpo"]["audio"].startswith("data:audio/ogg;base64,"))
         self.assertTrue(pedido["corpo"]["waveform"])
 
+    def test_figurinha_de_saida_vai_no_send_sticker(self):
+        import json
+        from io import BytesIO
+        from unittest.mock import MagicMock, patch
+
+        from produtos.atendimento_whatsapp_util import _enviar_zapi_mensagem
+
+        webp = b"RIFF" + (20).to_bytes(4, "little") + b"WEBP" + b"xxxx"
+
+        class _Arq:
+            name = "fig.webp"
+
+            def open(self, modo):
+                return None
+
+            def read(self):
+                return webp
+
+            def close(self):
+                return None
+
+        conv = MagicMock()
+        conv.telefone = "5513999999999"
+        msg = MagicMock()
+        msg.conversa = conv
+        msg.tipo_midia = "sticker"
+        msg.texto = "[figurinha]"
+        msg.arquivo = _Arq()
+        msg.reply_wa_id = ""
+        pedido = {}
+
+        class _Resp(BytesIO):
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *a):
+                return False
+
+        def _abrir(req, timeout=25):
+            pedido["url"] = req.full_url
+            pedido["corpo"] = json.loads(req.data.decode())
+            return _Resp(b'{"messageId":"fig1"}')
+
+        with patch("produtos.atendimento_whatsapp_util.zapi_cfg", return_value=("https://z", "c", "s", "5513", "t")):
+            with patch("produtos.atendimento_whatsapp_util._jid_envio", return_value="123@lid"):
+                with patch("produtos.atendimento_whatsapp_util.urllib.request.urlopen", side_effect=_abrir):
+                    wa = _enviar_zapi_mensagem(msg)
+        self.assertEqual(wa, "fig1")
+        self.assertTrue(pedido["url"].endswith("/send-sticker"))
+        self.assertEqual(pedido["corpo"]["phone"], "123@lid")
+        self.assertTrue(pedido["corpo"]["sticker"].startswith("data:image/webp;base64,"))
+        self.assertNotIn("image", pedido["corpo"])
+
+    def test_video_ainda_nao_vai_pela_zapi(self):
+        from unittest.mock import MagicMock, patch
+
+        from produtos.atendimento_whatsapp_util import _enviar_zapi_mensagem
+
+        conv = MagicMock()
+        conv.telefone = "5513999999999"
+        msg = MagicMock()
+        msg.conversa = conv
+        msg.tipo_midia = "video"
+        msg.texto = "[vídeo]"
+        with patch("produtos.atendimento_whatsapp_util.zapi_cfg", return_value=("https://z", "c", "s", "5513", "t")):
+            with patch("produtos.atendimento_whatsapp_util._jid_envio", return_value="123@lid"):
+                with self.assertRaises(RuntimeError) as ctx:
+                    _enviar_zapi_mensagem(msg)
+        self.assertIn("ainda não", str(ctx.exception))
+
     def test_palpite_de_mp3_nao_pula_conversao(self):
         from unittest.mock import patch
 

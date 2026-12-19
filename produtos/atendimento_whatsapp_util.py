@@ -1126,6 +1126,33 @@ def _corpo_audio_zapi(m: WhatsAppMensagemAgro, destino: str) -> dict:
     }
 
 
+def _mime_figurinha_zapi(raw: bytes) -> str:
+    if raw.startswith(b"RIFF") and raw[8:12] == b"WEBP":
+        return "image/webp"
+    if raw.startswith(b"\x89PNG"):
+        return "image/png"
+    if raw.startswith(b"\xff\xd8"):
+        return "image/jpeg"
+    return "image/webp"
+
+
+def _corpo_figurinha_zapi(m: WhatsAppMensagemAgro, destino: str) -> dict:
+    if not str(getattr(m.arquivo, "name", "") or ""):
+        raise RuntimeError("Figurinha não ficou salva.")
+    m.arquivo.open("rb")
+    try:
+        raw = m.arquivo.read()
+    finally:
+        m.arquivo.close()
+    if not raw:
+        raise RuntimeError("Figurinha vazia.")
+    mime = _mime_figurinha_zapi(raw)
+    return {
+        "phone": destino,
+        "sticker": f"data:{mime};base64," + base64.b64encode(raw).decode("ascii"),
+    }
+
+
 def _enviar_zapi_mensagem(m: WhatsAppMensagemAgro) -> str:
     _url, canal, secret, _numero, token = zapi_cfg()
     destino = (_jid_envio(m.conversa) or "").strip()
@@ -1133,7 +1160,7 @@ def _enviar_zapi_mensagem(m: WhatsAppMensagemAgro) -> str:
     if not numero and destino.endswith("@s.whatsapp.net"):
         numero = _telefone_zapi(destino.split("@")[0])
     tipo = (m.tipo_midia or "").strip().lower()
-    if tipo and tipo not in ("", "text", "chat", "image", "audio", "pix_copy"):
+    if tipo and tipo not in ("", "text", "chat", "image", "audio", "sticker", "pix_copy"):
         raise RuntimeError("mídia pela Z-API ainda não")
     if not token:
         raise RuntimeError("canal sem token")
@@ -1158,6 +1185,9 @@ def _enviar_zapi_mensagem(m: WhatsAppMensagemAgro) -> str:
     if tipo == "image":
         corpo = _corpo_imagem_zapi(m, destino_envio)
         caminho = "send-image"
+    elif tipo == "sticker":
+        corpo = _corpo_figurinha_zapi(m, destino_envio)
+        caminho = "send-sticker"
     elif tipo == "audio":
         corpo = _corpo_audio_zapi(m, destino_envio)
         caminho = "send-audio"
