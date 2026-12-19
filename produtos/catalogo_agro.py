@@ -235,8 +235,8 @@ def produto_agro_para_row(
     return aplicar_nome_resolvido_em_row(row, p, ov)
 
 
-# v8: inativo do cadastro sai da lista. v7 ficava 30 min depois de inativar.
-PDV_CATALOGO_SLIM_VERSAO = 8
+# v9: URL da foto do overlay (sem base64). v8: inativo sai da lista.
+PDV_CATALOGO_SLIM_VERSAO = 9
 
 
 def invalidar_cache_catalogo_slim_pdv() -> None:
@@ -1989,6 +1989,22 @@ def listar_todos_rows_ativos() -> list[dict]:
     return _rows_de_produtos(list(qs))
 
 
+def _url_foto_slim_do_overlay(pid: str, ce: dict | None) -> str:
+    """URL HTTP da foto do overlay — sem base64 no pacote do caixa."""
+    if not isinstance(ce, dict):
+        return ""
+    d = ce.get("delivery") if isinstance(ce.get("delivery"), dict) else {}
+    if not str(d.get("imagem_base64") or "").strip():
+        return ""
+    try:
+        from produtos.fotos_produto_util import url_foto_produto, versao_galeria
+
+        v = versao_galeria(d, None)
+        return url_foto_produto(str(pid or "").strip()[:64], 0, v=v, w=64)
+    except Exception:
+        return ""
+
+
 def listar_slim_rows_pdv() -> list[dict]:
     """Catálogo SLIM só Postgres p/ busca local do PDV (Plano B).
 
@@ -2172,6 +2188,9 @@ def listar_slim_rows_pdv() -> list[dict]:
             "saldo_vila": 0.0,
             "precos_modo": modo,
         }
+        img_ov = _url_foto_slim_do_overlay(pid, ce)
+        if img_ov:
+            row_slim["imagem"] = img_ov
         if modo == "grupos" and pg:
             row_slim["precos_grupos"] = pg
         if ppf:

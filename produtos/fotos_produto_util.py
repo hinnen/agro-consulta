@@ -199,6 +199,12 @@ def gravar_slot_foto(
         alvo.save(update_fields=["cadastro_extras", "atualizado_em"])
         if locked is not None and locked.pk == ov.pk:
             ov.cadastro_extras = ex
+    try:
+        from produtos.catalogo_agro import invalidar_cache_catalogo_slim_pdv
+
+        invalidar_cache_catalogo_slim_pdv()
+    except Exception:
+        pass
     return True, ""
 
 
@@ -222,6 +228,12 @@ def apagar_slot_foto(ov: ProdutoGestaoOverlayAgro, *, indice: int) -> tuple[bool
     ex["delivery"] = d
     ov.cadastro_extras = ex
     ov.save(update_fields=["cadastro_extras", "atualizado_em"])
+    try:
+        from produtos.catalogo_agro import invalidar_cache_catalogo_slim_pdv
+
+        invalidar_cache_catalogo_slim_pdv()
+    except Exception:
+        pass
     return True, ""
 
 

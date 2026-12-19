@@ -1,6 +1,6 @@
 # BANANA ROTEIRO — ler isto **antes** do `banana.md`
 
-**Só no teste (19/12 · foto quadrada):** JPEG 1200×1200 contain + fundo branco nas fotos novas; zoom/catálogo nítidos; miniatura `w=64` leve. Antigas só na leitura. Sem loja. Ver CHECKPOINT **FOTO-QUAD-CONTAIN**.
+**Só no teste (19/12 · foto no PDV + lista):** slim v9 manda a URL da foto do overlay; lista do Cadastro miniatura maior contain. Sem loja. Ver CHECKPOINT **FOTO-PDV-SLIM**.
 
 **Pronto p/ produção (19/12 · foto não ficava):** Cadastro/NF não apaga foto recém-colada. v27.26.277 @ `21defe7a`. Sem migrate. Loja ainda v27.26.276. Ver CHECKLIST ÚNICO.
 

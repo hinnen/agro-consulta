@@ -70,3 +70,15 @@ class FotoProdutoQuadradaTests(TestCase):
         bloco_nfe = nfe.split(".nfe-foto-thumb.is-prod")[1].split(".nfe-grade-itens")[0]
         self.assertIn("object-fit: contain", bloco_nfe)
         self.assertNotIn("object-fit: cover", bloco_nfe)
+
+    def test_slim_url_foto_overlay_sem_base64(self):
+        from produtos.catalogo_agro import _url_foto_slim_do_overlay
+
+        u = _url_foto_slim_do_overlay(
+            "69f75bfc8731aae9a93fa72a",
+            {"delivery": {"imagem_base64": "aaaa", "imagem_mime": "image/jpeg"}},
+        )
+        self.assertIn("/api/produtos/foto/69f75bfc8731aae9a93fa72a/", u)
+        self.assertIn("w=64", u)
+        self.assertNotIn("aaaa", u)
+        self.assertEqual(_url_foto_slim_do_overlay("x", {}), "")

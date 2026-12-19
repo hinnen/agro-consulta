@@ -1740,15 +1740,17 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 🟡 Só no teste — Foto quadrada sem corte · 19/12
+### 🟡 Só no teste — Foto no PDV + miniatura da lista · 19/12
 
 | Pacote | Status | Migrate | O quê |
 | ------ | ------ | ------- | ----- |
-| **FOTO-QUAD-CONTAIN** | 🟡 **só no teste** · VERSION **27.26.278** | **NÃO** | Foto **nova** grava JPEG **1200×1200** contain + fundo branco (não corta). Miniatura lista `w=64` / card `w=192`. Zoom PDV e catálogo usam **1200**. Fotos **antigas**: quadrado na **leitura** (não apaga, não grava logo). |
+| **FOTO-PDV-SLIM** | 🟡 **só no teste** · VERSION **27.26.279** | **NÃO** | O caixa lê o catálogo leve (`catalogo-slim` v9). Esse pacote **não trazia** a URL da foto do overlay — o PDV nem pedia a imagem (placeholder). Agora a linha slim leva `/api/produtos/foto/…?w=64`. Gravar/apagar foto zera o cache slim. Sem base64 no pacote. |
+| **CAD-LISTA-THUMB** | 🟡 **só no teste** · VERSION **27.26.279** | **NÃO** | Lista do Cadastro: miniatura maior (coluna ~4,25rem, `w=128`), **contain** (foto inteira), sem subir a linha. |
+| **FOTO-QUAD-CONTAIN** | 🟡 **só no teste** · VERSION **27.26.278** | **NÃO** | Foto **nova** grava JPEG **1200×1200** contain + fundo branco (não corta). Miniatura cadastro `w=128` / card `w=192`. Zoom PDV e catálogo usam **1200**. Fotos **antigas**: quadrado na **leitura**. |
 
-**Telas (contain + fundo branco, sem cover):** PDV (lista rações, autocomplete, carrinho, zoom); catálogo delivery (card + foto grande); cadastro lista; modal Editar (já contain); Entrada NF (grade + sugestão). Hub Fotos / lote: contain.
+**Causa (ensaio PcRenan):** foto do teste/GM9503 **estava no overlay** (HTTP 200). O PDV usa `produto.imagem`; o slim-v8 **não tinha** esse campo — por isso não pedia a foto.
 
-**Conferir no PC:** Ctrl+F5 · salvar foto no cadastro / nota / lote → miniatura inteira · clicar = grande nítida · catálogo painel nítido. Sem loja.
+**Conferir no PC:** Ctrl+F5 · Cadastro lista: foto preenche a linha, inteira · PDV busca o produto teste: aparece a foto (não o placeholder). Sem loja.
 
 ### 🟢 CHECKLIST ÚNICO — **19/12** · PACOTE foto não ficava salva · 🟢 **pronto para envio à produção**
 

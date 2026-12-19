@@ -1243,7 +1243,7 @@
     if (!s) return '';
     if (s.indexOf('data:') === 0) return s;
     if (/[?&]w=/.test(s)) return s;
-    return s + (s.indexOf('?') >= 0 ? '&' : '?') + 'w=64';
+    return s + (s.indexOf('?') >= 0 ? '&' : '?') + 'w=128';
   }
 
   function htmlFotoLista(p) {

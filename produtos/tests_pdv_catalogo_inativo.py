@@ -82,7 +82,37 @@ class PdvCatalogoInativoTests(TestCase):
         )
 
         ck = chave_cache_catalogo_slim_pdv()
-        self.assertIn("pdv_catalogo_slim_v8:", ck)
+        self.assertIn("pdv_catalogo_slim_v9:", ck)
         cache.set(ck, {"produtos": [{"id": "velho"}], "slim": True}, 60)
         invalidar_cache_catalogo_slim_pdv()
         self.assertIsNone(cache.get(ck))
+
+    def test_slim_traz_url_da_foto_do_overlay(self):
+        from produtos.catalogo_agro import listar_slim_rows_pdv
+
+        Produto.objects.create(
+            produto_externo_id="69f75bfc8731aae9a93fa72a",
+            codigo_interno="9503",
+            codigo_nfe="GM9503",
+            nome="teste",
+            ativo=True,
+            cadastro_inativo=False,
+        )
+        ProdutoGestaoOverlayAgro.objects.create(
+            produto_externo_id="69f75bfc8731aae9a93fa72a",
+            cadastro_extras={
+                "delivery": {
+                    "imagem_base64": "aaaa",
+                    "imagem_mime": "image/jpeg",
+                }
+            },
+        )
+        row = next(
+            r
+            for r in listar_slim_rows_pdv()
+            if r.get("id") == "69f75bfc8731aae9a93fa72a"
+        )
+        img = str(row.get("imagem") or "")
+        self.assertIn("/api/produtos/foto/69f75bfc8731aae9a93fa72a/", img)
+        self.assertIn("w=64", img)
+        self.assertNotIn("aaaa", img)
