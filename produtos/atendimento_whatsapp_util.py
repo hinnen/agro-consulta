@@ -4637,7 +4637,14 @@ def _telefone_apagar_zapi(conv) -> str:
     jid = str(getattr(conv, "jid", "") or "")
     if not numero and jid.endswith("@s.whatsapp.net"):
         numero = _telefone_zapi(jid.split("@")[0])
-    return numero or "0"
+    if numero:
+        return numero
+    lid = str(getattr(conv, "jid_lid", "") or "").strip()
+    if not lid and jid.endswith("@lid"):
+        lid = jid
+    if lid:
+        return lid[:80]
+    return "0"
 
 
 def _zapi_apagar_mensagem(wa_id: str, phone: str) -> tuple[bool, str]:

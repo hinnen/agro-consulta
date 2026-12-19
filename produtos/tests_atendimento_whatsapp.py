@@ -933,6 +933,7 @@ class ConsultaFiadoWhatsAppTests(TestCase):
         self.assertEqual(err, "")
         mock_zapi.assert_called_once()
         self.assertEqual(mock_zapi.call_args[0][0], "01A1EA9883087E9EB1E0D7432E185E2B")
+        self.assertEqual(mock_zapi.call_args[0][1], "5513999000555")
         self.assertEqual(WhatsAppPontePedidoAgro.objects.count(), 0)
         m.refresh_from_db()
         self.assertTrue(m.apagada)
@@ -963,6 +964,16 @@ class ConsultaFiadoWhatsAppTests(TestCase):
         m.refresh_from_db()
         self.assertFalse(m.apagada)
         self.assertEqual(m.texto, "fica")
+
+    def test_apagar_zapi_usa_lid_quando_nao_tem_telefone(self):
+        from produtos.atendimento_whatsapp_util import _telefone_apagar_zapi
+
+        conv = WhatsAppConversaAgro(
+            jid="201812074319879@lid",
+            jid_lid="201812074319879@lid",
+            telefone="",
+        )
+        self.assertEqual(_telefone_apagar_zapi(conv), "201812074319879@lid")
 
 
 class ZapiApagarMensagemTests(SimpleTestCase):
