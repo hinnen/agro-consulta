@@ -1304,8 +1304,8 @@ Rotas: `backup-completo.xlsx` Â· `backup-abertos.zip` Â· `congelamento-statu
 |---|---|
 | **Pedido** | A loja subiu. Código da loja `ccd6a1eb`. Pasta da loja `f0fbe299`. Pacote de origem `bc056182`. Alinhar o único ensaio ao mesmo código da loja. Login do ensaio continua o de teste, sem gravar senha no Git. PC2 **não** mexido. Sem mensagem. |
 | **Onde** | Só ensaio, `zap-teste`, pasta `E:\projetos\zap teste\agro-consulta`. Um ensaio só. |
-| **Código** | Produto igual a `ccd6a1eb`. Base da loja `f0fbe299`. Ficam no ensaio só o jeito de ligar, a sessão de teste e a ponte do ensaio. |
-| **No ar** | 8011 não precisou reiniciar: o código do produto já era o da loja. PC2 não mexido. Eu não mandei mensagem. |
+| **Código** | Produto igual a `ccd6a1eb`. Base da loja `f0fbe299`. Ensaio em `a1678683`. Ficam no ensaio só o jeito de ligar, a sessão de teste e a ponte do ensaio. |
+| **No ar** | 8011 respondeu healthz 200. Login do ensaio entrou. Túnel 200. 8011 não precisou reiniciar: o código do produto já era o da loja. PC2 não mexido. Eu não mandei mensagem. |
 | **Falta** | Nada para alinhar. Próximo patch entra em cima desta base. |
 
 ### Zap ensaio — transcrição até ac7b7e97 · 19/12/2026
