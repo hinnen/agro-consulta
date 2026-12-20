@@ -1238,9 +1238,15 @@
     );
   }
 
+  function fotoLocal(url) {
+    var foto = String(url || '').trim();
+    if (foto.indexOf('/api/atendimento-whatsapp/foto/') === 0) return foto;
+    return '';
+  }
+
   function garantirAvatar(av, fotoUrl, titulo) {
     if (!av) return;
-    var foto = String(fotoUrl || '').trim();
+    var foto = fotoLocal(fotoUrl);
     var img = av.querySelector('img');
     var falhou = av.getAttribute('data-foto-fail') || '';
     var falhouEm = Number(av.getAttribute('data-foto-fail-em') || 0);
@@ -1344,7 +1350,7 @@
       if (c.vip) titulo = '★ ' + titulo;
       var preview = c.ultima_preview || '';
       if (c.nota) preview = '📝 ' + String(c.nota).slice(0, 40) + (preview ? ' · ' + preview : '');
-      var foto = c.foto_url || '';
+      var foto = fotoLocal(c.foto_url);
       var btn = el.querySelector('.wa-item[data-id="' + id + '"]');
       if (!btn) {
         btn = document.createElement('div');
@@ -2423,8 +2429,9 @@
       }
     }
     if (!aberta) return;
-    if (aberta.foto_url && aberta.foto_url !== convFoto) {
-      convFoto = aberta.foto_url;
+    var fotoAberta = fotoLocal(aberta.foto_url);
+    if (fotoAberta && fotoAberta !== convFoto) {
+      convFoto = fotoAberta;
       pintarTopoAvatar(convNome, convFoto);
     }
     var chave = String(aberta.ultima_em || '') + '|' + String(aberta.ultima_preview || '');
@@ -2522,6 +2529,7 @@
   function pintarTopoAvatar(titulo, foto) {
     var av = $('wa-topo-av');
     if (!av) return;
+    foto = fotoLocal(foto);
     if (foto) {
       av.innerHTML = '<img alt="" src="' + escapeHtml(foto) + '" />';
       return;
@@ -2820,7 +2828,7 @@
           if (f.nome) {
             convNome = nomeExibicao(f);
             if (nomeEl) nomeEl.textContent = convNome;
-            pintarTopoAvatar(convNome, convFoto || f.foto_url || '');
+            pintarTopoAvatar(convNome, convFoto || fotoLocal(f.foto_url));
           }
           if (f.telefone) convTel = f.telefone;
           if (f.loja) {
@@ -4505,7 +4513,7 @@
             var titulo = nomeExibicao(c);
             var semNum = String(titulo || '').replace(/^[\d\s.\-]+/, '');
             var ini = (semNum || titulo || '?').trim().charAt(0).toUpperCase() || '?';
-            var foto = String(c.foto_url || '');
+            var foto = fotoLocal(c.foto_url);
             var av = foto
               ? '<span class="wa-av"><img alt="" src="' + escapeHtml(foto) + '" /></span>'
               : '<span class="wa-av"><span class="wa-av-ini">' + escapeHtml(ini) + '</span></span>';

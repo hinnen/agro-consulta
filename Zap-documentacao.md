@@ -4,9 +4,17 @@ Detalhe do Zap. A leitura de todo chat é o **`Zap.md`** (roteiro). Este arquivo
 
 Vale no Cursor da nuvem e no Cursor instalado. Renan chama o detalhe com `@Zap-documentacao`. Ao fechar o assunto, atualizar este arquivo sem perguntar se mudou algo que precisa continuar valendo.
 
-Atualizado **19/12/2026**.
+Atualizado **20/12/2026**.
 
-19/12: ensaio no PcRenan, `https://wa-teste.zapsistvale.online`, porta 8011, login `teste` / `teste`. Sessão pessoal `554797691403`, separada da loja. Em 19/12 ~13:45 a ponte do ensaio foi desligada e a fila velha travada, para não mandar mais nada. Não religar sem pedido. Não é o número da loja. A loja não mudou. Sem «pode mudar o Zap» e senha, não sobe.
+20/12: no ensaio, commit `942b6194`. A foto de perfil passa a ser buscada na Z-API só quando o cliente manda mensagem e ainda não há arquivo. Uma por vez. O arquivo fica guardado. A tela não mostra o link. A lista não pede foto. 8011 religada. Túnel 200. Tela abriu. Prova sem WhatsApp. Ensaio sem Z-API de teste. Ponte do ensaio continua desligada. PC2 não mexido. Loja não mudou. Eu não mandei mensagem.
+
+19/12 ~16:05: no ensaio, commit `d31fbbe9`. Reação do cliente em mensagem comum grava no alvo, e reação em status aparece como Status, com a foto quando houver. 8011 e ponte do ensaio religadas. Número pessoal `554797691403`. Túnel 200. Prova local sem WhatsApp. A tela não foi conferida porque o PIN pediu o código. PC2 não mexido. Loja não mudou. Eu não mandei mensagem.
+
+19/12: PC2 em `ccd6a1eb`, pacote `bc056182` (citação, reação, figurinha, prévia, recibo e transcrição com os acertos até `ac7b7e97`). Ficou de fora o que é só do ensaio e a ponte. Sem migrate. Modelo de áudio já estava no disco; não baixou de novo. Django reiniciado (`--noreload`). healthz 200. Ponte não mexida. Ensaio **não** tocado. Rollback: `5c84037e`.
+
+19/12: ensaio alinhado ao código da loja. Um ensaio só, `https://wa-teste.zapsistvale.online`, porta 8011. Produto igual a `ccd6a1eb`. Commit do ensaio `a1678683`. Login do ensaio continua o de teste; a senha não vai no Git. Ficam no ensaio só o jeito de ligar e a sessão de teste. 8011 respondeu. Login entrou. 8011 não reiniciada: o código do produto já era o da loja. PC2 não mexido. Eu não mandei mensagem.
+
+19/12: ensaio no PcRenan, `https://wa-teste.zapsistvale.online`, porta 8011. Sessão pessoal `554797691403`, separada da loja. Em 19/12 ~13:45 a ponte do ensaio foi desligada e a fila velha travada, para não mandar mais nada. Não religar sem pedido. Não é o número da loja. A loja não mudou. Sem «pode mudar o Zap» e senha, não sobe.
 
 19/12: um ensaio só, `https://wa-teste.zapsistvale.online`. O código da `zap-teste` junta a base da loja com citação, reação, cartão de apagar e figurinha pela Z-API. A loja ainda não manda figurinha do painel.
 
@@ -29,6 +37,8 @@ Atualizado **19/12/2026**.
 19/12 ~15:10: Renan viu o texto do áudio no ensaio e disse que parece normal. Entrou o acerto do giro ao trocar ou reabrir a conversa. 8011 religada. Ponte do ensaio não reiniciada. PC2 não mudou. Eu não mandei mensagem. Ainda **não** vai à loja.
 
 19/12 ~15:15: pacote do ensaio junto de novo, com a transcrição e os últimos acertos. Ainda **não** vai à loja. Sobe depois, se ele mandar: apagar, citação, reação, figurinha, prévia, recebimento da loja, transcrição. Fica de fora: `run_zap_teste.py`, sessão e pasta do ensaio, ouvinte só deste PC. Sem migrate novo. 8011 já estava com o código. PC2 não mudou.
+
+19/12 ~15:35: o pacote `e00ab421` não vai à loja. No ensaio entraram os acertos da transcrição até `ac7b7e97`. 8011 religada. Ponte do ensaio não reiniciada. PC2 não mudou. Eu não mandei mensagem. Ainda **não** vai à loja.
 
 19/12 ~14:15: o ensaio mandava mensagem e não recebia. A reação pelo Zap do ensaio não foi testada, porque a mensagem não chegou. A reação do celular do cliente não apareceu no ensaio. A sessão velha do ensaio foi guardada. A página voltou a mostrar o QR. Receber só depois do Renan ler o QR com o Zap pessoal. Não é o número da loja.
 

@@ -744,6 +744,7 @@ Env opcional: `AGRO_NOVO_PRODUTO_COD_MIN` (piso da sequÃªncia; padrÃ£o **401
 ### 4.16 WhatsApp lojas (`/atendimento-whatsapp/`)
 
 - Uso próprio · **QR no celular** (não API Meta) · 1 número · bot pergunta **Centro ou Vila** · duas filas no Agro.
+- **19/12 na loja:** citação, reação, figurinha, prévia, recibo e transcrição do pacote `bc056182`. Sem migrate. Ponte não mexida.
 - **07/12 na loja (`90960bf6`):** aviso fora do horário com variáveis e feriados, Centro e Vila separados. Barra lateral com Vendas Fechadas e botão Voltar/Conversas. Aviso no celular continua. Conversão de venda grava casado ou fora (migrate `0158`). O gancho simulado fica fechado.
 - Ponte Node: `whatsapp_atendimento/iniciar.bat` (PC ligado). Postgres = conversas.
 - **Servidor no PC (`WA-SERVIDOR-PC` · 02/11 lab):** Django+mídia+Postgres `agro_wa` **neste Windows** (não Render WA). Scripts `whatsapp_atendimento/servidor_pc/` · doc `docs/WHATSAPP-SERVIDOR-PC.md` · internet = Cloudflare Tunnel. **Não** aponta `DATABASE_URL` do PDV loja.
@@ -1297,6 +1298,46 @@ Rotas: `backup-completo.xlsx` Â· `backup-abertos.zip` Â· `congelamento-statu
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### Zap ensaio — foto de perfil só depois da mensagem · 20/12/2026
+
+| | |
+|---|---|
+| **Pedido** | Só o ensaio. Buscar a foto pela Z-API quando o cliente mandar mensagem e ainda não houver arquivo. Uma por vez. Guardar o arquivo. Não varrer a lista. Não mostrar o link. Não pedir 80 fotos juntas. Loja não muda. |
+| **Onde** | Só ensaio, `zap-teste`, pasta `E:\projetos\zap teste\agro-consulta`. PC2 **não** mexido. |
+| **O que mudou** | Mensagem nova do cliente, sem foto guardada, pede uma foto na Z-API, baixa e grava o arquivo. A tela só usa o arquivo local. A lista e a busca não pedem foto. |
+| **No ar** | Commit `942b6194`. 8011 religada. Túnel 200. Tela abriu sem pedir PIN. A conversa aberta mostrou a letra, sem link. Prova sem WhatsApp: arquivo gravado, segunda mensagem não pediu de novo, duas fotos uma por vez. Ensaio sem Z-API de teste. Ponte do ensaio continua desligada. Eu não mandei mensagem. |
+| **Falta** | Renan mandar mensagem de um cliente sem foto, quando o ensaio estiver recebendo, e ver se a foto aparece. Loja continua como está. |
+
+### Zap ensaio — reação de status e de conversa · 19/12/2026
+
+| | |
+|---|---|
+| **Pedido** | Corrigir só o ensaio. Loja não muda. Sem mensagem para cliente. Reação em status foto precisa aparecer como status, com a foto quando houver. Reação do cliente em mensagem comum precisa aparecer no app. |
+| **Onde** | Só ensaio, `zap-teste`, pasta `E:\projetos\zap teste\agro-consulta`. PC2 **não** mexido. |
+| **O que mudou** | Reação em mensagem comum grava no alvo, inclusive quando o aviso traz outro id da mesma mensagem. Reação em status não vira bolha «Mensagem»: entra na conversa como Status, com a prévia da foto se a foto chegar. |
+| **No ar** | Commit `d31fbbe9`. 8011 e ponte do ensaio religadas. Número pessoal `554797691403`. Túnel 200. Prova local sem WhatsApp: reação de conversa e status com foto. Tela não conferida: o PIN do ensaio pediu o código. Eu não mandei mensagem. |
+| **Falta** | Renan testar no ensaio: reação do cliente numa mensagem comum, e reação num status foto. Loja continua como está. |
+
+### Zap ensaio — alinhado à loja · 19/12/2026
+
+| | |
+|---|---|
+| **Pedido** | A loja subiu. Código da loja `ccd6a1eb`. Pasta da loja `f0fbe299`. Pacote de origem `bc056182`. Alinhar o único ensaio ao mesmo código da loja. Login do ensaio continua o de teste, sem gravar senha no Git. PC2 **não** mexido. Sem mensagem. |
+| **Onde** | Só ensaio, `zap-teste`, pasta `E:\projetos\zap teste\agro-consulta`. Um ensaio só. |
+| **Código** | Produto igual a `ccd6a1eb`. Base da loja `f0fbe299`. Ensaio em `a1678683`. Ficam no ensaio só o jeito de ligar, a sessão de teste e a ponte do ensaio. |
+| **No ar** | 8011 respondeu healthz 200. Login do ensaio entrou. Túnel 200. 8011 não precisou reiniciar: o código do produto já era o da loja. PC2 não mexido. Eu não mandei mensagem. |
+| **Falta** | Nada para alinhar. Próximo patch entra em cima desta base. |
+
+### Zap ensaio — transcrição até ac7b7e97 · 19/12/2026
+
+| | |
+|---|---|
+| **Pedido** | A loja não pode receber o pacote `e00ab421`. No ensaio, colocar os acertos da transcrição até `ac7b7e97`. Reiniciar a 8011 se precisar. Sem mensagem. PC2 **não** mexido. **Não** subir à loja. |
+| **Onde** | Só ensaio, `zap-teste`, pasta `E:\projetos\zap teste\agro-consulta`. |
+| **O que entrou** | Falha do áudio vale na bolha da tela. Resposta atrasada não marca fala pronta e não apaga giro de pedido novo. Falha solta o giro mesmo sem a bolha. Commits no ensaio: `6bcef770`, `fe664821`, `9b550739`, `b1b94400`. O JS ficou igual ao de `ac7b7e97`. |
+| **No ar** | 8011 religada às 15:33 (horário de Brasília) com `run_zap_teste.py`. JS novo no ar. Túnel 200. Ponte do ensaio não reiniciada. Loja não mudou. |
+| **Falta** | Histórico. A loja já subiu em `ccd6a1eb`. |
+
 ### Zap ensaio — pacote junto com transcrição · 19/12/2026
 
 | | |
@@ -1442,6 +1483,19 @@ Rotas: `backup-completo.xlsx` Â· `backup-abertos.zip` Â· `congelamento-statu
 | **Reação** | Webhook da loja manda `REACTION` com emoji em `value` e alvo em `message_id_reply`. Ensaio lê isso. Loja ainda não grava. |
 | **Conferir** | 19/12 ~14:00: no PcRenan não há Z-API de teste viva. A única ligada é a da loja. O outro arquivo aponta para canal que a Z-API diz que não existe. Sem esse caminho o Renan não testa citação e reação como na loja. Fila do ensaio continua travada. Ponte desligada. Não religar sem pedido. Subir na loja só com «pode mudar o Zap» + senha. |
 | **Prova** | Fila velha mandou sozinha, 13:42, para `5513997851403` (`@RenanHinnen`): «verify ensaio enviar» e Pix de teste. Hoje na tela saiu só «oi», depois apagado no ensaio; pedido de apagar voltou ok. «a garra» não está no banco do ensaio. PC2 não mudou. |
+
+### Zap loja — citação, reação e transcrição · ✅ Live · 19/12/2026
+
+| | |
+|---|---|
+| **Onde** | PC2-Centro · branch `whatsapp` · `C:\AgroWhatsApp\repo`. |
+| **Autorizado** | «pode mudar o Zap» + senha na mesma conversa. |
+| **Pacote** | `bc056182` · sem `e00ab421` sozinho · sem `run_zap_teste.py` · ponte fora. |
+| **Commit** | `ccd6a1eb` sobre `5c84037e`. Sem migrate. VERSION `27.26.86`. |
+| **Parado** | receptor 8791 → Django 8000 parado → arquivos da loja → collectstatic → Django `--noreload` → healthz ok. Ponte pid 3104 intacta. Modelo de áudio já no disco. Ensaio não mexido. |
+| **Smoke** | healthz local e público 200 · página do Zap 200. |
+| **Conferir** | Ctrl+F5 · citação · reação · figurinha · transcrever áudio. |
+| **Rollback** | `5c84037e`. |
 
 ### Zap loja — Esperando badge/bip · ✅ Live · 18/12/2026
 

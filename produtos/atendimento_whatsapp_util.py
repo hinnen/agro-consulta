@@ -694,6 +694,8 @@ def completar_texto_citacao(conv, reply_wa_id: str, reply_texto: str, reply_de_s
         elif not texto or texto in ("Mensagem", "Status"):
             texto = _rotulo_mensagem_citada(alvo)
         return wid, texto[:200], False
+    if WhatsAppStatusAgro.objects.filter(wa_id=wid).exists():
+        de_status = True
     if de_status:
         if not texto:
             texto = "Status"
@@ -791,7 +793,7 @@ def entradas_de_zapi(corpo: dict) -> list[dict]:
             mime = mime_url
             if not texto and tipo_midia == "audio":
                 texto = "[áudio]"
-    if reacoes_de_zapi(corpo):
+    if reacoes_de_zapi(corpo) or reacao_citada_de_zapi(corpo):
         return []
     cit = citacao_de_zapi(corpo)
     reply_b64 = ""
@@ -955,6 +957,38 @@ def _emoji_reacao_zapi(valor) -> str:
     return str(valor or "").strip()[:8]
 
 
+def _ids_reacao(*valores) -> list[str]:
+    saida: list[str] = []
+    for valor in valores:
+        wid = _id_citacao_zapi(valor)
+        if wid and wid not in saida:
+            saida.append(wid)
+    return saida
+
+
+def _ids_alvo_bloco_zapi(bloco: dict) -> list[str]:
+    if not isinstance(bloco, dict):
+        return []
+    ref = bloco.get("referenced_message") if isinstance(bloco.get("referenced_message"), dict) else {}
+    if not ref and isinstance(bloco.get("referencedMessage"), dict):
+        ref = bloco.get("referencedMessage")
+    corpo_bloco = bloco.get("body") if isinstance(bloco.get("body"), dict) else {}
+    return _ids_reacao(
+        bloco.get("message_id_reply"),
+        bloco.get("messageIdReply"),
+        bloco.get("integration_id_reply"),
+        bloco.get("integrationIdReply"),
+        ref.get("identifier"),
+        ref.get("messageId"),
+        ref.get("message_id"),
+        ref.get("id"),
+        corpo_bloco.get("id"),
+        corpo_bloco.get("messageId"),
+        bloco.get("referencedMessageId"),
+        bloco.get("messageId"),
+    )
+
+
 def reacoes_de_zapi(corpo: dict) -> list[dict]:
     """Reação do webhook. Não vira bolha de conversa."""
     if not isinstance(corpo, dict):
@@ -964,12 +998,12 @@ def reacoes_de_zapi(corpo: dict) -> list[dict]:
         return []
     meta = msg.get("metadata") if isinstance(msg.get("metadata"), dict) else {}
     emoji = ""
-    alvo = ""
+    ids: list[str] = []
     reac = msg.get("reaction") if isinstance(msg.get("reaction"), dict) else None
     if reac:
         emoji = _emoji_reacao_zapi(reac.get("value") if "value" in reac else reac)
-        ref = reac.get("referencedMessage") if isinstance(reac.get("referencedMessage"), dict) else {}
-        alvo = str(ref.get("messageId") or ref.get("id") or reac.get("messageId") or "").strip()
+        ids.extend(_ids_alvo_bloco_zapi(reac))
+        ids = _ids_reacao(*ids)
     contents = msg.get("contents") if isinstance(msg.get("contents"), list) else []
     for bloco in contents:
         if not isinstance(bloco, dict):
@@ -990,21 +1024,278 @@ def reacoes_de_zapi(corpo: dict) -> list[dict]:
                 or corpo_bloco.get("emoji")
                 or ""
             )
-        if not alvo:
-            ref_omni = bloco.get("referenced_message") if isinstance(bloco.get("referenced_message"), dict) else {}
-            alvo = str(
-                bloco.get("message_id_reply")
-                or bloco.get("messageIdReply")
-                or ref_omni.get("identifier")
-                or corpo_bloco.get("id")
-                or corpo_bloco.get("messageId")
-                or bloco.get("referencedMessageId")
-                or ""
-            ).strip()
-    if not alvo:
+        ids = _ids_reacao(*ids, *_ids_alvo_bloco_zapi(bloco))
+    if not ids:
         return []
-    de_mim = bool(meta.get("from_me") or msg.get("fromMe"))
-    return [{"target_wa_id": alvo[:80], "emoji": emoji, "de_mim": de_mim}]
+    de_mim = bool(meta.get("from_me") or msg.get("fromMe") or corpo.get("fromMe"))
+    return [{"target_wa_id": ids[0], "target_ids": ids, "emoji": emoji, "de_mim": de_mim}]
+
+
+def _so_emoji_reacao(texto: str) -> bool:
+    t = str(texto or "").strip()
+    if not t or len(t) > 12:
+        return False
+    return not any(ch.isalnum() or ch.isspace() for ch in t)
+
+
+def _texto_zapi_sem_midia(corpo: dict) -> str:
+    if not isinstance(corpo, dict):
+        return ""
+    msg = corpo.get("message") if isinstance(corpo.get("message"), dict) else corpo
+    if not isinstance(msg, dict):
+        return ""
+    texto = ""
+    contents = msg.get("contents") if isinstance(msg.get("contents"), list) else []
+    for bloco in contents:
+        if not isinstance(bloco, dict):
+            continue
+        tipo = str(bloco.get("type") or "").strip().upper()
+        if tipo in {"AUDIO", "IMAGE", "VIDEO", "DOCUMENT", "STICKER", "REACTION", "REACTION_MESSAGE"}:
+            if tipo not in {"REACTION", "REACTION_MESSAGE"}:
+                return ""
+            continue
+        for chave in ("message", "text", "caption", "body"):
+            valor = bloco.get(chave)
+            if isinstance(valor, dict):
+                valor = valor.get("message") or valor.get("text") or ""
+            if str(valor or "").strip():
+                texto = str(valor).strip()
+                break
+        if texto:
+            break
+    if not texto:
+        bruto = msg.get("text") if msg.get("text") is not None else msg.get("body")
+        if isinstance(bruto, dict):
+            texto = str(bruto.get("message") or bruto.get("text") or "")
+        else:
+            texto = str(bruto or "")
+    return str(texto or "").strip()
+
+
+def _ids_citacao_zapi(corpo: dict) -> list[str]:
+    if not isinstance(corpo, dict):
+        return []
+    msg = corpo.get("message") if isinstance(corpo.get("message"), dict) else corpo
+    if not isinstance(msg, dict):
+        return []
+    ids: list[str] = []
+    for lista in (
+        msg.get("contents") if isinstance(msg.get("contents"), list) else [],
+        msg.get("attachments") if isinstance(msg.get("attachments"), list) else [],
+    ):
+        for bloco in lista:
+            ids = _ids_reacao(*ids, *_ids_alvo_bloco_zapi(bloco if isinstance(bloco, dict) else {}))
+    ids = _ids_reacao(
+        *ids,
+        msg.get("referenceMessageId"),
+        corpo.get("referenceMessageId"),
+        msg.get("message_id_reply"),
+    )
+    return ids
+
+
+def reacao_citada_de_zapi(corpo: dict) -> dict | None:
+    """Emoji sozinho citando outra mensagem. A loja às vezes manda a reação assim."""
+    if reacoes_de_zapi(corpo):
+        return None
+    if not _so_emoji_reacao(_texto_zapi_sem_midia(corpo)):
+        return None
+    ids = _ids_citacao_zapi(corpo)
+    if not ids:
+        return None
+    msg = corpo.get("message") if isinstance(corpo.get("message"), dict) else corpo
+    meta = msg.get("metadata") if isinstance(msg, dict) and isinstance(msg.get("metadata"), dict) else {}
+    de_mim = bool(
+        (meta or {}).get("from_me")
+        or (msg.get("fromMe") if isinstance(msg, dict) else False)
+        or corpo.get("fromMe")
+    )
+    return {
+        "target_wa_id": ids[0],
+        "target_ids": ids,
+        "emoji": _texto_zapi_sem_midia(corpo)[:8],
+        "de_mim": de_mim,
+    }
+
+
+def _quem_avisou_zapi(corpo: dict) -> dict:
+    vazio = {"jid": "", "telefone": "", "jid_lid": "", "nome": "", "de_mim": False, "wa_id": "", "ts": None}
+    if not isinstance(corpo, dict):
+        return vazio
+    msg = corpo.get("message") if isinstance(corpo.get("message"), dict) else corpo
+    if not isinstance(msg, dict):
+        return vazio
+    meta = msg.get("metadata") if isinstance(msg.get("metadata"), dict) else {}
+    _url, _canal, _secret, numero_loja, _token = zapi_cfg()
+    loja = _telefone_zapi(numero_loja)
+
+    def _pessoa(valor: str) -> tuple[str, str]:
+        s = str(valor or "").strip()
+        if s.endswith("@lid"):
+            return "", s
+        return _telefone_zapi(s), ""
+
+    sender = msg.get("sender") if isinstance(msg.get("sender"), dict) else {}
+    recipient = msg.get("recipient") if isinstance(msg.get("recipient"), dict) else {}
+    sender_id, sender_lid = _pessoa(str(sender.get("identifier") or ""))
+    recip_id, recip_lid = _pessoa(str(recipient.get("identifier") or ""))
+    phone, phone_lid = _pessoa(str(msg.get("phone") or corpo.get("phone") or ""))
+    jid_lid = sender_lid or recip_lid or phone_lid
+    de_mim = bool(meta.get("from_me") or msg.get("fromMe") or corpo.get("fromMe") or (loja and sender_id == loja))
+    if de_mim:
+        telefone = recip_id or phone
+        if loja and telefone == loja:
+            telefone = sender_id if sender_id != loja else ""
+    else:
+        telefone = sender_id or phone
+        if loja and telefone == loja:
+            de_mim = True
+            telefone = recip_id or phone
+            if telefone == loja:
+                telefone = ""
+    nome = str((sender.get("name") if not de_mim else "") or "")
+    if nome == telefone:
+        nome = ""
+    return {
+        "jid": (telefone + "@s.whatsapp.net") if telefone else jid_lid,
+        "telefone": telefone,
+        "jid_lid": jid_lid,
+        "nome": nome,
+        "de_mim": de_mim,
+        "wa_id": str(msg.get("_id") or msg.get("messageId") or msg.get("id") or corpo.get("messageId") or "")[:80],
+        "ts": _ts_envio_zapi(msg),
+    }
+
+
+def achar_mensagem_por_wa_ids(ids) -> WhatsAppMensagemAgro | None:
+    vistos: list[str] = []
+    for bruto in ids or []:
+        wid = _id_citacao_zapi(bruto)
+        if not wid or wid in vistos:
+            continue
+        vistos.append(wid)
+        m = (
+            WhatsAppMensagemAgro.objects.filter(wa_id=wid)
+            .exclude(tipo_midia="reaction")
+            .select_related("conversa")
+            .first()
+        )
+        if m is not None:
+            return m
+    return None
+
+
+def gravar_reacao_de_status(
+    *,
+    jid: str,
+    telefone: str = "",
+    jid_lid: str = "",
+    nome: str = "",
+    emoji: str = "",
+    status_wa_id: str = "",
+    evento_wa_id: str = "",
+    ts=None,
+    de_mim: bool = False,
+    reply_midia_b64: str = "",
+    reply_mime: str = "",
+    reply_tipo_midia: str = "",
+) -> WhatsAppMensagemAgro | None:
+    """Reação do cliente num status. Aparece na conversa como Status, com a foto se houver."""
+    em = str(emoji or "").strip()[:8]
+    alvo = _id_citacao_zapi(status_wa_id)
+    if not em or not alvo or de_mim:
+        return None
+    if not (jid or telefone or jid_lid):
+        return None
+    st = WhatsAppStatusAgro.objects.filter(wa_id=alvo).first()
+    tem_foto = bool((reply_midia_b64 or "").strip()) or bool(st and str(getattr(st.arquivo, "name", "") or ""))
+    tipo = (reply_tipo_midia or (st.tipo_midia if st else "") or "").strip().lower()
+    if tem_foto and tipo == "sticker":
+        rotulo = "Status · [figurinha]"
+    elif tem_foto:
+        rotulo = "Status · [imagem]"
+    else:
+        rotulo = "Status"
+    evento = _id_citacao_zapi(evento_wa_id) or ("rst-" + alvo)[:80]
+    msg, err = processar_entrada(
+        jid=jid or (telefone + "@s.whatsapp.net" if telefone else jid_lid),
+        texto=em,
+        nome=nome,
+        wa_id=evento,
+        de_mim=False,
+        ts=ts,
+        telefone=telefone,
+        jid_lid=jid_lid,
+        reply_wa_id=alvo,
+        reply_texto=rotulo,
+        reply_de_status=True,
+        reply_midia_b64=reply_midia_b64,
+        reply_mime=reply_mime,
+        reply_tipo_midia=reply_tipo_midia or ("image" if tem_foto else ""),
+        historico=True,
+    )
+    if err == "duplicada":
+        return WhatsAppMensagemAgro.objects.filter(wa_id=evento).first()
+    if err or msg is None:
+        return None
+    conv = msg.conversa
+    conv.ultima_em = timezone.now()
+    conv.ultima_preview = _preview(msg.texto)
+    conv.nao_lidas = int(conv.nao_lidas or 0) + 1
+    conv.aguardando_loja = True
+    conv.save(update_fields=["ultima_em", "ultima_preview", "nao_lidas", "aguardando_loja"])
+    _bump_msg_rev(conv)
+    return msg
+
+
+def receber_reacoes_zapi(corpo: dict) -> int:
+    """Grava reação de conversa ou de status. Não manda WhatsApp."""
+    avisos = list(reacoes_de_zapi(corpo))
+    citada = reacao_citada_de_zapi(corpo)
+    if citada:
+        avisos.append(citada)
+    if not avisos:
+        return 0
+    quem = _quem_avisou_zapi(corpo)
+    cit = citacao_de_zapi(corpo)
+    previa_b64 = ""
+    if cit.get("reply_url"):
+        bruto = _baixar_https_bytes(str(cit.get("reply_url") or ""))
+        if bruto:
+            previa_b64 = base64.b64encode(bruto).decode("ascii")
+    n = 0
+    for reac in avisos:
+        ids = list(reac.get("target_ids") or [])
+        if reac.get("target_wa_id"):
+            ids = _ids_reacao(reac.get("target_wa_id"), *ids)
+        alvo = achar_mensagem_por_wa_ids(ids)
+        if alvo is not None:
+            aplicar_reacao_wa(
+                target_wa_id=alvo.wa_id,
+                emoji=str(reac.get("emoji") or ""),
+                from_me=bool(reac.get("de_mim") or quem.get("de_mim")),
+            )
+            n += 1
+            continue
+        if quem.get("de_mim"):
+            n += 1
+            continue
+        status_id = ids[0] if ids else ""
+        gravar_reacao_de_status(
+            jid=str(quem.get("jid") or ""),
+            telefone=str(quem.get("telefone") or ""),
+            jid_lid=str(quem.get("jid_lid") or ""),
+            nome=str(quem.get("nome") or ""),
+            emoji=str(reac.get("emoji") or ""),
+            status_wa_id=status_id,
+            evento_wa_id=str(quem.get("wa_id") or ""),
+            ts=quem.get("ts"),
+            reply_midia_b64=previa_b64,
+            reply_mime=str(cit.get("reply_mime") or ""),
+            reply_tipo_midia=str(cit.get("reply_tipo_midia") or ""),
+        )
+        n += 1
+    return n
 
 
 def _agendar_envio_zapi(m: WhatsAppMensagemAgro) -> None:
@@ -2674,11 +2965,7 @@ def serializar_conversa(c: WhatsAppConversaAgro) -> dict:
         "ultima_em": ult.isoformat() if ult else "",
         "hora": _rotulo_lista(ult) if ult else "",
         "data": ult_l.strftime("%d/%m") if ult_l else "",
-        "foto_url": (
-            f"/api/atendimento-whatsapp/foto/{int(c.pk)}/"
-            if c.foto_perfil and _foto_no_disco(c)
-            else ""
-        ),
+        "foto_url": _foto_url_local(c),
         "vip": bool((getattr(c, "extras", None) or {}).get("vip")),
         "nota": str((getattr(c, "extras", None) or {}).get("nota") or "")[:200],
         "tags": list((getattr(c, "extras", None) or {}).get("tags") or [])[:8],
@@ -3151,12 +3438,13 @@ def aplicar_reacao_wa(
     jid: str = "",
     telefone: str = "",
     jid_lid: str = "",
+    target_ids=None,
 ) -> WhatsAppMensagemAgro | None:
     """Grava reação no alvo (entrada do cliente ou eco). Não cria bolha."""
-    wid = (target_wa_id or "").strip()[:80]
-    if not wid:
+    ids = _ids_reacao(target_wa_id, *(target_ids or []))
+    if not ids:
         return None
-    m = WhatsAppMensagemAgro.objects.filter(wa_id=wid).select_related("conversa").first()
+    m = achar_mensagem_por_wa_ids(ids)
     if m is None:
         return None
     em = str(emoji or "").strip()[:8]
@@ -4656,9 +4944,7 @@ def buscar_contatos_envio(termo: str, *, limit: int = 20) -> list[dict]:
                     | Q(telefone=tel_hit[-11:] if len(tel_hit) >= 11 else tel_hit)
                     | Q(jid=telefone_para_jid(tel_hit))
                 ).first()
-        foto = ""
-        if conv is not None and getattr(conv, "foto_perfil", None) and _foto_no_disco(conv):
-            foto = f"/api/atendimento-whatsapp/foto/{int(conv.pk)}/"
+        foto = _foto_url_local(conv) if conv is not None else ""
         out.append(
             {
                 "origem": origem,
@@ -4697,7 +4983,6 @@ def buscar_contatos_envio(termo: str, *, limit: int = 20) -> list[dict]:
 
     if dig and len(dig) >= 10:
         _add("número", "", dig, telefone_para_jid(dig))
-    lembrar_fotos_da_busca(out)
     return out
 
 
@@ -5410,6 +5695,13 @@ def listar_saida_pendente(limit: int = 20) -> list[dict]:
     return out
 
 
+def _foto_url_local(conv: WhatsAppConversaAgro | None) -> str:
+    """Só o arquivo guardado. O link da Z-API vence e não vai para a tela."""
+    if conv is None or not getattr(conv, "foto_perfil", None) or not _foto_no_disco(conv):
+        return ""
+    return f"/api/atendimento-whatsapp/foto/{int(conv.pk)}/"
+
+
 def _foto_no_disco(conv: WhatsAppConversaAgro) -> bool:
     arq = conv.foto_perfil
     nome = str(getattr(arq, "name", "") or "")
@@ -5435,80 +5727,14 @@ def _foto_no_disco(conv: WhatsAppConversaAgro) -> bool:
     return ok
 
 
-_busca_fotos: list[dict] = []
-
-
 def lembrar_fotos_da_busca(itens: list[dict]) -> None:
-    """Até 3 conversas da busca sem foto. O próximo poll da ponte pede só essas."""
-    global _busca_fotos
-    fila: list[dict] = []
-    vistos: set[str] = set()
-    for it in itens or []:
-        if not isinstance(it, dict) or it.get("foto_url") or not it.get("conversa_id"):
-            continue
-        jid = str(it.get("jid") or "").strip()[:80]
-        lid = str(it.get("jid_lid") or "").strip()[:80]
-        chave = jid or lid
-        if not chave or chave in vistos:
-            continue
-        vistos.add(chave)
-        fila.append(
-            {
-                "jid": jid,
-                "jid_lid": lid,
-                "telefone": str(it.get("telefone") or "")[:32],
-            }
-        )
-        if len(fila) >= 3:
-            break
-    _busca_fotos = fila
+    """A busca não pede foto. A foto entra quando o cliente manda mensagem."""
+    return
 
 
 def listar_fotos_pendentes(*, limit: int = 25) -> list[dict]:
-    """Conversas recentes sem foto (ou arquivo sumiu no disco) — a ponte busca no Zap."""
-    global _busca_fotos
-    lim = max(1, min(int(limit or 25), 40))
-    out: list[dict] = []
-    vistos: set[str] = set()
-    for item in list(_busca_fotos):
-        if len(out) >= lim:
-            break
-        chave = str(item.get("jid") or item.get("jid_lid") or "")
-        if not chave or chave in vistos:
-            continue
-        vistos.add(chave)
-        out.append(item)
-    _busca_fotos = []
-    if len(out) >= lim:
-        return out
-    # Olha a lista visível. Quem já tem foto só entra depois de 7 dias, uma por vez.
-    semana = timezone.now() - timedelta(days=7)
-    semanais = 0
-    qs = WhatsAppConversaAgro.objects.order_by("-ultima_em", "-id")[: max(120, lim * 8)]
-    for c in qs:
-        if len(out) >= lim:
-            break
-        jid = (c.jid or "").strip()
-        if not jid_eh_chat_privado(jid) and not (c.jid_lid or ""):
-            continue
-        chave = jid or (c.jid_lid or "")
-        if chave in vistos:
-            continue
-        tem = _foto_no_disco(c)
-        if tem:
-            velha = (not c.foto_em) or c.foto_em < semana
-            if not velha or semanais >= 1:
-                continue
-            semanais += 1
-        vistos.add(chave)
-        out.append(
-            {
-                "jid": jid,
-                "jid_lid": (c.jid_lid or "")[:80],
-                "telefone": (c.telefone or "")[:32],
-            }
-        )
-    return out
+    """Não varre a lista. Foto só quando o cliente manda mensagem e ainda não há arquivo."""
+    return []
 
 
 def marcar_enviadas(ids: list[int], *, erro: str = "", wa_id: str = "", ack: int = 1) -> int:
@@ -5988,9 +6214,11 @@ def gravar_foto_perfil(
     if conv is None:
         return False, "sem_conversa"
     if (
-        conv.foto_perfil
+        not forcar
+        and conv.foto_perfil
         and conv.foto_em
         and timezone.now() - conv.foto_em < timedelta(days=7)
+        and _foto_no_disco(conv)
     ):
         return True, "recente"
     ext = ".jpg"
@@ -6006,6 +6234,9 @@ def gravar_foto_perfil(
         except Exception:
             pass
     conv.foto_perfil.save(fname, ContentFile(raw), save=False)
+    cache_foto = getattr(_foto_no_disco, "_cache", None)
+    if isinstance(cache_foto, dict):
+        cache_foto.clear()
     conv.foto_em = timezone.now()
     campos = ["foto_perfil", "foto_em"]
     if tel_limpo and not conv.telefone:
@@ -6016,3 +6247,160 @@ def gravar_foto_perfil(
         campos.append("jid_lid")
     conv.save(update_fields=campos)
     return True, ""
+
+
+_FOTO_ZAPI_ESPERA_FALHA = 10 * 60
+_foto_zapi_lock = threading.Lock()
+_foto_zapi_fila: list[int] = []
+_foto_zapi_na_fila: set[int] = set()
+_foto_zapi_falhou_em: dict[int, float] = {}
+_foto_zapi_rodando = False
+
+
+def _contato_foto_zapi(conv: WhatsAppConversaAgro) -> str:
+    tel = _telefone_real(conv.telefone) or _telefone_real(conv.jid)
+    if tel:
+        return tel
+    lid = _jid_lid(conv.jid_lid or "") or _jid_lid(conv.jid or "")
+    return lid
+
+
+def _mime_foto_bytes(raw: bytes) -> str:
+    if raw.startswith(b"\x89PNG"):
+        return "image/png"
+    if raw[:4] == b"RIFF" and raw[8:12] == b"WEBP":
+        return "image/webp"
+    return "image/jpeg"
+
+
+def guardar_foto_perfil_zapi(conversa_id: int) -> tuple[bool, str]:
+    """Pede uma foto na Z-API, baixa o arquivo e guarda. O link não fica na tela."""
+    if not zapi_ativo():
+        return False, "z-api desligada"
+    try:
+        conv = WhatsAppConversaAgro.objects.get(pk=int(conversa_id))
+    except (WhatsAppConversaAgro.DoesNotExist, TypeError, ValueError):
+        return False, "sem_conversa"
+    if _foto_no_disco(conv):
+        return True, "ja_tem"
+    contato = _contato_foto_zapi(conv)
+    if not contato:
+        return False, "sem_contato"
+    _url, canal, _secret, _numero, _token = zapi_cfg()
+    if not canal:
+        return False, "z-api desligada"
+    caminho = (
+        "/v1/channels/"
+        + urllib.parse.quote(canal, safe="")
+        + "/contacts/"
+        + urllib.parse.quote(contato, safe="")
+        + "/photo"
+    )
+    code, data = _zapi_get(caminho)
+    if code != 200:
+        return False, "z-api"
+    link = _url_https(data.get("photoUrl") if isinstance(data, dict) else "")
+    if not link:
+        return False, "sem_foto"
+    bruto = _baixar_https_bytes(link)
+    if not bruto or len(bruto) > 2_500_000:
+        return False, "arquivo"
+    b64 = base64.b64encode(bruto).decode("ascii")
+    return gravar_foto_perfil(
+        jid=conv.jid or "",
+        telefone=conv.telefone or "",
+        jid_lid=conv.jid_lid or "",
+        midia_b64=b64,
+        mime=_mime_foto_bytes(bruto),
+        forcar=True,
+    )
+
+
+def _rodar_fila_foto_zapi() -> None:
+    global _foto_zapi_rodando
+    from django.db import close_old_connections
+
+    while True:
+        with _foto_zapi_lock:
+            if not _foto_zapi_fila:
+                _foto_zapi_rodando = False
+                return
+            pk = _foto_zapi_fila.pop(0)
+        close_old_connections()
+        ok = False
+        try:
+            ok, _err = guardar_foto_perfil_zapi(pk)
+        except Exception:
+            ok = False
+        finally:
+            close_old_connections()
+        with _foto_zapi_lock:
+            _foto_zapi_na_fila.discard(pk)
+            if ok:
+                _foto_zapi_falhou_em.pop(pk, None)
+            else:
+                _foto_zapi_falhou_em[pk] = _tempo.monotonic()
+
+
+def agendar_foto_perfil_zapi(conv: WhatsAppConversaAgro | None) -> None:
+    """Uma foto por vez, só se ainda não houver arquivo guardado."""
+    global _foto_zapi_rodando
+    if conv is None or not zapi_ativo():
+        return
+    if _foto_no_disco(conv):
+        return
+    try:
+        pk = int(conv.pk)
+    except (TypeError, ValueError):
+        return
+    agora = _tempo.monotonic()
+    with _foto_zapi_lock:
+        falhou = float(_foto_zapi_falhou_em.get(pk) or 0)
+        if falhou and (agora - falhou) < _FOTO_ZAPI_ESPERA_FALHA:
+            return
+        if pk in _foto_zapi_na_fila:
+            return
+        _foto_zapi_na_fila.add(pk)
+        _foto_zapi_fila.append(pk)
+        if _foto_zapi_rodando:
+            return
+        _foto_zapi_rodando = True
+    threading.Thread(target=_rodar_fila_foto_zapi, daemon=True).start()
+
+
+def esperar_fila_foto_zapi(*, timeout: float = 8.0) -> None:
+    """Só para prova: espera a fila de uma foto por vez esvaziar."""
+    fim = _tempo.monotonic() + max(0.2, float(timeout or 0))
+    while _tempo.monotonic() < fim:
+        with _foto_zapi_lock:
+            parado = (not _foto_zapi_rodando) and (not _foto_zapi_fila)
+        if parado:
+            return
+        _tempo.sleep(0.05)
+
+
+_processar_entrada_gravar = processar_entrada
+
+
+def processar_entrada(*args, **kwargs):
+    msg, err = _processar_entrada_gravar(*args, **kwargs)
+    if (
+        msg is not None
+        and not kwargs.get("de_mim")
+        and not kwargs.get("historico")
+        and err != "duplicada"
+    ):
+        quando = getattr(msg, "criado_em", None)
+        recente = True
+        if quando is not None:
+            try:
+                recente = (timezone.now() - quando).total_seconds() <= BOT_AO_VIVO_SEG
+            except Exception:
+                recente = True
+        if recente:
+            try:
+                agendar_foto_perfil_zapi(getattr(msg, "conversa", None))
+            except Exception:
+                pass
+    return msg, err
+

@@ -42,6 +42,7 @@ from produtos.atendimento_whatsapp_util import (
     entradas_de_evolution,
     entradas_de_zapi,
     reacoes_de_zapi,
+    receber_reacoes_zapi,
     status_de_zapi,
     gravar_agenda_zap,
     importar_agenda_vcard,
@@ -1174,14 +1175,7 @@ def api_atendimento_whatsapp_zapi(request):
             )
         elif st.get("ack"):
             aplicar_ack_wa(wa_id=st["wa_id"], ack=int(st["ack"]))
-    n_reacao = 0
-    for reac in reacoes_de_zapi(data):
-        aplicar_reacao_wa(
-            target_wa_id=reac.get("target_wa_id") or "",
-            emoji=reac.get("emoji") or "",
-            from_me=bool(reac.get("de_mim")),
-        )
-        n_reacao += 1
+    n_reacao = receber_reacoes_zapi(data)
     itens = entradas_de_zapi(data)
     for kwargs in itens:
         threading.Thread(
@@ -1195,8 +1189,7 @@ def api_atendimento_whatsapp_zapi(request):
 def _drenar_fila(limite: int = 20) -> int:
     from produtos.atendimento_whatsapp_util import (
         aplicar_ack_wa,
-        aplicar_reacao_wa,
-        reacoes_de_zapi,
+        receber_reacoes_zapi,
         status_de_zapi,
     )
     from produtos.models import WhatsAppMensagemAgro
@@ -1214,12 +1207,7 @@ def _drenar_fila(limite: int = 20) -> int:
                     )
                 elif st.get("ack"):
                     aplicar_ack_wa(wa_id=st["wa_id"], ack=int(st["ack"]))
-            for reac in reacoes_de_zapi(corpo):
-                aplicar_reacao_wa(
-                    target_wa_id=reac.get("target_wa_id") or "",
-                    emoji=reac.get("emoji") or "",
-                    from_me=bool(reac.get("de_mim")),
-                )
+            receber_reacoes_zapi(corpo)
             itens = entradas_de_zapi(corpo)
             b64 = str(pacote.get("audio_b64") or "")
             mime = str(pacote.get("audio_mime") or "")
@@ -1350,8 +1338,8 @@ def api_atendimento_whatsapp_bridge_saida(request):
     except (TypeError, ValueError):
         poll_seg = 10
     sync_hora = str(cfg.get("sync_agenda_fotos_hora") or "00:00").strip()[:5] or "00:00"
-    # Poucas fotos por poll (serviço do Zap, não o PDV). Arquivo que sumiu no disco entra de novo.
-    fotos = listar_fotos_pendentes(limit=3)
+    # A lista não pede foto. A Z-API busca uma por vez quando o cliente manda mensagem.
+    fotos = listar_fotos_pendentes(limit=1)
     return JsonResponse(
         {
             "ok": True,
@@ -1402,14 +1390,31 @@ def api_atendimento_whatsapp_bridge_reacao(request):
     if not token_ponte_ok(request):
         return _bridge_forbidden()
     data = _json_body(request) or {}
+    from_me = bool(data.get("de_mim") or data.get("from_me"))
     m = aplicar_reacao_wa(
         target_wa_id=str(data.get("target_wa_id") or data.get("wa_id") or ""),
         emoji=str(data.get("emoji") or ""),
-        from_me=bool(data.get("de_mim") or data.get("from_me")),
+        from_me=from_me,
         jid=str(data.get("jid") or ""),
         telefone=str(data.get("telefone") or ""),
         jid_lid=str(data.get("jid_lid") or ""),
     )
+    if m is None and data.get("de_status") and not from_me:
+        from produtos.atendimento_whatsapp_util import gravar_reacao_de_status
+
+        m = gravar_reacao_de_status(
+            jid=str(data.get("jid") or ""),
+            telefone=str(data.get("telefone") or ""),
+            jid_lid=str(data.get("jid_lid") or ""),
+            nome=str(data.get("nome") or ""),
+            emoji=str(data.get("emoji") or ""),
+            status_wa_id=str(data.get("target_wa_id") or data.get("wa_id") or ""),
+            evento_wa_id=str(data.get("evento_wa_id") or ""),
+            ts=data.get("ts"),
+            reply_midia_b64=str(data.get("reply_midia_b64") or ""),
+            reply_mime=str(data.get("reply_mime") or ""),
+            reply_tipo_midia=str(data.get("reply_tipo_midia") or ""),
+        )
     return JsonResponse({"ok": True, "achou": m is not None})
 
 
