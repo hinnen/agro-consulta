@@ -4,7 +4,9 @@ Detalhe do Zap. A leitura de todo chat é o **`Zap.md`** (roteiro). Este arquivo
 
 Vale no Cursor da nuvem e no Cursor instalado. Renan chama o detalhe com `@Zap-documentacao`. Ao fechar o assunto, atualizar este arquivo sem perguntar se mudou algo que precisa continuar valendo.
 
-Atualizado **19/12/2026**.
+Atualizado **20/12/2026**.
+
+20/12: no ensaio, a foto de perfil passa a ser buscada na Z-API só quando o cliente manda mensagem e ainda não há arquivo. Uma por vez. O arquivo fica guardado. A tela não mostra o link. A lista não pede foto. 8011 religada. Túnel 200. Tela abriu. Prova sem WhatsApp. Ensaio sem Z-API de teste. Ponte do ensaio continua desligada. PC2 não mexido. Loja não mudou. Eu não mandei mensagem.
 
 19/12 ~16:05: no ensaio, commit `d31fbbe9`. Reação do cliente em mensagem comum grava no alvo, e reação em status aparece como Status, com a foto quando houver. 8011 e ponte do ensaio religadas. Número pessoal `554797691403`. Túnel 200. Prova local sem WhatsApp. A tela não foi conferida porque o PIN pediu o código. PC2 não mexido. Loja não mudou. Eu não mandei mensagem.
 

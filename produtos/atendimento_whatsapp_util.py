@@ -2965,11 +2965,7 @@ def serializar_conversa(c: WhatsAppConversaAgro) -> dict:
         "ultima_em": ult.isoformat() if ult else "",
         "hora": _rotulo_lista(ult) if ult else "",
         "data": ult_l.strftime("%d/%m") if ult_l else "",
-        "foto_url": (
-            f"/api/atendimento-whatsapp/foto/{int(c.pk)}/"
-            if c.foto_perfil and _foto_no_disco(c)
-            else ""
-        ),
+        "foto_url": _foto_url_local(c),
         "vip": bool((getattr(c, "extras", None) or {}).get("vip")),
         "nota": str((getattr(c, "extras", None) or {}).get("nota") or "")[:200],
         "tags": list((getattr(c, "extras", None) or {}).get("tags") or [])[:8],
@@ -4948,9 +4944,7 @@ def buscar_contatos_envio(termo: str, *, limit: int = 20) -> list[dict]:
                     | Q(telefone=tel_hit[-11:] if len(tel_hit) >= 11 else tel_hit)
                     | Q(jid=telefone_para_jid(tel_hit))
                 ).first()
-        foto = ""
-        if conv is not None and getattr(conv, "foto_perfil", None) and _foto_no_disco(conv):
-            foto = f"/api/atendimento-whatsapp/foto/{int(conv.pk)}/"
+        foto = _foto_url_local(conv) if conv is not None else ""
         out.append(
             {
                 "origem": origem,
@@ -4989,7 +4983,6 @@ def buscar_contatos_envio(termo: str, *, limit: int = 20) -> list[dict]:
 
     if dig and len(dig) >= 10:
         _add("número", "", dig, telefone_para_jid(dig))
-    lembrar_fotos_da_busca(out)
     return out
 
 
@@ -5702,6 +5695,13 @@ def listar_saida_pendente(limit: int = 20) -> list[dict]:
     return out
 
 
+def _foto_url_local(conv: WhatsAppConversaAgro | None) -> str:
+    """Só o arquivo guardado. O link da Z-API vence e não vai para a tela."""
+    if conv is None or not getattr(conv, "foto_perfil", None) or not _foto_no_disco(conv):
+        return ""
+    return f"/api/atendimento-whatsapp/foto/{int(conv.pk)}/"
+
+
 def _foto_no_disco(conv: WhatsAppConversaAgro) -> bool:
     arq = conv.foto_perfil
     nome = str(getattr(arq, "name", "") or "")
@@ -5727,80 +5727,14 @@ def _foto_no_disco(conv: WhatsAppConversaAgro) -> bool:
     return ok
 
 
-_busca_fotos: list[dict] = []
-
-
 def lembrar_fotos_da_busca(itens: list[dict]) -> None:
-    """Até 3 conversas da busca sem foto. O próximo poll da ponte pede só essas."""
-    global _busca_fotos
-    fila: list[dict] = []
-    vistos: set[str] = set()
-    for it in itens or []:
-        if not isinstance(it, dict) or it.get("foto_url") or not it.get("conversa_id"):
-            continue
-        jid = str(it.get("jid") or "").strip()[:80]
-        lid = str(it.get("jid_lid") or "").strip()[:80]
-        chave = jid or lid
-        if not chave or chave in vistos:
-            continue
-        vistos.add(chave)
-        fila.append(
-            {
-                "jid": jid,
-                "jid_lid": lid,
-                "telefone": str(it.get("telefone") or "")[:32],
-            }
-        )
-        if len(fila) >= 3:
-            break
-    _busca_fotos = fila
+    """A busca não pede foto. A foto entra quando o cliente manda mensagem."""
+    return
 
 
 def listar_fotos_pendentes(*, limit: int = 25) -> list[dict]:
-    """Conversas recentes sem foto (ou arquivo sumiu no disco) — a ponte busca no Zap."""
-    global _busca_fotos
-    lim = max(1, min(int(limit or 25), 40))
-    out: list[dict] = []
-    vistos: set[str] = set()
-    for item in list(_busca_fotos):
-        if len(out) >= lim:
-            break
-        chave = str(item.get("jid") or item.get("jid_lid") or "")
-        if not chave or chave in vistos:
-            continue
-        vistos.add(chave)
-        out.append(item)
-    _busca_fotos = []
-    if len(out) >= lim:
-        return out
-    # Olha a lista visível. Quem já tem foto só entra depois de 7 dias, uma por vez.
-    semana = timezone.now() - timedelta(days=7)
-    semanais = 0
-    qs = WhatsAppConversaAgro.objects.order_by("-ultima_em", "-id")[: max(120, lim * 8)]
-    for c in qs:
-        if len(out) >= lim:
-            break
-        jid = (c.jid or "").strip()
-        if not jid_eh_chat_privado(jid) and not (c.jid_lid or ""):
-            continue
-        chave = jid or (c.jid_lid or "")
-        if chave in vistos:
-            continue
-        tem = _foto_no_disco(c)
-        if tem:
-            velha = (not c.foto_em) or c.foto_em < semana
-            if not velha or semanais >= 1:
-                continue
-            semanais += 1
-        vistos.add(chave)
-        out.append(
-            {
-                "jid": jid,
-                "jid_lid": (c.jid_lid or "")[:80],
-                "telefone": (c.telefone or "")[:32],
-            }
-        )
-    return out
+    """Não varre a lista. Foto só quando o cliente manda mensagem e ainda não há arquivo."""
+    return []
 
 
 def marcar_enviadas(ids: list[int], *, erro: str = "", wa_id: str = "", ack: int = 1) -> int:
@@ -6280,9 +6214,11 @@ def gravar_foto_perfil(
     if conv is None:
         return False, "sem_conversa"
     if (
-        conv.foto_perfil
+        not forcar
+        and conv.foto_perfil
         and conv.foto_em
         and timezone.now() - conv.foto_em < timedelta(days=7)
+        and _foto_no_disco(conv)
     ):
         return True, "recente"
     ext = ".jpg"
@@ -6298,6 +6234,9 @@ def gravar_foto_perfil(
         except Exception:
             pass
     conv.foto_perfil.save(fname, ContentFile(raw), save=False)
+    cache_foto = getattr(_foto_no_disco, "_cache", None)
+    if isinstance(cache_foto, dict):
+        cache_foto.clear()
     conv.foto_em = timezone.now()
     campos = ["foto_perfil", "foto_em"]
     if tel_limpo and not conv.telefone:
@@ -6308,3 +6247,160 @@ def gravar_foto_perfil(
         campos.append("jid_lid")
     conv.save(update_fields=campos)
     return True, ""
+
+
+_FOTO_ZAPI_ESPERA_FALHA = 10 * 60
+_foto_zapi_lock = threading.Lock()
+_foto_zapi_fila: list[int] = []
+_foto_zapi_na_fila: set[int] = set()
+_foto_zapi_falhou_em: dict[int, float] = {}
+_foto_zapi_rodando = False
+
+
+def _contato_foto_zapi(conv: WhatsAppConversaAgro) -> str:
+    tel = _telefone_real(conv.telefone) or _telefone_real(conv.jid)
+    if tel:
+        return tel
+    lid = _jid_lid(conv.jid_lid or "") or _jid_lid(conv.jid or "")
+    return lid
+
+
+def _mime_foto_bytes(raw: bytes) -> str:
+    if raw.startswith(b"\x89PNG"):
+        return "image/png"
+    if raw[:4] == b"RIFF" and raw[8:12] == b"WEBP":
+        return "image/webp"
+    return "image/jpeg"
+
+
+def guardar_foto_perfil_zapi(conversa_id: int) -> tuple[bool, str]:
+    """Pede uma foto na Z-API, baixa o arquivo e guarda. O link não fica na tela."""
+    if not zapi_ativo():
+        return False, "z-api desligada"
+    try:
+        conv = WhatsAppConversaAgro.objects.get(pk=int(conversa_id))
+    except (WhatsAppConversaAgro.DoesNotExist, TypeError, ValueError):
+        return False, "sem_conversa"
+    if _foto_no_disco(conv):
+        return True, "ja_tem"
+    contato = _contato_foto_zapi(conv)
+    if not contato:
+        return False, "sem_contato"
+    _url, canal, _secret, _numero, _token = zapi_cfg()
+    if not canal:
+        return False, "z-api desligada"
+    caminho = (
+        "/v1/channels/"
+        + urllib.parse.quote(canal, safe="")
+        + "/contacts/"
+        + urllib.parse.quote(contato, safe="")
+        + "/photo"
+    )
+    code, data = _zapi_get(caminho)
+    if code != 200:
+        return False, "z-api"
+    link = _url_https(data.get("photoUrl") if isinstance(data, dict) else "")
+    if not link:
+        return False, "sem_foto"
+    bruto = _baixar_https_bytes(link)
+    if not bruto or len(bruto) > 2_500_000:
+        return False, "arquivo"
+    b64 = base64.b64encode(bruto).decode("ascii")
+    return gravar_foto_perfil(
+        jid=conv.jid or "",
+        telefone=conv.telefone or "",
+        jid_lid=conv.jid_lid or "",
+        midia_b64=b64,
+        mime=_mime_foto_bytes(bruto),
+        forcar=True,
+    )
+
+
+def _rodar_fila_foto_zapi() -> None:
+    global _foto_zapi_rodando
+    from django.db import close_old_connections
+
+    while True:
+        with _foto_zapi_lock:
+            if not _foto_zapi_fila:
+                _foto_zapi_rodando = False
+                return
+            pk = _foto_zapi_fila.pop(0)
+        close_old_connections()
+        ok = False
+        try:
+            ok, _err = guardar_foto_perfil_zapi(pk)
+        except Exception:
+            ok = False
+        finally:
+            close_old_connections()
+        with _foto_zapi_lock:
+            _foto_zapi_na_fila.discard(pk)
+            if ok:
+                _foto_zapi_falhou_em.pop(pk, None)
+            else:
+                _foto_zapi_falhou_em[pk] = _tempo.monotonic()
+
+
+def agendar_foto_perfil_zapi(conv: WhatsAppConversaAgro | None) -> None:
+    """Uma foto por vez, só se ainda não houver arquivo guardado."""
+    global _foto_zapi_rodando
+    if conv is None or not zapi_ativo():
+        return
+    if _foto_no_disco(conv):
+        return
+    try:
+        pk = int(conv.pk)
+    except (TypeError, ValueError):
+        return
+    agora = _tempo.monotonic()
+    with _foto_zapi_lock:
+        falhou = float(_foto_zapi_falhou_em.get(pk) or 0)
+        if falhou and (agora - falhou) < _FOTO_ZAPI_ESPERA_FALHA:
+            return
+        if pk in _foto_zapi_na_fila:
+            return
+        _foto_zapi_na_fila.add(pk)
+        _foto_zapi_fila.append(pk)
+        if _foto_zapi_rodando:
+            return
+        _foto_zapi_rodando = True
+    threading.Thread(target=_rodar_fila_foto_zapi, daemon=True).start()
+
+
+def esperar_fila_foto_zapi(*, timeout: float = 8.0) -> None:
+    """Só para prova: espera a fila de uma foto por vez esvaziar."""
+    fim = _tempo.monotonic() + max(0.2, float(timeout or 0))
+    while _tempo.monotonic() < fim:
+        with _foto_zapi_lock:
+            parado = (not _foto_zapi_rodando) and (not _foto_zapi_fila)
+        if parado:
+            return
+        _tempo.sleep(0.05)
+
+
+_processar_entrada_gravar = processar_entrada
+
+
+def processar_entrada(*args, **kwargs):
+    msg, err = _processar_entrada_gravar(*args, **kwargs)
+    if (
+        msg is not None
+        and not kwargs.get("de_mim")
+        and not kwargs.get("historico")
+        and err != "duplicada"
+    ):
+        quando = getattr(msg, "criado_em", None)
+        recente = True
+        if quando is not None:
+            try:
+                recente = (timezone.now() - quando).total_seconds() <= BOT_AO_VIVO_SEG
+            except Exception:
+                recente = True
+        if recente:
+            try:
+                agendar_foto_perfil_zapi(getattr(msg, "conversa", None))
+            except Exception:
+                pass
+    return msg, err
+

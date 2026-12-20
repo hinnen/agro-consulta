@@ -2310,3 +2310,139 @@ class ReacaoStatusEConversaTests(TestCase):
         gravada = WhatsAppMensagemAgro.objects.get(wa_id="reac-status-2")
         self.assertEqual(gravada.reply_texto, "Status")
         self.assertEqual(gravada.texto, "🙏")
+
+
+class FotoPerfilZapiTests(TestCase):
+    def _jpeg(self):
+        return b"\xff\xd8\xff" + b"foto-perfil-prova"
+
+    def test_lista_nao_pede_foto(self):
+        from produtos.atendimento_whatsapp_util import listar_fotos_pendentes
+
+        WhatsAppConversaAgro.objects.create(
+            jid="5511999000101@s.whatsapp.net",
+            telefone="5511999000101",
+            nome="Sem foto",
+        )
+        self.assertEqual(listar_fotos_pendentes(limit=3), [])
+
+    def test_guarda_arquivo_e_tela_nao_mostra_o_link(self):
+        from django.test import override_settings
+
+        from produtos.atendimento_whatsapp_util import (
+            guardar_foto_perfil_zapi,
+            serializar_conversa,
+        )
+
+        conv = WhatsAppConversaAgro.objects.create(
+            jid="5511999000102@s.whatsapp.net",
+            telefone="5511999000102",
+            nome="Cliente",
+        )
+        jpeg = self._jpeg()
+        with override_settings(
+            AGRO_WA_ZAPI_URL="https://api.omni.z-api.io",
+            AGRO_WA_ZAPI_CHANNEL="canal-teste",
+            AGRO_WA_ZAPI_SECRET="segredo-teste",
+            AGRO_WA_ZAPI_TOKEN="token-teste",
+        ):
+            with patch(
+                "produtos.atendimento_whatsapp_util.zapi_ativo", return_value=True
+            ), patch(
+                "produtos.atendimento_whatsapp_util._zapi_get",
+                return_value=(200, {"photoUrl": "https://pps.whatsapp.net/v/foto-vence.jpg"}),
+            ) as get_foto, patch(
+                "produtos.atendimento_whatsapp_util._baixar_https_bytes",
+                return_value=jpeg,
+            ):
+                ok, err = guardar_foto_perfil_zapi(conv.pk)
+        self.assertTrue(ok, err)
+        self.assertEqual(get_foto.call_count, 1)
+        self.assertIn("/contacts/5511999000102/photo", get_foto.call_args[0][0])
+        conv.refresh_from_db()
+        self.assertTrue(conv.foto_perfil)
+        self.assertEqual(bytes(conv.foto_perfil.read()), jpeg)
+        tela = serializar_conversa(conv)
+        self.assertEqual(tela["foto_url"], f"/api/atendimento-whatsapp/foto/{conv.pk}/")
+        self.assertNotIn("http", tela["foto_url"])
+        self.assertNotIn("pps.whatsapp", tela["foto_url"])
+
+    def test_mensagem_sem_foto_pede_uma_vez(self):
+        from produtos.atendimento_whatsapp_util import esperar_fila_foto_zapi
+
+        jpeg = self._jpeg()
+        with patch(
+            "produtos.atendimento_whatsapp_util.zapi_ativo", return_value=True
+        ), patch(
+            "produtos.atendimento_whatsapp_util.zapi_cfg",
+            return_value=("https://api.omni.z-api.io", "canal-teste", "s", "55", "t"),
+        ), patch(
+            "produtos.atendimento_whatsapp_util._zapi_get",
+            return_value=(200, {"photoUrl": "https://pps.whatsapp.net/v/foto-vence.jpg"}),
+        ) as get_foto, patch(
+            "produtos.atendimento_whatsapp_util._baixar_https_bytes",
+            return_value=jpeg,
+        ):
+            msg, err = processar_entrada(
+                jid="5511999000103@s.whatsapp.net",
+                texto="Oi",
+                nome="Uma",
+                telefone="5511999000103",
+                wa_id="foto-zapi-1",
+            )
+            self.assertIsNotNone(msg, err)
+            esperar_fila_foto_zapi(timeout=4)
+            processar_entrada(
+                jid="5511999000103@s.whatsapp.net",
+                texto="Oi de novo",
+                nome="Uma",
+                telefone="5511999000103",
+                wa_id="foto-zapi-2",
+            )
+            esperar_fila_foto_zapi(timeout=4)
+        self.assertEqual(get_foto.call_count, 1)
+        conv = WhatsAppConversaAgro.objects.get(telefone="5511999000103")
+        self.assertTrue(conv.foto_perfil)
+
+    def test_duas_conversas_uma_foto_por_vez(self):
+        from produtos.atendimento_whatsapp_util import (
+            agendar_foto_perfil_zapi,
+            esperar_fila_foto_zapi,
+        )
+
+        a = WhatsAppConversaAgro.objects.create(
+            jid="5511999000104@s.whatsapp.net", telefone="5511999000104", nome="A"
+        )
+        b = WhatsAppConversaAgro.objects.create(
+            jid="5511999000105@s.whatsapp.net", telefone="5511999000105", nome="B"
+        )
+        visto = []
+        ativo = {"n": 0, "max": 0}
+
+        def _get(_caminho):
+            ativo["n"] += 1
+            ativo["max"] = max(ativo["max"], ativo["n"])
+            visto.append(_caminho)
+            ativo["n"] -= 1
+            return 200, {"photoUrl": "https://pps.whatsapp.net/v/foto-vence.jpg"}
+
+        with patch(
+            "produtos.atendimento_whatsapp_util.zapi_ativo", return_value=True
+        ), patch(
+            "produtos.atendimento_whatsapp_util.zapi_cfg",
+            return_value=("https://api.omni.z-api.io", "canal-teste", "s", "55", "t"),
+        ), patch(
+            "produtos.atendimento_whatsapp_util._zapi_get", side_effect=_get
+        ), patch(
+            "produtos.atendimento_whatsapp_util._baixar_https_bytes",
+            return_value=self._jpeg(),
+        ):
+            agendar_foto_perfil_zapi(a)
+            agendar_foto_perfil_zapi(b)
+            esperar_fila_foto_zapi(timeout=4)
+        self.assertEqual(len(visto), 2)
+        self.assertEqual(ativo["max"], 1)
+        a.refresh_from_db()
+        b.refresh_from_db()
+        self.assertTrue(a.foto_perfil)
+        self.assertTrue(b.foto_perfil)
