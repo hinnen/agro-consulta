@@ -6,6 +6,8 @@ Vale no Cursor da nuvem e no Cursor instalado. Renan chama o detalhe com `@Zap-d
 
 Atualizado **20/12/2026**.
 
+20/12: ensaio alinhado à loja `b77b1e58`. A foto da loja já está nessa base. Ficam no ensaio a reação, a nova tentativa de gravar mensagem e o acerto da ponte quando o arquivo sumiu. A loja não recebeu esses três.
+
 20/12 ~14:24: no ensaio, a foto não voltou depois do envio «teste» e do «Oi» das 14:21. O ensaio pediu a foto e a ponte pulou, porque já tinha baixado essa foto antes. A ponte do ensaio passou a buscar de novo quando o arquivo não está guardado. A foto voltou na prova e foi apagada outra vez. Contato com a letra. Conversa não apagada. Ponte no `554797691403`. PC2 não mexido. Loja não mudou. Eu não mandei mensagem. Falta o Renan testar de novo.
 
 20/12 ~14:20: no ensaio, a foto passa a ser pedida também quando a loja envia, se o contato ainda não tiver arquivo. Uma por vez. Continua quando o cliente escreve. A lista não pede foto. A conferência da meia-noite não foi religada. Contato `@RenanHinnen` (`13997851403`) ficou sem foto salva e com a letra. Conversa não apagada. Ponte conectada no `554797691403` e o ensaio voltou a receber. 8011 religada. Túnel 200. PC2 não mexido. Loja não mudou. Eu não mandei mensagem. Falta o Renan enviar pelo ensaio e ver se a foto aparece.
@@ -19,6 +21,8 @@ Atualizado **20/12/2026**.
 20/12: no ensaio, commit `942b6194`. A foto de perfil passa a ser buscada na Z-API só quando o cliente manda mensagem e ainda não há arquivo. Uma por vez. O arquivo fica guardado. A tela não mostra o link. A lista não pede foto. 8011 religada. Túnel 200. Tela abriu. Prova sem WhatsApp. Ensaio sem Z-API de teste. Naquele momento a ponte do ensaio estava desligada. PC2 não mexido. Loja não mudou. Eu não mandei mensagem.
 
 19/12 ~16:05: no ensaio, commit `d31fbbe9`. Reação do cliente em mensagem comum grava no alvo, e reação em status aparece como Status, com a foto quando houver. 8011 e ponte do ensaio religadas. Número pessoal `554797691403`. Túnel 200. Prova local sem WhatsApp. A tela não foi conferida porque o PIN pediu o código. PC2 não mexido. Loja não mudou. Eu não mandei mensagem.
+
+20/12: PC2 em `a59a80e1`, foto de perfil. Quando chega ou sai mensagem, o Zap busca e guarda a foto, uma por vez. A tela só mostra o arquivo local. Se o arquivo sumiu, a próxima mensagem pede de novo. A busca e a lista não pedem foto. Sem lote. Conferência da meia-noite não religada. Sem migrate. Modelo de áudio já estava no disco; não baixou de novo. Django reiniciado (`--noreload`). healthz 200. Ponte não mexida. Ficou de fora o que é só do ensaio. Rollback: `f0fbe299`.
 
 19/12: PC2 em `ccd6a1eb`, pacote `bc056182` (citação, reação, figurinha, prévia, recibo e transcrição com os acertos até `ac7b7e97`). Ficou de fora o que é só do ensaio e a ponte. Sem migrate. Modelo de áudio já estava no disco; não baixou de novo. Django reiniciado (`--noreload`). healthz 200. Ponte não mexida. Ensaio **não** tocado. Rollback: `5c84037e`.
 
@@ -120,7 +124,7 @@ Filtros da lista (Ativas, Resolvidas, relógio, Marcar) ficam na **mesma linha**
 
 Os PINs conhecidos ficam neste PC para abrir rápido. Se o PIN não está na lista, o Zap pergunta na hora para a loja. A lista sozinha não recusa ninguém. A loja é relida uma vez por dia.
 
-A busca mostra a foto quando a conversa já tem. Se a conversa existe e a foto ainda não chegou, pede no máximo 3 por vez. Cadastro sem conversa continua só com a letra.
+A busca mostra a foto quando o arquivo já está guardado. A busca e a lista não pedem foto. A foto entra quando chega ou sai mensagem, uma por vez. Se o arquivo sumiu, a próxima mensagem pede de novo. Cadastro sem conversa continua só com a letra.
 
 Marcar várias: a barra fica na coluna da lista, escura, e a conversa marcada fica verde-escuro (o texto continua legível).
 
