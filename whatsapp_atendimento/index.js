@@ -169,16 +169,28 @@ function headersJson() {
 }
 
 async function post(url, body) {
-  const r = await fetch(BASE + url, {
-    method: "POST",
-    headers: headersJson(),
-    body: JSON.stringify(body || {}),
-  });
-  if (!r.ok) {
-    const t = await r.text();
-    throw new Error(`HTTP ${r.status} ${url} ${t.slice(0, 180)}`);
+  let ultimo = null;
+  for (let tentativa = 0; tentativa < 4; tentativa++) {
+    try {
+      const r = await fetch(BASE + url, {
+        method: "POST",
+        headers: headersJson(),
+        body: JSON.stringify(body || {}),
+      });
+      if (!r.ok) {
+        const t = await r.text();
+        throw new Error(`HTTP ${r.status} ${url} ${t.slice(0, 180)}`);
+      }
+      return r.json().catch(() => ({}));
+    } catch (e) {
+      ultimo = e;
+      const msg = String((e && e.message) || e);
+      const rede = /fetch failed|ECONNRESET|ECONNREFUSED|socket|network/i.test(msg);
+      if (!rede || tentativa === 3) throw e;
+      await new Promise((ok) => setTimeout(ok, 350 * (tentativa + 1)));
+    }
   }
-  return r.json().catch(() => ({}));
+  throw ultimo;
 }
 
 async function get(url) {
@@ -729,6 +741,7 @@ function lerArchivedFlag(ch) {
   return null;
 }
 
+let arquivoFila = Promise.resolve();
 function avisarArquivoZap(ch) {
   const archived = lerArchivedFlag(ch);
   if (archived === null) return;
@@ -749,13 +762,16 @@ function avisarArquivoZap(ch) {
   const lid = raw.endsWith("@lid") ? raw : lidDePhone(phone || raw);
   const tel = telefoneDeJid(phone || raw);
   console.log(archived ? "Arquivo no Zap:" : "Saiu do arquivo no Zap:", phone || lid || raw);
-  post("/api/atendimento-whatsapp/bridge/arquivo/", {
+  const corpoArquivo = {
     jid: phone || raw,
     jid_lid: lid || "",
     telefone: tel || "",
     arquivada: !!archived,
     operador: "WhatsApp",
-  }).catch((e) => console.error("arquivo zap->agro:", e.message || e));
+  };
+  arquivoFila = arquivoFila
+    .then(() => post("/api/atendimento-whatsapp/bridge/arquivo/", corpoArquivo))
+    .catch((e) => console.error("arquivo zap->agro:", e.message || e));
 }
 
 /** Coleções do Zap que trazem arquivar/fixar/mute entre aparelhos. */
