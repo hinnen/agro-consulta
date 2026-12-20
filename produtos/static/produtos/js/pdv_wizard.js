@@ -1701,12 +1701,14 @@
             var rows = Array.isArray(payload && payload.produtos) ? payload.produtos : wizardProductCatalog;
             var ver = String((payload && payload.catalog_version) || '');
             if (!rows.length || ver === 'catalogo-full-off') return;
+            /* Carimbo só vale para a lista que está carregada. Lista diferente grava sem carimbo. */
+            var stampSave = rows === wizardProductCatalog ? String(wizardCatalogCarimbo || '') : '';
             localStorage.setItem(
                 PDV_SHARED_CATALOG_LS_KEY,
                 JSON.stringify({
                     saved_at: Date.now(),
                     catalog_version: ver,
-                    catalog_updated_at: (payload && payload.catalog_updated_at) || '',
+                    catalog_updated_at: stampSave,
                     produtos: rows,
                 })
             );
@@ -1766,15 +1768,16 @@
                         return map[k];
                     }));
                     catalogReady = wizardProductCatalog.length > 0;
+                    marcarWizardCatalogCarimbo(d.catalog_updated_at || '');
                     salvarWizardCatalogSharedCache({
                         produtos: wizardProductCatalog,
                         catalog_version: d.catalog_version || '',
-                        catalog_updated_at: d.catalog_updated_at || '',
                     });
                     return;
                 }
                 if (Array.isArray(d.produtos) && d.produtos.length) {
                     aplicarWizardCatalogRows(d.produtos, silent);
+                    marcarWizardCatalogCarimbo(d.catalog_updated_at || '');
                     salvarWizardCatalogSharedCache(d);
                 }
             })
@@ -1834,8 +1837,7 @@
                 var shared = lerWizardCatalogSharedCache();
                 salvarWizardCatalogSharedCache({
                     produtos: wizardProductCatalog,
-                    catalog_version: (shared && shared.catalog_version) || '',
-                    catalog_updated_at: (shared && shared.catalog_updated_at) || '',
+                    catalog_version: (shared && shared.catalog_version) || wizardCatalogCarimbo || 'local',
                 });
             } catch (_) {}
             if (clearQueue) {
@@ -1889,10 +1891,10 @@
             })
             .then(function (data) {
                 aplicarWizardCatalogRows(Array.isArray(data.produtos) ? data.produtos : [], false);
+                marcarWizardCatalogCarimbo(data.catalog_updated_at || '');
                 salvarWizardCatalogSharedCache({
                     produtos: wizardProductCatalog,
                     catalog_version: data.catalog_version || '',
-                    catalog_updated_at: data.catalog_updated_at || '',
                 });
             });
     }
@@ -1960,7 +1962,6 @@
                 salvarWizardCatalogSharedCache({
                     produtos: wizardProductCatalog,
                     catalog_version: d.catalog_version || '',
-                    catalog_updated_at: d.catalog_updated_at || '',
                 });
                 var q = dom.productSearch ? String(dom.productSearch.value || '').trim() : '';
                 if (q && typeof runProductSearch === 'function') {
@@ -12092,8 +12093,7 @@
             var shared = lerWizardCatalogSharedCache();
             salvarWizardCatalogSharedCache({
                 produtos: wizardProductCatalog,
-                catalog_version: (shared && shared.catalog_version) || '',
-                catalog_updated_at: (shared && shared.catalog_updated_at) || '',
+                catalog_version: (shared && shared.catalog_version) || wizardCatalogCarimbo || 'local',
             });
         } catch (_) {}
         try {
@@ -20032,6 +20032,44 @@
         }
     }
 
+    window.addEventListener('storage', function (ev) {
+        if (ev.key === 'agro_pdv_promocoes_bump_v1') {
+            recarregarPromocoesPdv(true);
+            return;
+        }
+        if (ev.key !== PDV_PATCH_QUEUE_KEY && ev.key !== PDV_SHARED_CATALOG_LS_KEY) return;
+        if (!wizardProductCatalog.length) return;
+        clearTimeout(wizardStoragePatchTimer);
+        wizardStoragePatchTimer = setTimeout(function () {
+            if (agroWizardAplicarFilaPatchLocal(true)) return;
+            if (ev.key !== PDV_SHARED_CATALOG_LS_KEY) return;
+            try {
+                var cached = lerWizardCatalogSharedCache();
+                if (!cached || !cached.produtos.length) return;
+                aplicarWizardCatalogRows(cached.produtos, true);
+                marcarWizardCatalogCarimbo(cached.catalog_updated_at || '');
+            } catch (_) {}
+        }, 40);
+    });
+
+    if (window.__AGRO_PDV_CATALOG_TEST__) {
+        window.AgroPdvCatalogTest = {
+            aplicar: function (rows, stamp) {
+                aplicarWizardCatalogRows(rows, true);
+                marcarWizardCatalogCarimbo(stamp || '');
+            },
+            salvar: salvarWizardCatalogSharedCache,
+            patchLocal: agroWizardAplicarFilaPatchLocal,
+            urlSlim: urlWizardCatalogSlim,
+            carimbo: function () { return wizardCatalogCarimbo; },
+            catalogo: function () { return wizardProductCatalog; },
+            storage: function (key) {
+                window.dispatchEvent(new StorageEvent('storage', { key: key }));
+            },
+        };
+        return;
+    }
+
     State.subscribe(renderAll);
     bindEvents();
     window.addEventListener('resize', onAutocompleteViewportChange);
@@ -20128,25 +20166,6 @@
             }, 45000);
         }, 1200);
     }
-
-    window.addEventListener('storage', function (ev) {
-        if (ev.key === 'agro_pdv_promocoes_bump_v1') {
-            recarregarPromocoesPdv(true);
-            return;
-        }
-        if (ev.key !== PDV_PATCH_QUEUE_KEY && ev.key !== PDV_SHARED_CATALOG_LS_KEY) return;
-        if (!wizardProductCatalog.length) return;
-        clearTimeout(wizardStoragePatchTimer);
-        wizardStoragePatchTimer = setTimeout(function () {
-            if (agroWizardAplicarFilaPatchLocal(true)) return;
-            if (ev.key !== PDV_SHARED_CATALOG_LS_KEY) return;
-            try {
-                var cached = lerWizardCatalogSharedCache();
-                if (!cached || !cached.produtos.length) return;
-                aplicarWizardCatalogRows(cached.produtos, true);
-            } catch (_) {}
-        }, 40);
-    });
 
     document.addEventListener('visibilitychange', function () {
         if (!document.hidden) {
