@@ -4810,6 +4810,11 @@ def enviar_loja(
     # Loja mandou do Zap em conversa Resolvida → volta pra Ativas + desarquiva no oficial.
     if m is not None and getattr(conv, "arquivada", False):
         reabrir_conversa(int(conv.pk), sync_zap=True)
+    if m is not None:
+        try:
+            agendar_foto_do_contato(conv)
+        except Exception:
+            pass
     return m, ""
 
 
@@ -5728,13 +5733,41 @@ def _foto_no_disco(conv: WhatsAppConversaAgro) -> bool:
 
 
 def lembrar_fotos_da_busca(itens: list[dict]) -> None:
-    """A busca não pede foto. A foto entra quando o cliente manda mensagem."""
+    """A busca não pede foto. A foto entra na mensagem do cliente ou no envio da loja."""
     return
 
 
 def listar_fotos_pendentes(*, limit: int = 25) -> list[dict]:
-    """Não varre a lista. Foto só quando o cliente manda mensagem e ainda não há arquivo."""
-    return []
+    """Não varre a lista. Devolve no máximo uma foto pedida na mensagem, se ainda não há arquivo."""
+    if zapi_ativo():
+        return []
+    teto = 1
+    try:
+        teto = max(1, min(1, int(limit or 1)))
+    except (TypeError, ValueError):
+        teto = 1
+    saida: list[dict] = []
+    with _foto_ponte_lock:
+        pendentes = list(_foto_ponte_fila)
+    for pk in pendentes:
+        if len(saida) >= teto:
+            break
+        conv = WhatsAppConversaAgro.objects.filter(pk=pk).first()
+        if conv is None or _foto_no_disco(conv):
+            with _foto_ponte_lock:
+                _foto_ponte_na_fila.discard(pk)
+                if pk in _foto_ponte_fila:
+                    _foto_ponte_fila.remove(pk)
+            continue
+        saida.append(
+            {
+                "id": conv.pk,
+                "jid": conv.jid or "",
+                "telefone": conv.telefone or "",
+                "jid_lid": conv.jid_lid or "",
+            }
+        )
+    return saida
 
 
 def marcar_enviadas(ids: list[int], *, erro: str = "", wa_id: str = "", ack: int = 1) -> int:
@@ -6342,6 +6375,29 @@ def _rodar_fila_foto_zapi() -> None:
                 _foto_zapi_falhou_em[pk] = _tempo.monotonic()
 
 
+_foto_ponte_lock = threading.Lock()
+_foto_ponte_fila: list[int] = []
+_foto_ponte_na_fila: set[int] = set()
+
+
+def agendar_foto_do_contato(conv: WhatsAppConversaAgro | None) -> None:
+    """Pede uma foto se ainda não houver arquivo. Z-API quando ligada; senão a ponte."""
+    if conv is None or _foto_no_disco(conv):
+        return
+    if zapi_ativo():
+        agendar_foto_perfil_zapi(conv)
+        return
+    try:
+        pk = int(conv.pk)
+    except (TypeError, ValueError):
+        return
+    with _foto_ponte_lock:
+        if pk in _foto_ponte_na_fila:
+            return
+        _foto_ponte_na_fila.add(pk)
+        _foto_ponte_fila.append(pk)
+
+
 def agendar_foto_perfil_zapi(conv: WhatsAppConversaAgro | None) -> None:
     """Uma foto por vez, só se ainda não houver arquivo guardado."""
     global _foto_zapi_rodando
@@ -6399,8 +6455,18 @@ def processar_entrada(*args, **kwargs):
                 recente = True
         if recente:
             try:
-                agendar_foto_perfil_zapi(getattr(msg, "conversa", None))
+                agendar_foto_do_contato(getattr(msg, "conversa", None))
             except Exception:
                 pass
+    elif (
+        msg is not None
+        and kwargs.get("de_mim")
+        and not kwargs.get("historico")
+        and err != "duplicada"
+    ):
+        try:
+            agendar_foto_do_contato(getattr(msg, "conversa", None))
+        except Exception:
+            pass
     return msg, err
 

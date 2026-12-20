@@ -1338,7 +1338,7 @@ def api_atendimento_whatsapp_bridge_saida(request):
     except (TypeError, ValueError):
         poll_seg = 10
     sync_hora = str(cfg.get("sync_agenda_fotos_hora") or "00:00").strip()[:5] or "00:00"
-    # A lista não pede foto. A Z-API busca uma por vez quando o cliente manda mensagem.
+    # A lista não pede foto. Uma por vez, só depois de mensagem e se ainda não há arquivo.
     fotos = listar_fotos_pendentes(limit=1)
     return JsonResponse(
         {

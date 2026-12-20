@@ -2446,3 +2446,30 @@ class FotoPerfilZapiTests(TestCase):
         b.refresh_from_db()
         self.assertTrue(a.foto_perfil)
         self.assertTrue(b.foto_perfil)
+
+    def test_envio_da_loja_pede_foto_se_ainda_nao_tem(self):
+        from produtos.atendimento_whatsapp_util import (
+            enviar_loja,
+            listar_fotos_pendentes,
+        )
+
+        conv = WhatsAppConversaAgro.objects.create(
+            jid="5511999000106@s.whatsapp.net",
+            telefone="5511999000106",
+            nome="Envio",
+        )
+        outra = WhatsAppConversaAgro.objects.create(
+            jid="5511999000107@s.whatsapp.net",
+            telefone="5511999000107",
+            nome="Parada",
+        )
+        with patch("produtos.atendimento_whatsapp_util.zapi_ativo", return_value=False):
+            self.assertEqual(listar_fotos_pendentes(limit=80), [])
+            msg, err = enviar_loja(conversa_id=conv.pk, texto="Oi", autor="Loja")
+            self.assertIsNotNone(msg, err)
+            pend = listar_fotos_pendentes(limit=80)
+            self.assertEqual(len(pend), 1)
+            self.assertEqual(pend[0]["id"], conv.pk)
+            self.assertNotEqual(pend[0]["id"], outra.pk)
+            enviar_loja(conversa_id=conv.pk, texto="Oi de novo", autor="Loja")
+            self.assertEqual(len(listar_fotos_pendentes(limit=80)), 1)
