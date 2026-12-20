@@ -2,7 +2,7 @@
 
 **No ar (20/12 · v27.26.282):** lista de clientes do PDV em lote. Corte `4c7cd32d` sobre `84577002`. Render Live **16:13 (São Paulo)**. Sem migrate. Volta `84577002`. Ver CHECKPOINT.
 
-**Só no teste (20/12):** catálogo do PDV não baixa a lista de novo se nada mudou. Alteração parcial tira o carimbo; a carga seguinte recupera o preço do servidor. Loja continua **v27.26.282**. Ver CHECKPOINT.
+**Suspenso (20/12):** otimização do catálogo do PDV. Busca comum pode tirar o carimbo e baixar a lista inteira de novo. Trabalho da v27.26.290 fica guardado. Sem correção nova. Loja continua **v27.26.282**. Ver CHECKPOINT.
 
 **Leitura (19/12):** não ler este arquivo inteiro. Só a linha de status mais recente, §0, §1, o módulo no §2 e as palavras-chave §3. Ver `modo-economico.mdc`.
 

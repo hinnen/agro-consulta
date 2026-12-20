@@ -1740,13 +1740,13 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 🟡 Só no teste — Catálogo PDV sem baixar de novo · 20/12
+### ⏸️ Suspenso — Catálogo PDV sem baixar de novo · 20/12
 
 | Pacote | Status | Migrate | O quê |
 | ------ | ------ | ------- | ----- |
-| **PDV-SLIM-INALTERADO-2012** | 🟡 **só no teste** | **NÃO** | Resposta curta se o catálogo não mudou. Alteração parcial sem confirmação do servidor tira o carimbo. Só catálogo confirmado pelo servidor mantém carimbo. Prova local: patch atrasado (preço 9) e carga seguinte voltou ao preço 15. Commit `2ae72523` · VERSION **27.26.289**. Loja ainda não tem isso. |
+| **PDV-SLIM-INALTERADO-2012** | ⏸️ **suspenso** | **NÃO** | A sincronização do carimbo foi corrigida, mas busca comum de produto pode invalidar o carimbo e baixar a lista inteira de novo. Isso pode piorar o desempenho. Trabalho guardado na **v27.26.290** (`bd3d4d8e`) para aproveitamento futuro. Sem correção nova. Fora do checklist de envio. Loja continua **v27.26.282**. |
 
-**Não é loja.** Sem migration. Sem push `producao`.
+**Não é loja.** Sem migration. Sem push `producao`. Aguardar a próxima otimização do PDV.
 
 ### ✅ No ar — Lista de clientes do PDV em lote · 20/12 · **v27.26.282** @ `4c7cd32d`
 
