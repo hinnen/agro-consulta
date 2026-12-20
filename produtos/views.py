@@ -33793,6 +33793,23 @@ def _linhas_pessoas_erp_list(lst):
     return out
 
 
+def _mapa_cartao_ativo_por_cliente(cliente_ids) -> dict:
+    """Um cartão ativo por cliente, o mais recente — mesmo critério de _codigo_cartao_ativo."""
+    ids = [pk for pk in cliente_ids if pk]
+    if not ids:
+        return {}
+    from produtos.models import ClienteCartaoAgro
+
+    mapa = {}
+    for cliente_id, codigo in (
+        ClienteCartaoAgro.objects.filter(cliente_id__in=ids, ativo=True)
+        .order_by("-criado_em")
+        .values_list("cliente_id", "codigo")
+    ):
+        mapa.setdefault(cliente_id, codigo or "")
+    return mapa
+
+
 def _codigo_cartao_ativo(cliente_pk) -> str:
     if not cliente_pk:
         return ""
@@ -33994,8 +34011,9 @@ def api_list_customers(request):
     cached = cache.get(API_LIST_CUSTOMERS_CACHE_KEY)
     if cached is not None:
         return JsonResponse(cached)
-    qs = ClienteAgro.objects.filter(ativo=True).order_by("nome")[:8000]
-    merged = [_linha_clienteagro_pdv(c) for c in qs]
+    clientes = list(ClienteAgro.objects.filter(ativo=True).order_by("nome")[:8000])
+    mapa_cartao = _mapa_cartao_ativo_por_cliente([c.pk for c in clientes])
+    merged = [_linha_clienteagro_pdv(c, mapa_cartao.get(c.pk, "")) for c in clientes]
     payload = {"clientes": merged}
     if settings.DEBUG:
         payload["contagem_fontes"] = {

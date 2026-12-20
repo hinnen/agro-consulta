@@ -1740,6 +1740,14 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### 🟡 Só no teste — Lista de clientes do PDV em lote · 20/12
+
+| Pacote | Status | Migrate | O quê |
+| ------ | ------ | ------- | ----- |
+| **PDV-CLIENTES-LOTE-2012** | 🟡 **só no teste** | **NÃO** | A lista completa de clientes busca o cartão de uma vez, não um por cliente. JSON, ordem, cache de 45 s e limpeza do cache iguais. Prova local: 11 clientes, consultas 12 → 2; cache continua sem consulta. `manage.py test` neste ambiente não sobe por conflito antigo de migration. |
+
+**Não é loja.** Sem tela nova. Sem pagamento, estoque ou banco da loja.
+
 ### 🟡 Só no teste — Leitura econômica · 19/12
 
 | Pacote | Status | Migrate | O quê |

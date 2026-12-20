@@ -2,6 +2,8 @@
 
 **Leitura (19/12):** não ler este arquivo inteiro. Só a linha de status mais recente, §0, §1, o módulo no §2 e as palavras-chave §3. Ver `modo-economico.mdc`.
 
+**Só no teste (20/12):** lista de clientes do PDV busca o cartão em lote. JSON e cache iguais. Sem migrate. Loja continua **v27.26.281**. Ver CHECKPOINT.
+
 **Só no teste (19/12):** leitura econômica — roteiro e CHECKPOINT por trecho; no máximo 1 worker, perguntando antes. Sem migrate. Loja continua **v27.26.281**. Ver CHECKPOINT.
 
 **No ar (19/12b · v27.26.281):** pacote foto — não some ao salvar · quadrado sem corte · PDV mostra foto · miniatura Cadastro · antigas inteiras na leitura. Corte `84577002` sobre `24b3d170`. Render `dep-dcjb860ae00c73a9rld0` Live **13:43 (São Paulo)**. Sem migrate. `/healthz` 200. PDV **v27.26.281**. Ctrl+F5. Ver CHECKPOINT.
