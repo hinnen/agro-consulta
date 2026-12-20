@@ -6,6 +6,8 @@ Vale no Cursor da nuvem e no Cursor instalado. Renan chama o detalhe com `@Zap-d
 
 Atualizado **20/12/2026**.
 
+20/12 ~14:24: no ensaio, a foto não voltou depois do envio «teste» e do «Oi» das 14:21. O ensaio pediu a foto e a ponte pulou, porque já tinha baixado essa foto antes. A ponte do ensaio passou a buscar de novo quando o arquivo não está guardado. A foto voltou na prova e foi apagada outra vez. Contato com a letra. Conversa não apagada. Ponte no `554797691403`. PC2 não mexido. Loja não mudou. Eu não mandei mensagem. Falta o Renan testar de novo.
+
 20/12 ~14:20: no ensaio, a foto passa a ser pedida também quando a loja envia, se o contato ainda não tiver arquivo. Uma por vez. Continua quando o cliente escreve. A lista não pede foto. A conferência da meia-noite não foi religada. Contato `@RenanHinnen` (`13997851403`) ficou sem foto salva e com a letra. Conversa não apagada. Ponte conectada no `554797691403` e o ensaio voltou a receber. 8011 religada. Túnel 200. PC2 não mexido. Loja não mudou. Eu não mandei mensagem. Falta o Renan enviar pelo ensaio e ver se a foto aparece.
 
 20/12 ~14:08: no ensaio, o QR foi aberto a pedido. A sessão anterior ficou guardada na pasta do ensaio. A tela do ensaio mostra o QR e Desconectado. Ainda não foi lido. Conversa não apagada. PC2 não mexido. Loja não mudou.

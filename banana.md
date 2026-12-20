@@ -1305,8 +1305,8 @@ Rotas: `backup-completo.xlsx` Â· `backup-abertos.zip` Â· `congelamento-statu
 | **Pedido** | Só o ensaio. A foto carrega também quando a loja envia, se ainda não houver arquivo. Continua quando o cliente escreve. Uma por vez. Não varrer a lista. Não mostrar o link. Não religar a conferência da meia-noite. Busca em lote fica para depois. Loja não muda. |
 | **Onde** | Só ensaio, `zap-teste`, pasta `E:\projetos\zap teste\agro-consulta`. PC2 **não** mexido. |
 | **O que mudou** | Mensagem do cliente ou envio da loja, sem foto guardada, pede uma foto. No ensaio a ponte busca. A tela só usa o arquivo local. A lista e a busca não pedem foto. |
-| **No ar** | 8011 religada. Túnel 200. Ponte no `554797691403`. Em 20/12 ~14:14 (Brasília) o ensaio voltou a receber. Contato `@RenanHinnen` (`13997851403`): foto salva apagada de novo; conversa ficou com 83 mensagens; a tela mostra a letra `@`. Tela pediu PIN. Eu não mandei mensagem. |
-| **Falta** | Renan envia uma mensagem pelo ensaio para esse contato e confere se a foto aparece. Busca em lote ainda não. Loja continua como está. |
+| **No ar** | Ponte do ensaio religada no `554797691403`. Em 20/12 ~14:21 o envio «teste» e o «Oi» entraram, mas a foto não voltou. O ensaio pediu a foto; a ponte pulou porque já tinha baixado antes. Corrigido só no ensaio. A foto voltou na prova e foi apagada de novo. Contato `@RenanHinnen` (`13997851403`) está com a letra `@`. Conversa ficou. Tela pediu PIN. Eu não mandei mensagem. |
+| **Falta** | Renan testa de novo: envia para esse contato e confere se a foto aparece. Busca em lote ainda não. Loja continua como está. |
 
 ### Zap ensaio — reação de status e de conversa · 19/12/2026
 

@@ -1452,10 +1452,14 @@ function agendarFotoPerfil(jid, extra) {
   const lid = String((extra && extra.jid_lid) || "");
   if (!ehChatPrivado(j) && !lid.endsWith("@lid")) return;
   const chave = j || lid;
+  const forcar = !!(extra && extra.forcar);
   const ja = fotosJaBaixadas.has(chave) || fotosJaBaixadas.has(j) || (lid && fotosJaBaixadas.has(lid));
-  if (ja && !(extra && extra.forcar)) return;
+  if (ja && !forcar) return;
   const prox = fotoProximaTentativa.get(chave) || 0;
-  if (Date.now() < prox) return;
+  const falta = prox - Date.now();
+  // Pedido do Zap: o arquivo sumiu. A trava longa de "já baixou" não vale.
+  // Só segura se a busca desta foto ainda está em andamento.
+  if (falta > 0 && (!forcar || falta <= 3 * 60 * 1000)) return;
   // trava curta enquanto baixa (anti-spam do poll)
   fotoProximaTentativa.set(chave, Date.now() + 60 * 1000);
   fotoFila = fotoFila
