@@ -1049,6 +1049,7 @@
     );
     var wizardProductCatalog = [];
     var catalogReady = false;
+    var wizardCatalogCarimbo = '';
     var catalogLoadPromise = null;
     var WIZARD_FOCUS_DELTA_MIN_MS = 5 * 60 * 1000;
     var wizardCatalogBootAt = 0;
@@ -1714,7 +1715,11 @@
             if (!wizardProductCatalog.length) return;
             sessionStorage.setItem(
                 CATALOG_STORAGE_KEY,
-                JSON.stringify({ produtos: wizardProductCatalog, t: Date.now() })
+                JSON.stringify({
+                    produtos: wizardProductCatalog,
+                    catalog_updated_at: wizardCatalogCarimbo || '',
+                    t: Date.now()
+                })
             );
         } catch (err3) {}
     }
@@ -1895,10 +1900,13 @@
     function urlWizardCatalogSlim() {
         var u = '/api/pdv/catalogo-slim/';
         if (!wizardProductCatalog.length) return u;
-        var shared = lerWizardCatalogSharedCache();
-        var stamp = shared && shared.catalog_updated_at ? String(shared.catalog_updated_at) : '';
+        var stamp = String(wizardCatalogCarimbo || '');
         if (!stamp) return u;
         return u + '?catalog_updated_at=' + encodeURIComponent(stamp);
+    }
+
+    function marcarWizardCatalogCarimbo(stamp) {
+        wizardCatalogCarimbo = String(stamp || '');
     }
 
     function fetchWizardCatalogSlim() {
@@ -1912,6 +1920,7 @@
                 if (d && d.unchanged && wizardProductCatalog.length) return true;
                 if (d && Array.isArray(d.produtos) && d.produtos.length) {
                     aplicarWizardCatalogRows(d.produtos, false);
+                    marcarWizardCatalogCarimbo(d.catalog_updated_at || '');
                     salvarWizardCatalogSharedCache(d);
                     return true;
                 }
@@ -1947,6 +1956,7 @@
                 /* Pacote curto demais: não apaga a lista do caixa. */
                 if (wizardProductCatalog.length > 200 && vivos.length * 2 < wizardProductCatalog.length) return;
                 aplicarWizardCatalogRows(vivos, true);
+                marcarWizardCatalogCarimbo(d.catalog_updated_at || '');
                 salvarWizardCatalogSharedCache({
                     produtos: wizardProductCatalog,
                     catalog_version: d.catalog_version || '',
@@ -1990,6 +2000,7 @@
                 var parsed = JSON.parse(raw);
                 if (parsed && Array.isArray(parsed.produtos) && parsed.produtos.length) {
                     if (aplicarWizardCatalogRows(parsed.produtos, true)) {
+                        marcarWizardCatalogCarimbo(parsed.catalog_updated_at || '');
                         agroWizardAplicarFilaPatchLocal(true);
                         var shared = lerWizardCatalogSharedCache();
                         syncWizardCatalogDelta(shared && shared.catalog_version ? shared.catalog_version : '');
@@ -2003,6 +2014,7 @@
         var sharedCache = lerWizardCatalogSharedCache();
         if (sharedCache && sharedCache.produtos.length) {
             aplicarWizardCatalogRows(sharedCache.produtos, true);
+            marcarWizardCatalogCarimbo(sharedCache.catalog_updated_at || '');
             agroWizardAplicarFilaPatchLocal(true);
             syncWizardCatalogDelta(sharedCache.catalog_version || '');
             reconciliarWizardCatalogoInativosSlim();
@@ -2027,6 +2039,7 @@
             .then(function (d) {
                 if (d && Array.isArray(d.produtos) && d.produtos.length) {
                     aplicarWizardCatalogRows(d.produtos, false);
+                    marcarWizardCatalogCarimbo(d.catalog_updated_at || '');
                     salvarWizardCatalogSharedCache(d);
                     return;
                 }

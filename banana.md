@@ -1744,7 +1744,7 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 | Pacote | Status | Migrate | O quê |
 | ------ | ------ | ------- | ----- |
-| **PDV-SLIM-INALTERADO-2012** | 🟡 **só no teste** | **NÃO** | Se o catálogo não mudou, o PDV pergunta e recebe resposta curta, sem baixar a lista de novo. Preço, foto e inativo continuam quando o carimbo muda. Busca por nome, GM, barras e balança fica na lista local. Loja ainda baixa 3.672 produtos, cerca de 2,5 MB. |
+| **PDV-SLIM-INALTERADO-2012** | 🟡 **só no teste** | **NÃO** | Se o catálogo não mudou, o PDV recebe resposta curta. O carimbo fica preso à lista carregada, não ao cache de outra aba. Sem carimbo, baixa a lista. Loja ainda não tem isso. |
 
 **Não é loja.** Sem migration. Sem push `producao`.
 

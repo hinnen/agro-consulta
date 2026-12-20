@@ -100,6 +100,31 @@ def main():
     check(data_changed["produtos"][0].get("codigo") == "GM0", "código GM permanece")
     check(data_changed["produtos"][0].get("preco_venda") == 10.5, "preço permanece")
 
+    body2 = dict(body)
+    body2["catalog_updated_at"] = "2026-12-20T13:00:00+00:00"
+    body2["produtos"] = [
+        {
+            "id": "1",
+            "nome": "Produto novo",
+            "codigo": "GM999",
+            "codigo_barras": "789999",
+            "preco_venda": 12.0,
+            "imagem": "/api/produtos/foto/1",
+        }
+    ]
+    cache.set(chave_cache_catalogo_slim_pdv(hoje), body2, timeout=1800)
+    depois = api_pdv_catalogo_slim(
+        rf.get("/api/pdv/catalogo-slim/", {"catalog_updated_at": stamp})
+    )
+    mudou = json.loads(depois.content)
+    check(mudou.get("unchanged") is not True, "carimbo novo não responde inalterado")
+    check(mudou["produtos"][0]["preco_venda"] == 12.0, "preço novo chega")
+    check(mudou["produtos"][0]["codigo"] == "GM999", "código novo chega")
+    check(mudou["produtos"][0]["imagem"] == "/api/produtos/foto/1", "foto nova chega")
+    check(all(p["id"] != "0" for p in mudou["produtos"]), "produto inativado sai da lista")
+    sem = api_pdv_catalogo_slim(rf.get("/api/pdv/catalogo-slim/"))
+    check(len(json.loads(sem.content).get("produtos") or []) == 1, "sem carimbo recebe a lista")
+
     js = open(os.path.join(ROOT, "produtos/static/produtos/js/pdv_wizard.js"), encoding="utf-8").read()
     check("function urlWizardCatalogSlim" in js, "PDV monta URL com carimbo")
     check("d.unchanged" in js, "PDV aceita resposta inalterada")
