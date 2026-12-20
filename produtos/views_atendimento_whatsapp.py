@@ -462,7 +462,38 @@ def api_atendimento_whatsapp_conversas(request):
         limit = int(request.GET.get("limit") or 80)
     except (TypeError, ValueError):
         limit = 80
-    return JsonResponse({"ok": True, "conversas": listar_conversas(loja=loja, limit=limit)})
+    from produtos.atendimento_whatsapp_fila import chave_digitacao, digitacoes
+
+    try:
+        offset = min(2**31 - 1, max(0, int(request.GET.get("offset") or 0)))
+    except (TypeError, ValueError):
+        offset = 0
+    rows = listar_conversas(loja=loja, limit=limit, offset=offset)
+    sinais = digitacoes([row["id"] for row in rows])
+    for row in rows:
+        row["equipe"] = sinais.get(chave_digitacao(row["id"]))
+    return JsonResponse({"ok": True, "conversas": rows})
+
+
+@login_required_zap_api
+@require_POST
+def api_atendimento_whatsapp_digitacao(request):
+    from produtos.atendimento_whatsapp_fila import sinalizar_digitacao
+    from produtos.models import WhatsAppConversaAgro
+    from produtos.pdv_transf_loja_util import peek_operador_pdv
+
+    data = _json_body(request)
+    if not isinstance(data, dict):
+        return JsonResponse({"ok": False}, status=400)
+    cid, aba = data.get("conversa_id"), data.get("aba")
+    if type(cid) is not int or not 0 < cid < 2**63 or not isinstance(aba, str) or not 8 <= len(aba) <= 64:
+        return JsonResponse({"ok": False}, status=400)
+    if not WhatsAppConversaAgro.objects.filter(pk=cid, arquivada=False).exists():
+        return JsonResponse({"ok": False}, status=404)
+    _, operador = peek_operador_pdv(request)
+    nome = operador or getattr(request, "agro_wa_sistapp_operador", "") or "Outro atendente"
+    sinalizar_digitacao(cid, aba, nome[:40])
+    return JsonResponse({"ok": True})
 
 
 @login_required_zap_api
@@ -508,10 +539,12 @@ def api_atendimento_whatsapp_mensagens(request):
             }
         )
     from produtos.atendimento_whatsapp_bot_config import carregar_bot_leve
+    from produtos.atendimento_whatsapp_fila import chave_digitacao, digitacoes
 
     return JsonResponse(
         {
             "ok": True,
+            "equipe": digitacoes([cid]).get(chave_digitacao(cid)),
             "mensagens": listar_mensagens(conversa_id=cid, after_id=after_id, limit=limit),
             "audio_texto_id": _id_audio_texto(carregar_bot_leve()),
         }

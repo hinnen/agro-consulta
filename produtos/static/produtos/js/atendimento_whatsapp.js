@@ -24,7 +24,7 @@
   var ultimaTrocaCel = {};
   var AVISO_FOLGA_MS = 50 * 60 * 1000;
   var AVISO_KEY = 'agro_wa_cel_aviso_v1';
-  /** Loja do PC p/ badge+bip Esperando: centro (padrão) | vila | todas */
+  /** Loja do PC para prioridade e som. A fila visível é sempre compartilhada. */
   var AREA_PC_KEY = 'agro_wa_pc_area_v1';
   var ESPERA_AVISO_KEY = 'agro_wa_pc_espera_aviso_v1';
   /**
@@ -420,7 +420,7 @@
   }
 
   function lerAreaPc() {
-    /* Celular não tem seletor Loja: conta/filtra Todas (Centro+Vila). PC: padrão Centro. */
+    /* Celular não tem seletor Loja: mostra Todas (Centro+Vila). PC: padrão Centro. */
     if (ehCel) return 'todas';
     try {
       var raw = localStorage.getItem(AREA_PC_KEY);
@@ -466,8 +466,8 @@
   function totEsperandoArea(esp) {
     esp = esp || {};
     var area = lerAreaPc();
-    if (area === 'centro') return parseInt(esp.centro || 0, 10) || 0;
-    if (area === 'vila') return parseInt(esp.vila || 0, 10) || 0;
+    if (area === 'centro') return Number(esp.alerta_centro ?? esp.centro) || 0;
+    if (area === 'vila') return Number(esp.alerta_vila ?? esp.vila) || 0;
     return parseInt(esp.todas || 0, 10) || 0;
   }
 
@@ -630,8 +630,8 @@
     if (btn) {
       btn.textContent = mudo ? 'Ativar som' : 'Silenciar';
       btn.title = mudo
-        ? 'Ativar som de Esperando (a cada ' + intervaloTxt + ')'
-        : 'Silenciar som de Esperando (a cada ' + intervaloTxt + ')';
+        ? 'Ativar som de A responder (a cada ' + intervaloTxt + ')'
+        : 'Silenciar som de A responder (a cada ' + intervaloTxt + ')';
       btn.setAttribute('aria-pressed', mudo ? 'true' : 'false');
       btn.classList.toggle('is-mudo', mudo);
     }
@@ -659,22 +659,63 @@
     var nEsp = totEsperandoArea(esp);
     lastEsperando = nEsp;
     /* Badge PWA também no celular; bip/pisca/mudo ficam só no computador. */
-    aplicarBadgeIcone(nEsp);
+    aplicarBadgeIcone(Number(esp.todas) || 0);
     if (ehCel) return;
     syncBipEspera(nEsp);
     syncPiscaEspera(nEsp);
     pintarCtrlEspera();
   }
 
-  function filtrarEsperaPorArea(rows) {
-    if (loja !== 'espera') return rows || [];
-    var area = lerAreaPc();
-    if (area === 'todas') return rows || [];
-    return (rows || []).filter(function (c) {
-      var l = String((c && c.loja) || '');
-      if (area === 'vila') return l === 'vila';
-      return l === 'centro' || l === 'pendente' || l === '';
-    });
+  function grupoFila(c, area) {
+    if (c.espera_seg >= 600) return 0;
+    if (area === 'todas') return 1;
+    // O Centro continua responsável por quem ainda não escolheu loja.
+    return (c.loja === 'vila' ? 'vila' : 'centro') === area ? 1 : 2;
+  }
+
+  function tempoFila(seg) {
+    var min = Math.floor(seg / 60);
+    if (min < 1) return '< 1 min';
+    if (min < 60) return min + ' min';
+    var h = Math.floor(min / 60);
+    if (h >= 24) return Math.floor(h / 24) + ' d ' + (h % 24) + ' h';
+    return h + ' h' + (min % 60 ? ' ' + min % 60 + ' min' : '');
+  }
+
+  function tituloFila(grupo, area) {
+    if (!grupo) return 'Precisa de apoio · 10 min ou mais';
+    if (area === 'todas') return 'Centro e Vila';
+    if (grupo === 1) return area === 'vila' ? 'Minha loja · Vila' : 'Minha loja · Centro';
+    return area === 'vila' ? 'Outra loja · Centro' : 'Outra loja · Vila';
+  }
+
+  var abaEquipe = Date.now().toString(36) + Math.random().toString(36).slice(2);
+  var ultimoAvisoEquipe = 0, ultimoCidEquipe = 0;
+  function avisarDigitacao() {
+    if (!convId || convArquivada || !this.value.trim()) return;
+    if (ultimoCidEquipe === convId && Date.now() - ultimoAvisoEquipe < 4000) return;
+    ultimoCidEquipe = convId;
+    ultimoAvisoEquipe = Date.now();
+    fetchJson('/api/atendimento-whatsapp/digitacao/', {
+      method: 'POST', timeoutMs: 3000,
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf() },
+      body: JSON.stringify({ conversa_id: convId, aba: abaEquipe }),
+    }).catch(function () {});
+  }
+
+  function outroAtendente(sinal) {
+    if (!sinal || sinal.aba === abaEquipe || sinal.ate * 1000 <= Date.now()) return '';
+    return nomeCurtoOperador(sinal.nome) + ' digitando…';
+  }
+
+  var timerEquipe;
+  function mostrarEquipe(sinal) {
+    var aviso = $('wa-equipe');
+    if (!aviso) return;
+    clearTimeout(timerEquipe);
+    aviso.textContent = outroAtendente(sinal);
+    aviso.hidden = !aviso.textContent;
+    if (!aviso.hidden) timerEquipe = setTimeout(function () { mostrarEquipe(null); }, sinal.ate * 1000 - Date.now());
   }
 
   function pedirAviso() {
@@ -994,7 +1035,8 @@
     var nCentro = parseInt(n.centro || 0, 10) || 0;
     var nVila = parseInt(n.vila || 0, 10) || 0;
     var somaAtivas = nPendente + nCentro + nVila;
-    var nEspera = totEsperandoArea(esp);
+    var nEspera = Number(esp && esp.todas) || 0;
+    totalFila = nEspera;
     var mostrar = {
       espera: nEspera,
       todas: somaAtivas,
@@ -1317,9 +1359,15 @@
   function pintarLista(rows) {
     var el = $('wa-lista');
     if (!el) return;
-    /* Área do PC filtra a aba Esperando — badge, ícone e lista ficam iguais. */
-    if (loja === 'espera') rows = filtrarEsperaPorArea(rows);
+    var fila = loja === 'espera';
+    var area = lerAreaPc();
+    var grupoAnterior = -1;
     rows = aplicarFiltroLista(rows);
+    if (fila) {
+      rows = rows.slice().sort(function (a, b) {
+        return grupoFila(a, area) - grupoFila(b, area) || b.espera_seg - a.espera_seg || a.id - b.id;
+      });
+    }
     if (!rows || !rows.length) {
       var dica =
         loja === 'arquivadas'
@@ -1340,6 +1388,16 @@
       var id = String(c.id || '');
       if (!id) return;
       keep[id] = true;
+      if (fila) {
+        var grupo = grupoFila(c, area);
+        if (grupo !== grupoAnterior) {
+          var cab = document.createElement('h3');
+          cab.className = 'wa-fila-grupo' + (!grupo ? ' is-apoio' : '');
+          cab.textContent = tituloFila(grupo, area);
+          ordered.push(cab);
+          grupoAnterior = grupo;
+        }
+      }
       var qNao = parseInt(c.nao_lidas || 0, 10) || 0;
       var st = String(c.status || '');
       if (!st) st = qNao ? 'nova' : c.aguardando_loja ? 'espera' : 'ok';
@@ -1391,8 +1449,19 @@
       } else if (chip) {
         chip.remove();
       }
-      if (tEl) tEl.textContent = c.hora || '';
-      if (pEl) pEl.innerHTML = htmlPreviewLista(preview, c);
+      if (tEl) {
+        var crono = fila && Number.isFinite(c.espera_seg);
+        tEl.textContent = crono ? tempoFila(c.espera_seg) : c.hora || '';
+        tEl.title = crono ? 'Tempo sem resposta · Última atividade ' + (c.hora || '') : '';
+        if (crono) tEl.dataset.fila = c.espera_seg >= 600 ? 'apoio' : c.espera_seg >= 300 ? 'atencao' : 'nova';
+        else delete tEl.dataset.fila;
+      }
+      if (pEl) {
+        var equipe = outroAtendente(c.equipe);
+        pEl.classList.toggle('wa-equipe-ativa', !!equipe);
+        if (equipe) pEl.textContent = equipe;
+        else pEl.innerHTML = htmlPreviewLista(preview, c);
+      }
       var row2 = btn.querySelector('.wa-row2');
       var unreadEl = btn.querySelector('.wa-unread');
       if (qNao) {
@@ -1421,6 +1490,14 @@
     ordered.forEach(function (btn) {
       el.appendChild(btn);
     });
+    if (fila && rows.length >= 80 && rows.length % 80 === 0 && rows.length < totalFila) {
+      var mais = document.createElement('button');
+      mais.type = 'button';
+      mais.className = 'wa-fila-mais';
+      mais.textContent = 'Ver mais · ' + rows.length + ' de ' + totalFila;
+      mais.onclick = function () { paginasFila++; carregarLista(); };
+      el.appendChild(mais);
+    }
     Object.keys(selMap).forEach(function (id) {
       if (!keep[id]) delete selMap[id];
     });
@@ -1873,7 +1950,7 @@
         avisarNova(tot - lastUnread, 'WhatsApp loja');
       }
       lastUnread = tot;
-      /* Ícone PWA = conversas Esperando (área do PC), não soma de não-lidas. */
+      /* Total compartilhado no ícone. Som e pisca seguem a área e os pedidos de apoio. */
       aplicarEsperandoUi(j.esperando || {});
     });
   }
@@ -2350,6 +2427,23 @@
     window.requestAnimationFrame(ajustarModoResumo);
   });
 
+  var paginasFila = 1, totalFila = 0, sequenciaLista = 0, ultimaListaFila = 0;
+  function buscarPaginaLista(q, pagina, seq) {
+    var url = '/api/atendimento-whatsapp/conversas/?loja=' + encodeURIComponent(q);
+    if (pagina) url += '&offset=' + pagina * 80;
+    return fetchJson(url).then(function (j) {
+      if (seq !== sequenciaLista || !j || !j.ok || q !== 'espera' || pagina + 1 >= paginasFila ||
+          j.conversas.length < 80 || (pagina + 1) * 80 >= totalFila) return j;
+      return buscarPaginaLista(q, pagina + 1, seq).then(function (mais) {
+        if (mais && mais.ok) {
+          var ids = new Set(j.conversas.map(function (c) { return c.id; }));
+          j.conversas = j.conversas.concat(mais.conversas.filter(function (c) { return !ids.has(c.id); }));
+        }
+        return j;
+      });
+    });
+  }
+
   function carregarLista() {
     puxarFila();
     carregarResumo();
@@ -2362,8 +2456,11 @@
         pintarLista(pronta);
       }
     }
-    return fetchJson('/api/atendimento-whatsapp/conversas/?loja=' + encodeURIComponent(qLoja)).then(
+    if (qLoja === 'espera') ultimaListaFila = Date.now();
+    var seq = ++sequenciaLista;
+    return buscarPaginaLista(qLoja, 0, seq).then(
       function (j) {
+        if (seq !== sequenciaLista || ($('wa-busca') && $('wa-busca').value.trim())) return;
         if (!j || !j.ok) {
           if (j && j.precisa_login) {
             avisarEnvio(j.erro || 'Sessão expirou — entre de novo em /entrar/.');
@@ -2444,7 +2541,7 @@
     listaOutraPedida = true;
     var outra = chaveLista() === 'arquivadas' ? (separarLojas ? 'espera' : 'todas') : 'arquivadas';
     fetchJson('/api/atendimento-whatsapp/conversas/?loja=' + encodeURIComponent(outra)).then(function (j) {
-      if (!j || !j.ok) return;
+      if (!j || !j.ok || chaveLista() === outra) return;
       cacheListas[outra] = j.conversas || [];
     });
   }
@@ -2739,6 +2836,7 @@
     fecharGavetaFig();
     var proximo = Number(id) || 0;
     if (proximo !== convId) limparGirosAudio();
+    mostrarEquipe(null);
     var seq = ++convAbreSeq;
     convId = proximo;
     afterId = 0;
@@ -2807,6 +2905,7 @@
           }
           return;
         }
+        mostrarEquipe(j.equipe);
         var rows = j.mensagens || [];
         if (j.audio_texto_id != null) audioTextoId = Number(j.audio_texto_id || 0);
         pintarMsgs(rows, false);
@@ -2854,6 +2953,7 @@
     convMsgRev = 0;
     limparReply();
     setDigitando(false);
+    mostrarEquipe(null);
     var nomeEl = $('wa-topo-nome');
     if (nomeEl) nomeEl.textContent = 'Conversa';
     pintarTopoAvatar('?', '');
@@ -3213,6 +3313,7 @@
     var url = '/api/atendimento-whatsapp/mensagens/?conversa_id=' + idSnap + '&after_id=' + afterSnap;
     return fetchJson(url).then(function (j) {
       if (idSnap !== convId || seqSnap !== convAbreSeq) return;
+      if (j && j.ok) mostrarEquipe(j.equipe);
       if (j && j.audio_texto_id != null) audioTextoId = Number(j.audio_texto_id || 0);
       var rows = (j && j.mensagens) || [];
       if (rows.length) {
@@ -3814,7 +3915,8 @@
           return;
         }
         if (typeof aoEnviar === 'function') aoEnviar();
-      if (j.mensagem) {
+        if (loja === 'espera') carregarEstado();
+        if (j.mensagem) {
           pintarMsgs([j.mensagem], true);
           afterId = Math.max(afterId, j.mensagem.id || 0);
         } else {
@@ -3970,6 +4072,7 @@
   var inpBarra = $('wa-input');
   if (inpBarra) {
     inpBarra.addEventListener('input', atualizarBarra);
+    inpBarra.addEventListener('input', avisarDigitacao);
   }
 
   var fotoBtn = $('wa-foto');
@@ -4297,6 +4400,7 @@
           var item = document.querySelector('#wa-lista .wa-item[data-id="' + convId + '"]');
           if (item) item.setAttribute('data-loja', convLoja);
           pintarLojaTag();
+          carregarEstado();
           carregarLista();
           waToast(reset ? 'Menu enviado de novo.' : 'Passou para a ' + nome + '.', true);
         });
@@ -5344,6 +5448,7 @@
   function waRefreshSeAtiva() {
     if (!waJanelaAtiva()) return;
     carregarEstado();
+    if (loja === 'espera' && Date.now() - ultimaListaFila > 5000) carregarLista();
     if (convId) pollMsgs();
   }
   document.addEventListener('visibilitychange', waRefreshSeAtiva);

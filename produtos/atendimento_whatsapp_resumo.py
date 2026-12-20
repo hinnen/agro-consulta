@@ -6,6 +6,7 @@ from datetime import datetime, timedelta
 from django.db.models import OuterRef, Subquery
 from django.utils import timezone
 
+from produtos.atendimento_whatsapp_fila import com_inicio
 from produtos.models import WhatsAppConversaAgro, WhatsAppMensagemAgro
 
 LOJAS = (
@@ -85,20 +86,11 @@ def resumo_lojas(codigo: str) -> dict:
         espera_seg = []
         sem_primeira = 0
         abertas = conv.filter(arquivada=False, aguardando_loja=True)
-        ultima_in = Subquery(
-            WhatsAppMensagemAgro.objects.filter(
-                conversa_id=OuterRef("pk"),
-                direcao=WhatsAppMensagemAgro.DIRECAO_IN,
-                apagada=False,
-            )
-            .order_by("-criado_em")
-            .values("criado_em")[:1]
-        )
         teve_humana = Subquery(
             _humanas().filter(conversa_id=OuterRef("pk")).order_by("criado_em").values("criado_em")[:1]
         )
-        for linha in abertas.annotate(ult_in=ultima_in, prim_out=teve_humana, prim_in=primeira_in):
-            marco = linha.ult_in or linha.ultima_em
+        for linha in com_inicio(abertas).annotate(prim_out=teve_humana, prim_in=primeira_in):
+            marco = linha.inicio_fila
             if not marco:
                 continue
             seg = max(0, int((agora - marco).total_seconds()))

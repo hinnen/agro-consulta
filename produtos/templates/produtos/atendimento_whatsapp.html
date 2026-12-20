@@ -124,10 +124,10 @@
   <div class="wa-conteudo-lateral" id="wa-conteudo-lateral">
   <div class="wa-tabs shrink-0">
     <button type="button" data-loja="todas" class="wa-tab is-on"><span class="wa-tab-nome">Ativas</span><span data-badge="todas" class="wa-badge is-zero">0</span></button>
-    <button type="button" data-loja="espera" class="wa-tab hidden"><span class="wa-tab-nome">Esperando</span><span data-badge="espera" class="wa-badge is-zero">0</span></button>
-    <button type="button" data-loja="centro" class="wa-tab hidden"><span class="wa-tab-nome">Centro</span><span data-badge="centro" class="wa-badge is-zero">0</span></button>
-    <button type="button" data-loja="vila" class="wa-tab hidden"><span class="wa-tab-nome">Vila</span><span data-badge="vila" class="wa-badge is-zero">0</span></button>
-    <button type="button" data-loja="arquivadas" class="wa-tab"><span class="wa-tab-nome">Resolvidas</span><span data-badge="arquivadas" class="wa-badge is-zero">0</span></button>
+    <button type="button" data-loja="espera" title="Todas as conversas aguardando resposta" class="wa-tab hidden"><span class="wa-tab-nome">A responder</span><span data-badge="espera" class="wa-badge is-zero">0</span></button>
+    <button type="button" data-loja="centro" title="Centro e sem loja · mensagens não lidas" class="wa-tab hidden"><span class="wa-tab-nome">Centro</span><span data-badge="centro" class="wa-badge is-zero">0</span></button>
+    <button type="button" data-loja="vila" title="Vila · mensagens não lidas" class="wa-tab hidden"><span class="wa-tab-nome">Vila</span><span data-badge="vila" class="wa-badge is-zero">0</span></button>
+    <button type="button" data-loja="arquivadas" title="Conversas resolvidas" class="wa-tab"><span class="wa-tab-nome">Resolvidas</span><span data-badge="arquivadas" class="wa-badge is-zero">0</span></button>
   </div>
   {% include "produtos/_wa_filtros.html" %}
   <section id="wa-resumo" class="wa-resumo" aria-labelledby="wa-resumo-titulo" data-modo="completo" data-aberto="nao">
@@ -144,10 +144,10 @@
     <button type="button" class="wa-resumo-ver" id="wa-resumo-ver" aria-controls="wa-resumo-cards" aria-expanded="false">Ver detalhes ⌄</button>
   </section>
   <div class="wa-rail-foot">
-  <div id="wa-espera-som-card" class="wa-espera-som-card" aria-label="Som da fila Esperando">
-    <label class="wa-espera-loja-wrap" title="Loja deste PC p/ contador e som de Esperando">
+  <div id="wa-espera-som-card" class="wa-espera-som-card" aria-label="Som de A responder">
+    <label class="wa-espera-loja-wrap" title="As duas lojas aparecem. O som avisa sua loja e, após 10 min, as duas.">
       <span class="wa-espera-loja-lbl">Loja</span>
-      <select id="wa-area-pc" aria-label="Loja do PC para Esperando">
+      <select id="wa-area-pc" aria-label="Loja deste PC para prioridade e som">
         <option value="centro" selected>Centro</option>
         <option value="vila">Vila</option>
         <option value="todas">Todas</option>
@@ -254,7 +254,7 @@
 {% include "produtos/_wa_ficha.html" %}
 {% include "produtos/_wa_dlg.html" %}
 <form class="hidden" aria-hidden="true" id="wa-csrf-form">{% csrf_token %}</form>
-<script src="{% static 'produtos/js/atendimento_whatsapp.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'1' }}-apagar1-cita2-audio8-foto1"></script>
+<script src="{% static 'produtos/js/atendimento_whatsapp.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'1' }}-apagar1-cita2-audio8-foto1-fila1"></script>
 <script>
 (function () {
   var DICA_KEY = "agro_wa_pc_pwa_dica_v1";

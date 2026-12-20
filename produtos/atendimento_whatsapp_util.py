@@ -26,6 +26,7 @@ from django.db.models import Q
 from django.http import HttpRequest
 from django.utils import timezone
 
+from produtos.atendimento_whatsapp_fila import contar_fila, fila_aberta, iniciar_espera
 from produtos.models import (
     ClienteAgro,
     WhatsAppAgendaContatoAgro,
@@ -1242,8 +1243,8 @@ def gravar_reacao_de_status(
     conv.ultima_em = timezone.now()
     conv.ultima_preview = _preview(msg.texto)
     conv.nao_lidas = int(conv.nao_lidas or 0) + 1
-    conv.aguardando_loja = True
-    conv.save(update_fields=["ultima_em", "ultima_preview", "nao_lidas", "aguardando_loja"])
+    iniciar_espera(conv, msg.criado_em, mensagem_id=msg.pk)
+    conv.save(update_fields=["ultima_em", "ultima_preview", "nao_lidas", "aguardando_loja", "extras"])
     _bump_msg_rev(conv)
     return msg
 
@@ -3242,18 +3243,17 @@ def _preencher_nomes_da_tela(rows: list) -> None:
             continue
 
 
-def listar_conversas(*, loja: str, limit: int = 80) -> list[dict]:
+def listar_conversas(*, loja: str, limit: int = 80, offset: int = 0) -> list[dict]:
     loja_n = (loja or "").strip().lower()
     lim = max(1, min(int(limit or 80), 200))
-    if loja_n in ("arquivadas", "resolvidas", "arquivo"):
+    espera = loja_n in ("espera", "esperando")
+    if espera:
+        qs = fila_aberta().order_by("inicio_fila", "id")
+    elif loja_n in ("arquivadas", "resolvidas", "arquivo"):
         qs = WhatsAppConversaAgro.objects.filter(arquivada=True).order_by("-arquivada_em", "-ultima_em", "-id")
     else:
         qs = WhatsAppConversaAgro.objects.filter(arquivada=False)
-        if loja_n in ("espera", "esperando"):
-            qs = qs.filter(
-                Q(aguardando_loja=True) | Q(loja=WhatsAppConversaAgro.LOJA_PENDENTE)
-            )
-        elif loja_n == WhatsAppConversaAgro.LOJA_CENTRO:
+        if loja_n == WhatsAppConversaAgro.LOJA_CENTRO:
             qs = qs.filter(
                 Q(loja=WhatsAppConversaAgro.LOJA_CENTRO)
                 | Q(loja=WhatsAppConversaAgro.LOJA_PENDENTE)
@@ -3265,9 +3265,15 @@ def listar_conversas(*, loja: str, limit: int = 80) -> list[dict]:
         ):
             qs = qs.filter(loja=loja_n)
         qs = qs.order_by("-ultima_em", "-id")
-    rows = list(qs[:lim])
+    inicio = max(0, offset) if espera else 0
+    rows = list(qs[inicio:inicio + lim])
     _preencher_nomes_da_tela(rows)
-    return [serializar_conversa(c) for c in rows]
+    dados = [serializar_conversa(c) for c in rows]
+    if espera:
+        agora = timezone.now()
+        for c, item in zip(rows, dados):
+            item["espera_seg"] = max(0, int((agora - c.inicio_fila).total_seconds()))
+    return dados
 
 
 def listar_mensagens(*, conversa_id: int, after_id: int = 0, limit: int = 120) -> list[dict]:
@@ -3516,31 +3522,7 @@ def contar_nao_lidas() -> dict:
 
 
 def contar_esperando() -> dict:
-    """Conta conversas (não mensagens) na fila Esperando, por área.
-
-    Mesma regra da aba Esperando: aguardando resposta da loja ou ainda em pendente.
-    """
-    from django.db.models import Q
-
-    base = WhatsAppConversaAgro.objects.filter(arquivada=False).filter(
-        Q(aguardando_loja=True) | Q(loja=WhatsAppConversaAgro.LOJA_PENDENTE)
-    )
-    return {
-        "todas": int(base.count()),
-        WhatsAppConversaAgro.LOJA_CENTRO: int(
-            base.filter(
-                Q(loja=WhatsAppConversaAgro.LOJA_CENTRO)
-                | Q(loja=WhatsAppConversaAgro.LOJA_PENDENTE)
-                | Q(loja="")
-            ).count()
-        ),
-        WhatsAppConversaAgro.LOJA_VILA: int(
-            base.filter(loja=WhatsAppConversaAgro.LOJA_VILA).count()
-        ),
-        WhatsAppConversaAgro.LOJA_PENDENTE: int(
-            base.filter(loja=WhatsAppConversaAgro.LOJA_PENDENTE).count()
-        ),
-    }
+    return contar_fila()
 
 
 def _enfileirar_saida(
@@ -4383,7 +4365,11 @@ def processar_entrada(
                     conv.aguardando_loja = False
                     _marcar_ultima_saida(conv, direcao=direcao, ack=2, zerar_nao_lidas=True)
                 elif novo < atual:
+                    # O eco é uma saída anterior às mensagens pendentes.
+                    # A espera começa com o cliente, nunca com esse envio.
                     conv.aguardando_loja = True
+                    conv.extras = dict(conv.extras or {})
+                    conv.extras.pop("fila_desde", None)
         else:
             loja_depois = WhatsAppMensagemAgro.objects.filter(
                 conversa=conv,
@@ -4396,13 +4382,13 @@ def processar_entrada(
             ).exists()
             if not loja_depois:
                 conv.nao_lidas = int(conv.nao_lidas or 0) + 1
-                conv.aguardando_loja = True
+                iniciar_espera(conv, quando, mensagem_id=msg.pk)
                 _marcar_ultima_saida(conv, direcao=direcao, ack=0, zerar_nao_lidas=False)
     if not historico:
         conv.ultima_em = timezone.now()
         if not de_mim:
             conv.nao_lidas = int(conv.nao_lidas or 0) + 1
-            conv.aguardando_loja = True
+            iniciar_espera(conv, quando, mensagem_id=msg.pk)
             # Cliente mandou msg → para de “digitando…”
             extras_t = dict(conv.extras) if isinstance(conv.extras, dict) else {}
             if extras_t.pop("typing_ate", None) is not None:
@@ -5527,7 +5513,11 @@ def transferir_conversa(
         salvar_conversa_extras(conv, {"nota": nota_n, "nota_autor": (autor or "")[:80]})
     conv.loja = dest
     conv.nao_lidas = int(conv.nao_lidas or 0) + 1
-    conv.save(update_fields=["loja", "nao_lidas"])
+    campos = ["loja", "nao_lidas"]
+    if not conv.arquivada:
+        iniciar_espera(conv, timezone.now())
+        campos.extend(["aguardando_loja", "extras"])
+    conv.save(update_fields=campos)
     rotulo = "Centro" if dest == WhatsAppConversaAgro.LOJA_CENTRO else "Vila Elias"
     if cfg_flag(cfg, "xfer_avisar_cliente", default=True):
         txt = (
@@ -5540,6 +5530,10 @@ def transferir_conversa(
             direcao=WhatsAppMensagemAgro.DIRECAO_BOT,
             autor=(autor or "Loja")[:120],
         )
+        # O aviso automático zera a leitura da saída. O repasse ainda é novo para o destino.
+        if not conv.arquivada and not conv.nao_lidas:
+            conv.nao_lidas = 1
+            conv.save(update_fields=["nao_lidas"])
     return conv, ""
 
 
@@ -5555,8 +5549,8 @@ def resetar_escolha_loja(conversa_id: int, *, autor: str = "") -> tuple[WhatsApp
     cfg = carregar_bot()
     conv.loja = WhatsAppConversaAgro.LOJA_PENDENTE
     conv.menu_enviado = False
-    conv.aguardando_loja = True
-    conv.save(update_fields=["loja", "menu_enviado", "aguardando_loja"])
+    iniciar_espera(conv, timezone.now())
+    conv.save(update_fields=["loja", "menu_enviado", "aguardando_loja", "extras"])
     menu = str(cfg.get("msg_menu") or "").strip()
     if menu:
         _enviar_lote_bot(conv, [menu], cfg)
