@@ -8,6 +8,8 @@ Atualizado **20/12/2026**.
 
 20/12: PC2 em `a59a80e1`, foto de perfil. Quando chega ou sai mensagem, o Zap busca e guarda a foto, uma por vez. A tela só mostra o arquivo local. Se o arquivo sumiu, a próxima mensagem pede de novo. A busca e a lista não pedem foto. Sem lote. Conferência da meia-noite não religada. Sem migrate. Modelo de áudio já estava no disco; não baixou de novo. Django reiniciado (`--noreload`). healthz 200. Ponte não mexida. Ficou de fora o que é só do ensaio. Rollback: `f0fbe299`.
 
+20/12, 15:26: busca só dos contatos sem foto guardada. 91 fotos novas, uma por vez, com pausa. 60 o Zap não tinha foto. Login continuou no ar. Django ficou no `agro_wa`. Banco não trocado. Meia-noite não religada.
+
 19/12: PC2 em `ccd6a1eb`, pacote `bc056182` (citação, reação, figurinha, prévia, recibo e transcrição com os acertos até `ac7b7e97`). Ficou de fora o que é só do ensaio e a ponte. Sem migrate. Modelo de áudio já estava no disco; não baixou de novo. Django reiniciado (`--noreload`). healthz 200. Ponte não mexida. Ensaio **não** tocado. Rollback: `5c84037e`.
 
 18/12 noite: PC2 em `797ff5e0` (PR #510 · tag `pronto-loja-zap-espera-badge-bip-v27.26.86` · **v27.26.86**). Badge Esperando + Loja + som Sans 5 min · marcar não lida. Fast-forward de `7d0eafe6`. Sem migrate. Django reiniciado (`--noreload`). healthz 200. Ponte Z-API (sem Baileys). Ensaio **não** tocado.
@@ -76,7 +78,7 @@ Filtros da lista (Ativas, Resolvidas, relógio, Marcar) ficam na **mesma linha**
 
 Os PINs conhecidos ficam neste PC para abrir rápido. Se o PIN não está na lista, o Zap pergunta na hora para a loja. A lista sozinha não recusa ninguém. A loja é relida uma vez por dia.
 
-A busca mostra a foto quando o arquivo já está guardado. A busca e a lista não pedem foto. A foto entra quando chega ou sai mensagem, uma por vez. Se o arquivo sumiu, a próxima mensagem pede de novo. Cadastro sem conversa continua só com a letra.
+A busca mostra a foto quando o arquivo já está guardado. A busca e a lista não pedem foto. A foto entra quando chega ou sai mensagem, uma por vez. Se o arquivo sumiu, a próxima mensagem pede de novo. Cadastro sem conversa continua só com a letra. Em 20/12 às 15:26 foram buscadas as fotos que ainda faltavam, uma por vez. Quem o Zap não tinha foto continua na letra.
 
 Marcar várias: a barra fica na coluna da lista, escura, e a conversa marcada fica verde-escuro (o texto continua legível).
 
