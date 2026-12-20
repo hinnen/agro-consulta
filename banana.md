@@ -1740,13 +1740,15 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 🟡 Só no teste — Lista de clientes do PDV em lote · 20/12
+### ✅ No ar — Lista de clientes do PDV em lote · 20/12 · **v27.26.282** @ `4c7cd32d`
 
 | Pacote | Status | Migrate | O quê |
 | ------ | ------ | ------- | ----- |
-| **PDV-CLIENTES-LOTE-2012** | 🟢 **preparado sobre a produção, ainda não loja** | **NÃO** | Só esta correção, em cima de `84577002` / v27.26.281. Sem merge da `teste`. Prova isolada, sqlite temporário e cache local, Redis desligado: 4.000 clientes, consultas 4001 → 2, tempo 1,091 s → 0,106 s. JSON igual. `manage.py test` segue bloqueado pelo conflito antigo de migration, sem correção nesta tarefa. |
+| **PDV-CLIENTES-LOTE-2012** | ✅ **no ar / Live** | **NÃO** | Só esta correção sobre `84577002` / v27.26.281. Sem merge da `teste`. Lista busca cartão em lote. |
 
-**Não é loja.** Sem push `producao`. Sem migration.
+**Live** `4c7cd32d` · Render `dep-dck2h6m7bikc73flka9g` **16:13 (São Paulo)**. `/healthz` ok. `/pdv/` **v27.26.282**. Volta: `git push origin 84577002:producao` · `docs/ROLLBACK-PDV-CLIENTES-LOTE-2012.md`.
+
+**Não comprovado no PC da loja:** abrir o PDV e buscar cliente.
 
 ### 🟡 Só no teste — Leitura econômica · 19/12
 
