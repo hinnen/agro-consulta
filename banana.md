@@ -1299,6 +1299,13 @@ Rotas: `backup-completo.xlsx` Â· `backup-abertos.zip` Â· `congelamento-statu
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### Zap ensaio — A responder nas duas lojas · 20/12/2026
+
+- Só `zap-teste`, base `e9ae0388`. Fila `aa75ef78`, compatibilidade `abc9a411`. Sem migração. Nenhum envio a cliente ou mudança na ponte e na loja.
+- Centro e Vila aparecem juntos. Espera de 5 min em laranja, de 10 min no topo para apoio. O seletor prioriza a loja e o som. Transferência ativa devolve à fila. Aviso de digitação da equipe é informativo.
+- Prova isolada de 11 casos focados OK. Suíte local de 119 teve as mesmas 9 falhas anteriores em menu, histórico, arquivo, fiado e cadastro. Antes havia 10 falhas, o repasse passou. Chrome com respostas simuladas em 1366, 390 e 320 px e servidor anterior simulado em 1280 px. PostgreSQL do ensaio conferido em leitura.
+- **Ativação parcial**. A revisão automática bloqueou o reinício do Django 8011. Saúde e JS novo 200, rota de digitação 404. Até a próxima inicialização pelo `run_zap_teste.py`, o horário com ≈ usa a última atividade, o som é o anterior e o repasse e a digitação novos ainda não estão ativos. Conferir após reiniciar somente o Django do ensaio. Não liberar a loja com essa prova.
+
 ### Zap ensaio — alinhado à loja · 20/12/2026
 
 | | |

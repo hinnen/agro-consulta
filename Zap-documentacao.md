@@ -6,6 +6,10 @@ Vale no Cursor da nuvem e no Cursor instalado. Renan chama o detalhe com `@Zap-d
 
 Atualizado **20/12/2026**.
 
+20/12 · Só no ensaio (`aa75ef78` e `abc9a411`, base `e9ae0388`). «A responder» mostra Vila e Centro juntos. O tempo fica laranja aos 5 min. Aos 10 min sobe para apoio das duas. Antes disso, prioridade e lembrete da loja do PC. Sem loja continua sob os cuidados do Centro. Celular e Todas ordenam por espera. Abertura sem mensagem não cria espera. Leitura e menu automático não tiram da fila. Repasse ativo cria pendência ou mantém a espera. O início fica em `extras.fila_desde` no Postgres. Conversas anteriores usam a última entrada conhecida. O sinal de digitação dura até 12 s no servidor, sem texto nem reserva. Só aparece o nome com identificação disponível.
+
+Na conferência de 20/12, a tela nova já era servida. A revisão automática impediu reiniciar o Django local da porta 8011. Enquanto ele usar a versão anterior, ≈ indica estimativa pela última atividade. Ainda valem o som e as transferências anteriores. Para confirmar a ativação completa após a próxima subida pelo `run_zap_teste.py`, conferir `/healthz` 200 e `/api/atendimento-whatsapp/digitacao/` sem login 401 em vez de 404. Conferir as duas lojas e a digitação em dois navegadores. Ponte e PC2 preservados.
+
 20/12: ensaio alinhado à loja `b77b1e58`. A foto da loja já está nessa base. Ficam no ensaio a reação, a nova tentativa de gravar mensagem e o acerto da ponte quando o arquivo sumiu. A loja não recebeu esses três.
 
 20/12 ~14:24: no ensaio, a foto não voltou depois do envio «teste» e do «Oi» das 14:21. O ensaio pediu a foto e a ponte pulou, porque já tinha baixado essa foto antes. A ponte do ensaio passou a buscar de novo quando o arquivo não está guardado. A foto voltou na prova e foi apagada outra vez. Contato com a letra. Conversa não apagada. Ponte no `554797691403`. PC2 não mexido. Loja não mudou. Eu não mandei mensagem. Falta o Renan testar de novo.
