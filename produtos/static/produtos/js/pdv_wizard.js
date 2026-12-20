@@ -1808,6 +1808,8 @@
             })
         );
         catalogReady = wizardProductCatalog.length > 0;
+        /* Alteração parcial não foi confirmada pelo servidor: o carimbo deixa de valer. */
+        marcarWizardCatalogCarimbo('');
         return true;
     }
 
@@ -1937,7 +1939,12 @@
         /* Lista do navegador dura horas. O catálogo completo está desligado, então
            só o pacote leve tira quem foi inativado no cadastro. */
         if (!wizardProductCatalog.length) return Promise.resolve();
-        if (wizardSlimReconcileAt && Date.now() - wizardSlimReconcileAt < WIZARD_FOCUS_DELTA_MIN_MS) {
+        /* Sem carimbo a lista não foi confirmada pelo servidor: baixa de novo, sem esperar. */
+        if (
+            String(wizardCatalogCarimbo || '') &&
+            wizardSlimReconcileAt &&
+            Date.now() - wizardSlimReconcileAt < WIZARD_FOCUS_DELTA_MIN_MS
+        ) {
             return Promise.resolve();
         }
         if (wizardSlimReconcileP) return wizardSlimReconcileP;
@@ -1987,6 +1994,19 @@
         else if (window.gmLoadingBar) window.gmLoadingBar.hide();
     }
 
+    function retomarWizardCatalogoDoCache(version) {
+        agroWizardAplicarFilaPatchLocal(true);
+        if (!String(wizardCatalogCarimbo || '')) {
+            /* Catálogo parcial sem carimbo: o próximo carregamento espera a lista do servidor. */
+            return reconciliarWizardCatalogoInativosSlim().then(function () {
+                syncWizardCatalogDelta(version || '');
+            });
+        }
+        syncWizardCatalogDelta(version || '');
+        reconciliarWizardCatalogoInativosSlim();
+        return Promise.resolve();
+    }
+
     function loadWizardCatalog() {
         if (catalogReady) return Promise.resolve();
         if (!wizardCatalogBootAt) wizardCatalogBootAt = Date.now();
@@ -2002,11 +2022,10 @@
                 if (parsed && Array.isArray(parsed.produtos) && parsed.produtos.length) {
                     if (aplicarWizardCatalogRows(parsed.produtos, true)) {
                         marcarWizardCatalogCarimbo(parsed.catalog_updated_at || '');
-                        agroWizardAplicarFilaPatchLocal(true);
                         var shared = lerWizardCatalogSharedCache();
-                        syncWizardCatalogDelta(shared && shared.catalog_version ? shared.catalog_version : '');
-                        reconciliarWizardCatalogoInativosSlim();
-                        return Promise.resolve();
+                        return retomarWizardCatalogoDoCache(
+                            shared && shared.catalog_version ? shared.catalog_version : ''
+                        );
                     }
                 }
             }
@@ -2016,10 +2035,7 @@
         if (sharedCache && sharedCache.produtos.length) {
             aplicarWizardCatalogRows(sharedCache.produtos, true);
             marcarWizardCatalogCarimbo(sharedCache.catalog_updated_at || '');
-            agroWizardAplicarFilaPatchLocal(true);
-            syncWizardCatalogDelta(sharedCache.catalog_version || '');
-            reconciliarWizardCatalogoInativosSlim();
-            return Promise.resolve();
+            return retomarWizardCatalogoDoCache(sharedCache.catalog_version || '');
         }
 
         var urlDelta = new URL('/api/todos-produtos/delta/', window.location.origin);
@@ -12084,6 +12100,7 @@
                 break;
             }
         }
+        marcarWizardCatalogCarimbo('');
         // Fila completa (não só saldo) — sobrevive foco / outra aba.
         agroPdvEnqueuePatchesRespostaVenda({
             pdv_catalog_patches: [patch]
@@ -20065,6 +20082,15 @@
             catalogo: function () { return wizardProductCatalog; },
             storage: function (key) {
                 window.dispatchEvent(new StorageEvent('storage', { key: key }));
+            },
+            carregar: function () {
+                catalogReady = false;
+                catalogLoadPromise = null;
+                wizardProductCatalog = [];
+                wizardCatalogCarimbo = '';
+                wizardSlimReconcileAt = 0;
+                wizardSlimReconcileP = null;
+                return loadWizardCatalog();
             },
         };
         return;

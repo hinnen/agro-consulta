@@ -76,6 +76,10 @@ const context = vm.createContext(window);
 context.global = window;
 context.StorageEvent = window.StorageEvent;
 context.CustomEvent = window.CustomEvent;
+context.URL = URL;
+context.fetch = function () {
+  return Promise.reject(new Error('fetch não configurado'));
+};
 
 const src = fs.readFileSync(
   path.join(__dirname, '..', 'produtos/static/produtos/js/pdv_wizard.js'),
@@ -114,36 +118,79 @@ window.localStorage.setItem(
 const patched = api.patchLocal(true);
 const saved = JSON.parse(window.localStorage.getItem('agro_pdv_catalog_cache_v4'));
 check(patched === true, 'patch local aplicou');
-check(saved.catalog_updated_at === 'carimbo-aba-antiga', 'salvou o carimbo da lista carregada');
+check(!saved.catalog_updated_at, 'alteração parcial invalida o carimbo');
 check(saved.catalog_updated_at !== 'carimbo-outra-aba', 'não gravou carimbo da outra aba');
 check(Number(saved.produtos[0].preco_venda) === 11, 'preço parcial ficou na lista');
-check(api.urlSlim().indexOf('carimbo-aba-antiga') >= 0, 'pedido slim usa o carimbo carregado');
+check(api.urlSlim() === '/api/pdv/catalogo-slim/', 'depois do patch pede lista completa');
 
-/* Terceira aba: lê o compartilhado gravado pela aba antiga. */
-const terceiraStamp = saved.catalog_updated_at || '';
-const terceiraUrl = terceiraStamp
-  ? '/api/pdv/catalogo-slim/?catalog_updated_at=' + encodeURIComponent(terceiraStamp)
-  : '/api/pdv/catalogo-slim/';
-check(terceiraUrl.indexOf('carimbo-aba-antiga') >= 0, 'terceira aba leva o carimbo da lista salva');
-check(terceiraUrl.indexOf('carimbo-outra-aba') < 0, 'terceira aba não leva carimbo alheio');
-
-api.aplicar([{ id: '2', nome: 'Sem carimbo', codigo: 'GM2' }], '');
-check(api.urlSlim() === '/api/pdv/catalogo-slim/', 'sem carimbo pede lista completa');
-
+/* Catálogo novo recebe patch atrasado. Próxima carga sem carimbo recupera o preço do servidor. */
+api.aplicar([{ id: '1', nome: 'Racao', codigo: 'GM1', preco_venda: 15 }], 'carimbo-catalogo-novo');
 window.localStorage.setItem(
-  'agro_pdv_catalog_cache_v4',
-  JSON.stringify({
-    saved_at: Date.now(),
-    catalog_version: 'slim-storage',
-    catalog_updated_at: 'carimbo-storage',
-    produtos: [{ id: '3', nome: 'Foto', codigo: 'GM3', imagem: '/foto/3' }],
-  })
+  'agro_pdv_catalog_patch_queue_v1',
+  JSON.stringify({ items: [{ patch: { id: '1', preco_venda: 9 } }] })
 );
-api.storage('agro_pdv_catalog_cache_v4');
-check(api.carimbo() === 'carimbo-storage', 'evento storage atualiza o carimbo junto da lista');
-check(api.catalogo()[0] && api.catalogo()[0].id === '3', 'evento storage troca a lista');
+api.patchLocal(true);
+check(api.carimbo() === '', 'patch atrasado tirou o carimbo do catálogo novo');
+check(Number(api.catalogo()[0].preco_venda) === 9, 'patch atrasado chegou a alterar o preço local');
+check(api.urlSlim() === '/api/pdv/catalogo-slim/', 'próximo pedido vai sem carimbo');
 
-console.log('checks_ok=' + ok + ' fails=' + fails.length);
-fails.forEach((f) => console.log('FAIL ' + f));
-if (fails.length) process.exit(1);
-console.log('VERIFY_PDV_CATALOGO_FUNCOES_OK');
+const salvoDepoisDoPatch = JSON.parse(window.sessionStorage.getItem('agro_pdv_wizard_catalog_v12') || 'null');
+check(salvoDepoisDoPatch && Number(salvoDepoisDoPatch.produtos[0].preco_venda) === 9, 'preço atrasado ficou guardado no catálogo');
+check(salvoDepoisDoPatch && !salvoDepoisDoPatch.catalog_updated_at, 'catálogo guardado ficou sem carimbo');
+
+let pediuComCarimbo = false;
+window.fetch = function (url) {
+  const href = String(url);
+  if (href.indexOf('/api/pdv/catalogo-slim/') >= 0) {
+    if (href.indexOf('catalog_updated_at=') >= 0) pediuComCarimbo = true;
+    return Promise.resolve({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        ok: true,
+        slim: true,
+        produtos: [{ id: '1', nome: 'Racao', codigo: 'GM1', preco_venda: 15 }],
+        catalog_version: 'slim-servidor',
+        catalog_updated_at: 'carimbo-servidor',
+      }),
+      text: async () => '',
+    });
+  }
+  const body = JSON.stringify({ ok: true, produtos: [], catalog_version: 'catalogo-full-off' });
+  return Promise.resolve({
+    ok: true,
+    status: 200,
+    json: async () => JSON.parse(body),
+    text: async () => body,
+  });
+};
+
+api.carregar().then(function () {
+  check(!pediuComCarimbo, 'próximo carregamento não reaproveitou carimbo velho');
+  check(Number(api.catalogo()[0].preco_venda) === 15, 'próximo carregamento recuperou o preço correto');
+  check(api.carimbo() === 'carimbo-servidor', 'só o catálogo do servidor manteve carimbo');
+
+  api.aplicar([{ id: '2', nome: 'Sem carimbo', codigo: 'GM2' }], '');
+  check(api.urlSlim() === '/api/pdv/catalogo-slim/', 'sem carimbo pede lista completa');
+
+  window.localStorage.setItem(
+    'agro_pdv_catalog_cache_v4',
+    JSON.stringify({
+      saved_at: Date.now(),
+      catalog_version: 'slim-storage',
+      catalog_updated_at: 'carimbo-storage',
+      produtos: [{ id: '3', nome: 'Foto', codigo: 'GM3', imagem: '/foto/3' }],
+    })
+  );
+  api.storage('agro_pdv_catalog_cache_v4');
+  check(api.carimbo() === 'carimbo-storage', 'evento storage atualiza o carimbo junto da lista');
+  check(api.catalogo()[0] && api.catalogo()[0].id === '3', 'evento storage troca a lista');
+
+  console.log('checks_ok=' + ok + ' fails=' + fails.length);
+  fails.forEach((f) => console.log('FAIL ' + f));
+  if (fails.length) process.exit(1);
+  console.log('VERIFY_PDV_CATALOGO_FUNCOES_OK');
+}).catch(function (err) {
+  console.log('FAIL carga ' + (err && err.message ? err.message : err));
+  process.exit(1);
+});
