@@ -42,6 +42,7 @@
       return 5 * 60 * 1000;
     })();
   var lastEsperando = -1;
+  var servidorFila = false;
   var esperaBipTimer = 0;
   var esperaPiscaTimer = 0;
   var tituloBaseWa = '';
@@ -656,6 +657,7 @@
   }
 
   function aplicarEsperandoUi(esp) {
+    servidorFila = Number.isFinite(esp.alerta_centro);
     var nEsp = totEsperandoArea(esp);
     lastEsperando = nEsp;
     /* Badge PWA também no celular; bip/pisca/mudo ficam só no computador. */
@@ -692,7 +694,7 @@
   var abaEquipe = Date.now().toString(36) + Math.random().toString(36).slice(2);
   var ultimoAvisoEquipe = 0, ultimoCidEquipe = 0;
   function avisarDigitacao() {
-    if (!convId || convArquivada || !this.value.trim()) return;
+    if (!servidorFila || !convId || convArquivada || !this.value.trim()) return;
     if (ultimoCidEquipe === convId && Date.now() - ultimoAvisoEquipe < 4000) return;
     ultimoCidEquipe = convId;
     ultimoAvisoEquipe = Date.now();
@@ -1364,7 +1366,16 @@
     var grupoAnterior = -1;
     rows = aplicarFiltroLista(rows);
     if (fila) {
-      rows = rows.slice().sort(function (a, b) {
+      // Durante uma atualização o servidor anterior pode ainda fornecer
+      // só a última atividade. Sinalizar estimativa e nunca alterar o cache.
+      rows = rows.map(function (c) {
+        if (Number.isFinite(c.espera_seg)) return c;
+        var data = Date.parse(c.ultima_em);
+        if (!Number.isFinite(data)) return c;
+        return Object.assign({}, c, {
+          estimativa: true, espera_seg: Math.max(0, Math.floor((Date.now() - data) / 1000)),
+        });
+      }).sort(function (a, b) {
         return grupoFila(a, area) - grupoFila(b, area) || b.espera_seg - a.espera_seg || a.id - b.id;
       });
     }
@@ -1451,8 +1462,9 @@
       }
       if (tEl) {
         var crono = fila && Number.isFinite(c.espera_seg);
-        tEl.textContent = crono ? tempoFila(c.espera_seg) : c.hora || '';
+        tEl.textContent = crono ? (c.estimativa ? '≈ ' : '') + tempoFila(c.espera_seg) : c.hora || '';
         tEl.title = crono ? 'Tempo sem resposta · Última atividade ' + (c.hora || '') : '';
+        if (crono && c.estimativa) tEl.title = 'Estimativa pela última atividade · ' + (c.hora || '');
         if (crono) tEl.dataset.fila = c.espera_seg >= 600 ? 'apoio' : c.espera_seg >= 300 ? 'atencao' : 'nova';
         else delete tEl.dataset.fila;
       }
@@ -1490,7 +1502,7 @@
     ordered.forEach(function (btn) {
       el.appendChild(btn);
     });
-    if (fila && rows.length >= 80 && rows.length % 80 === 0 && rows.length < totalFila) {
+    if (fila && servidorFila && rows.length >= 80 && rows.length % 80 === 0 && rows.length < totalFila) {
       var mais = document.createElement('button');
       mais.type = 'button';
       mais.className = 'wa-fila-mais';
@@ -1898,6 +1910,7 @@
     });
     document.querySelectorAll('.wa-tab').forEach(function (b) {
       var l = b.getAttribute('data-loja') || '';
+      if (l === 'espera' && b.querySelector('.wa-tab-nome')) b.querySelector('.wa-tab-nome').textContent = 'A responder';
       if (l === 'arquivadas') {
         b.classList.remove('hidden');
         return;
@@ -2430,9 +2443,10 @@
   var paginasFila = 1, totalFila = 0, sequenciaLista = 0, ultimaListaFila = 0;
   function buscarPaginaLista(q, pagina, seq) {
     var url = '/api/atendimento-whatsapp/conversas/?loja=' + encodeURIComponent(q);
+    if (q === 'espera' && !servidorFila) url += '&limit=200';
     if (pagina) url += '&offset=' + pagina * 80;
     return fetchJson(url).then(function (j) {
-      if (seq !== sequenciaLista || !j || !j.ok || q !== 'espera' || pagina + 1 >= paginasFila ||
+      if (!servidorFila || seq !== sequenciaLista || !j || !j.ok || q !== 'espera' || pagina + 1 >= paginasFila ||
           j.conversas.length < 80 || (pagina + 1) * 80 >= totalFila) return j;
       return buscarPaginaLista(q, pagina + 1, seq).then(function (mais) {
         if (mais && mais.ok) {
