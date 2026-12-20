@@ -1302,11 +1302,11 @@ Rotas: `backup-completo.xlsx` Â· `backup-abertos.zip` Â· `congelamento-statu
 
 | | |
 |---|---|
-| **Pedido** | Só o ensaio. Buscar a foto pela Z-API quando o cliente mandar mensagem e ainda não houver arquivo. Uma por vez. Guardar o arquivo. Não varrer a lista. Não mostrar o link. Não pedir 80 fotos juntas. Loja não muda. |
+| **Pedido** | Só o ensaio. A foto carrega também quando a loja envia, se ainda não houver arquivo. Continua quando o cliente escreve. Uma por vez. Não varrer a lista. Não mostrar o link. Não religar a conferência da meia-noite. Busca em lote fica para depois. Loja não muda. |
 | **Onde** | Só ensaio, `zap-teste`, pasta `E:\projetos\zap teste\agro-consulta`. PC2 **não** mexido. |
-| **O que mudou** | Mensagem nova do cliente, sem foto guardada, pede uma foto na Z-API, baixa e grava o arquivo. A tela só usa o arquivo local. A lista e a busca não pedem foto. |
-| **No ar** | Commit `942b6194`. 8011 religada. Túnel 200. Em 20/12 ~13:13 (Brasília) a ponte do ensaio foi ligada de novo, a pedido. Número conectado `554797691403`. Contato `@RenanHinnen` (`13997851403`): arquivo da foto já não estava no disco; a conversa ficou; a tela mostra a letra `@`. Túnel 200. Tela pediu PIN de descanso. Eu não mandei mensagem. |
-| **Falta** | Em 20/12 ~14:08 o QR do ensaio ficou na tela, a pedido. Sessão anterior guardada. Conversa não apagada. Ainda falta o Renan ler o QR com o `554797691403`. Receber só depois disso. Loja continua como está. |
+| **O que mudou** | Mensagem do cliente ou envio da loja, sem foto guardada, pede uma foto. No ensaio a ponte busca. A tela só usa o arquivo local. A lista e a busca não pedem foto. |
+| **No ar** | 8011 religada. Túnel 200. Ponte no `554797691403`. Em 20/12 ~14:14 (Brasília) o ensaio voltou a receber. Contato `@RenanHinnen` (`13997851403`): foto salva apagada de novo; conversa ficou com 83 mensagens; a tela mostra a letra `@`. Tela pediu PIN. Eu não mandei mensagem. |
+| **Falta** | Renan envia uma mensagem pelo ensaio para esse contato e confere se a foto aparece. Busca em lote ainda não. Loja continua como está. |
 
 ### Zap ensaio — reação de status e de conversa · 19/12/2026
 
