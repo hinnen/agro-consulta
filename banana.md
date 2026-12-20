@@ -1744,9 +1744,9 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 | Pacote | Status | Migrate | O quê |
 | ------ | ------ | ------- | ----- |
-| **PDV-CLIENTES-LOTE-2012** | 🟡 **só no teste** | **NÃO** | A lista completa de clientes busca o cartão de uma vez, não um por cliente. JSON, ordem, cache de 45 s e limpeza do cache iguais. Prova local: 11 clientes, consultas 12 → 2; cache continua sem consulta. `manage.py test` neste ambiente não sobe por conflito antigo de migration. |
+| **PDV-CLIENTES-LOTE-2012** | 🟢 **preparado sobre a produção, ainda não loja** | **NÃO** | Só esta correção, em cima de `84577002` / v27.26.281. Sem merge da `teste`. Prova isolada, sqlite temporário e cache local, Redis desligado: 4.000 clientes, consultas 4001 → 2, tempo 1,091 s → 0,106 s. JSON igual. `manage.py test` segue bloqueado pelo conflito antigo de migration, sem correção nesta tarefa. |
 
-**Não é loja.** Sem tela nova. Sem pagamento, estoque ou banco da loja.
+**Não é loja.** Sem push `producao`. Sem migration.
 
 ### 🟡 Só no teste — Leitura econômica · 19/12
 

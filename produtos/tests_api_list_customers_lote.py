@@ -1,17 +1,31 @@
 """Lista de clientes do PDV: cartão em lote, mesmo JSON e mesmo cache."""
 from __future__ import annotations
 
+from django.conf import settings
 from django.core.cache import cache
 from django.db import connection
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.test.utils import CaptureQueriesContext
 
 from produtos.models import ClienteAgro, ClienteCartaoAgro
 from produtos.views import API_LIST_CUSTOMERS_CACHE_KEY
 
 
+@override_settings(
+    CACHES={
+        "default": {
+            "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+            "LOCATION": "teste-api-list-customers-lote",
+        }
+    }
+)
 class ApiListCustomersLoteTests(TestCase):
     def setUp(self):
+        engine = settings.DATABASES["default"]["ENGINE"]
+        self.assertIn("sqlite", engine)
+        self.assertIn("test", str(settings.DATABASES["default"]["NAME"]))
+        self.assertIn("locmem", settings.CACHES["default"]["BACKEND"])
+        cache.clear()
         cache.delete(API_LIST_CUSTOMERS_CACHE_KEY)
         self.ana = ClienteAgro.objects.create(nome="Ana", whatsapp="13911110001")
         self.bia = ClienteAgro.objects.create(nome="Bia", whatsapp="13911110002")

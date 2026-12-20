@@ -2,7 +2,7 @@
 
 **Leitura (19/12):** não ler este arquivo inteiro. Só a linha de status mais recente, §0, §1, o módulo no §2 e as palavras-chave §3. Ver `modo-economico.mdc`.
 
-**Só no teste (20/12):** lista de clientes do PDV busca o cartão em lote. JSON e cache iguais. Sem migrate. Loja continua **v27.26.281**. Ver CHECKPOINT.
+**Preparado (20/12):** lista de clientes do PDV em lote, só essa correção sobre a produção v27.26.281. Ainda não é loja. Sem migrate. Ver CHECKPOINT.
 
 **Só no teste (19/12):** leitura econômica — roteiro e CHECKPOINT por trecho; no máximo 1 worker, perguntando antes. Sem migrate. Loja continua **v27.26.281**. Ver CHECKPOINT.
 

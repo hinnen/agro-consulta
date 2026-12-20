@@ -13,6 +13,7 @@ if ROOT not in sys.path:
 fd, db_path = tempfile.mkstemp(prefix="pdv-cli-lote-", suffix=".sqlite3")
 os.close(fd)
 os.environ["DATABASE_URL"] = f"sqlite:///{db_path}"
+os.environ["REDIS_URL"] = ""
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
 
 import django
@@ -24,8 +25,23 @@ from django.db import connection
 from django.test import RequestFactory
 from django.test.utils import CaptureQueriesContext
 
+from django.conf import settings
+
 from produtos.models import ClienteAgro, ClienteCartaoAgro
 from produtos.views import API_LIST_CUSTOMERS_CACHE_KEY, api_list_customers
+
+
+def _assert_isolado():
+    db_name = str(settings.DATABASES["default"]["NAME"])
+    cache_backend = settings.CACHES["default"]["BACKEND"]
+    if os.path.abspath(db_name) != os.path.abspath(db_path):
+        raise SystemExit(f"banco não isolado: {db_name}")
+    if "sqlite3" not in settings.DATABASES["default"]["ENGINE"]:
+        raise SystemExit("banco não é sqlite de teste")
+    if "locmem" not in cache_backend.lower():
+        raise SystemExit(f"cache não isolado: {cache_backend}")
+    if (getattr(settings, "REDIS_URL", "") or "").strip():
+        raise SystemExit("REDIS_URL ainda ativo no teste")
 
 fails = []
 oks = 0
@@ -40,6 +56,7 @@ def check(cond, msg):
 
 
 def main():
+    _assert_isolado()
     with connection.schema_editor() as se:
         se.create_model(ClienteAgro)
         se.create_model(ClienteCartaoAgro)
