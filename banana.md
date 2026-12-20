@@ -1309,6 +1309,7 @@ Rotas: `backup-completo.xlsx` Â· `backup-abertos.zip` Â· `congelamento-statu
 | **Commit** | `a59a80e1` sobre `f0fbe299`. Sem migrate. VERSION `27.26.86`. |
 | **Parado** | receptor 8791 → Django 8000 parado → arquivos da foto → collectstatic → Django `--noreload` → healthz ok. Ponte pid 3104 intacta. Modelo de áudio já no disco. |
 | **Smoke** | healthz local e público 200 · página do Zap 200. Foto nova só aparece depois de mensagem; não conferida com cliente. |
+| **Login** | O religar das 14:39 subiu o Django no arquivo temporário `zap-foto-sync.sqlite3`, sem usuário. Às 15:19 o Django voltou ao `agro_wa`, código da foto mantido. healthz 200. Entrar com `gmagromais` aceito. Ponte pid 3104 intacta. |
 | **Ficou de fora** | reação e nova tentativa de gravar mensagem, só do ensaio. Ponte `index.js`. Busca em lote. |
 | **Rollback** | `f0fbe299`. |
 

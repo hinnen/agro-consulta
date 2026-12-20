@@ -62,6 +62,8 @@ Relatos enviados pelo botão 🐞 (`BugReportAgro`) seguem para o banco `loja` q
 
 Os dois entram em `/entrar/`.
 
+20/12: depois da foto, o Django da loja ficou um tempo no arquivo temporário `zap-foto-sync.sqlite3`, sem usuário. O entrar recusava. Às 15:19 voltou ao `agro_wa`. O login da loja é esse banco, não o arquivo temporário.
+
 ## O que o Git guarda e o que não guarda
 
 O Git guarda o **programa**. A cópia completa para trocar de PC fica no OneDrive, pasta `Zap-copia` (tarefa `AgroZapCopia`, todo dia 21h). Lá entram conversas, áudios, fotos, código, senhas, sessão do celular e túnel. O `LEIA-ME.txt` dessa pasta diz o que é cada parte.
