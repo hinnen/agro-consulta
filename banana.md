@@ -1306,7 +1306,7 @@ Rotas: `backup-completo.xlsx` Â· `backup-abertos.zip` Â· `congelamento-statu
 | **Onde** | Só ensaio, `zap-teste`, pasta `E:\projetos\zap teste\agro-consulta`. PC2 **não** mexido. |
 | **O que mudou** | Mensagem nova do cliente, sem foto guardada, pede uma foto na Z-API, baixa e grava o arquivo. A tela só usa o arquivo local. A lista e a busca não pedem foto. |
 | **No ar** | Commit `942b6194`. 8011 religada. Túnel 200. Em 20/12 ~13:13 (Brasília) a ponte do ensaio foi ligada de novo, a pedido. Número conectado `554797691403`. Contato `@RenanHinnen` (`13997851403`): arquivo da foto já não estava no disco; a conversa ficou; a tela mostra a letra `@`. Túnel 200. Tela pediu PIN de descanso. Eu não mandei mensagem. |
-| **Falta** | Renan mandar mensagem do `13997851403` para o ensaio e ver se a foto aparece. O número que ele disse para o ensaio (`47997691403`) não é o que a ponte ligou. Loja continua como está. |
+| **Falta** | Em 20/12 ~13:18 a mensagem do `13997851403` não entrou. A ponte estava no `554797691403` e mandava, mas não recebia. A lista ficou no texto antigo. Religar e o acerto da gravação não trouxeram a mensagem. Receber de novo só depois do QR do ensaio, lido com o Zap pessoal. Não mandar de novo antes disso. Loja continua como está. |
 
 ### Zap ensaio — reação de status e de conversa · 19/12/2026
 
