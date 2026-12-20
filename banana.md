@@ -1740,6 +1740,14 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### 🟡 Só no teste — Catálogo PDV sem baixar de novo · 20/12
+
+| Pacote | Status | Migrate | O quê |
+| ------ | ------ | ------- | ----- |
+| **PDV-SLIM-INALTERADO-2012** | 🟡 **só no teste** | **NÃO** | Se o catálogo não mudou, o PDV pergunta e recebe resposta curta, sem baixar a lista de novo. Preço, foto e inativo continuam quando o carimbo muda. Busca por nome, GM, barras e balança fica na lista local. Loja ainda baixa 3.672 produtos, cerca de 2,5 MB. |
+
+**Não é loja.** Sem migration. Sem push `producao`.
+
 ### ✅ No ar — Lista de clientes do PDV em lote · 20/12 · **v27.26.282** @ `4c7cd32d`
 
 | Pacote | Status | Migrate | O quê |

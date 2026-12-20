@@ -1892,14 +1892,24 @@
             });
     }
 
+    function urlWizardCatalogSlim() {
+        var u = '/api/pdv/catalogo-slim/';
+        if (!wizardProductCatalog.length) return u;
+        var shared = lerWizardCatalogSharedCache();
+        var stamp = shared && shared.catalog_updated_at ? String(shared.catalog_updated_at) : '';
+        if (!stamp) return u;
+        return u + '?catalog_updated_at=' + encodeURIComponent(stamp);
+    }
+
     function fetchWizardCatalogSlim() {
         /* Plano B: catálogo leve PG (nome/GM/EAN) — restaura busca local de barras. */
-        return fetch('/api/pdv/catalogo-slim/', { credentials: 'same-origin', cache: 'no-store' })
+        return fetch(urlWizardCatalogSlim(), { credentials: 'same-origin', cache: 'no-store' })
             .then(function (res) {
                 if (!res.ok) throw new Error('slim HTTP ' + res.status);
                 return res.json();
             })
             .then(function (d) {
+                if (d && d.unchanged && wizardProductCatalog.length) return true;
                 if (d && Array.isArray(d.produtos) && d.produtos.length) {
                     aplicarWizardCatalogRows(d.produtos, false);
                     salvarWizardCatalogSharedCache(d);
@@ -1920,12 +1930,16 @@
             return Promise.resolve();
         }
         if (wizardSlimReconcileP) return wizardSlimReconcileP;
-        wizardSlimReconcileP = fetch('/api/pdv/catalogo-slim/', { credentials: 'same-origin', cache: 'no-store' })
+        wizardSlimReconcileP = fetch(urlWizardCatalogSlim(), { credentials: 'same-origin', cache: 'no-store' })
             .then(function (res) {
                 if (!res.ok) return null;
                 return res.json();
             })
             .then(function (d) {
+                if (d && d.unchanged) {
+                    wizardSlimReconcileAt = Date.now();
+                    return;
+                }
                 if (!d || d.slim !== true || !Array.isArray(d.produtos) || !d.produtos.length) return;
                 wizardSlimReconcileAt = Date.now();
                 var vivos = normalizeWizardCatalogList(d.produtos);

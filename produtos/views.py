@@ -32413,21 +32413,34 @@ def api_pdv_catalogo_slim(request):
     ck = chave_cache_catalogo_slim_pdv(hoje)
     hit = cache.get(ck)
     if isinstance(hit, dict) and isinstance(hit.get("produtos"), list) and hit["produtos"]:
-        return JsonResponse(hit)
+        body = hit
+    else:
+        try:
+            produtos = cat_agro.listar_slim_rows_pdv()
+        except Exception as e:
+            return JsonResponse({"erro": str(e), "produtos": []}, status=500)
 
-    try:
-        produtos = cat_agro.listar_slim_rows_pdv()
-    except Exception as e:
-        return JsonResponse({"erro": str(e), "produtos": []}, status=500)
+        body = {
+            "ok": True,
+            "slim": True,
+            "produtos": produtos,
+            "catalog_version": f"slim-v{cat_agro.PDV_CATALOGO_SLIM_VERSAO}-{hoje}-{len(produtos)}",
+            "catalog_updated_at": timezone.now().isoformat(),
+        }
+        cache.set(ck, body, timeout=1800)
 
-    body = {
-        "ok": True,
-        "slim": True,
-        "produtos": produtos,
-        "catalog_version": f"slim-v{cat_agro.PDV_CATALOGO_SLIM_VERSAO}-{hoje}-{len(produtos)}",
-        "catalog_updated_at": timezone.now().isoformat(),
-    }
-    cache.set(ck, body, timeout=1800)
+    visto = str(request.GET.get("catalog_updated_at") or "").strip()
+    atual = str(body.get("catalog_updated_at") or "").strip()
+    if visto and atual and visto == atual:
+        return JsonResponse(
+            {
+                "ok": True,
+                "slim": True,
+                "unchanged": True,
+                "catalog_version": body.get("catalog_version") or "",
+                "catalog_updated_at": atual,
+            }
+        )
     return JsonResponse(body)
 
 

@@ -2,6 +2,8 @@
 
 **No ar (20/12 · v27.26.282):** lista de clientes do PDV em lote. Corte `4c7cd32d` sobre `84577002`. Render Live **16:13 (São Paulo)**. Sem migrate. Volta `84577002`. Ver CHECKPOINT.
 
+**Só no teste (20/12):** catálogo do PDV não baixa a lista de novo se nada mudou. Loja continua **v27.26.282**. Ver CHECKPOINT.
+
 **Leitura (19/12):** não ler este arquivo inteiro. Só a linha de status mais recente, §0, §1, o módulo no §2 e as palavras-chave §3. Ver `modo-economico.mdc`.
 
 **No ar (20/12 · v27.26.282):** lista de clientes do PDV em lote. Corte `4c7cd32d` sobre `84577002`. Sem migrate. Volta: `84577002`. Ver CHECKPOINT.
