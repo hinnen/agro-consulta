@@ -6,6 +6,8 @@ Vale no Cursor da nuvem e no Cursor instalado. Renan chama o detalhe com `@Zap-d
 
 Atualizado **20/12/2026**.
 
+20/12 ~14:08: no ensaio, o QR foi aberto a pedido. A sessão anterior ficou guardada na pasta do ensaio. A tela do ensaio mostra o QR e Desconectado. Ainda não foi lido. Conversa não apagada. PC2 não mexido. Loja não mudou.
+
 20/12 ~13:23: no ensaio, a mensagem do `13997851403` não chegou. A ponte estava conectada no `554797691403` e o envio saía, mas o aviso da mensagem nova não entrou. A conversa não foi apagada. Religar a ponte do ensaio não trouxe a mensagem. A ponte do ensaio passou a repetir a gravação se o Zap local falhar e a não disparar o arquivo todo de uma vez. Receber de novo ainda depende do QR do ensaio, com o Zap pessoal. PC2 não mexido. Loja não mudou. Eu não mandei mensagem.
 
 20/12 ~13:15: no ensaio, a ponte foi ligada de novo, só o recebimento do ensaio. Número conectado `554797691403`. Contato `@RenanHinnen` (`13997851403`) ficou com a letra, sem foto no disco. Conversa não apagada. Túnel `https://wa-teste.zapsistvale.online` respondeu. PC2 não mexido. Loja não mudou. Eu não mandei mensagem.
