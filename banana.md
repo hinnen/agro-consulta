@@ -744,6 +744,7 @@ Env opcional: `AGRO_NOVO_PRODUTO_COD_MIN` (piso da sequÃªncia; padrÃ£o **401
 ### 4.16 WhatsApp lojas (`/atendimento-whatsapp/`)
 
 - Uso próprio · **QR no celular** (não API Meta) · 1 número · bot pergunta **Centro ou Vila** · duas filas no Agro.
+- **20/12 na loja (`a59a80e1`):** foto de perfil quando chega ou sai mensagem, uma por vez. Tela só com o arquivo guardado. Se o arquivo sumiu, pede de novo. Sem lote. Ponte não mexida.
 - **19/12 na loja:** citação, reação, figurinha, prévia, recibo e transcrição do pacote `bc056182`. Sem migrate. Ponte não mexida.
 - **07/12 na loja (`90960bf6`):** aviso fora do horário com variáveis e feriados, Centro e Vila separados. Barra lateral com Vendas Fechadas e botão Voltar/Conversas. Aviso no celular continua. Conversão de venda grava casado ou fora (migrate `0158`). O gancho simulado fica fechado.
 - Ponte Node: `whatsapp_atendimento/iniciar.bat` (PC ligado). Postgres = conversas.
@@ -1297,6 +1298,19 @@ Rotas: `backup-completo.xlsx` Â· `backup-abertos.zip` Â· `congelamento-statu
 ---
 
 ## CHECKPOINT DE ATUALIZAÇÃO
+
+### Zap loja — foto de perfil · ✅ Live · 20/12/2026
+
+| | |
+|---|---|
+| **Onde** | PC2-Centro · branch `whatsapp` · `C:\AgroWhatsApp\repo`. |
+| **Autorizado** | «pode mudar o Zap» + senha na mesma conversa. |
+| **Pacote** | Só a foto: busca e guarda quando chega ou sai mensagem, uma por vez. Tela só com o arquivo local. Arquivo sumido pede de novo. Sem lote. Conferência da meia-noite não religada. |
+| **Commit** | `a59a80e1` sobre `f0fbe299`. Sem migrate. VERSION `27.26.86`. |
+| **Parado** | receptor 8791 → Django 8000 parado → arquivos da foto → collectstatic → Django `--noreload` → healthz ok. Ponte pid 3104 intacta. Modelo de áudio já no disco. |
+| **Smoke** | healthz local e público 200 · página do Zap 200. Foto nova só aparece depois de mensagem; não conferida com cliente. |
+| **Ficou de fora** | reação e nova tentativa de gravar mensagem, só do ensaio. Ponte `index.js`. Busca em lote. |
+| **Rollback** | `f0fbe299`. |
 
 ### Zap loja — citação, reação e transcrição · ✅ Live · 19/12/2026
 
