@@ -23,7 +23,7 @@
       <span class="wa-lab" style="margin:0">Loja</span>
       <button type="button" data-loja="centro" class="is-on">Centro</button>
       <button type="button" data-loja="vila">Vila Elias</button>
-      <p class="wa-hint">Horário, aviso de fora, ausência, texto do horário (H), confirmação, entrega, comprovante e lista de espera são desta loja. Ligar o Zap, tempo, menu, fiado, arquivo e nome valem para o número inteiro. Enquanto não salvar diferente, as duas ficam iguais ao que já está hoje.</p>
+      <p class="wa-hint">A escolha da loja vale para horário, avisos, ausência, confirmação, entrega, comprovante e lista de espera de produtos. Os tempos de atendimento, o robô, o menu, o fiado, o arquivo e o nome valem para o número inteiro (Centro e Vila).</p>
     </div>
 
     <section data-panel="geral" class="wa-panel wa-card is-on">
@@ -62,7 +62,7 @@
       <div class="wa-row wa-row-2">
         <div>
           <label class="wa-lab">Checar saída (seg)
-            <button type="button" class="wa-q" title="A cada quantos segundos a ponte pergunta se tem mensagem da loja pra enviar. 3–15. Padrão 5. Menor que 3 engasga o PDV.">?</button>
+            <button type="button" class="wa-q" title="A cada quantos segundos a ponte pergunta se tem mensagem da loja pra enviar. De 8 a 30 segundos. Padrão de 10 segundos.">?</button>
           </label>
           <input type="number" min="8" max="30" name="poll_saida_seg" />
         </div>
@@ -182,7 +182,43 @@
 
     <section data-panel="lojas" class="wa-panel wa-card">
       <label class="wa-sw"><span>Separar Centro e Vila</span><input type="checkbox" name="separar_lojas" /></label>
-      <p class="wa-lab" style="margin:.35rem 0 .9rem;font-weight:600;text-transform:none;letter-spacing:0">Desligue para uma lista só, sem perguntar 1 ou 2 no Zap.</p>
+      <p class="wa-hint">Desligue para usar uma lista só, sem as abas de loja e A responder.</p>
+      <fieldset class="wa-tempos-fila">
+        <legend>Tempos de atendimento · Centro e Vila</legend>
+        <div id="wa-expediente" hidden>
+          <div class="wa-row wa-row-2">
+            <label><span class="wa-lab">Fila e painel de Atendimentos</span>
+              <select name="contar_so_expediente">
+                <option value="0">Contar o tempo todo</option>
+                <option value="1">Contar só no expediente</option>
+              </select>
+            </label>
+            <label><span class="wa-lab">Lembrete sonoro de espera</span>
+              <select name="pausar_lembrete_fora">
+                <option value="0">Manter fora do expediente</option>
+                <option value="1">Pausar fora do expediente</option>
+              </select>
+            </label>
+          </div>
+          <label><span class="wa-lab">Qual horário vale para as pausas?</span>
+            <select name="expediente_compartilhado">
+              <option value="0">O da loja da conversa (sem loja, vale o Centro)</option>
+              <option value="1">Basta o Centro ou a Vila estar aberto</option>
+            </select>
+          </label>
+          <p class="wa-hint">Usa os dias e feriados de <b>Horário</b>, mesmo com o robô desligado. Vale para espera, apoio, 1ª resposta e alerta de 30 min. A fila continua visível e o aviso de mensagem nova segue igual.</p>
+        </div>
+        <div class="wa-row wa-row-2">
+          <label><span class="wa-lab">Atenção em laranja (min)</span>
+            <input type="number" inputmode="numeric" name="fila_atencao_min" min="1" max="1439" step="1" required />
+          </label>
+          <label><span class="wa-lab">Pedir apoio em vermelho (min)</span>
+            <input type="number" inputmode="numeric" name="fila_apoio_min" min="2" max="1440" step="1" required />
+          </label>
+        </div>
+        <p class="wa-hint">A responder conta desde a primeira mensagem sem resposta. No vermelho, a conversa sobe para o topo nas duas lojas. O cliente não recebe aviso de espera.</p>
+        <p id="wa-erro-tempos" role="alert" hidden></p>
+      </fieldset>
       <div class="wa-row wa-row-2">
         <div>
           <label class="wa-lab">Zap do Centro</label>

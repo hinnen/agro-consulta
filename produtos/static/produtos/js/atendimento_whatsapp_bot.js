@@ -331,9 +331,33 @@
     return out.join(',');
   }
 
+  var opcoesExpediente = ['contar_so_expediente', 'expediente_compartilhado', 'pausar_lembrete_fora'];
+  var expedienteInicial = null;
+  var temposIniciais = null;
+  var outrosAjustesEditados = false;
+
   function preencher(bot) {
     var f = form();
     if (!f || !bot) return;
+    temposIniciais = [bot.fila_atencao_min, bot.fila_apoio_min];
+    var grupoHorario = $('wa-expediente');
+    expedienteInicial = null;
+    if (grupoHorario) {
+      grupoHorario.hidden = !opcoesExpediente.every(function (k) { return typeof bot[k] === 'boolean'; });
+      if (!grupoHorario.hidden) {
+        expedienteInicial = {};
+        opcoesExpediente.forEach(function (k) {
+          expedienteInicial[k] = bot[k];
+          f.elements[k].value = bot[k] ? '1' : '0';
+        });
+      }
+    }
+    outrosAjustesEditados = false;
+    var grupoFila = f.querySelector('.wa-tempos-fila');
+    if (grupoFila) {
+      grupoFila.hidden = grupoFila.disabled = !temposIniciais.every(Number.isInteger);
+      $('wa-erro-tempos').hidden = true;
+    }
     CHECKS.forEach(function (k) {
       var el = f.querySelector('[name="' + k + '"]');
       if (el) el.checked = !!bot[k];
@@ -347,6 +371,8 @@
       'saudacao_atraso_seg',
       'saudacao_midia_url',
       'arquivo_auto_horas_silencio',
+      'fila_atencao_min',
+      'fila_apoio_min',
       'arquivo_auto_apos_ok_horas',
       'ordem',
       'msg_boas_vindas',
@@ -389,11 +415,11 @@
       var el = f.querySelector('[name="' + k + '"]');
       if (el && bot[k] != null) el.value = bot[k];
     });
-    // poll antigo (<3) deixa o input inválido e o Chrome bloqueava o Salvar
+    // Mesmos limites do servidor e do campo na tela.
     var pollEl = f.querySelector('[name="poll_saida_seg"]');
     if (pollEl) {
-      var pv = parseInt(pollEl.value || '5', 10);
-      if (!(pv >= 3 && pv <= 15)) pollEl.value = '5';
+      var pv = parseInt(pollEl.value || '10', 10);
+      if (!(pv >= 8 && pv <= 30)) pollEl.value = '10';
     }
     montarHorarioPorDia(bot.horario_por_dia_centro || {}, 'wa-bot-horario-centro');
     montarHorarioPorDia(bot.horario_por_dia_vila || bot.horario_por_dia || {});
@@ -569,7 +595,7 @@
     });
     Array.prototype.forEach.call(f.querySelectorAll('input, textarea, select'), function (el) {
       var n = el.name;
-      if (!n || CHECKS.indexOf(n) >= 0) return;
+      if (!n || CHECKS.indexOf(n) >= 0 || opcoesExpediente.indexOf(n) >= 0) return;
       if (n.indexOf('nome_fonte_') === 0) return;
       if (el.type === 'number') o[n] = parseInt(el.value || '0', 10);
       else o[n] = el.value;
@@ -673,9 +699,41 @@
   function dispararSalvar() {
     var btn = $('wa-bot-save');
     if (btn && btn.disabled) return;
+    if (!temposIniciais) {
+      aviso(false, 'Espere os ajustes carregarem antes de salvar.');
+      return;
+    }
+    var campoA = form().elements.fila_atencao_min;
+    var campoB = form().elements.fila_apoio_min;
+    var temFila = campoA && campoB && temposIniciais.every(Number.isInteger);
+    var a = temFila && campoA.valueAsNumber, b = temFila && campoB.valueAsNumber;
+    var erro = $('wa-erro-tempos');
+    if (erro) erro.hidden = true;
+    if (temFila && (!campoA.validity.valid || !campoB.validity.valid || b <= a)) {
+      $('wa-bot-nav').querySelector('button[data-panel="lojas"]').click();
+      erro.textContent = !campoA.validity.valid || !campoB.validity.valid
+        ? 'Use minutos inteiros de 1 a 1440. O apoio precisa vir depois da atenção.'
+        : 'O tempo de apoio precisa ser maior que o de atenção.';
+      erro.hidden = false;
+      (!campoA.validity.valid ? campoA : campoB).focus();
+      return;
+    }
+    var mudouFila = temFila && (a !== temposIniciais[0] || b !== temposIniciais[1]);
+    var mudancas = mudouFila ? { fila_atencao_min: a, fila_apoio_min: b } : {};
+    if (expedienteInicial) {
+      opcoesExpediente.forEach(function (k) {
+        var valor = form().elements[k].value === '1';
+        if (valor !== expedienteInicial[k]) mudancas[k] = valor;
+      });
+    }
+    var soFila = Object.keys(mudancas).length > 0 && !outrosAjustesEditados;
     var dados;
     try {
-      dados = coletar();
+      dados = soFila ? mudancas : Object.assign(coletar(), mudancas);
+      if (!mudouFila) {
+        delete dados.fila_atencao_min;
+        delete dados.fila_apoio_min;
+      }
     } catch (eColeta) {
       aviso(false, 'Não leu o formulário — recarregue a página.');
       return;
@@ -712,14 +770,15 @@
       btn.disabled = true;
       btn.textContent = 'Salvando…';
     }
-    salvar({ bot: dados })
+    salvar(soFila ? { tempos_fila: dados } : { bot: dados })
       .then(function (j) {
         if (!j || !j.ok) {
           aviso(false, (j && j.erro) || 'Não salvou');
           return;
         }
         preencher(j.bot);
-        if (window.waAudioTextoMudou) window.waAudioTextoMudou(!!(j.bot && j.bot.feat_audio_texto));
+        if (!soFila && window.waAudioTextoMudou) window.waAudioTextoMudou(!!(j.bot && j.bot.feat_audio_texto));
+        window.dispatchEvent(new Event('wa-ajustes-salvos'));
         if (j.avisos && j.avisos.length) aviso(false, j.avisos[0]);
         else aviso(true, 'Salvo');
       })
@@ -733,7 +792,11 @@
 
   var f = form();
   if (!f) return;
-  // Handlers primeiro — se montar UI falhar, Salvar ainda funciona
+  function marcarEdicao(ev) {
+    if (!ev.target.closest('.wa-tempos-fila')) outrosAjustesEditados = true;
+  }
+  f.addEventListener('input', marcarEdicao);
+  f.addEventListener('change', marcarEdicao);
   f.addEventListener('submit', function (ev) {
     ev.preventDefault();
     dispararSalvar();
@@ -758,6 +821,7 @@
           }
           preencher(j.bot);
           if (window.waAudioTextoMudou) window.waAudioTextoMudou(false);
+          window.dispatchEvent(new Event('wa-ajustes-salvos'));
           aviso(true, 'Padrão');
         })
         .catch(function (err) {

@@ -33,6 +33,7 @@
       <span id="wa-topo-av" class="wa-topo-av"><span id="wa-topo-ini">?</span></span>
       <span class="wa-chat-who-txt">
         <span id="wa-topo-nome" class="wa-topo-nome">Conversa</span>
+        {% if not equipe_fora %}<span id="wa-equipe" role="status" hidden></span>{% endif %}
         <span id="wa-topo-digitando" class="wa-topo-digitando hidden">digitando…</span>
       </span>
     </button>

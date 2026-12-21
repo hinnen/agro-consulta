@@ -5,6 +5,7 @@ import copy
 import re
 from datetime import datetime, time, timedelta
 
+from django.db import transaction
 from django.utils import timezone
 
 CHAVE_DEFAULT = "default"
@@ -198,6 +199,11 @@ BOT_DEFAULT: dict = {
     "aviso_fora_uma_vez": False,
     "aviso_fora_so_texto": False,
     "separar_lojas": True,
+    "fila_atencao_min": 5,
+    "fila_apoio_min": 10,
+    "contar_so_expediente": False,
+    "expediente_compartilhado": False,
+    "pausar_lembrete_fora": False,
     "enviar_boas_vindas": True,
     "msg_boas_vindas": "Olá! Bem-vindo à *{empresa}*.",
     "saudacao_so_primeira_do_dia": False,
@@ -271,7 +277,8 @@ from produtos.atendimento_whatsapp_recursos import RECURSO_IDS, RECURSOS_DEFAULT
 
 BOT_DEFAULT.update(copy.deepcopy(RECURSOS_DEFAULT))
 
-BOOL_KEYS = (
+OPCOES_EXPEDIENTE = ("contar_so_expediente", "expediente_compartilhado", "pausar_lembrete_fora")
+BOOL_KEYS = OPCOES_EXPEDIENTE + (
     "bot_ligado",
     "horario_ativo",
     "ainda_atende_fora",
@@ -624,12 +631,57 @@ def carregar_bot_leve(*, chave: str = CHAVE_DEFAULT, ttl_seg: float = 20.0) -> d
     return dict(dados)
 
 
+CAMPOS_FILA = ("fila_atencao_min", "fila_apoio_min")
+
+
+def validar_tempos_fila(dados: dict) -> dict:
+    if not isinstance(dados, dict):
+        raise ValueError("Informe os dois tempos da fila.")
+    atencao, apoio = (dados.get(k) for k in CAMPOS_FILA)
+    if any(type(n) is not int or not 1 <= n <= 1440 for n in (atencao, apoio)):
+        raise ValueError("Use minutos inteiros de 1 a 1440.")
+    if apoio <= atencao:
+        raise ValueError("O tempo de apoio precisa ser maior que o de atenção.")
+    return {"fila_atencao_min": atencao, "fila_apoio_min": apoio}
+
+
+def _opcoes_expediente(dados: dict) -> dict:
+    opcoes = {k: dados[k] for k in OPCOES_EXPEDIENTE if k in dados}
+    if any(type(v) is not bool for v in opcoes.values()):
+        raise ValueError("Opção de expediente inválida.")
+    return opcoes
+
+
+def salvar_tempos_fila(dados: dict, *, usuario: str = "") -> dict:
+    """Salvar só os tempos não deve regravar horários, permissões ou textos."""
+    from produtos.models import WhatsAppBotConfigAgro
+
+    if not isinstance(dados, dict):
+        raise ValueError("Ajustes de atendimento inválidos.")
+    tempos = _opcoes_expediente(dados)
+    if not tempos or any(k in dados for k in CAMPOS_FILA):
+        tempos.update(validar_tempos_fila(dados))
+    with transaction.atomic():
+        obj, _ = WhatsAppBotConfigAgro.objects.select_for_update().get_or_create(chave=CHAVE_DEFAULT)
+        obj.dados = {**(obj.dados or {}), **tempos}
+        obj.atualizado_por = usuario[:120]
+        obj.save()
+    getattr(carregar_bot_leve, "_cache", {}).pop(CHAVE_DEFAULT, None)
+    return _merge(BOT_DEFAULT, obj.dados)
+
+
+@transaction.atomic
 def salvar_bot(dados: dict, *, chave: str = CHAVE_DEFAULT, usuario: str = "") -> dict:
     from produtos.models import WhatsAppBotConfigAgro
 
-    prev_obj = WhatsAppBotConfigAgro.objects.filter(chave=(chave or CHAVE_DEFAULT)[:32]).first()
-    prev_dados = prev_obj.dados if prev_obj and isinstance(prev_obj.dados, dict) else {}
+    obj, _ = WhatsAppBotConfigAgro.objects.select_for_update().get_or_create(chave=(chave or CHAVE_DEFAULT)[:32])
+    prev_dados = obj.dados if isinstance(obj.dados, dict) else {}
     pacote = dict(dados) if isinstance(dados, dict) else {}
+    # Telas antigas e salvamentos de outras abas podem omitir os tempos.
+    _opcoes_expediente(pacote)
+    for k in CAMPOS_FILA + OPCOES_EXPEDIENTE:
+        pacote.setdefault(k, prev_dados.get(k, BOT_DEFAULT[k]))
+    validar_tempos_fila(pacote)
     if "por_loja" in pacote:
         pacote["por_loja"] = juntar_por_loja(prev_dados.get("por_loja"), pacote.get("por_loja"))
     else:
@@ -705,8 +757,7 @@ def salvar_bot(dados: dict, *, chave: str = CHAVE_DEFAULT, usuario: str = "") ->
     )
     if "{" in probe or "}" in probe or not tpl_pix.strip():
         limpo["msg_pix_chave"] = str(BOT_DEFAULT.get("msg_pix_chave") or "")
-    obj, _ = WhatsAppBotConfigAgro.objects.get_or_create(chave=(chave or CHAVE_DEFAULT)[:32])
-    prev = obj.dados if isinstance(obj.dados, dict) else {}
+    prev = prev_dados
     datas_tela = dados.get("feriados_datas_tela") if isinstance(dados, dict) else None
     if isinstance(datas_tela, list):
         tela = {str(dia) for dia in datas_tela}

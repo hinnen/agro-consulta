@@ -24,7 +24,7 @@
   var ultimaTrocaCel = {};
   var AVISO_FOLGA_MS = 50 * 60 * 1000;
   var AVISO_KEY = 'agro_wa_cel_aviso_v1';
-  /** Loja do PC p/ badge+bip Esperando: centro (padrão) | vila | todas */
+  /** Loja do PC só para o som. A fila visível é sempre compartilhada. */
   var AREA_PC_KEY = 'agro_wa_pc_area_v1';
   var ESPERA_AVISO_KEY = 'agro_wa_pc_espera_aviso_v1';
   /**
@@ -42,6 +42,10 @@
       return 5 * 60 * 1000;
     })();
   var lastEsperando = -1;
+  var esperandoVisual = 0;
+  var modoHorario = '';
+  var servidorFila = false;
+  var atencaoMin = 5, apoioMin = 10;
   var esperaBipTimer = 0;
   var esperaPiscaTimer = 0;
   var tituloBaseWa = '';
@@ -420,7 +424,7 @@
   }
 
   function lerAreaPc() {
-    /* Celular não tem seletor Loja: conta/filtra Todas (Centro+Vila). PC: padrão Centro. */
+    /* Celular não tem seletor Loja: mostra Todas (Centro+Vila). PC: padrão Centro. */
     if (ehCel) return 'todas';
     try {
       var raw = localStorage.getItem(AREA_PC_KEY);
@@ -465,9 +469,9 @@
 
   function totEsperandoArea(esp) {
     esp = esp || {};
-    var area = lerAreaPc();
-    if (area === 'centro') return parseInt(esp.centro || 0, 10) || 0;
-    if (area === 'vila') return parseInt(esp.vila || 0, 10) || 0;
+    var area = separarLojas ? lerAreaPc() : 'todas';
+    if (area === 'centro') return Number(esp.alerta_centro ?? esp.centro) || 0;
+    if (area === 'vila') return Number(esp.alerta_vila ?? esp.vila) || 0;
     return parseInt(esp.todas || 0, 10) || 0;
   }
 
@@ -565,7 +569,7 @@
     var liga = true;
     var alertaIco = faviconAlertaDataUrl();
     esperaPiscaTimer = window.setInterval(function () {
-      var n = lastEsperando;
+      var n = esperandoVisual;
       if (n <= 0) {
         pararPiscaEspera();
         return;
@@ -610,7 +614,10 @@
   function pintarCtrlEspera() {
     if (ehCel) return;
     var areaEl = $('wa-area-pc');
-    if (areaEl) areaEl.value = lerAreaPc();
+    if (areaEl) {
+      areaEl.value = separarLojas ? lerAreaPc() : 'todas';
+      areaEl.disabled = !separarLojas;
+    }
     var prefs = lerEsperaAviso();
     var mudo = !!prefs.mudo;
     var vol = typeof prefs.vol === 'number' ? prefs.vol : ESPERA_SOM_VOL_PADRAO;
@@ -619,7 +626,7 @@
       ESPERA_BIP_MS < 60 * 1000
         ? Math.round(ESPERA_BIP_MS / 1000) + ' s (ensaio)'
         : '5 min';
-    var precisaLiberar = !esperaAudioLiberado && !mudo;
+    var precisaLiberar = !esperaAudioLiberado && !mudo && !(esperandoVisual > 0 && lastEsperando === 0);
     var card = $('wa-espera-som-card');
     if (card) {
       card.classList.toggle('is-mudo', mudo);
@@ -630,8 +637,11 @@
     if (btn) {
       btn.textContent = mudo ? 'Ativar som' : 'Silenciar';
       btn.title = mudo
-        ? 'Ativar som de Esperando (a cada ' + intervaloTxt + ')'
-        : 'Silenciar som de Esperando (a cada ' + intervaloTxt + ')';
+        ? 'Ativar som de A responder (a cada ' + intervaloTxt + ')'
+        : 'Silenciar som de A responder (a cada ' + intervaloTxt + ')';
+      if (!mudo && esperandoVisual > 0 && lastEsperando === 0) {
+        btn.title = 'Lembrete pausado fora do expediente. Clique para silenciar também no expediente.';
+      }
       btn.setAttribute('aria-pressed', mudo ? 'true' : 'false');
       btn.classList.toggle('is-mudo', mudo);
     }
@@ -650,31 +660,76 @@
     if (precisaLiberar && lastEsperando > 0) {
       pintarDicaSomEspera(true);
       amarrarUnlockSomEspera();
-    } else if (esperaAudioLiberado || mudo) {
+    } else if (esperaAudioLiberado || mudo || lastEsperando <= 0) {
       pintarDicaSomEspera(false);
     }
   }
 
   function aplicarEsperandoUi(esp) {
+    servidorFila = Number.isFinite(esp.alerta_centro);
     var nEsp = totEsperandoArea(esp);
-    lastEsperando = nEsp;
+    esperandoVisual = nEsp;
+    var areaSom = separarLojas ? lerAreaPc() : 'todas';
+    var comSom = esp['som_' + areaSom];
+    lastEsperando = Number.isFinite(comSom) ? comSom : nEsp;
     /* Badge PWA também no celular; bip/pisca/mudo ficam só no computador. */
-    aplicarBadgeIcone(nEsp);
+    aplicarBadgeIcone(Number(esp.todas) || 0);
     if (ehCel) return;
-    syncBipEspera(nEsp);
+    syncBipEspera(lastEsperando);
     syncPiscaEspera(nEsp);
     pintarCtrlEspera();
   }
 
-  function filtrarEsperaPorArea(rows) {
-    if (loja !== 'espera') return rows || [];
-    var area = lerAreaPc();
-    if (area === 'todas') return rows || [];
-    return (rows || []).filter(function (c) {
-      var l = String((c && c.loja) || '');
-      if (area === 'vila') return l === 'vila';
-      return l === 'centro' || l === 'pendente' || l === '';
-    });
+  function grupoFila(c, area) {
+    if (c.espera_seg >= apoioMin * 60) return 0;
+    if (area === 'todas') return 1;
+    // O Centro continua responsável por quem ainda não escolheu loja.
+    return (c.loja === 'vila' ? 'vila' : 'centro') === area ? 1 : 2;
+  }
+
+  function tempoFila(seg) {
+    var min = Math.floor(seg / 60);
+    if (min < 1) return '< 1 min';
+    if (min < 60) return min + ' min';
+    var h = Math.floor(min / 60);
+    if (h >= 24) return Math.floor(h / 24) + ' d ' + (h % 24) + ' h';
+    return h + ' h' + (min % 60 ? ' ' + min % 60 + ' min' : '');
+  }
+
+  function tituloFila(grupo, area) {
+    if (!grupo) return 'Precisa de apoio · ' + apoioMin + ' min ou mais';
+    if (area === 'todas') return 'Centro e Vila';
+    if (grupo === 1) return area === 'vila' ? 'Minha loja · Vila' : 'Minha loja · Centro';
+    return area === 'vila' ? 'Outra loja · Centro' : 'Outra loja · Vila';
+  }
+
+  var abaEquipe = Date.now().toString(36) + Math.random().toString(36).slice(2);
+  var ultimoAvisoEquipe = 0, ultimoCidEquipe = 0;
+  function avisarDigitacao() {
+    if (!servidorFila || !convId || convArquivada || !this.value.trim()) return;
+    if (ultimoCidEquipe === convId && Date.now() - ultimoAvisoEquipe < 4000) return;
+    ultimoCidEquipe = convId;
+    ultimoAvisoEquipe = Date.now();
+    fetchJson('/api/atendimento-whatsapp/digitacao/', {
+      method: 'POST', timeoutMs: 3000,
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf() },
+      body: JSON.stringify({ conversa_id: convId, aba: abaEquipe }),
+    }).catch(function () {});
+  }
+
+  function outroAtendente(sinal) {
+    if (!sinal || sinal.aba === abaEquipe || sinal.ate * 1000 <= Date.now()) return '';
+    return nomeCurtoOperador(sinal.nome) + ' digitando…';
+  }
+
+  var timerEquipe;
+  function mostrarEquipe(sinal) {
+    var aviso = $('wa-equipe');
+    if (!aviso) return;
+    clearTimeout(timerEquipe);
+    aviso.textContent = outroAtendente(sinal);
+    aviso.hidden = !aviso.textContent;
+    if (!aviso.hidden) timerEquipe = setTimeout(function () { mostrarEquipe(null); }, sinal.ate * 1000 - Date.now());
   }
 
   function pedirAviso() {
@@ -915,6 +970,12 @@
     var inp = $('wa-dlg-inp');
     var btnOk = $('wa-dlg-ok');
     var btnCancel = $('wa-dlg-cancel');
+    var btnVila = $('wa-dlg-vila');
+    var escolherLoja = opts.mode === 'loja';
+    if (escolherLoja && !btnVila) {
+      avisarEnvio('Atualize a página para escolher a loja.');
+      return Promise.resolve(false);
+    }
     if (!root || !tit || !txt || !btnOk || !btnCancel) {
       if (opts.mode === 'prompt') return Promise.resolve(window.prompt(opts.text || '', opts.value || '') || '');
       if (opts.mode === 'confirm') return Promise.resolve(window.confirm(opts.text || ''));
@@ -941,13 +1002,17 @@
         }
       }
       btnCancel.classList.toggle('hidden', !!isAlert);
-      btnOk.textContent = opts.okLabel || 'OK';
+      if (btnVila) {
+        btnVila.classList.toggle('hidden', !escolherLoja);
+        btnVila.onclick = escolherLoja ? function () { fecharDlg('vila'); } : null;
+      }
+      btnOk.textContent = escolherLoja ? 'Centro' : opts.okLabel || 'OK';
       btnCancel.textContent = opts.cancelLabel || 'Cancelar';
       root.classList.add('is-on');
       root.setAttribute('aria-hidden', 'false');
       btnOk.onclick = function () {
         if (isPrompt) fecharDlg(inp ? String(inp.value || '') : '');
-        else fecharDlg(true);
+        else fecharDlg(escolherLoja ? 'centro' : true);
       };
       btnCancel.onclick = function () {
         fecharDlg(isPrompt ? null : false);
@@ -979,6 +1044,11 @@
       var isPrompt = inp && !inp.classList.contains('hidden');
       fecharDlg(isPrompt ? null : false);
     } else if (ev.key === 'Enter') {
+      var vila = $('wa-dlg-vila');
+      if (vila && !vila.classList.contains('hidden')) {
+        if (!root.contains(ev.target)) ev.preventDefault();
+        return;
+      }
       var ok = $('wa-dlg-ok');
       if (ok) {
         ev.preventDefault();
@@ -994,7 +1064,8 @@
     var nCentro = parseInt(n.centro || 0, 10) || 0;
     var nVila = parseInt(n.vila || 0, 10) || 0;
     var somaAtivas = nPendente + nCentro + nVila;
-    var nEspera = totEsperandoArea(esp);
+    var nEspera = Number(esp && esp.todas) || 0;
+    totalFila = nEspera;
     var mostrar = {
       espera: nEspera,
       todas: somaAtivas,
@@ -1317,9 +1388,22 @@
   function pintarLista(rows) {
     var el = $('wa-lista');
     if (!el) return;
-    /* Área do PC filtra a aba Esperando — badge, ícone e lista ficam iguais. */
-    if (loja === 'espera') rows = filtrarEsperaPorArea(rows);
+    var fila = loja === 'espera';
     rows = aplicarFiltroLista(rows);
+    if (fila) {
+      // Durante uma atualização o servidor anterior pode ainda fornecer
+      // só a última atividade. Sinalizar estimativa e nunca alterar o cache.
+      rows = rows.map(function (c) {
+        if (Number.isFinite(c.espera_seg)) return c;
+        var data = Date.parse(c.ultima_em);
+        if (!Number.isFinite(data)) return c;
+        return Object.assign({}, c, {
+          estimativa: true, espera_seg: Math.max(0, Math.floor((Date.now() - data) / 1000)),
+        });
+      }).sort(function (a, b) {
+        return b.espera_seg - a.espera_seg || a.id - b.id;
+      });
+    }
     if (!rows || !rows.length) {
       var dica =
         loja === 'arquivadas'
@@ -1391,8 +1475,25 @@
       } else if (chip) {
         chip.remove();
       }
-      if (tEl) tEl.textContent = c.hora || '';
-      if (pEl) pEl.innerHTML = htmlPreviewLista(preview, c);
+      if (tEl) {
+        var crono = fila && Number.isFinite(c.espera_seg);
+        tEl.textContent = crono ? (c.estimativa ? '≈ ' : '') + tempoFila(c.espera_seg) : c.hora || '';
+        tEl.title = crono ? 'Tempo sem resposta · Última atividade ' + (c.hora || '') : '';
+        if (crono && c.tempo_comercial) {
+          tEl.title = (c.tempo_pausado ? 'Pausado fora do expediente' : 'Tempo em expediente') +
+            ' · Última atividade ' + (c.hora || '');
+          if (c.tempo_pausado) tEl.textContent = '⏸︎ ' + (c.espera_seg ? tempoFila(c.espera_seg) : '0 min');
+        }
+        if (crono && c.estimativa) tEl.title = 'Estimativa pela última atividade · ' + (c.hora || '');
+        if (crono) tEl.dataset.fila = c.espera_seg >= apoioMin * 60 ? 'apoio' : c.espera_seg >= atencaoMin * 60 ? 'atencao' : 'nova';
+        else delete tEl.dataset.fila;
+      }
+      if (pEl) {
+        var equipe = outroAtendente(c.equipe);
+        pEl.classList.toggle('wa-equipe-ativa', !!equipe);
+        if (equipe) pEl.textContent = equipe;
+        else pEl.innerHTML = htmlPreviewLista(preview, c);
+      }
       var row2 = btn.querySelector('.wa-row2');
       var unreadEl = btn.querySelector('.wa-unread');
       if (qNao) {
@@ -1421,6 +1522,14 @@
     ordered.forEach(function (btn) {
       el.appendChild(btn);
     });
+    if (fila && servidorFila && rows.length >= 80 && rows.length % 80 === 0 && rows.length < totalFila) {
+      var mais = document.createElement('button');
+      mais.type = 'button';
+      mais.className = 'wa-fila-mais';
+      mais.textContent = 'Ver mais · ' + rows.length + ' de ' + totalFila;
+      mais.onclick = function () { paginasFila++; carregarLista(); };
+      el.appendChild(mais);
+    }
     Object.keys(selMap).forEach(function (id) {
       if (!keep[id]) delete selMap[id];
     });
@@ -1451,7 +1560,7 @@
   function ackHtml(m) {
     if (m.direcao !== 'out' && m.direcao !== 'bot') return '';
     if (m.apagada) return '';
-    if (m.erro && !m.pendente) {
+    if (m.erro) {
       return '<span class="wa-ack is-fail" title="' + escapeHtml(m.erro) + '">não saiu</span>';
     }
     var n = Number(m.ack || 0);
@@ -1821,6 +1930,7 @@
     });
     document.querySelectorAll('.wa-tab').forEach(function (b) {
       var l = b.getAttribute('data-loja') || '';
+      if (l === 'espera' && b.querySelector('.wa-tab-nome')) b.querySelector('.wa-tab-nome').textContent = 'A responder';
       if (l === 'arquivadas') {
         b.classList.remove('hidden');
         return;
@@ -1841,10 +1951,12 @@
     } else if (loja === 'todas' || loja === 'pendente') {
       loja = 'espera';
     }
+    pintarLojaTag();
+    pintarXfer();
     setTab();
   }
 
-  function carregarEstado() {
+  function carregarEstado(atualizarLista) {
     return fetchJson('/api/atendimento-whatsapp/estado/').then(function (j) {
       if (!j || !j.ok) return;
       pintarStatus(j.ponte);
@@ -1860,9 +1972,17 @@
       pintarQuick();
       pintarAcoesRecurso();
       if (j.bot && typeof j.bot.separar_lojas === 'boolean') {
-        var mudou = j.bot.separar_lojas !== separarLojas || (!j.bot.separar_lojas && loja !== 'todas');
+        var novaAtencao = j.bot.fila_atencao_min || 5;
+        var novoApoio = j.bot.fila_apoio_min || 10;
+        var horario = [!!j.bot.contar_so_expediente, !!j.bot.expediente_compartilhado].join('/');
+        var mudou = (modoHorario && horario !== modoHorario) || j.bot.separar_lojas !== separarLojas ||
+          (loja === 'espera' && (novaAtencao !== atencaoMin || novoApoio !== apoioMin));
+        modoHorario = horario;
+        atencaoMin = novaAtencao;
+        apoioMin = novoApoio;
+        servidorFila = !!j.esperando && Number.isFinite(j.esperando.alerta_centro);
         aplicarSeparacao(j.bot.separar_lojas);
-        if (mudou) carregarLista();
+        if (mudou || atualizarLista === true) carregarLista();
       }
       var tot = 0;
       var n = j.nao_lidas || {};
@@ -1873,10 +1993,15 @@
         avisarNova(tot - lastUnread, 'WhatsApp loja');
       }
       lastUnread = tot;
-      /* Ícone PWA = conversas Esperando (área do PC), não soma de não-lidas. */
+      /* Total compartilhado no ícone. Som e pisca seguem a área e os pedidos de apoio. */
       aplicarEsperandoUi(j.esperando || {});
     });
   }
+
+  window.addEventListener('wa-ajustes-salvos', function () {
+    // Refazer também se só a grade ou os feriados mudaram.
+    carregarEstado(true);
+  });
 
   function corpoRecursoWa(body) {
     var b = Object.assign({}, body || {});
@@ -2154,6 +2279,16 @@
     var box = $('wa-resumo-cards');
     if (!box || !j || !j.ok) return;
     box.innerHTML = '';
+    var modo = j.tempo_comercial
+      ? (j.expediente_compartilhado ? 'Conta quando pelo menos uma loja está aberta.' : 'Conta o expediente da loja da conversa.')
+      : 'Conta inclusive fora do expediente.';
+    if (j.tempo_comercial) {
+      var legenda = document.createElement('p');
+      legenda.className = 'wa-resumo-horario';
+      legenda.textContent = j.expediente_compartilhado ? 'Expediente conjunto' : 'Expediente da loja';
+      legenda.title = modo;
+      box.appendChild(legenda);
+    }
     (j.lojas || []).forEach(function (c) {
       var card = document.createElement('article');
       card.className = 'wa-resumo-card';
@@ -2163,7 +2298,7 @@
         alerta =
           '<p class="wa-resumo-alerta"><strong>' +
           c.alerta_30 +
-          '</strong><span>aguardando / há mais de 30 min</span></p>';
+          '</strong><span>sem 1ª resposta há 30 min ou mais</span></p>';
       }
       var esperaCurta = c.maior_espera_curta || '—';
       var filaCurta =
@@ -2193,7 +2328,7 @@
         '>' +
         (c.primeira || '—') +
         '</b></p>' +
-        '<p class="wa-resumo-tip" hidden>Tempo médio até a primeira resposta da equipe. Mensagens automáticas ficam fora.' +
+        '<p class="wa-resumo-tip" hidden>Tempo médio até a primeira resposta da equipe. Mensagens automáticas ficam fora. ' + modo +
         (c.tem_amostra ? '' : ' Hoje não teve caso. O traço não é carregando.') +
         '</p>' +
         '<p class="wa-resumo-linha"><span>Vendas Fechadas</span><b>' +
@@ -2350,6 +2485,24 @@
     window.requestAnimationFrame(ajustarModoResumo);
   });
 
+  var paginasFila = 1, totalFila = 0, sequenciaLista = 0, ultimaListaFila = 0;
+  function buscarPaginaLista(q, pagina, seq) {
+    var url = '/api/atendimento-whatsapp/conversas/?loja=' + encodeURIComponent(q);
+    if (q === 'espera' && !servidorFila) url += '&limit=200';
+    if (pagina) url += '&offset=' + pagina * 80;
+    return fetchJson(url).then(function (j) {
+      if (!servidorFila || seq !== sequenciaLista || !j || !j.ok || q !== 'espera' || pagina + 1 >= paginasFila ||
+          j.conversas.length < 80 || (pagina + 1) * 80 >= totalFila) return j;
+      return buscarPaginaLista(q, pagina + 1, seq).then(function (mais) {
+        if (mais && mais.ok) {
+          var ids = new Set(j.conversas.map(function (c) { return c.id; }));
+          j.conversas = j.conversas.concat(mais.conversas.filter(function (c) { return !ids.has(c.id); }));
+        }
+        return j;
+      });
+    });
+  }
+
   function carregarLista() {
     puxarFila();
     carregarResumo();
@@ -2362,8 +2515,11 @@
         pintarLista(pronta);
       }
     }
-    return fetchJson('/api/atendimento-whatsapp/conversas/?loja=' + encodeURIComponent(qLoja)).then(
+    if (qLoja === 'espera') ultimaListaFila = Date.now();
+    var seq = ++sequenciaLista;
+    return buscarPaginaLista(qLoja, 0, seq).then(
       function (j) {
+        if (seq !== sequenciaLista || ($('wa-busca') && $('wa-busca').value.trim())) return;
         if (!j || !j.ok) {
           if (j && j.precisa_login) {
             avisarEnvio(j.erro || 'Sessão expirou — entre de novo em /entrar/.');
@@ -2429,6 +2585,11 @@
       }
     }
     if (!aberta) return;
+    if (aberta.loja && aberta.loja !== convLoja) {
+      convLoja = aberta.loja;
+      pintarLojaTag();
+      pintarXfer();
+    }
     var fotoAberta = fotoLocal(aberta.foto_url);
     if (fotoAberta && fotoAberta !== convFoto) {
       convFoto = fotoAberta;
@@ -2444,7 +2605,7 @@
     listaOutraPedida = true;
     var outra = chaveLista() === 'arquivadas' ? (separarLojas ? 'espera' : 'todas') : 'arquivadas';
     fetchJson('/api/atendimento-whatsapp/conversas/?loja=' + encodeURIComponent(outra)).then(function (j) {
-      if (!j || !j.ok) return;
+      if (!j || !j.ok || chaveLista() === outra) return;
       cacheListas[outra] = j.conversas || [];
     });
   }
@@ -2678,7 +2839,7 @@
     var n = 1;
     document.querySelectorAll('[data-xfer]').forEach(function (b) {
       var dest = b.getAttribute('data-xfer') || '';
-      var esconde = dest === lojaAtual;
+      var esconde = !separarLojas || dest === lojaAtual;
       b.classList.toggle('hidden', esconde);
       if (!esconde) n += 1;
     });
@@ -2735,10 +2896,11 @@
     btn.classList.remove('has-new');
   }
 
-  function abrirConversa(id) {
+  function abrirConversa(id, lojaInicial) {
     fecharGavetaFig();
     var proximo = Number(id) || 0;
     if (proximo !== convId) limparGirosAudio();
+    mostrarEquipe(null);
     var seq = ++convAbreSeq;
     convId = proximo;
     afterId = 0;
@@ -2747,7 +2909,7 @@
       if (el !== item) el.classList.remove('is-on');
     });
     if (item) item.classList.add('is-on');
-    convLoja = (item && item.getAttribute('data-loja')) || loja || '';
+    convLoja = lojaInicial || (item && item.getAttribute('data-loja')) || loja || '';
     pintarLojaTag();
     convArquivada = !!(item && item.getAttribute('data-arquivada') === '1') || loja === 'arquivadas';
     convNome = (item && item.getAttribute('data-nome')) || 'Conversa #' + convId;
@@ -2786,7 +2948,7 @@
       var pTxt = item.querySelector('.wa-p-txt');
       var pHora = item.querySelector('.wa-t');
       prevTxt = pTxt ? String(pTxt.textContent || '').trim() : '';
-      prevHora = pHora ? String(pHora.textContent || '').trim() : '';
+      prevHora = pHora && !pHora.hasAttribute('data-fila') ? String(pHora.textContent || '').trim() : '';
       if (prevTxt) {
         pintarMsgs([{ id: 'previa-' + convId, direcao: 'in', texto: prevTxt, hora: prevHora, autor: '' }], false);
       } else {
@@ -2807,6 +2969,7 @@
           }
           return;
         }
+        mostrarEquipe(j.equipe);
         var rows = j.mensagens || [];
         if (j.audio_texto_id != null) audioTextoId = Number(j.audio_texto_id || 0);
         pintarMsgs(rows, false);
@@ -2833,6 +2996,7 @@
           if (f.telefone) convTel = f.telefone;
           if (f.loja) {
             convLoja = f.loja;
+            pintarLojaTag();
             pintarXfer();
           }
         });
@@ -2854,6 +3018,7 @@
     convMsgRev = 0;
     limparReply();
     setDigitando(false);
+    mostrarEquipe(null);
     var nomeEl = $('wa-topo-nome');
     if (nomeEl) nomeEl.textContent = 'Conversa';
     pintarTopoAvatar('?', '');
@@ -3213,6 +3378,7 @@
     var url = '/api/atendimento-whatsapp/mensagens/?conversa_id=' + idSnap + '&after_id=' + afterSnap;
     return fetchJson(url).then(function (j) {
       if (idSnap !== convId || seqSnap !== convAbreSeq) return;
+      if (j && j.ok) mostrarEquipe(j.equipe);
       if (j && j.audio_texto_id != null) audioTextoId = Number(j.audio_texto_id || 0);
       var rows = (j && j.mensagens) || [];
       if (rows.length) {
@@ -3698,6 +3864,18 @@
       avisarEnvio(aguardandoPinEnvio ? 'Digite o PIN para atender.' : 'Ainda enviando… aguarde 1 instante.');
       return;
     }
+    var cid = convId;
+    if (payload.conversa_id && Number(payload.conversa_id) !== cid) return;
+    if (separarLojas && convLoja === 'pendente' && (loja === 'espera' || loja === 'arquivadas') && !payload.loja_painel) {
+      waDlg({ mode: 'loja', title: 'Qual loja vai atender?',
+        text: 'Este cliente ainda está sem loja. Escolha a loja para enviar sua resposta.'
+      }).then(function (destino) {
+        if (cid !== convId || (destino !== 'centro' && destino !== 'vila')) return;
+        payload.loja_painel = destino;
+        enviarPayload(payload, textoVolta, optsEnvio);
+      });
+      return;
+    }
     // Ensaio: TTL curto no servidor — passa pelo garantir (se fresco, segue na hora).
     // posPin: evita loop depois que o PIN/garantir já liberou.
     var ensaioPinCurto =
@@ -3813,8 +3991,19 @@
           }
           return;
         }
+        if (cid !== convId) {
+          carregarEstado();
+          carregarLista();
+          return;
+        }
+        if (j.loja && convLoja !== j.loja) {
+          convLoja = j.loja;
+          pintarLojaTag();
+          pintarXfer();
+        }
         if (typeof aoEnviar === 'function') aoEnviar();
-      if (j.mensagem) {
+        if (loja === 'espera') carregarEstado();
+        if (j.mensagem) {
           pintarMsgs([j.mensagem], true);
           afterId = Math.max(afterId, j.mensagem.id || 0);
         } else {
@@ -3970,6 +4159,7 @@
   var inpBarra = $('wa-input');
   if (inpBarra) {
     inpBarra.addEventListener('input', atualizarBarra);
+    inpBarra.addEventListener('input', avisarDigitacao);
   }
 
   var fotoBtn = $('wa-foto');
@@ -4265,42 +4455,59 @@
       if (pop) pop.classList.toggle('hidden');
     });
   }
-  document.querySelectorAll('[data-loja-op]').forEach(function (b) {
-    b.addEventListener('click', function (ev) {
-      ev.stopPropagation();
-      if (!convId || b.disabled) return;
-      var pop = $('wa-loja-pop');
-      if (pop) pop.classList.add('hidden');
-      var op = b.getAttribute('data-loja-op') || '';
-      var reset = op === 'reset';
-      var nome = op === 'vila' ? 'Vila' : 'Centro';
-      var txt = reset
-        ? 'Tirar a loja e mandar o menu de novo para o cliente escolher?'
-        : 'Passar este atendimento para a ' +
-          nome +
-          '? ' +
-          (xferAvisarCliente
-            ? 'O cliente é avisado no Zap.'
-            : 'O cliente NÃO recebe aviso no Zap.');
-      waConfirm(txt, reset ? 'Escolher de novo' : 'Passar atendimento').then(function (ok) {
-        if (!ok) return;
+  // A etiqueta e os botões do rodapé respeitam os mesmos ajustes de repasse.
+  function passarAtendimento(dest, fecharAoPassar) {
+    var cid = convId;
+    if (!cid || !separarLojas) return;
+    var reset = dest === 'reset';
+    var nome = dest === 'vila' ? 'Vila' : 'Centro';
+    var txt = reset
+      ? 'Tirar a loja e mandar o menu de novo para o cliente escolher?'
+      : 'Passar este atendimento para a ' + nome + '? ' +
+        (xferAvisarCliente ? 'O cliente é avisado no Zap.' : 'O cliente NÃO recebe aviso no Zap.');
+    waConfirm(txt, reset ? 'Escolher de novo' : 'Passar atendimento').then(function (ok) {
+      if (!ok || cid !== convId) return;
+      var pNota = !reset && recursosWa.feat_xfer_nota
+        ? waPrompt('Nota interna para a outra loja (opcional):', '', 'Nota interna')
+        : Promise.resolve('');
+      pNota.then(function (nota) {
+        if (nota === null || cid !== convId || !separarLojas) return;
         fetchJson('/api/atendimento-whatsapp/transferir/', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf() },
-          body: JSON.stringify({ conversa_id: convId, loja: reset ? 'reset' : op }),
+          body: JSON.stringify({ conversa_id: cid, loja: dest, nota: String(nota || '') }),
         }).then(function (j) {
           if (!j || !j.ok) {
-            waAlert((j && j.erro) || 'Não fez.', 'Não fez');
+            waAlert((j && j.erro) || 'Não passou.', 'Não passou');
             return;
           }
-          convLoja = reset ? 'pendente' : op;
-          var item = document.querySelector('#wa-lista .wa-item[data-id="' + convId + '"]');
-          if (item) item.setAttribute('data-loja', convLoja);
-          pintarLojaTag();
+          if (cid === convId) {
+            if (fecharAoPassar) {
+              limparChatAberto();
+              telaCel(false);
+            } else {
+              convLoja = reset ? 'pendente' : dest;
+              var item = document.querySelector('#wa-lista .wa-item[data-id="' + cid + '"]');
+              if (item) item.setAttribute('data-loja', convLoja);
+              pintarLojaTag();
+              pintarXfer();
+            }
+            waToast(reset ? 'Menu enviado de novo.' : 'Passou para a ' + nome + '.', true);
+          }
+          carregarEstado();
           carregarLista();
-          waToast(reset ? 'Menu enviado de novo.' : 'Passou para a ' + nome + '.', true);
         });
       });
+    });
+  }
+
+  document.querySelectorAll('[data-loja-op], [data-xfer]').forEach(function (b) {
+    b.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      if (b.disabled) return;
+      var pop = $('wa-loja-pop');
+      if (pop) pop.classList.add('hidden');
+      passarAtendimento(b.getAttribute('data-loja-op') || b.getAttribute('data-xfer'), b.hasAttribute('data-xfer'));
     });
   });
   document.addEventListener('click', function () {
@@ -4364,49 +4571,6 @@
     });
   }
 
-  document.querySelectorAll('[data-xfer]').forEach(function (b) {
-    b.addEventListener('click', function () {
-      if (!convId) return;
-      var dest = b.getAttribute('data-xfer') || '';
-      var nome = dest === 'vila' ? 'Vila' : 'Centro';
-      var txt =
-        'Passar este atendimento para a ' +
-        nome +
-        '? ' +
-        (xferAvisarCliente
-          ? 'O cliente é avisado no Zap.'
-          : 'O cliente NÃO recebe aviso no Zap.');
-      waConfirm(txt, 'Passar atendimento').then(function (ok) {
-        if (!ok) return;
-        var pNota = recursosWa.feat_xfer_nota
-          ? waPrompt('Nota interna para a outra loja (opcional):', '', 'Nota interna')
-          : Promise.resolve('');
-        pNota.then(function (nota) {
-          if (nota === null) return;
-          fetchJson('/api/atendimento-whatsapp/transferir/', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf() },
-            body: JSON.stringify({
-              conversa_id: convId,
-              loja: dest,
-              nota: String(nota || ''),
-            }),
-          }).then(function (j) {
-            if (!j || !j.ok) {
-              waAlert((j && j.erro) || 'Não passou.', 'Não passou');
-              return;
-            }
-            limparChatAberto();
-            telaCel(false);
-            carregarEstado();
-            carregarLista();
-            waToast('Passou para a ' + nome + '.', true);
-          });
-        });
-      });
-    });
-  });
-
   var pixBtn = $('wa-send-pix');
   if (pixBtn) {
     pixBtn.addEventListener('click', function () {
@@ -4459,7 +4623,7 @@
 
   function irParaConversa(conv) {
     if (!conv || !conv.id) return;
-    loja = conv.loja || 'pendente';
+    loja = !separarLojas ? 'todas' : conv.loja === 'pendente' ? 'espera' : conv.loja === 'vila' ? 'vila' : 'centro';
     try {
       localStorage.setItem(TAB_KEY, loja);
     } catch (e) {}
@@ -4467,7 +4631,7 @@
     if ($('wa-busca')) $('wa-busca').value = '';
     mostrarBusca(false);
     carregarLista();
-    abrirConversa(conv.id);
+    abrirConversa(conv.id, conv.loja);
   }
 
   function abrirHit(c) {
@@ -5251,7 +5415,6 @@
       areaEl.addEventListener('change', function () {
         gravarAreaPc(areaEl.value);
         carregarEstado();
-        carregarLista();
       });
     }
     var mudoFila = $('wa-espera-mudo');
@@ -5344,6 +5507,7 @@
   function waRefreshSeAtiva() {
     if (!waJanelaAtiva()) return;
     carregarEstado();
+    if (loja === 'espera' && Date.now() - ultimaListaFila > 5000) carregarLista();
     if (convId) pollMsgs();
   }
   document.addEventListener('visibilitychange', waRefreshSeAtiva);

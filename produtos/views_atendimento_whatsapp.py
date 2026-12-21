@@ -42,6 +42,7 @@ from produtos.atendimento_whatsapp_util import (
     entradas_de_evolution,
     entradas_de_zapi,
     reacoes_de_zapi,
+    receber_reacoes_zapi,
     status_de_zapi,
     gravar_agenda_zap,
     importar_agenda_vcard,
@@ -399,6 +400,11 @@ def api_atendimento_whatsapp_bot_salvar(request):
         return JsonResponse({"ok": False, "erro": "JSON inválido."}, status=400)
     autor = _autor_wa(request, data)
     try:
+        if "tempos_fila" in data:
+            from produtos.atendimento_whatsapp_bot_config import salvar_tempos_fila
+
+            bot = textos_aviso_para_tela(salvar_tempos_fila(data["tempos_fila"], usuario=autor))
+            return JsonResponse({"ok": True, "bot": bot, "avisos": avisos_bot(bot)})
         if data.get("reset"):
             bot = textos_aviso_para_tela(resetar_bot(usuario=autor))
             _parar_audio_se_desligado(bot)
@@ -407,6 +413,8 @@ def api_atendimento_whatsapp_bot_salvar(request):
         bot = textos_aviso_para_tela(salvar_bot(payload, usuario=autor))
         _parar_audio_se_desligado(bot)
         return JsonResponse({"ok": True, "bot": bot, "avisos": avisos_bot(bot)})
+    except ValueError as exc:
+        return JsonResponse({"ok": False, "erro": str(exc)}, status=400)
     except Exception as exc:
         return JsonResponse({"ok": False, "erro": f"Não salvou: {exc}"}, status=500)
 
@@ -441,9 +449,14 @@ def api_atendimento_whatsapp_estado(request):
             "ok": True,
             "ponte": serializar_ponte(),
             "nao_lidas": contar_nao_lidas(),
-            "esperando": contar_esperando(),
+            "esperando": contar_esperando(cfg),
             "bot": {
                 "separar_lojas": cfg_flag(cfg, "separar_lojas"),
+                "fila_atencao_min": cfg["fila_atencao_min"],
+                "fila_apoio_min": cfg["fila_apoio_min"],
+                "contar_so_expediente": cfg["contar_so_expediente"],
+                "expediente_compartilhado": cfg["expediente_compartilhado"],
+                "pausar_lembrete_fora": cfg["pausar_lembrete_fora"],
                 "xfer_avisar_cliente": cfg_flag(cfg, "xfer_avisar_cliente", default=True),
             },
             "recursos": flags_recursos(cfg),
@@ -461,7 +474,38 @@ def api_atendimento_whatsapp_conversas(request):
         limit = int(request.GET.get("limit") or 80)
     except (TypeError, ValueError):
         limit = 80
-    return JsonResponse({"ok": True, "conversas": listar_conversas(loja=loja, limit=limit)})
+    from produtos.atendimento_whatsapp_fila import chave_digitacao, digitacoes
+
+    try:
+        offset = min(2**31 - 1, max(0, int(request.GET.get("offset") or 0)))
+    except (TypeError, ValueError):
+        offset = 0
+    rows = listar_conversas(loja=loja, limit=limit, offset=offset)
+    sinais = digitacoes([row["id"] for row in rows])
+    for row in rows:
+        row["equipe"] = sinais.get(chave_digitacao(row["id"]))
+    return JsonResponse({"ok": True, "conversas": rows})
+
+
+@login_required_zap_api
+@require_POST
+def api_atendimento_whatsapp_digitacao(request):
+    from produtos.atendimento_whatsapp_fila import sinalizar_digitacao
+    from produtos.models import WhatsAppConversaAgro
+    from produtos.pdv_transf_loja_util import peek_operador_pdv
+
+    data = _json_body(request)
+    if not isinstance(data, dict):
+        return JsonResponse({"ok": False}, status=400)
+    cid, aba = data.get("conversa_id"), data.get("aba")
+    if type(cid) is not int or not 0 < cid < 2**63 or not isinstance(aba, str) or not 8 <= len(aba) <= 64:
+        return JsonResponse({"ok": False}, status=400)
+    if not WhatsAppConversaAgro.objects.filter(pk=cid, arquivada=False).exists():
+        return JsonResponse({"ok": False}, status=404)
+    _, operador = peek_operador_pdv(request)
+    nome = operador or getattr(request, "agro_wa_sistapp_operador", "") or "Outro atendente"
+    sinalizar_digitacao(cid, aba, nome[:40])
+    return JsonResponse({"ok": True})
 
 
 @login_required_zap_api
@@ -507,10 +551,12 @@ def api_atendimento_whatsapp_mensagens(request):
             }
         )
     from produtos.atendimento_whatsapp_bot_config import carregar_bot_leve
+    from produtos.atendimento_whatsapp_fila import chave_digitacao, digitacoes
 
     return JsonResponse(
         {
             "ok": True,
+            "equipe": digitacoes([cid]).get(chave_digitacao(cid)),
             "mensagens": listar_mensagens(conversa_id=cid, after_id=after_id, limit=limit),
             "audio_texto_id": _id_audio_texto(carregar_bot_leve()),
         }
@@ -561,7 +607,7 @@ def api_atendimento_whatsapp_enviar(request):
     )
     if err or m is None:
         return JsonResponse({"ok": False, "erro": err or "Não enviou."}, status=400)
-    return JsonResponse({"ok": True, "mensagem": serializar_mensagem(m)})
+    return JsonResponse({"ok": True, "mensagem": serializar_mensagem(m), "loja": m.conversa.loja})
 
 
 @login_required_zap_api
@@ -1174,14 +1220,7 @@ def api_atendimento_whatsapp_zapi(request):
             )
         elif st.get("ack"):
             aplicar_ack_wa(wa_id=st["wa_id"], ack=int(st["ack"]))
-    n_reacao = 0
-    for reac in reacoes_de_zapi(data):
-        aplicar_reacao_wa(
-            target_wa_id=reac.get("target_wa_id") or "",
-            emoji=reac.get("emoji") or "",
-            from_me=bool(reac.get("de_mim")),
-        )
-        n_reacao += 1
+    n_reacao = receber_reacoes_zapi(data)
     itens = entradas_de_zapi(data)
     for kwargs in itens:
         threading.Thread(
@@ -1195,8 +1234,7 @@ def api_atendimento_whatsapp_zapi(request):
 def _drenar_fila(limite: int = 20) -> int:
     from produtos.atendimento_whatsapp_util import (
         aplicar_ack_wa,
-        aplicar_reacao_wa,
-        reacoes_de_zapi,
+        receber_reacoes_zapi,
         status_de_zapi,
     )
     from produtos.models import WhatsAppMensagemAgro
@@ -1214,12 +1252,7 @@ def _drenar_fila(limite: int = 20) -> int:
                     )
                 elif st.get("ack"):
                     aplicar_ack_wa(wa_id=st["wa_id"], ack=int(st["ack"]))
-            for reac in reacoes_de_zapi(corpo):
-                aplicar_reacao_wa(
-                    target_wa_id=reac.get("target_wa_id") or "",
-                    emoji=reac.get("emoji") or "",
-                    from_me=bool(reac.get("de_mim")),
-                )
+            receber_reacoes_zapi(corpo)
             itens = entradas_de_zapi(corpo)
             b64 = str(pacote.get("audio_b64") or "")
             mime = str(pacote.get("audio_mime") or "")
@@ -1402,14 +1435,31 @@ def api_atendimento_whatsapp_bridge_reacao(request):
     if not token_ponte_ok(request):
         return _bridge_forbidden()
     data = _json_body(request) or {}
+    from_me = bool(data.get("de_mim") or data.get("from_me"))
     m = aplicar_reacao_wa(
         target_wa_id=str(data.get("target_wa_id") or data.get("wa_id") or ""),
         emoji=str(data.get("emoji") or ""),
-        from_me=bool(data.get("de_mim") or data.get("from_me")),
+        from_me=from_me,
         jid=str(data.get("jid") or ""),
         telefone=str(data.get("telefone") or ""),
         jid_lid=str(data.get("jid_lid") or ""),
     )
+    if m is None and data.get("de_status") and not from_me:
+        from produtos.atendimento_whatsapp_util import gravar_reacao_de_status
+
+        m = gravar_reacao_de_status(
+            jid=str(data.get("jid") or ""),
+            telefone=str(data.get("telefone") or ""),
+            jid_lid=str(data.get("jid_lid") or ""),
+            nome=str(data.get("nome") or ""),
+            emoji=str(data.get("emoji") or ""),
+            status_wa_id=str(data.get("target_wa_id") or data.get("wa_id") or ""),
+            evento_wa_id=str(data.get("evento_wa_id") or ""),
+            ts=data.get("ts"),
+            reply_midia_b64=str(data.get("reply_midia_b64") or ""),
+            reply_mime=str(data.get("reply_mime") or ""),
+            reply_tipo_midia=str(data.get("reply_tipo_midia") or ""),
+        )
     return JsonResponse({"ok": True, "achou": m is not None})
 
 

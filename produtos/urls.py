@@ -1056,6 +1056,11 @@ urlpatterns = [
         name='api_atendimento_whatsapp_conversas',
     ),
     path(
+        'api/atendimento-whatsapp/digitacao/',
+        views_atendimento_whatsapp.api_atendimento_whatsapp_digitacao,
+        name='api_atendimento_whatsapp_digitacao',
+    ),
+    path(
         'api/atendimento-whatsapp/mensagens/',
         views_atendimento_whatsapp.api_atendimento_whatsapp_mensagens,
         name='api_atendimento_whatsapp_mensagens',

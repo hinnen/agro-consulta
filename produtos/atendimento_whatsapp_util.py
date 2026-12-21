@@ -26,6 +26,8 @@ from django.db.models import Q
 from django.http import HttpRequest
 from django.utils import timezone
 
+from produtos.atendimento_whatsapp_fila import contar_fila, iniciar_espera, pagina_fila
+from produtos.atendimento_whatsapp_tempo import RelogioAtendimento
 from produtos.models import (
     ClienteAgro,
     WhatsAppAgendaContatoAgro,
@@ -694,6 +696,8 @@ def completar_texto_citacao(conv, reply_wa_id: str, reply_texto: str, reply_de_s
         elif not texto or texto in ("Mensagem", "Status"):
             texto = _rotulo_mensagem_citada(alvo)
         return wid, texto[:200], False
+    if WhatsAppStatusAgro.objects.filter(wa_id=wid).exists():
+        de_status = True
     if de_status:
         if not texto:
             texto = "Status"
@@ -791,7 +795,7 @@ def entradas_de_zapi(corpo: dict) -> list[dict]:
             mime = mime_url
             if not texto and tipo_midia == "audio":
                 texto = "[áudio]"
-    if reacoes_de_zapi(corpo):
+    if reacoes_de_zapi(corpo) or reacao_citada_de_zapi(corpo):
         return []
     cit = citacao_de_zapi(corpo)
     reply_b64 = ""
@@ -955,6 +959,38 @@ def _emoji_reacao_zapi(valor) -> str:
     return str(valor or "").strip()[:8]
 
 
+def _ids_reacao(*valores) -> list[str]:
+    saida: list[str] = []
+    for valor in valores:
+        wid = _id_citacao_zapi(valor)
+        if wid and wid not in saida:
+            saida.append(wid)
+    return saida
+
+
+def _ids_alvo_bloco_zapi(bloco: dict) -> list[str]:
+    if not isinstance(bloco, dict):
+        return []
+    ref = bloco.get("referenced_message") if isinstance(bloco.get("referenced_message"), dict) else {}
+    if not ref and isinstance(bloco.get("referencedMessage"), dict):
+        ref = bloco.get("referencedMessage")
+    corpo_bloco = bloco.get("body") if isinstance(bloco.get("body"), dict) else {}
+    return _ids_reacao(
+        bloco.get("message_id_reply"),
+        bloco.get("messageIdReply"),
+        bloco.get("integration_id_reply"),
+        bloco.get("integrationIdReply"),
+        ref.get("identifier"),
+        ref.get("messageId"),
+        ref.get("message_id"),
+        ref.get("id"),
+        corpo_bloco.get("id"),
+        corpo_bloco.get("messageId"),
+        bloco.get("referencedMessageId"),
+        bloco.get("messageId"),
+    )
+
+
 def reacoes_de_zapi(corpo: dict) -> list[dict]:
     """Reação do webhook. Não vira bolha de conversa."""
     if not isinstance(corpo, dict):
@@ -964,12 +1000,12 @@ def reacoes_de_zapi(corpo: dict) -> list[dict]:
         return []
     meta = msg.get("metadata") if isinstance(msg.get("metadata"), dict) else {}
     emoji = ""
-    alvo = ""
+    ids: list[str] = []
     reac = msg.get("reaction") if isinstance(msg.get("reaction"), dict) else None
     if reac:
         emoji = _emoji_reacao_zapi(reac.get("value") if "value" in reac else reac)
-        ref = reac.get("referencedMessage") if isinstance(reac.get("referencedMessage"), dict) else {}
-        alvo = str(ref.get("messageId") or ref.get("id") or reac.get("messageId") or "").strip()
+        ids.extend(_ids_alvo_bloco_zapi(reac))
+        ids = _ids_reacao(*ids)
     contents = msg.get("contents") if isinstance(msg.get("contents"), list) else []
     for bloco in contents:
         if not isinstance(bloco, dict):
@@ -990,21 +1026,278 @@ def reacoes_de_zapi(corpo: dict) -> list[dict]:
                 or corpo_bloco.get("emoji")
                 or ""
             )
-        if not alvo:
-            ref_omni = bloco.get("referenced_message") if isinstance(bloco.get("referenced_message"), dict) else {}
-            alvo = str(
-                bloco.get("message_id_reply")
-                or bloco.get("messageIdReply")
-                or ref_omni.get("identifier")
-                or corpo_bloco.get("id")
-                or corpo_bloco.get("messageId")
-                or bloco.get("referencedMessageId")
-                or ""
-            ).strip()
-    if not alvo:
+        ids = _ids_reacao(*ids, *_ids_alvo_bloco_zapi(bloco))
+    if not ids:
         return []
-    de_mim = bool(meta.get("from_me") or msg.get("fromMe"))
-    return [{"target_wa_id": alvo[:80], "emoji": emoji, "de_mim": de_mim}]
+    de_mim = bool(meta.get("from_me") or msg.get("fromMe") or corpo.get("fromMe"))
+    return [{"target_wa_id": ids[0], "target_ids": ids, "emoji": emoji, "de_mim": de_mim}]
+
+
+def _so_emoji_reacao(texto: str) -> bool:
+    t = str(texto or "").strip()
+    if not t or len(t) > 12:
+        return False
+    return not any(ch.isalnum() or ch.isspace() for ch in t)
+
+
+def _texto_zapi_sem_midia(corpo: dict) -> str:
+    if not isinstance(corpo, dict):
+        return ""
+    msg = corpo.get("message") if isinstance(corpo.get("message"), dict) else corpo
+    if not isinstance(msg, dict):
+        return ""
+    texto = ""
+    contents = msg.get("contents") if isinstance(msg.get("contents"), list) else []
+    for bloco in contents:
+        if not isinstance(bloco, dict):
+            continue
+        tipo = str(bloco.get("type") or "").strip().upper()
+        if tipo in {"AUDIO", "IMAGE", "VIDEO", "DOCUMENT", "STICKER", "REACTION", "REACTION_MESSAGE"}:
+            if tipo not in {"REACTION", "REACTION_MESSAGE"}:
+                return ""
+            continue
+        for chave in ("message", "text", "caption", "body"):
+            valor = bloco.get(chave)
+            if isinstance(valor, dict):
+                valor = valor.get("message") or valor.get("text") or ""
+            if str(valor or "").strip():
+                texto = str(valor).strip()
+                break
+        if texto:
+            break
+    if not texto:
+        bruto = msg.get("text") if msg.get("text") is not None else msg.get("body")
+        if isinstance(bruto, dict):
+            texto = str(bruto.get("message") or bruto.get("text") or "")
+        else:
+            texto = str(bruto or "")
+    return str(texto or "").strip()
+
+
+def _ids_citacao_zapi(corpo: dict) -> list[str]:
+    if not isinstance(corpo, dict):
+        return []
+    msg = corpo.get("message") if isinstance(corpo.get("message"), dict) else corpo
+    if not isinstance(msg, dict):
+        return []
+    ids: list[str] = []
+    for lista in (
+        msg.get("contents") if isinstance(msg.get("contents"), list) else [],
+        msg.get("attachments") if isinstance(msg.get("attachments"), list) else [],
+    ):
+        for bloco in lista:
+            ids = _ids_reacao(*ids, *_ids_alvo_bloco_zapi(bloco if isinstance(bloco, dict) else {}))
+    ids = _ids_reacao(
+        *ids,
+        msg.get("referenceMessageId"),
+        corpo.get("referenceMessageId"),
+        msg.get("message_id_reply"),
+    )
+    return ids
+
+
+def reacao_citada_de_zapi(corpo: dict) -> dict | None:
+    """Emoji sozinho citando outra mensagem. A loja às vezes manda a reação assim."""
+    if reacoes_de_zapi(corpo):
+        return None
+    if not _so_emoji_reacao(_texto_zapi_sem_midia(corpo)):
+        return None
+    ids = _ids_citacao_zapi(corpo)
+    if not ids:
+        return None
+    msg = corpo.get("message") if isinstance(corpo.get("message"), dict) else corpo
+    meta = msg.get("metadata") if isinstance(msg, dict) and isinstance(msg.get("metadata"), dict) else {}
+    de_mim = bool(
+        (meta or {}).get("from_me")
+        or (msg.get("fromMe") if isinstance(msg, dict) else False)
+        or corpo.get("fromMe")
+    )
+    return {
+        "target_wa_id": ids[0],
+        "target_ids": ids,
+        "emoji": _texto_zapi_sem_midia(corpo)[:8],
+        "de_mim": de_mim,
+    }
+
+
+def _quem_avisou_zapi(corpo: dict) -> dict:
+    vazio = {"jid": "", "telefone": "", "jid_lid": "", "nome": "", "de_mim": False, "wa_id": "", "ts": None}
+    if not isinstance(corpo, dict):
+        return vazio
+    msg = corpo.get("message") if isinstance(corpo.get("message"), dict) else corpo
+    if not isinstance(msg, dict):
+        return vazio
+    meta = msg.get("metadata") if isinstance(msg.get("metadata"), dict) else {}
+    _url, _canal, _secret, numero_loja, _token = zapi_cfg()
+    loja = _telefone_zapi(numero_loja)
+
+    def _pessoa(valor: str) -> tuple[str, str]:
+        s = str(valor or "").strip()
+        if s.endswith("@lid"):
+            return "", s
+        return _telefone_zapi(s), ""
+
+    sender = msg.get("sender") if isinstance(msg.get("sender"), dict) else {}
+    recipient = msg.get("recipient") if isinstance(msg.get("recipient"), dict) else {}
+    sender_id, sender_lid = _pessoa(str(sender.get("identifier") or ""))
+    recip_id, recip_lid = _pessoa(str(recipient.get("identifier") or ""))
+    phone, phone_lid = _pessoa(str(msg.get("phone") or corpo.get("phone") or ""))
+    jid_lid = sender_lid or recip_lid or phone_lid
+    de_mim = bool(meta.get("from_me") or msg.get("fromMe") or corpo.get("fromMe") or (loja and sender_id == loja))
+    if de_mim:
+        telefone = recip_id or phone
+        if loja and telefone == loja:
+            telefone = sender_id if sender_id != loja else ""
+    else:
+        telefone = sender_id or phone
+        if loja and telefone == loja:
+            de_mim = True
+            telefone = recip_id or phone
+            if telefone == loja:
+                telefone = ""
+    nome = str((sender.get("name") if not de_mim else "") or "")
+    if nome == telefone:
+        nome = ""
+    return {
+        "jid": (telefone + "@s.whatsapp.net") if telefone else jid_lid,
+        "telefone": telefone,
+        "jid_lid": jid_lid,
+        "nome": nome,
+        "de_mim": de_mim,
+        "wa_id": str(msg.get("_id") or msg.get("messageId") or msg.get("id") or corpo.get("messageId") or "")[:80],
+        "ts": _ts_envio_zapi(msg),
+    }
+
+
+def achar_mensagem_por_wa_ids(ids) -> WhatsAppMensagemAgro | None:
+    vistos: list[str] = []
+    for bruto in ids or []:
+        wid = _id_citacao_zapi(bruto)
+        if not wid or wid in vistos:
+            continue
+        vistos.append(wid)
+        m = (
+            WhatsAppMensagemAgro.objects.filter(wa_id=wid)
+            .exclude(tipo_midia="reaction")
+            .select_related("conversa")
+            .first()
+        )
+        if m is not None:
+            return m
+    return None
+
+
+def gravar_reacao_de_status(
+    *,
+    jid: str,
+    telefone: str = "",
+    jid_lid: str = "",
+    nome: str = "",
+    emoji: str = "",
+    status_wa_id: str = "",
+    evento_wa_id: str = "",
+    ts=None,
+    de_mim: bool = False,
+    reply_midia_b64: str = "",
+    reply_mime: str = "",
+    reply_tipo_midia: str = "",
+) -> WhatsAppMensagemAgro | None:
+    """Reação do cliente num status. Aparece na conversa como Status, com a foto se houver."""
+    em = str(emoji or "").strip()[:8]
+    alvo = _id_citacao_zapi(status_wa_id)
+    if not em or not alvo or de_mim:
+        return None
+    if not (jid or telefone or jid_lid):
+        return None
+    st = WhatsAppStatusAgro.objects.filter(wa_id=alvo).first()
+    tem_foto = bool((reply_midia_b64 or "").strip()) or bool(st and str(getattr(st.arquivo, "name", "") or ""))
+    tipo = (reply_tipo_midia or (st.tipo_midia if st else "") or "").strip().lower()
+    if tem_foto and tipo == "sticker":
+        rotulo = "Status · [figurinha]"
+    elif tem_foto:
+        rotulo = "Status · [imagem]"
+    else:
+        rotulo = "Status"
+    evento = _id_citacao_zapi(evento_wa_id) or ("rst-" + alvo)[:80]
+    msg, err = processar_entrada(
+        jid=jid or (telefone + "@s.whatsapp.net" if telefone else jid_lid),
+        texto=em,
+        nome=nome,
+        wa_id=evento,
+        de_mim=False,
+        ts=ts,
+        telefone=telefone,
+        jid_lid=jid_lid,
+        reply_wa_id=alvo,
+        reply_texto=rotulo,
+        reply_de_status=True,
+        reply_midia_b64=reply_midia_b64,
+        reply_mime=reply_mime,
+        reply_tipo_midia=reply_tipo_midia or ("image" if tem_foto else ""),
+        historico=True,
+    )
+    if err == "duplicada":
+        return WhatsAppMensagemAgro.objects.filter(wa_id=evento).first()
+    if err or msg is None:
+        return None
+    conv = msg.conversa
+    conv.ultima_em = timezone.now()
+    conv.ultima_preview = _preview(msg.texto)
+    conv.nao_lidas = int(conv.nao_lidas or 0) + 1
+    iniciar_espera(conv, msg.criado_em, mensagem_id=msg.pk)
+    conv.save(update_fields=["ultima_em", "ultima_preview", "nao_lidas", "aguardando_loja", "extras"])
+    _bump_msg_rev(conv)
+    return msg
+
+
+def receber_reacoes_zapi(corpo: dict) -> int:
+    """Grava reação de conversa ou de status. Não manda WhatsApp."""
+    avisos = list(reacoes_de_zapi(corpo))
+    citada = reacao_citada_de_zapi(corpo)
+    if citada:
+        avisos.append(citada)
+    if not avisos:
+        return 0
+    quem = _quem_avisou_zapi(corpo)
+    cit = citacao_de_zapi(corpo)
+    previa_b64 = ""
+    if cit.get("reply_url"):
+        bruto = _baixar_https_bytes(str(cit.get("reply_url") or ""))
+        if bruto:
+            previa_b64 = base64.b64encode(bruto).decode("ascii")
+    n = 0
+    for reac in avisos:
+        ids = list(reac.get("target_ids") or [])
+        if reac.get("target_wa_id"):
+            ids = _ids_reacao(reac.get("target_wa_id"), *ids)
+        alvo = achar_mensagem_por_wa_ids(ids)
+        if alvo is not None:
+            aplicar_reacao_wa(
+                target_wa_id=alvo.wa_id,
+                emoji=str(reac.get("emoji") or ""),
+                from_me=bool(reac.get("de_mim") or quem.get("de_mim")),
+            )
+            n += 1
+            continue
+        if quem.get("de_mim"):
+            n += 1
+            continue
+        status_id = ids[0] if ids else ""
+        gravar_reacao_de_status(
+            jid=str(quem.get("jid") or ""),
+            telefone=str(quem.get("telefone") or ""),
+            jid_lid=str(quem.get("jid_lid") or ""),
+            nome=str(quem.get("nome") or ""),
+            emoji=str(reac.get("emoji") or ""),
+            status_wa_id=status_id,
+            evento_wa_id=str(quem.get("wa_id") or ""),
+            ts=quem.get("ts"),
+            reply_midia_b64=previa_b64,
+            reply_mime=str(cit.get("reply_mime") or ""),
+            reply_tipo_midia=str(cit.get("reply_tipo_midia") or ""),
+        )
+        n += 1
+    return n
 
 
 def _agendar_envio_zapi(m: WhatsAppMensagemAgro) -> None:
@@ -2951,18 +3244,18 @@ def _preencher_nomes_da_tela(rows: list) -> None:
             continue
 
 
-def listar_conversas(*, loja: str, limit: int = 80) -> list[dict]:
+def listar_conversas(*, loja: str, limit: int = 80, offset: int = 0) -> list[dict]:
     loja_n = (loja or "").strip().lower()
     lim = max(1, min(int(limit or 80), 200))
-    if loja_n in ("arquivadas", "resolvidas", "arquivo"):
+    espera = loja_n in ("espera", "esperando")
+    if espera:
+        relogio = RelogioAtendimento()
+        rows = pagina_fila(relogio, max(0, offset), lim)
+    elif loja_n in ("arquivadas", "resolvidas", "arquivo"):
         qs = WhatsAppConversaAgro.objects.filter(arquivada=True).order_by("-arquivada_em", "-ultima_em", "-id")
     else:
         qs = WhatsAppConversaAgro.objects.filter(arquivada=False)
-        if loja_n in ("espera", "esperando"):
-            qs = qs.filter(
-                Q(aguardando_loja=True) | Q(loja=WhatsAppConversaAgro.LOJA_PENDENTE)
-            )
-        elif loja_n == WhatsAppConversaAgro.LOJA_CENTRO:
+        if loja_n == WhatsAppConversaAgro.LOJA_CENTRO:
             qs = qs.filter(
                 Q(loja=WhatsAppConversaAgro.LOJA_CENTRO)
                 | Q(loja=WhatsAppConversaAgro.LOJA_PENDENTE)
@@ -2974,9 +3267,16 @@ def listar_conversas(*, loja: str, limit: int = 80) -> list[dict]:
         ):
             qs = qs.filter(loja=loja_n)
         qs = qs.order_by("-ultima_em", "-id")
-    rows = list(qs[:lim])
+    if not espera:
+        rows = list(qs[:lim])
     _preencher_nomes_da_tela(rows)
-    return [serializar_conversa(c) for c in rows]
+    dados = [serializar_conversa(c) for c in rows]
+    if espera:
+        for c, item in zip(rows, dados):
+            item["espera_seg"] = int(relogio.segundos(c.loja, c.inicio_fila))
+            item["tempo_comercial"] = relogio.comercial
+            item["tempo_pausado"] = relogio.comercial and not relogio.aberto(c.loja)
+    return dados
 
 
 def listar_mensagens(*, conversa_id: int, after_id: int = 0, limit: int = 120) -> list[dict]:
@@ -3147,12 +3447,13 @@ def aplicar_reacao_wa(
     jid: str = "",
     telefone: str = "",
     jid_lid: str = "",
+    target_ids=None,
 ) -> WhatsAppMensagemAgro | None:
     """Grava reação no alvo (entrada do cliente ou eco). Não cria bolha."""
-    wid = (target_wa_id or "").strip()[:80]
-    if not wid:
+    ids = _ids_reacao(target_wa_id, *(target_ids or []))
+    if not ids:
         return None
-    m = WhatsAppMensagemAgro.objects.filter(wa_id=wid).select_related("conversa").first()
+    m = achar_mensagem_por_wa_ids(ids)
     if m is None:
         return None
     em = str(emoji or "").strip()[:8]
@@ -3223,32 +3524,8 @@ def contar_nao_lidas() -> dict:
     return out
 
 
-def contar_esperando() -> dict:
-    """Conta conversas (não mensagens) na fila Esperando, por área.
-
-    Mesma regra da aba Esperando: aguardando resposta da loja ou ainda em pendente.
-    """
-    from django.db.models import Q
-
-    base = WhatsAppConversaAgro.objects.filter(arquivada=False).filter(
-        Q(aguardando_loja=True) | Q(loja=WhatsAppConversaAgro.LOJA_PENDENTE)
-    )
-    return {
-        "todas": int(base.count()),
-        WhatsAppConversaAgro.LOJA_CENTRO: int(
-            base.filter(
-                Q(loja=WhatsAppConversaAgro.LOJA_CENTRO)
-                | Q(loja=WhatsAppConversaAgro.LOJA_PENDENTE)
-                | Q(loja="")
-            ).count()
-        ),
-        WhatsAppConversaAgro.LOJA_VILA: int(
-            base.filter(loja=WhatsAppConversaAgro.LOJA_VILA).count()
-        ),
-        WhatsAppConversaAgro.LOJA_PENDENTE: int(
-            base.filter(loja=WhatsAppConversaAgro.LOJA_PENDENTE).count()
-        ),
-    }
+def contar_esperando(cfg=None) -> dict:
+    return contar_fila(cfg)
 
 
 def _enfileirar_saida(
@@ -3332,8 +3609,9 @@ def _enfileirar_saida(
         conversa.ultima_em = agora
         campos = ["ultima_preview", "ultima_em"]
         if direcao == WhatsAppMensagemAgro.DIRECAO_OUT:
-            conversa.aguardando_loja = False
-            campos.append("aguardando_loja")
+            if ja_enviado:
+                conversa.aguardando_loja = False
+                campos.append("aguardando_loja")
             campos.extend(
                 _marcar_ultima_saida(conversa, direcao=direcao, ack=ack_lista, zerar_nao_lidas=True)
             )
@@ -3346,7 +3624,11 @@ def _enfileirar_saida(
                 _marcar_ultima_saida(conversa, direcao=direcao, ack=ack_lista, zerar_nao_lidas=False)
             )
         conversa.save(update_fields=campos)
-    elif direcao == WhatsAppMensagemAgro.DIRECAO_OUT and (tipo_midia or "").strip().lower() != "reaction":
+    elif (
+        direcao == WhatsAppMensagemAgro.DIRECAO_OUT
+        and (tipo_midia or "").strip().lower() != "reaction"
+        and ja_enviado
+    ):
         conversa.aguardando_loja = False
         conversa.save(update_fields=["aguardando_loja"])
     if not ja_enviado:
@@ -3428,35 +3710,8 @@ def _telefone_mesmo(a: str, b: str) -> bool:
 
 @transaction.atomic
 def juntar_conversas_lid_orfas() -> int:
-    """Junta chat @lid com o telefone do mesmo cliente (mapa do PC ou nome)."""
-    aplicar_mapa_lid(_mapa_lid_disco())
-    n = 0
-    lids = list(WhatsAppConversaAgro.objects.select_for_update().filter(jid__endswith="@lid"))
-    if not lids:
-        return 0
-    phones = list(
-        WhatsAppConversaAgro.objects.select_for_update().filter(jid__endswith="@s.whatsapp.net")
-    )
-    vivos = {p.pk: p for p in phones}
-    for lc in lids:
-        if not WhatsAppConversaAgro.objects.filter(pk=lc.pk).exists():
-            continue
-        chave_l = _nome_chave(lc.nome)
-        hits = [p for p in vivos.values() if _nomes_casam(chave_l, _nome_chave(p.nome))]
-        if len(hits) != 1:
-            tel_cad = _telefone_cadastro_por_nome(lc.nome)
-            hits = []
-            if tel_cad:
-                for p in vivos.values():
-                    if _telefone_mesmo(p.telefone, tel_cad) or _telefone_mesmo(p.jid, tel_cad):
-                        hits.append(p)
-        if len(hits) != 1:
-            continue
-        manter = _fundir_conversas(hits[0], lc)
-        vivos[manter.pk] = manter
-        vivos.pop(lc.pk, None)
-        n += 1
-    return n
+    """Junta chat @lid com o telefone só quando o mapa do PC confirma o par."""
+    return aplicar_mapa_lid(_mapa_lid_disco())
 
 
 def _melhor_conversa(cands: list[WhatsAppConversaAgro]) -> WhatsAppConversaAgro:
@@ -3916,22 +4171,6 @@ def processar_entrada(
             historico = False
     if not conv.telefone and tel_limpo:
         conv.telefone = tel_limpo[:32]
-    if not _telefone_real(conv.telefone):
-        tel_cad = ""
-        if not _nome_e_da_loja(conv.nome, None) and not _nome_e_da_loja(nome, None):
-            tel_cad = _telefone_cadastro_por_nome(conv.nome) or _telefone_cadastro_por_nome(nome)
-        if tel_cad:
-            conv.telefone = tel_cad[:32]
-            tel_limpo = tel_cad
-            phone_jid = telefone_para_jid(tel_cad)
-            outro = (
-                WhatsAppConversaAgro.objects.select_for_update()
-                .filter(jid=phone_jid)
-                .exclude(pk=conv.pk)
-                .first()
-            )
-            if outro:
-                conv = _fundir_conversas(outro, conv)
     from produtos.atendimento_whatsapp_bot_config import (
         aviso_fora_da_conversa,
         carregar_bot,
@@ -3967,10 +4206,11 @@ def processar_entrada(
             .first()
         )
         if pend is not None:
-            if wa and not (pend.wa_id or "").strip():
+            if pend.pendente_envio:
+                marcar_enviadas([pend.pk], wa_id=wa or "", ack=2)
+            elif wa and not (pend.wa_id or "").strip():
                 pend.wa_id = wa
-                pend.pendente_envio = False
-                pend.save(update_fields=["wa_id", "pendente_envio"])
+                pend.save(update_fields=["wa_id"])
             return None, "duplicada"
     elif de_mim and not historico:
         corte = timezone.now() - timedelta(seconds=45)
@@ -4001,7 +4241,13 @@ def processar_entrada(
 
     # Corrida notify×append / duas pontes: mesma msg com wa_id diferente é raro;
     # mesma conversa+texto+direção em ~4s = eco. Foto e áudio repetem o texto curto.
-    if not historico and t and tipo_n not in ("image", "audio", "sticker"):
+    # Conversa resolvida: texto igual do cliente é mensagem nova e reabre.
+    if (
+        not historico
+        and t
+        and tipo_n not in ("image", "audio", "sticker")
+        and not (conv.arquivada and not de_mim)
+    ):
         corte_eco = timezone.now() - timedelta(seconds=4)
         eco_vivo = WhatsAppMensagemAgro.objects.filter(
             conversa=conv,
@@ -4091,7 +4337,11 @@ def processar_entrada(
                     conv.aguardando_loja = False
                     _marcar_ultima_saida(conv, direcao=direcao, ack=2, zerar_nao_lidas=True)
                 elif novo < atual:
+                    # O eco é uma saída anterior às mensagens pendentes.
+                    # A espera começa com o cliente, nunca com esse envio.
                     conv.aguardando_loja = True
+                    conv.extras = dict(conv.extras or {})
+                    conv.extras.pop("fila_desde", None)
         else:
             loja_depois = WhatsAppMensagemAgro.objects.filter(
                 conversa=conv,
@@ -4104,13 +4354,13 @@ def processar_entrada(
             ).exists()
             if not loja_depois:
                 conv.nao_lidas = int(conv.nao_lidas or 0) + 1
-                conv.aguardando_loja = True
+                iniciar_espera(conv, quando, mensagem_id=msg.pk)
                 _marcar_ultima_saida(conv, direcao=direcao, ack=0, zerar_nao_lidas=False)
     if not historico:
         conv.ultima_em = timezone.now()
         if not de_mim:
             conv.nao_lidas = int(conv.nao_lidas or 0) + 1
-            conv.aguardando_loja = True
+            iniciar_espera(conv, quando, mensagem_id=msg.pk)
             # Cliente mandou msg → para de “digitando…”
             extras_t = dict(conv.extras) if isinstance(conv.extras, dict) else {}
             if extras_t.pop("typing_ate", None) is not None:
@@ -4142,8 +4392,6 @@ def processar_entrada(
     if conv.aviso_fora_em and _pode_limpar_aviso_fora(cfg, loja_aviso, agora_local):
         conv.aviso_fora_em = None
     fone = _telefone_real(conv.telefone) or tel_limpo or _telefone_real(conv.jid)
-    if not fone:
-        fone = _telefone_cadastro_por_nome(conv.nome)
     eh_fiado = interpretar_consulta_fiado(t, cfg)
     eh_pix = interpretar_pedido_pix(t, cfg)
 
@@ -5235,7 +5483,11 @@ def transferir_conversa(
         salvar_conversa_extras(conv, {"nota": nota_n, "nota_autor": (autor or "")[:80]})
     conv.loja = dest
     conv.nao_lidas = int(conv.nao_lidas or 0) + 1
-    conv.save(update_fields=["loja", "nao_lidas"])
+    campos = ["loja", "nao_lidas"]
+    if not conv.arquivada:
+        iniciar_espera(conv, timezone.now())
+        campos.extend(["aguardando_loja", "extras"])
+    conv.save(update_fields=campos)
     rotulo = "Centro" if dest == WhatsAppConversaAgro.LOJA_CENTRO else "Vila Elias"
     if cfg_flag(cfg, "xfer_avisar_cliente", default=True):
         txt = (
@@ -5248,6 +5500,10 @@ def transferir_conversa(
             direcao=WhatsAppMensagemAgro.DIRECAO_BOT,
             autor=(autor or "Loja")[:120],
         )
+        # O aviso automático zera a leitura da saída. O repasse ainda é novo para o destino.
+        if not conv.arquivada and not conv.nao_lidas:
+            conv.nao_lidas = 1
+            conv.save(update_fields=["nao_lidas"])
     return conv, ""
 
 
@@ -5263,8 +5519,8 @@ def resetar_escolha_loja(conversa_id: int, *, autor: str = "") -> tuple[WhatsApp
     cfg = carregar_bot()
     conv.loja = WhatsAppConversaAgro.LOJA_PENDENTE
     conv.menu_enviado = False
-    conv.aguardando_loja = True
-    conv.save(update_fields=["loja", "menu_enviado", "aguardando_loja"])
+    iniciar_espera(conv, timezone.now())
+    conv.save(update_fields=["loja", "menu_enviado", "aguardando_loja", "extras"])
     menu = str(cfg.get("msg_menu") or "").strip()
     if menu:
         _enviar_lote_bot(conv, [menu], cfg)
@@ -5478,6 +5734,34 @@ def listar_fotos_pendentes(*, limit: int = 25) -> list[dict]:
     return saida
 
 
+def _fechar_espera_envio_confirmado(msgs: list[WhatsAppMensagemAgro]) -> None:
+    """A conversa só sai de A responder depois que o envio da loja foi aceito."""
+    ignorar = {"reaction", "recado"}
+    for m in msgs:
+        if m.direcao != WhatsAppMensagemAgro.DIRECAO_OUT:
+            continue
+        if (m.tipo_midia or "").strip().lower() in ignorar:
+            continue
+        conv = WhatsAppConversaAgro.objects.filter(pk=m.conversa_id).first()
+        if conv is None or conv.arquivada:
+            continue
+        pergunta_depois = (
+            WhatsAppMensagemAgro.objects.filter(
+                conversa_id=conv.pk,
+                direcao=WhatsAppMensagemAgro.DIRECAO_IN,
+                apagada=False,
+                criado_em__gt=m.criado_em,
+            )
+            .exclude(tipo_midia__in=list(ignorar))
+            .exists()
+        )
+        campos = _marcar_ultima_saida(conv, direcao=m.direcao, ack=1, zerar_nao_lidas=True)
+        if not pergunta_depois and conv.aguardando_loja:
+            conv.aguardando_loja = False
+            campos.append("aguardando_loja")
+        conv.save(update_fields=campos)
+
+
 def marcar_enviadas(ids: list[int], *, erro: str = "", wa_id: str = "", ack: int = 1) -> int:
     if not ids:
         return 0
@@ -5488,6 +5772,11 @@ def marcar_enviadas(ids: list[int], *, erro: str = "", wa_id: str = "", ack: int
             erro_envio=str(erro)[:200],
             liberar_envio_em=agora + timedelta(seconds=5),
         )
+    pendentes = list(
+        WhatsAppMensagemAgro.objects.filter(id__in=ids, pendente_envio=True).only(
+            "id", "conversa_id", "direcao", "tipo_midia", "criado_em"
+        )
+    )
     campos = {
         "pendente_envio": False,
         "enviado_em": agora,
@@ -5498,7 +5787,10 @@ def marcar_enviadas(ids: list[int], *, erro: str = "", wa_id: str = "", ack: int
     wid = (wa_id or "").strip()[:80]
     if wid and len(ids) == 1:
         campos["wa_id"] = wid
-    return WhatsAppMensagemAgro.objects.filter(id__in=ids, pendente_envio=True).update(**campos)
+    n = WhatsAppMensagemAgro.objects.filter(id__in=ids, pendente_envio=True).update(**campos)
+    if n:
+        _fechar_espera_envio_confirmado(pendentes)
+    return n
 
 
 def marcar_lidas(conversa_id: int) -> None:
@@ -6177,3 +6469,4 @@ def processar_entrada(*args, **kwargs):
         except Exception:
             pass
     return msg, err
+

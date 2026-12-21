@@ -828,20 +828,46 @@ class ConsultaFiadoWhatsAppTests(TestCase):
         self.assertIn("Renan", bot.texto)
 
     def test_fiado_no_lid_com_chat_gemeo(self):
+        from unittest.mock import patch
+
         from produtos.models import ClienteAgro
 
-        ClienteAgro.objects.create(nome="Renan Hinnen 1403", whatsapp="13997851403")
-        lid = "201812074319879@lid"
-        processar_entrada(jid=lid, texto="Oi", nome="Renan Hinnen", wa_id="gemeo-1")
-        processar_entrada(
-            jid="5513997851403@s.whatsapp.net",
-            texto="Oi",
-            nome="Renan Hinnen 1403",
-            wa_id="gemeo-2",
-        )
-        self.assertEqual(WhatsAppConversaAgro.objects.count(), 2)
-        processar_entrada(jid=lid, texto="fiado", nome="Renan Hinnen", wa_id="gemeo-3")
+        ClienteAgro.objects.create(nome="Cliente Gemeo Cadastro", whatsapp="13990001403")
+        lid = "999000111222333@lid"
+        with patch("produtos.atendimento_whatsapp_util._mapa_lid_disco", return_value={}):
+            processar_entrada(jid=lid, texto="Oi", nome="Cliente Gemeo", wa_id="gemeo-1")
+            processar_entrada(
+                jid="5513990001403@s.whatsapp.net",
+                texto="Oi",
+                nome="Cliente Gemeo Cadastro",
+                wa_id="gemeo-2",
+            )
+            self.assertEqual(WhatsAppConversaAgro.objects.count(), 2)
+            processar_entrada(jid=lid, texto="fiado", nome="Cliente Gemeo", wa_id="gemeo-3")
+            self.assertEqual(WhatsAppConversaAgro.objects.count(), 2)
+            bot = WhatsAppMensagemAgro.objects.filter(direcao="bot").order_by("id").last()
+            self.assertIsNotNone(bot)
+            self.assertIn("Não achamos cadastro", bot.texto)
+            processar_entrada(
+                jid=lid,
+                texto="Oi de novo",
+                nome="Cliente Gemeo",
+                wa_id="gemeo-4",
+                telefone="5513990001403",
+                jid_lid=lid,
+            )
+            self.assertEqual(WhatsAppConversaAgro.objects.count(), 1)
+            processar_entrada(
+                jid=lid,
+                texto="quanto eu devo",
+                nome="Cliente Gemeo",
+                wa_id="gemeo-5",
+                telefone="5513990001403",
+                jid_lid=lid,
+            )
         self.assertEqual(WhatsAppConversaAgro.objects.count(), 1)
+        conv = WhatsAppConversaAgro.objects.get()
+        self.assertIn("13990001403", conv.telefone or conv.jid)
         bot = WhatsAppMensagemAgro.objects.filter(direcao="bot").order_by("id").last()
         self.assertIsNotNone(bot)
         self.assertNotIn("Não achamos cadastro", bot.texto)
@@ -1131,7 +1157,13 @@ class ChamarHistoricoWhatsAppTests(TestCase):
         conv.refresh_from_db()
         self.assertTrue(conv.aguardando_loja)
         marcar_lidas(conv.pk)
-        enviar_loja(conversa_id=conv.pk, texto="Já te ajudo", autor="Loja")
+        msg, err_env = enviar_loja(conversa_id=conv.pk, texto="Já te ajudo", autor="Loja")
+        self.assertEqual(err_env, "")
+        conv.refresh_from_db()
+        self.assertTrue(conv.aguardando_loja)
+        from produtos.atendimento_whatsapp_util import marcar_enviadas
+
+        marcar_enviadas([msg.pk], wa_id="ag-out-1")
         conv.refresh_from_db()
         self.assertFalse(conv.aguardando_loja)
         self.assertEqual(serializar_conversa(conv)["status"], "ok")
@@ -1165,9 +1197,13 @@ class ChamarHistoricoWhatsAppTests(TestCase):
         self.assertEqual(conv.nao_lidas, 1)
         self.assertTrue(conv.aguardando_loja)
         # Já respondida: não-lida não volta pra Esperando
-        from produtos.atendimento_whatsapp_util import enviar_loja
+        from produtos.atendimento_whatsapp_util import enviar_loja, marcar_enviadas
 
-        enviar_loja(conversa_id=conv.pk, texto="Respondi", autor="Loja")
+        msg, err_env = enviar_loja(conversa_id=conv.pk, texto="Respondi", autor="Loja")
+        self.assertEqual(err_env, "")
+        conv.refresh_from_db()
+        self.assertTrue(conv.aguardando_loja)
+        marcar_enviadas([msg.pk], wa_id="esp-out-1")
         conv.refresh_from_db()
         self.assertFalse(conv.aguardando_loja)
         marcar_nao_lida(conv.pk)
@@ -1338,6 +1374,33 @@ class ArquivoConversaTests(TestCase):
         self.assertFalse(conv.arquivada)
         self.assertIn(conv.pk, {c["id"] for c in listar_conversas(loja="vila")})
 
+    def test_mesmo_texto_apos_resolver_reabre(self):
+        from produtos.atendimento_whatsapp_util import arquivar_conversa, listar_conversas
+
+        processar_entrada(jid="5513999111099@s.whatsapp.net", texto="tem racao?", wa_id="reabre-igual-1")
+        conv = WhatsAppConversaAgro.objects.get(telefone="5513999111099")
+        arquivar_conversa(conv.pk, operador="Loja", sync_zap=False)
+        conv.refresh_from_db()
+        self.assertTrue(conv.arquivada)
+        m2, err2 = processar_entrada(
+            jid="5513999111099@s.whatsapp.net", texto="tem racao?", wa_id="reabre-igual-2"
+        )
+        self.assertEqual(err2, "")
+        self.assertIsNotNone(m2)
+        conv.refresh_from_db()
+        self.assertFalse(conv.arquivada)
+        self.assertTrue(conv.aguardando_loja)
+        self.assertIn(conv.pk, {c["id"] for c in listar_conversas(loja="espera")})
+        m3, err3 = processar_entrada(
+            jid="5513999111099@s.whatsapp.net", texto="tem racao?", wa_id="reabre-igual-2"
+        )
+        self.assertEqual(err3, "duplicada")
+        self.assertIsNone(m3)
+        self.assertEqual(
+            WhatsAppMensagemAgro.objects.filter(conversa=conv, texto="tem racao?", direcao="in").count(),
+            2,
+        )
+
     def test_msg_loja_celular_desarquiva(self):
         """Eco fromMe (oficial/celular) também tira de Resolvidas."""
         from produtos.atendimento_whatsapp_util import arquivar_conversa, listar_conversas
@@ -1368,7 +1431,7 @@ class ArquivoConversaTests(TestCase):
         self.assertFalse(conv.arquivada)
 
     def test_espera_junta_quem_nao_foi_respondido(self):
-        from produtos.atendimento_whatsapp_util import enviar_loja, listar_conversas
+        from produtos.atendimento_whatsapp_util import enviar_loja, listar_conversas, marcar_enviadas
 
         processar_entrada(jid="5513999222001@s.whatsapp.net", texto="oi", nome="Sem loja")
         processar_entrada(jid="5513999222002@s.whatsapp.net", texto="2", nome="Vila espera")
@@ -1376,12 +1439,85 @@ class ArquivoConversaTests(TestCase):
         sem = WhatsAppConversaAgro.objects.get(telefone="5513999222001")
         vila = WhatsAppConversaAgro.objects.get(telefone="5513999222002")
         centro = WhatsAppConversaAgro.objects.get(telefone="5513999222003")
-        enviar_loja(conversa_id=centro.pk, texto="já vi", autor="Loja")
+        msg, err_env = enviar_loja(conversa_id=centro.pk, texto="já vi", autor="Loja")
+        self.assertEqual(err_env, "")
+        marcar_enviadas([msg.pk], wa_id="esp-centro-1")
         ids = {c["id"] for c in listar_conversas(loja="espera")}
         self.assertIn(sem.pk, ids)
         self.assertIn(vila.pk, ids)
         self.assertNotIn(centro.pk, ids)
         self.assertIn(vila.pk, {c["id"] for c in listar_conversas(loja="vila")})
+
+    def test_envio_falho_nao_conta_como_respondido(self):
+        from produtos.atendimento_whatsapp_resumo import resumo_lojas
+        from produtos.atendimento_whatsapp_util import (
+            enviar_loja,
+            listar_conversas,
+            marcar_enviadas,
+            serializar_mensagem,
+        )
+
+        processar_entrada(jid="5513999333001@s.whatsapp.net", texto="preciso de ração", wa_id="falha-1")
+        conv = WhatsAppConversaAgro.objects.get()
+        conv.loja = WhatsAppConversaAgro.LOJA_VILA
+        conv.save(update_fields=["loja"])
+        desde = (conv.extras or {}).get("fila_desde")
+        msg, err = enviar_loja(conversa_id=conv.pk, texto="já separo", autor="Loja")
+        self.assertEqual(err, "")
+        conv.refresh_from_db()
+        self.assertTrue(conv.aguardando_loja)
+        self.assertEqual((conv.extras or {}).get("fila_desde"), desde)
+        marcar_enviadas([msg.pk], erro="ponte caiu")
+        msg.refresh_from_db()
+        conv.refresh_from_db()
+        self.assertTrue(msg.pendente_envio)
+        self.assertEqual(msg.erro_envio, "ponte caiu")
+        self.assertTrue(conv.aguardando_loja)
+        self.assertIn(conv.pk, {c["id"] for c in listar_conversas(loja="espera")})
+        visto = serializar_mensagem(msg)
+        self.assertTrue(visto["pendente"])
+        self.assertEqual(visto["erro"], "ponte caiu")
+        painel = resumo_lojas("hoje")["lojas"][1]
+        self.assertEqual(painel["respondidos"], 0)
+        self.assertFalse(painel["tem_amostra"])
+        processar_entrada(jid="5513999333001@s.whatsapp.net", texto="e o preço?", wa_id="falha-2")
+        conv.refresh_from_db()
+        self.assertTrue(conv.aguardando_loja)
+        self.assertEqual((conv.extras or {}).get("fila_desde"), desde)
+        marcar_enviadas([msg.pk], wa_id="falha-ok-1")
+        conv.refresh_from_db()
+        self.assertTrue(conv.aguardando_loja)
+        msg2, err2 = enviar_loja(conversa_id=conv.pk, texto="o preço é esse", autor="Loja")
+        self.assertEqual(err2, "")
+        marcar_enviadas([msg2.pk], wa_id="falha-ok-2")
+        conv.refresh_from_db()
+        self.assertFalse(conv.aguardando_loja)
+        painel = resumo_lojas("hoje")["lojas"][1]
+        self.assertEqual(painel["respondidos"], 1)
+        processar_entrada(jid="5513999333001@s.whatsapp.net", texto="manda foto", wa_id="falha-3")
+        conv.refresh_from_db()
+        self.assertTrue(conv.aguardando_loja)
+        foto, err3 = enviar_loja(
+            conversa_id=conv.pk,
+            texto="",
+            autor="Loja",
+            tipo_midia="image",
+            midia_b64="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=",
+        )
+        self.assertEqual(err3, "")
+        conv.refresh_from_db()
+        self.assertTrue(conv.aguardando_loja)
+        processar_entrada(
+            jid="5513999333001@s.whatsapp.net",
+            texto="[imagem]",
+            de_mim=True,
+            wa_id="falha-foto-1",
+            tipo_midia="image",
+        )
+        foto.refresh_from_db()
+        conv.refresh_from_db()
+        self.assertFalse(foto.pendente_envio)
+        self.assertFalse(conv.aguardando_loja)
 
     def test_arquivo_auto_default_off(self):
         self.assertFalse(BOT_DEFAULT.get("arquivo_auto_ligado"))
@@ -2171,6 +2307,145 @@ class PixAtendentePainelTests(TestCase):
         self.assertIsNone(m)
         self.assertEqual(err, "duplicada")
         self.assertEqual(WhatsAppMensagemAgro.objects.filter(conversa=conv).count(), 1)
+
+
+class ReacaoStatusEConversaTests(TestCase):
+    def test_reacao_acha_o_id_do_whatsapp_quando_o_aviso_traz_os_dois(self):
+        from produtos.atendimento_whatsapp_util import receber_reacoes_zapi
+
+        conv = WhatsAppConversaAgro.objects.create(
+            telefone="5511999990001",
+            jid="5511999990001@s.whatsapp.net",
+            loja=WhatsAppConversaAgro.LOJA_CENTRO,
+        )
+        msg = WhatsAppMensagemAgro.objects.create(
+            conversa=conv,
+            direcao=WhatsAppMensagemAgro.DIRECAO_OUT,
+            texto="pode vir",
+            wa_id="3EB0CHATREACAO1",
+        )
+        corpo = {
+            "message": {
+                "_id": "reac-chat-1",
+                "metadata": {"from_me": False},
+                "sender": {"identifier": "5511999990001", "name": "Ana"},
+                "contents": [
+                    {
+                        "type": "REACTION",
+                        "value": "👍",
+                        "message_id_reply": "OMNIIDQUE NAO ESTA",
+                        "integration_id_reply": "3EB0CHATREACAO1",
+                    }
+                ],
+            }
+        }
+        self.assertEqual(receber_reacoes_zapi(corpo), 1)
+        msg.refresh_from_db()
+        self.assertEqual(msg.reacoes, [{"emoji": "👍", "from_me": False}])
+        self.assertEqual(WhatsAppMensagemAgro.objects.filter(conversa=conv).count(), 1)
+
+    def test_emoji_citando_mensagem_vira_reacao_e_nao_bolha(self):
+        from produtos.atendimento_whatsapp_util import entradas_de_zapi, receber_reacoes_zapi
+
+        conv = WhatsAppConversaAgro.objects.create(
+            telefone="5511999990002",
+            jid="5511999990002@s.whatsapp.net",
+            loja=WhatsAppConversaAgro.LOJA_CENTRO,
+        )
+        msg = WhatsAppMensagemAgro.objects.create(
+            conversa=conv,
+            direcao=WhatsAppMensagemAgro.DIRECAO_OUT,
+            texto="ta bom",
+            wa_id="MSGLOJATA BOM",
+        )
+        corpo = {
+            "message": {
+                "_id": "reac-cit-1",
+                "metadata": {"from_me": False},
+                "sender": {"identifier": "5511999990002"},
+                "contents": [
+                    {
+                        "type": "TEXT",
+                        "message": "🙏",
+                        "message_id_reply": "MSGLOJATA BOM",
+                    }
+                ],
+            }
+        }
+        self.assertEqual(entradas_de_zapi(corpo), [])
+        self.assertEqual(receber_reacoes_zapi(corpo), 1)
+        msg.refresh_from_db()
+        self.assertEqual(msg.reacoes[0]["emoji"], "🙏")
+        self.assertEqual(WhatsAppMensagemAgro.objects.filter(conversa=conv).count(), 1)
+
+    def test_reacao_de_status_aparece_como_status_com_foto(self):
+        import base64
+
+        from produtos.atendimento_whatsapp_util import (
+            _url_previa_citacao,
+            entradas_de_zapi,
+            receber_reacoes_zapi,
+        )
+        from produtos.models import WhatsAppStatusAgro
+
+        png = base64.b64decode(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+        )
+        corpo = {
+            "message": {
+                "_id": "reac-status-1",
+                "metadata": {"from_me": False},
+                "sender": {"identifier": "5511999990003", "name": "Bia"},
+                "isStatusReply": True,
+                "statusImage": {
+                    "imageUrl": "https://example.invalid/status.png",
+                    "mimeType": "image/png",
+                },
+                "contents": [
+                    {
+                        "type": "TEXT",
+                        "message": "🙏",
+                        "message_id_reply": "STATUSFOTO1553",
+                    }
+                ],
+            }
+        }
+        self.assertEqual(entradas_de_zapi(corpo), [])
+        with patch(
+            "produtos.atendimento_whatsapp_util._baixar_https_bytes",
+            return_value=png,
+        ):
+            self.assertEqual(receber_reacoes_zapi(corpo), 1)
+        gravada = WhatsAppMensagemAgro.objects.get(wa_id="reac-status-1")
+        self.assertEqual(gravada.texto, "🙏")
+        self.assertEqual(gravada.reply_wa_id, "STATUSFOTO1553")
+        self.assertTrue(str(gravada.reply_texto).startswith("Status"))
+        self.assertNotEqual(gravada.reply_texto, "Mensagem")
+        self.assertIn("imagem", gravada.reply_texto)
+        self.assertTrue(WhatsAppStatusAgro.objects.filter(wa_id="STATUSFOTO1553").exclude(arquivo="").exists())
+        self.assertTrue(_url_previa_citacao(gravada))
+
+    def test_reacao_de_status_sem_foto_nao_vira_mensagem(self):
+        from produtos.atendimento_whatsapp_util import receber_reacoes_zapi
+
+        corpo = {
+            "message": {
+                "_id": "reac-status-2",
+                "metadata": {"from_me": False},
+                "sender": {"identifier": "5511999990004"},
+                "contents": [
+                    {
+                        "type": "REACTION",
+                        "value": "🙏",
+                        "message_id_reply": "STATUSSEMFOTO",
+                    }
+                ],
+            }
+        }
+        self.assertEqual(receber_reacoes_zapi(corpo), 1)
+        gravada = WhatsAppMensagemAgro.objects.get(wa_id="reac-status-2")
+        self.assertEqual(gravada.reply_texto, "Status")
+        self.assertEqual(gravada.texto, "🙏")
 
 
 class FotoPerfilZapiTests(TransactionTestCase):
