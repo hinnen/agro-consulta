@@ -1299,6 +1299,12 @@ Rotas: `backup-completo.xlsx` Â· `backup-abertos.zip` Â· `congelamento-statu
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### Zap ensaio — expediente e painel · 21/12/2026
+
+- `zap-teste` em `28cc5f30`, base `3d9d824b`. Renan pediu contagem por expediente em todos os tempos de atendimento e personalização do horário de referência e do lembrete. Em Ajustes → Lojas, as duas lojas compartilham as três escolhas. Padrão mantido de tempo corrido, referência da loja da conversa e lembrete sem pausa automática. Fila, prioridade, 1ª resposta, maior espera e alerta de 30 min usam a mesma agenda. Sem loja entra no Centro também no painel.
+- **Pendente ativar na porta 8011**. A revisão automática bloqueou o comando de reinício do Django de ensaio. O processo anterior continua com a API antiga e os novos campos ficam ocultos. Não subir segundo ensaio. Conferir após reinício pelo lançador local. Sem alteração de configuração ou dados reais, sem ponte, túnel ou loja.
+- Provas e as nove falhas preexistentes estão em `Zap-pendencias-cursor.md`. 29 testes de fila e horários passaram. Geral 165 de 174. Oito combinações simuladas em leitura no Postgres local nos três períodos. Revisar com prioridade a identificação pelo nome em conversa sem telefone antes de tratar fiado. Nenhum incidente real comprovado.
+
 ### Zap ensaio — tempos compartilhados e fila ativa · 21/12/2026
 
 - Só `zap-teste`, código `32f2625a`. Renan escolheu tempos únicos para Centro e Vila em **Ajustes → Lojas → A responder**. Padrão de 5 min para laranja e 10 min para apoio no topo de ambas. Minutos corridos, inclusive fora do horário. Postgres do Zap, sem migração. Alterar só os tempos preserva os demais ajustes.
