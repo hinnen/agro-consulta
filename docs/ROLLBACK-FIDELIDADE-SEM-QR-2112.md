@@ -1,12 +1,11 @@
 # Volta — fidelidade sem QR (21/12/2026)
 
-Loja antes deste envio: **v27.26.282** @ `4c7cd32d`.
+Absorvido no corte único **v27.26.296** @ `ec2ad155`. Use `docs/ROLLBACK-FIDELIDADE-DSP-2112.md`.
 
-Volta, só com frase explícita e senha na mesma mensagem:
+Loja antes deste envio: **v27.26.282** @ `4c7cd32d`.
 
 ```bash
 git push origin 4c7cd32d:producao
 ```
 
-Não criar branch `rollback/…`. Sem migrate neste pacote.
-O QR já impresso em `/cartao/<token>/` continua. A volta só tira a entrada `/fidelidade/`.
+A volta tira fidelidade e dispenser juntos.

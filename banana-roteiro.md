@@ -1,8 +1,6 @@
 # BANANA ROTEIRO — ler isto **antes** do `banana.md`
 
-**Pronto p/ produção (21/12):** dispenser — borda e linha para cortar na folha A4. Corte separado da fidelidade. Sem migrate. Loja continua **v27.26.282**. Ver CHECKPOINT.
-
-**Pronto p/ produção (21/12):** fidelidade sem QR — `/fidelidade/` com número do cartão e WhatsApp. QR antigo continua. Sem migrate. Loja continua **v27.26.282**. Ver CHECKPOINT.
+**Pronto p/ produção (21/12):** fidelidade sem QR + dispenser (borda e linha). Um corte só `ec2ad155` · **v27.26.296** sobre `4c7cd32d`. Sem migrate. Sobe os dois juntos. Loja continua **v27.26.282**. Ver CHECKPOINT.
 
 **No ar (20/12 · v27.26.282):** lista de clientes do PDV em lote. Corte `4c7cd32d` sobre `84577002`. Render Live **16:13 (São Paulo)**. Sem migrate. Volta `84577002`. Ver CHECKPOINT.
 
