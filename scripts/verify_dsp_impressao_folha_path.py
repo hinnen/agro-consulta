@@ -38,6 +38,11 @@ def main():
     ok("tem-borda" in html and "tem-corte" in html and "dsp-corte-v" in html, "marca a folha na hora de imprimir")
     ok("height: 297mm" in css and "width: 210mm" in css and "left: 148.5mm" in css, "linha de corte de fora a fora")
     ok("border: 0.35mm solid #111" in css, "borda fina em cada cartão")
+    ok('id="dspFolhaGal"' in html and 'data-tab="prontas"' in html, "aba Prontas")
+    ok('data-folha' in html and "applyFolhaModel(n, loadFolhas()[n])" in html, "clique da pronta lê a folha na hora")
+    ok('createElement("div")' in html and "dsp-gal-item is-custom" in html, "miniatura pronta não é botão dentro de botão")
+    ok("fotosParaRestaurar = []" in html and "applyFolhaModel" in html, "clique da pronta não deixa a impressão devolver a arte antiga")
+    ok(".dsp-print-sheet" in css and "pointer-events: none" in css, "folha A4 na tela não come o clique")
 
     # 2× A6 = largura A4; 2× A6 altura cabe na A4 em pé (297)
     ok(105 * 2 == 210 and 148 * 2 <= 297, "4 A6 cabem na A4 em pé")

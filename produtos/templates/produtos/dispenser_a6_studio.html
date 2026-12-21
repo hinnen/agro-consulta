@@ -5,7 +5,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Dispenser A6 · GM Agro Mais</title>
-  <link rel="stylesheet" href="{% static 'produtos/dispenser-a6/dispenser.css' %}?v=13.65" />
+  <link rel="stylesheet" href="{% static 'produtos/dispenser-a6/dispenser.css' %}?v=13.66" />
   <script src="{% static 'produtos/dispenser-a6/js/flavor_lib.js' %}?v=13.60"></script>
   <script src="{% static 'produtos/dispenser-a6/js/layout_edit.js' %}?v=13.60"></script>
   <script src="{% static 'produtos/dispenser-a6/js/dispenser_cloud.js' %}?v=13.60"></script>
@@ -2141,7 +2141,7 @@ Batata-Doce</textarea>
         if (logoId) saveLogoFit();
       }
 
-      if (sheet.petDataUrl) {
+        if (sheet.petDataUrl) {
         petId = ensureCustomInList(
           loadCustomPets,
           saveCustomPets,
@@ -2150,10 +2150,8 @@ Batata-Doce</textarea>
         ) || sheet.petId || petId;
         var petRestored = findById(allPets(), petId);
         if (petRestored) selectPet(petRestored);
-        else {
-          petImg.src = sheet.petDataUrl;
-          loadFitForPet(petId);
-        }
+        if (petImg) petImg.src = sheet.petDataUrl;
+        loadFitForPet(petId);
       } else if (sheet.petId) {
         var p = findById(allPets(), sheet.petId);
         if (p) {
@@ -2269,6 +2267,46 @@ Batata-Doce</textarea>
     var folhaGal = document.getElementById("dspFolhaGal");
     var folhaSaveBtn = document.getElementById("dspFolhaSave");
     var folhaSaveAsBtn = document.getElementById("dspFolhaSaveAs");
+    var fotosParaRestaurar = [];
+    if (folhaGal && !folhaGal._dspFolhaBound) {
+      folhaGal._dspFolhaBound = true;
+      folhaGal.addEventListener("click", function (ev) {
+        var del = ev.target.closest("[data-folha-del]");
+        if (del && folhaGal.contains(del)) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          var dn = del.getAttribute("data-folha-del") || "";
+          if (!dn) return;
+          if (!window.confirm("Apagar a folha «" + dn + "»?")) return;
+          var all = loadFolhas();
+          delete all[dn];
+          saveFolhas(all);
+          if (window.DspCloud) window.DspCloud.deleteDocumento("folha", dn);
+          if (folhaActive === dn) {
+            folhaActive = "";
+            try {
+              localStorage.removeItem(FOLHA_ACTIVE_KEY);
+            } catch (e5) {}
+          }
+          buildFolhaGal();
+          return;
+        }
+        var item = ev.target.closest(".dsp-gal-item[data-folha]");
+        if (!item || !folhaGal.contains(item)) return;
+        var n = item.getAttribute("data-folha") || "";
+        if (!n) return;
+        applyFolhaModel(n, loadFolhas()[n]);
+      });
+      folhaGal.addEventListener("keydown", function (ev) {
+        if (ev.key !== "Enter" && ev.key !== " ") return;
+        var item = ev.target.closest(".dsp-gal-item[data-folha]");
+        if (!item || !folhaGal.contains(item)) return;
+        ev.preventDefault();
+        var n = item.getAttribute("data-folha") || "";
+        if (!n) return;
+        applyFolhaModel(n, loadFolhas()[n]);
+      });
+    }
     var folhaActive = "";
     try {
       folhaActive = localStorage.getItem(FOLHA_ACTIVE_KEY) || "";
@@ -2544,9 +2582,14 @@ Batata-Doce</textarea>
 
     function applyFolhaModel(name, model) {
       if (!model) return;
-      if (window.DspLayoutEdit && window.DspLayoutEdit.pushHistory) {
-        window.DspLayoutEdit.pushHistory();
-      }
+      try {
+        fotosParaRestaurar = [];
+      } catch (eRst) {}
+      try {
+        if (window.DspLayoutEdit && window.DspLayoutEdit.pushHistory) {
+          window.DspLayoutEdit.pushHistory();
+        }
+      } catch (eHist) {}
       if (model.sheet) applySheet(model.sheet);
       if (window.DspLayoutEdit && window.DspLayoutEdit.applySavedLayout) {
         window.DspLayoutEdit.applySavedLayout(model);
@@ -2590,11 +2633,12 @@ Batata-Doce</textarea>
       }
       names.forEach(function (n) {
         var m = folhas[n];
-        var btn = document.createElement("button");
-        btn.type = "button";
+        var btn = document.createElement("div");
         btn.className = "dsp-gal-item is-custom" + (n === folhaActive ? " is-on" : "");
         btn.title = n;
         btn.setAttribute("role", "option");
+        btn.setAttribute("tabindex", "0");
+        btn.setAttribute("data-folha", n);
         if (m.thumb) {
           btn.innerHTML = '<img src="' + m.thumb + '" alt="" />';
         } else {
@@ -2605,29 +2649,12 @@ Batata-Doce</textarea>
         cap.className = "dsp-folha-cap";
         cap.textContent = n;
         btn.appendChild(cap);
-        btn.addEventListener("click", function () {
-          applyFolhaModel(n, m);
-        });
         var del = document.createElement("button");
         del.type = "button";
         del.className = "dsp-gal-del";
         del.title = "Apagar";
+        del.setAttribute("data-folha-del", n);
         del.textContent = "×";
-        del.addEventListener("click", function (ev) {
-          ev.stopPropagation();
-          if (!window.confirm("Apagar a folha «" + n + "»?")) return;
-          var all = loadFolhas();
-          delete all[n];
-          saveFolhas(all);
-          if (window.DspCloud) window.DspCloud.deleteDocumento("folha", n);
-          if (folhaActive === n) {
-            folhaActive = "";
-            try {
-              localStorage.removeItem(FOLHA_ACTIVE_KEY);
-            } catch (e5) {}
-          }
-          buildFolhaGal();
-        });
         btn.appendChild(del);
         folhaGal.appendChild(btn);
       });
@@ -3301,8 +3328,6 @@ Batata-Doce</textarea>
         }
       });
     }
-
-    var fotosParaRestaurar = [];
 
     function lembrarFotos(root) {
       fotosParaRestaurar = [];

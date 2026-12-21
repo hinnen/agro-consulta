@@ -1688,6 +1688,11 @@ html, body {
 /* Folha montada (4× A6 na A4 em pé · 2× A5 em pé na A4 deitada) — só na impressão */
 .dsp-print-sheet {
   display: none;
+  pointer-events: none;
+}
+
+.dsp-corte {
+  pointer-events: none;
 }
 
 .dsp-print-modal {
@@ -1792,6 +1797,7 @@ html, body {
 
 .dsp-print-map {
   position: relative;
+  overflow: hidden;
 }
 
 .dsp-print-map.tem-borda .dsp-print-map-cell {
