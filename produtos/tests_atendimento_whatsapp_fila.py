@@ -102,6 +102,11 @@ class FilaCompartilhadaTests(TestCase):
             Conversa(jid=f"pag{i}", nome="Exemplo", loja="vila", aguardando_loja=True,
                      ultima_em=self.agora - timedelta(minutes=i)) for i in range(83)
         ])
+        # O estado do painel carrega a configuração antes de paginar a fila.
+        # Preparar esse cache também quando este teste roda sozinho.
+        from produtos.atendimento_whatsapp_bot_config import carregar_bot_leve
+
+        carregar_bot_leve()
         with patch.object(wa, "_preencher_nomes_da_tela"), self.assertNumQueries(1):
             rows = wa.listar_conversas(loja="espera")
         self.assertEqual(len(rows), 80)

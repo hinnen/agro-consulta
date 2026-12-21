@@ -331,6 +331,8 @@
     return out.join(',');
   }
 
+  var opcoesExpediente = ['contar_so_expediente', 'expediente_compartilhado', 'pausar_lembrete_fora'];
+  var expedienteInicial = null;
   var temposIniciais = null;
   var outrosAjustesEditados = false;
 
@@ -338,6 +340,18 @@
     var f = form();
     if (!f || !bot) return;
     temposIniciais = [bot.fila_atencao_min, bot.fila_apoio_min];
+    var grupoHorario = $('wa-expediente');
+    expedienteInicial = null;
+    if (grupoHorario) {
+      grupoHorario.hidden = !opcoesExpediente.every(function (k) { return typeof bot[k] === 'boolean'; });
+      if (!grupoHorario.hidden) {
+        expedienteInicial = {};
+        opcoesExpediente.forEach(function (k) {
+          expedienteInicial[k] = bot[k];
+          f.elements[k].value = bot[k] ? '1' : '0';
+        });
+      }
+    }
     outrosAjustesEditados = false;
     var grupoFila = f.querySelector('.wa-tempos-fila');
     if (grupoFila) {
@@ -581,7 +595,7 @@
     });
     Array.prototype.forEach.call(f.querySelectorAll('input, textarea, select'), function (el) {
       var n = el.name;
-      if (!n || CHECKS.indexOf(n) >= 0) return;
+      if (!n || CHECKS.indexOf(n) >= 0 || opcoesExpediente.indexOf(n) >= 0) return;
       if (n.indexOf('nome_fonte_') === 0) return;
       if (el.type === 'number') o[n] = parseInt(el.value || '0', 10);
       else o[n] = el.value;
@@ -705,10 +719,17 @@
       return;
     }
     var mudouFila = temFila && (a !== temposIniciais[0] || b !== temposIniciais[1]);
-    var soFila = mudouFila && !outrosAjustesEditados;
+    var mudancas = mudouFila ? { fila_atencao_min: a, fila_apoio_min: b } : {};
+    if (expedienteInicial) {
+      opcoesExpediente.forEach(function (k) {
+        var valor = form().elements[k].value === '1';
+        if (valor !== expedienteInicial[k]) mudancas[k] = valor;
+      });
+    }
+    var soFila = Object.keys(mudancas).length > 0 && !outrosAjustesEditados;
     var dados;
     try {
-      dados = soFila ? { fila_atencao_min: a, fila_apoio_min: b } : coletar();
+      dados = soFila ? mudancas : Object.assign(coletar(), mudancas);
       if (!mudouFila) {
         delete dados.fila_atencao_min;
         delete dados.fila_apoio_min;

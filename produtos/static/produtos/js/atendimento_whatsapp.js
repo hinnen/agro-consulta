@@ -42,6 +42,8 @@
       return 5 * 60 * 1000;
     })();
   var lastEsperando = -1;
+  var esperandoVisual = 0;
+  var modoHorario = '';
   var servidorFila = false;
   var atencaoMin = 5, apoioMin = 10;
   var esperaBipTimer = 0;
@@ -567,7 +569,7 @@
     var liga = true;
     var alertaIco = faviconAlertaDataUrl();
     esperaPiscaTimer = window.setInterval(function () {
-      var n = lastEsperando;
+      var n = esperandoVisual;
       if (n <= 0) {
         pararPiscaEspera();
         return;
@@ -624,7 +626,7 @@
       ESPERA_BIP_MS < 60 * 1000
         ? Math.round(ESPERA_BIP_MS / 1000) + ' s (ensaio)'
         : '5 min';
-    var precisaLiberar = !esperaAudioLiberado && !mudo;
+    var precisaLiberar = !esperaAudioLiberado && !mudo && !(esperandoVisual > 0 && lastEsperando === 0);
     var card = $('wa-espera-som-card');
     if (card) {
       card.classList.toggle('is-mudo', mudo);
@@ -637,6 +639,9 @@
       btn.title = mudo
         ? 'Ativar som de A responder (a cada ' + intervaloTxt + ')'
         : 'Silenciar som de A responder (a cada ' + intervaloTxt + ')';
+      if (!mudo && esperandoVisual > 0 && lastEsperando === 0) {
+        btn.title = 'Lembrete pausado fora do expediente. Clique para silenciar também no expediente.';
+      }
       btn.setAttribute('aria-pressed', mudo ? 'true' : 'false');
       btn.classList.toggle('is-mudo', mudo);
     }
@@ -655,7 +660,7 @@
     if (precisaLiberar && lastEsperando > 0) {
       pintarDicaSomEspera(true);
       amarrarUnlockSomEspera();
-    } else if (esperaAudioLiberado || mudo) {
+    } else if (esperaAudioLiberado || mudo || lastEsperando <= 0) {
       pintarDicaSomEspera(false);
     }
   }
@@ -663,11 +668,14 @@
   function aplicarEsperandoUi(esp) {
     servidorFila = Number.isFinite(esp.alerta_centro);
     var nEsp = totEsperandoArea(esp);
-    lastEsperando = nEsp;
+    esperandoVisual = nEsp;
+    var areaSom = separarLojas ? lerAreaPc() : 'todas';
+    var comSom = esp['som_' + areaSom];
+    lastEsperando = Number.isFinite(comSom) ? comSom : nEsp;
     /* Badge PWA também no celular; bip/pisca/mudo ficam só no computador. */
     aplicarBadgeIcone(Number(esp.todas) || 0);
     if (ehCel) return;
-    syncBipEspera(nEsp);
+    syncBipEspera(lastEsperando);
     syncPiscaEspera(nEsp);
     pintarCtrlEspera();
   }
@@ -1483,6 +1491,11 @@
         var crono = fila && Number.isFinite(c.espera_seg);
         tEl.textContent = crono ? (c.estimativa ? '≈ ' : '') + tempoFila(c.espera_seg) : c.hora || '';
         tEl.title = crono ? 'Tempo sem resposta · Última atividade ' + (c.hora || '') : '';
+        if (crono && c.tempo_comercial) {
+          tEl.title = (c.tempo_pausado ? 'Pausado fora do expediente' : 'Tempo em expediente') +
+            ' · Última atividade ' + (c.hora || '');
+          if (c.tempo_pausado) tEl.textContent = '⏸︎ ' + (c.espera_seg ? tempoFila(c.espera_seg) : '0 min');
+        }
         if (crono && c.estimativa) tEl.title = 'Estimativa pela última atividade · ' + (c.hora || '');
         if (crono) tEl.dataset.fila = c.espera_seg >= apoioMin * 60 ? 'apoio' : c.espera_seg >= atencaoMin * 60 ? 'atencao' : 'nova';
         else delete tEl.dataset.fila;
@@ -1955,7 +1968,7 @@
     setTab();
   }
 
-  function carregarEstado() {
+  function carregarEstado(atualizarLista) {
     return fetchJson('/api/atendimento-whatsapp/estado/').then(function (j) {
       if (!j || !j.ok) return;
       pintarStatus(j.ponte);
@@ -1973,13 +1986,15 @@
       if (j.bot && typeof j.bot.separar_lojas === 'boolean') {
         var novaAtencao = j.bot.fila_atencao_min || 5;
         var novoApoio = j.bot.fila_apoio_min || 10;
-        var mudou = j.bot.separar_lojas !== separarLojas ||
+        var horario = [!!j.bot.contar_so_expediente, !!j.bot.expediente_compartilhado].join('/');
+        var mudou = (modoHorario && horario !== modoHorario) || j.bot.separar_lojas !== separarLojas ||
           (loja === 'espera' && (novaAtencao !== atencaoMin || novoApoio !== apoioMin));
+        modoHorario = horario;
         atencaoMin = novaAtencao;
         apoioMin = novoApoio;
         servidorFila = !!j.esperando && Number.isFinite(j.esperando.alerta_centro);
         aplicarSeparacao(j.bot.separar_lojas);
-        if (mudou) carregarLista();
+        if (mudou || atualizarLista === true) carregarLista();
       }
       var tot = 0;
       var n = j.nao_lidas || {};
@@ -1995,7 +2010,10 @@
     });
   }
 
-  window.addEventListener('wa-ajustes-salvos', carregarEstado);
+  window.addEventListener('wa-ajustes-salvos', function () {
+    // Refazer também se só a grade ou os feriados mudaram.
+    carregarEstado(true);
+  });
 
   function corpoRecursoWa(body) {
     var b = Object.assign({}, body || {});
@@ -2273,6 +2291,16 @@
     var box = $('wa-resumo-cards');
     if (!box || !j || !j.ok) return;
     box.innerHTML = '';
+    var modo = j.tempo_comercial
+      ? (j.expediente_compartilhado ? 'Conta quando pelo menos uma loja está aberta.' : 'Conta o expediente da loja da conversa.')
+      : 'Conta inclusive fora do expediente.';
+    if (j.tempo_comercial) {
+      var legenda = document.createElement('p');
+      legenda.className = 'wa-resumo-horario';
+      legenda.textContent = j.expediente_compartilhado ? 'Expediente conjunto' : 'Expediente da loja';
+      legenda.title = modo;
+      box.appendChild(legenda);
+    }
     (j.lojas || []).forEach(function (c) {
       var card = document.createElement('article');
       card.className = 'wa-resumo-card';
@@ -2282,7 +2310,7 @@
         alerta =
           '<p class="wa-resumo-alerta"><strong>' +
           c.alerta_30 +
-          '</strong><span>aguardando / há mais de 30 min</span></p>';
+          '</strong><span>sem 1ª resposta há 30 min ou mais</span></p>';
       }
       var esperaCurta = c.maior_espera_curta || '—';
       var filaCurta =
@@ -2312,7 +2340,7 @@
         '>' +
         (c.primeira || '—') +
         '</b></p>' +
-        '<p class="wa-resumo-tip" hidden>Tempo médio até a primeira resposta da equipe. Mensagens automáticas ficam fora.' +
+        '<p class="wa-resumo-tip" hidden>Tempo médio até a primeira resposta da equipe. Mensagens automáticas ficam fora. ' + modo +
         (c.tem_amostra ? '' : ' Hoje não teve caso. O traço não é carregando.') +
         '</p>' +
         '<p class="wa-resumo-linha"><span>Vendas Fechadas</span><b>' +

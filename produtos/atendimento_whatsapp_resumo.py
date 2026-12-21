@@ -3,10 +3,11 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 
-from django.db.models import OuterRef, Subquery
+from django.db.models import OuterRef, Q, Subquery
 from django.utils import timezone
 
-from produtos.atendimento_whatsapp_fila import com_inicio
+from produtos.atendimento_whatsapp_fila import fila_aberta
+from produtos.atendimento_whatsapp_tempo import RelogioAtendimento
 from produtos.models import WhatsAppConversaAgro, WhatsAppMensagemAgro
 
 LOJAS = (
@@ -46,12 +47,12 @@ def _humanas():
     return WhatsAppMensagemAgro.objects.filter(
         direcao=WhatsAppMensagemAgro.DIRECAO_OUT,
         apagada=False,
-    ).exclude(tipo_midia="recado")
+    ).exclude(tipo_midia__in=["recado", "reaction"])
 
 
 def resumo_lojas(codigo: str) -> dict:
-    ini, fim = periodo_negocio(codigo)
-    agora = timezone.now()
+    relogio = RelogioAtendimento()
+    ini, fim = periodo_negocio(codigo, relogio.agora)
     cartoes = []
     for loja_id, nome in LOJAS:
         conv = WhatsAppConversaAgro.objects.filter(loja=loja_id)
@@ -72,6 +73,7 @@ def resumo_lojas(codigo: str) -> dict:
                 direcao=WhatsAppMensagemAgro.DIRECAO_IN,
                 apagada=False,
             )
+            .exclude(tipo_midia__in=["recado", "reaction"])
             .order_by("criado_em")
             .values("criado_em")[:1]
         )
@@ -80,22 +82,21 @@ def resumo_lojas(codigo: str) -> dict:
             p_out__gte=ini, p_out__lt=fim, p_in__isnull=False
         ):
             if linha.p_in and linha.p_out and linha.p_out >= linha.p_in:
-                amostras.append((linha.p_out - linha.p_in).total_seconds())
+                amostras.append(relogio.segundos(loja_id, linha.p_in, linha.p_out))
         media = int(sum(amostras) / len(amostras)) if amostras else None
 
         espera_seg = []
         sem_primeira = 0
-        abertas = conv.filter(arquivada=False, aguardando_loja=True)
-        teve_humana = Subquery(
-            _humanas().filter(conversa_id=OuterRef("pk")).order_by("criado_em").values("criado_em")[:1]
-        )
-        for linha in com_inicio(abertas).annotate(prim_out=teve_humana, prim_in=primeira_in):
+        # Sem loja fica no Centro, como no contador e na lista de atendimento.
+        vila = Q(loja=WhatsAppConversaAgro.LOJA_VILA)
+        abertas = fila_aberta().filter(vila if loja_id == "vila" else ~vila)
+        for linha in abertas.annotate(prim_out=primeira_out, prim_in=primeira_in):
             marco = linha.inicio_fila
             if not marco:
                 continue
-            seg = max(0, int((agora - marco).total_seconds()))
+            seg = int(relogio.segundos(loja_id, marco))
             espera_seg.append(seg)
-            if linha.prim_out is None and linha.prim_in and (agora - linha.prim_in) >= timedelta(minutes=30):
+            if linha.prim_out is None and relogio.segundos(loja_id, linha.prim_in) >= 30 * 60:
                 sem_primeira += 1
         cartoes.append(
             {
@@ -112,7 +113,10 @@ def resumo_lojas(codigo: str) -> dict:
                 "vendas_com_conversa": _vendas_com_conversa(loja_id, ini, fim),
             }
         )
-    return {"periodo": str(codigo or "hoje"), "lojas": cartoes}
+    return {
+        "periodo": str(codigo or "hoje"), "lojas": cartoes,
+        "tempo_comercial": relogio.comercial, "expediente_compartilhado": relogio.compartilhado,
+    }
 
 
 def _texto_espera_curta(segundos) -> str:

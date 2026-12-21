@@ -26,7 +26,8 @@ from django.db.models import Q
 from django.http import HttpRequest
 from django.utils import timezone
 
-from produtos.atendimento_whatsapp_fila import contar_fila, fila_aberta, iniciar_espera
+from produtos.atendimento_whatsapp_fila import contar_fila, iniciar_espera, pagina_fila
+from produtos.atendimento_whatsapp_tempo import RelogioAtendimento
 from produtos.models import (
     ClienteAgro,
     WhatsAppAgendaContatoAgro,
@@ -3248,7 +3249,8 @@ def listar_conversas(*, loja: str, limit: int = 80, offset: int = 0) -> list[dic
     lim = max(1, min(int(limit or 80), 200))
     espera = loja_n in ("espera", "esperando")
     if espera:
-        qs = fila_aberta().order_by("inicio_fila", "id")
+        relogio = RelogioAtendimento()
+        rows = pagina_fila(relogio, max(0, offset), lim)
     elif loja_n in ("arquivadas", "resolvidas", "arquivo"):
         qs = WhatsAppConversaAgro.objects.filter(arquivada=True).order_by("-arquivada_em", "-ultima_em", "-id")
     else:
@@ -3265,14 +3267,15 @@ def listar_conversas(*, loja: str, limit: int = 80, offset: int = 0) -> list[dic
         ):
             qs = qs.filter(loja=loja_n)
         qs = qs.order_by("-ultima_em", "-id")
-    inicio = max(0, offset) if espera else 0
-    rows = list(qs[inicio:inicio + lim])
+    if not espera:
+        rows = list(qs[:lim])
     _preencher_nomes_da_tela(rows)
     dados = [serializar_conversa(c) for c in rows]
     if espera:
-        agora = timezone.now()
         for c, item in zip(rows, dados):
-            item["espera_seg"] = max(0, int((agora - c.inicio_fila).total_seconds()))
+            item["espera_seg"] = int(relogio.segundos(c.loja, c.inicio_fila))
+            item["tempo_comercial"] = relogio.comercial
+            item["tempo_pausado"] = relogio.comercial and not relogio.aberto(c.loja)
     return dados
 
 

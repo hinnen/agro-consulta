@@ -7,6 +7,7 @@ from django.db.models.fields.json import KeyTextTransform
 from django.db.models.functions import Cast, Coalesce
 from django.utils import timezone
 
+from produtos.atendimento_whatsapp_tempo import RelogioAtendimento
 from produtos.models import WhatsAppConversaAgro as Conversa, WhatsAppMensagemAgro as Mensagem
 
 
@@ -46,12 +47,12 @@ def fila_aberta():
 
 
 def contar_fila(cfg=None):
-    from produtos.atendimento_whatsapp_bot_config import carregar_bot_leve
-
-    if cfg is None:
-        cfg = carregar_bot_leve()
+    relogio = RelogioAtendimento(cfg)
+    limite = relogio.cfg["fila_apoio_min"] * 60
+    if relogio.comercial or relogio.pausar_som:
+        return _contar_com_horario(relogio, limite)
     vila = Q(loja=Conversa.LOJA_VILA)
-    corte = Cast(Value(timezone.now() - timedelta(minutes=cfg["fila_apoio_min"])), DateTimeField())
+    corte = Cast(Value(relogio.agora - timedelta(seconds=limite)), DateTimeField())
     apoio = Q(inicio_fila__lte=corte)
     return fila_aberta().aggregate(
         todas=Count("pk"), centro=Count("pk", filter=~vila), vila=Count("pk", filter=vila),
@@ -59,6 +60,46 @@ def contar_fila(cfg=None):
         alerta_centro=Count("pk", filter=~vila | apoio),
         alerta_vila=Count("pk", filter=vila | apoio),
     )
+
+
+def _contar_com_horario(relogio, limite):
+    # Só os campos da contagem. Nenhum texto de mensagem nem consulta por contato.
+    totais = dict(todas=0, centro=0, vila=0, pendente=0, alerta_centro=0, alerta_vila=0)
+    abertas = {loja: relogio.aberto(loja) for loja in ("centro", "vila")}
+    if relogio.pausar_som:
+        totais.update(som_todas=0, som_centro=0, som_vila=0)
+    for loja, inicio in fila_aberta().order_by().values_list("loja", "inicio_fila"):
+        area = "vila" if loja == "vila" else "centro"
+        totais["todas"] += 1
+        totais[area] += 1
+        totais["pendente"] += int(loja == Conversa.LOJA_PENDENTE)
+        apoio = relogio.segundos(area, inicio) >= limite
+        tocar = relogio.pausar_som and abertas[area]
+        if tocar:
+            totais["som_todas"] += 1
+        for destino in ("centro", "vila"):
+            if destino == area or apoio:
+                totais["alerta_" + destino] += 1
+                if tocar:
+                    totais["som_" + destino] += 1
+    return totais
+
+
+def pagina_fila(relogio, inicio, limite):
+    qs = fila_aberta().order_by("inicio_fila", "id")
+    if not relogio.comercial or relogio.compartilhado:
+        # Com um único calendário, a ordem cronológica permanece válida.
+        return list(qs[inicio:inicio + limite])
+    # Duas agendas diferentes podem inverter a ordem. Comparar antes do corte,
+    # sem trazer o conteúdo de todos os clientes para o servidor.
+    vila = Q(loja=Conversa.LOJA_VILA)
+    candidatos = []
+    for grupo in (vila, ~vila):
+        for pk, loja, marco in qs.filter(grupo).values_list("pk", "loja", "inicio_fila")[:inicio + limite]:
+            candidatos.append((-int(relogio.segundos(loja, marco)), marco, pk))
+    ids = [pk for _, _, pk in sorted(candidatos)[inicio:inicio + limite]]
+    por_id = {c.pk: c for c in qs.filter(pk__in=ids)}
+    return [por_id[pk] for pk in ids if pk in por_id]
 
 
 # Sinal visual passageiro no servidor do Zap. Não reserva conversa, não

@@ -201,6 +201,9 @@ BOT_DEFAULT: dict = {
     "separar_lojas": True,
     "fila_atencao_min": 5,
     "fila_apoio_min": 10,
+    "contar_so_expediente": False,
+    "expediente_compartilhado": False,
+    "pausar_lembrete_fora": False,
     "enviar_boas_vindas": True,
     "msg_boas_vindas": "Olá! Bem-vindo à *{empresa}*.",
     "saudacao_so_primeira_do_dia": False,
@@ -274,7 +277,8 @@ from produtos.atendimento_whatsapp_recursos import RECURSO_IDS, RECURSOS_DEFAULT
 
 BOT_DEFAULT.update(copy.deepcopy(RECURSOS_DEFAULT))
 
-BOOL_KEYS = (
+OPCOES_EXPEDIENTE = ("contar_so_expediente", "expediente_compartilhado", "pausar_lembrete_fora")
+BOOL_KEYS = OPCOES_EXPEDIENTE + (
     "bot_ligado",
     "horario_ativo",
     "ainda_atende_fora",
@@ -641,11 +645,22 @@ def validar_tempos_fila(dados: dict) -> dict:
     return {"fila_atencao_min": atencao, "fila_apoio_min": apoio}
 
 
+def _opcoes_expediente(dados: dict) -> dict:
+    opcoes = {k: dados[k] for k in OPCOES_EXPEDIENTE if k in dados}
+    if any(type(v) is not bool for v in opcoes.values()):
+        raise ValueError("Opção de expediente inválida.")
+    return opcoes
+
+
 def salvar_tempos_fila(dados: dict, *, usuario: str = "") -> dict:
     """Salvar só os tempos não deve regravar horários, permissões ou textos."""
     from produtos.models import WhatsAppBotConfigAgro
 
-    tempos = validar_tempos_fila(dados)
+    if not isinstance(dados, dict):
+        raise ValueError("Ajustes de atendimento inválidos.")
+    tempos = _opcoes_expediente(dados)
+    if not tempos or any(k in dados for k in CAMPOS_FILA):
+        tempos.update(validar_tempos_fila(dados))
     with transaction.atomic():
         obj, _ = WhatsAppBotConfigAgro.objects.select_for_update().get_or_create(chave=CHAVE_DEFAULT)
         obj.dados = {**(obj.dados or {}), **tempos}
@@ -663,7 +678,8 @@ def salvar_bot(dados: dict, *, chave: str = CHAVE_DEFAULT, usuario: str = "") ->
     prev_dados = obj.dados if isinstance(obj.dados, dict) else {}
     pacote = dict(dados) if isinstance(dados, dict) else {}
     # Telas antigas e salvamentos de outras abas podem omitir os tempos.
-    for k in CAMPOS_FILA:
+    _opcoes_expediente(pacote)
+    for k in CAMPOS_FILA + OPCOES_EXPEDIENTE:
         pacote.setdefault(k, prev_dados.get(k, BOT_DEFAULT[k]))
     validar_tempos_fila(pacote)
     if "por_loja" in pacote:
