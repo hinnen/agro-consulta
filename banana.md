@@ -1741,28 +1741,20 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 🟢 CHECKLIST ÚNICO — **21/12** · **FIDELIDADE-SEM-QR** · pronto para envio à produção
+### 🟢 CHECKLIST ÚNICO — **21/12** · pronto para envio à produção
 
 | # | Pacote | Status | Migrate | Prova |
 | - | ------ | ------ | ------- | ----- |
 | 1 | **FIDELIDADE-SEM-QR** | 🟢 Pronto | **NÃO** | testes 6/6 · VERIFY_OK 9 · tela no PC |
+| 2 | **DSP-FOLHA-MARCAS** | 🟢 Pronto | **NÃO** | conferência 24/24 · folha no Chrome · PIN 9999 |
 
-`/fidelidade/` abre com o número do cartão e o WhatsApp. O QR já impresso em `/cartao/<token>/` continua. Cartão em branco ou cancelado não abre. Sem merge do resto do `teste`. Loja hoje **v27.26.282** @ `4c7cd32d`. **Não** sobe sem frase + senha.
+Os dois cortes são separados, cada um em cima da loja `4c7cd32d`. Sobe um de cada vez. Depois do primeiro, o outro corte precisa ser refeito. **Não** sobe sem frase + senha.
 
-| Campo | Valor |
-| ----- | ----- |
-| **VERSION** | **27.26.293** |
-| **Corte** | `8be0b672` sobre `4c7cd32d` |
-| **Preparo** | `./scripts/prep_fidelidade_2112.sh` |
-| **Volta, se subir** | `git push origin 4c7cd32d:producao` · `docs/ROLLBACK-FIDELIDADE-SEM-QR-2112.md` |
+**FIDELIDADE-SEM-QR** · `/fidelidade/` com número do cartão e WhatsApp. QR antigo em `/cartao/<token>/` continua. Corte `8be0b672` · v27.26.293 · `./scripts/prep_fidelidade_2112.sh` · volta `docs/ROLLBACK-FIDELIDADE-SEM-QR-2112.md`.
 
-### 🟡 Só no teste — Dispenser: borda e linha para cortar · 21/12
+**DSP-FOLHA-MARCAS** · na A4 do dispenser, borda e linha para cortar ligam e desligam. A linha vai de fora a fora, com ou sem borda. 1 A6 igual. Sem folha A4 inteira. Corte `42dd9ad5` · v27.26.295 · `./scripts/prep_dsp_folha_marcas_2112.sh` · volta `docs/ROLLBACK-DSP-FOLHA-MARCAS-2112.md`.
 
-| Pacote | Status | Migrate | O quê |
-| ------ | ------ | ------- | ----- |
-| **DSP-FOLHA-MARCAS** | 🟡 **só no teste** | **NÃO** | Na folha A4 do dispenser, **Borda em cada cartão** e **Linha para cortar** ligam e desligam. A linha é fina, preta, e vai de fora a fora para mirar na guilhotina, com ou sem borda. Vale para 4 A6 na A4 em pé e 2 A5 na A4 deitada. Imprimir 1 A6 continua igual. Sem folha A4 inteira. |
-
-Prova no Chrome local: conferência 24/24 · janela com as duas marcas · 4 artes diferentes · PDF de uma página A4 · linha chega na beira · sem a linha a folha sai limpa · cancelar volta a prévia. Impressora da loja ainda não viu. **Não é loja.** Sem push `producao`.
+Prova do dispenser: sem login pede entrada · PIN errado recusa · 9999 libera · 4 artes diferentes · PDF A4 em pé e deitado · linha na beira · borda só quando marcada · folha repetida trava · 1 A6 no tamanho do cartão. Impressora da loja ainda não viu.
 
 ### ⏸️ Suspenso — Catálogo PDV sem baixar de novo · 20/12
 

@@ -1,6 +1,6 @@
 # BANANA ROTEIRO — ler isto **antes** do `banana.md`
 
-**Só no teste (21/12):** dispenser — na folha A4, borda em cada cartão e linha para cortar, cada uma liga e desliga. Sem migrate. Loja continua **v27.26.282**. Ver CHECKPOINT.
+**Pronto p/ produção (21/12):** dispenser — borda e linha para cortar na folha A4. Corte separado da fidelidade. Sem migrate. Loja continua **v27.26.282**. Ver CHECKPOINT.
 
 **Pronto p/ produção (21/12):** fidelidade sem QR — `/fidelidade/` com número do cartão e WhatsApp. QR antigo continua. Sem migrate. Loja continua **v27.26.282**. Ver CHECKPOINT.
 
