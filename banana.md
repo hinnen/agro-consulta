@@ -572,7 +572,7 @@ Mesma raiz `48900774` → **mesmo certificado A1 + mesmo CSC**. Cupom segue o **
 
 ### 4.6 Cadastro / gestÃ£o de produtos
 
-- **Etiquetas `/produtos/etiquetas/`:** presets = **Postgres**. **Impressão direta** (`ETQ-PRINT-DIRETO` Live v26.35 + mapa Elgin `ETQ-PRINT-ELGIN-MAP` Live v26.40): 2 filas 40×40/50×30. **Botão Dispenser** (no ar): abre `/interno/dispenser-a6/`. **Fundo/moldura por folha** 🟡 só no teste **v27.26.314**.
+- **Etiquetas `/produtos/etiquetas/`:** presets = **Postgres**. **Impressão direta** (`ETQ-PRINT-DIRETO` Live v26.35 + mapa Elgin `ETQ-PRINT-ELGIN-MAP` Live v26.40): 2 filas 40×40/50×30. **Botão Dispenser** (no ar): abre `/interno/dispenser-a6/`. **Fundo/moldura por folha** no ar **v27.26.314**.
 - **Presets espelho gestão×PDV (`ETQ-PRESET-ESPELHO` · 05/10):** cadastro ERP, entrada NF e PDV passam a **puxar a API** ao abrir o dropdown (antes gestão/NF ficavam só no Chrome). Fila já puxava. Mudou num PC/tela → todos veem a mesma lista.
 - **Presets nota = fila (`ETQ-PRESET-NF-MEM` · 07/10 · v26.58):** se o Chrome estiver cheio, a nota não volta aos 4 padrões — usa memória/API; sobe preset que ainda estava só no PC; `?v=34`.
 
@@ -1744,17 +1744,23 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 🟡 PACOTE — **DSP-FUNDO-MOLDURA-FOLHA** · **v27.26.314** · 21/12k · só no teste
+### ✅ PACOTE — **DSP-FUNDO-MOLDURA-FOLHA** · **v27.26.314** · 21/12k · no ar / Live
 
-Cada folha guarda o próprio fundo e a própria moldura. Mudar uma não muda a outra. Salvar grava no Postgres. Reabrir pinta a cor daquela folha. Sem migrate. Loja continua **v27.26.313**.
+Cada folha guarda o próprio fundo e a própria moldura. Mudar uma não muda a outra. Salvar grava no Postgres. A tela pinta a cor da folha aberta. Sobre a loja **v27.26.313**. Sem merge da `teste`. Sem migrate. Folhas **não** apagadas. Banco **não** mexido.
 
-### ✅ CHECKLIST ÚNICO — **21/12k** · 🟡 só no teste · **v27.26.314**
+### ✅ CHECKLIST ÚNICO — **21/12k** · no ar / Live · **v27.26.314** @ `18c513e6`
 
 | # | Pacote | Status | Migrate | Prova |
 | - | ------ | ------ | ------- | ----- |
-| 1 | **DSP-FUNDO-MOLDURA-FOLHA** | 🟡 **só no teste** | **NÃO** | verify folha + prova duas folhas (salvar/reabrir) |
+| 1 | **DSP-FUNDO-MOLDURA-FOLHA** | ✅ **no ar / Live** | **NÃO** | verify folha **10/10** · path **VERIFY_OK** · `/healthz` 200 · `/pdv/` **v27.26.314** |
 
-**Não publicado.** Sem push `producao`.
+**Live** `18c513e6` sobre `41dcbd09` (**v27.26.313**) · VERSION **27.26.314** · Render `dep-dckni7142hec73dc0lk0` **16:09 (São Paulo)**. Sem migrate. Sem merge `teste`. `/healthz` 200 `ok` em `www.sistvale.com.br` e `agro-consulta.onrender.com`. `/pdv/` e `/consulta/` **v27.26.314**.
+
+**Checkpoint de volta:** `41dcbd09` (v27.26.313). Volta: `git push origin 41dcbd09:producao`.
+
+**Corte:** `18c513e62e9d1e8f9a204d54fdd15d8e4d0b5309` (parent `41dcbd09`). Mesmo ajuste do `04cb8a87` na `teste`, sem o resto da `teste`. Diff vs loja: VERSION, `dispenser_cloud.js`, `dispenser_a6_studio.html`, testes e verify do dispenser.
+
+**Não vi:** PC da loja / Ctrl+F5 · impressora · salvar cor no Postgres pela tela da loja · pintar a folha aberta no Chrome da loja.
 
 ### ✅ PACOTE — **DSP-FUNDO-MOLDURA-FOLHA** · **v27.26.313** · 21/12j · no ar / Live
 
