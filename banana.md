@@ -1744,6 +1744,10 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### 🟡 SÓ NO TESTE — **DSP-FUNDO-MOLDURA-FOLHA** · 21/12
+
+Mudar fundo ou moldura pinta **só** a folha aberta. Ao reabrir, cada Pronta volta com a cor gravada. Conferido na tela (SQLite local, duas folhas). Loja **não** mudou (v27.26.312). Sem migrate.
+
 ### ✅ PACOTE — **DSP-BRAND-CHROME-FOLHA + REL-FAMILIA-VENDA** · **v27.26.312** · 21/12i · no ar / Live
 
 Fundo e moldura da marca ficam na folha (não vazam). Relatórios somam granel e pacote no saco, pelo peso, arredondado. Sobre a loja **v27.26.307**. Sem merge da `teste`. Sem Zap. Sem catálogo do PDV. Sem migrate. Folhas **não** apagadas. Banco **não** mexido.

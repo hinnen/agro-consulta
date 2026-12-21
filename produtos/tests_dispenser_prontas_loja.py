@@ -82,8 +82,11 @@ class DispenserProntasLojaFormatTest(TestCase):
         self.assertIn("function applyIngPhoto", html)
         self.assertIn('compressDataUrl(pet.dataUrl, 720, 0.72, "image/png")', html)
         self.assertIn("restoreActiveFolhaChrome", html)
-        self.assertIn("setBrandBg(sheet.brandBg)", html)
-        self.assertIn("setBrandBorder(sheet.brandBorder)", html)
+        self.assertIn("function patchActiveFolhaBrand", html)
+        self.assertIn("setBrandBg(sheet.brandBg);", html)
+        self.assertIn("setBrandBorder(sheet.brandBorder);", html)
+        self.assertIn("Fundo/moldura ficam só na folha", html)
+        self.assertIn("localStorage.removeItem(BRAND_BG_KEY)", html)
         self.assertNotIn("localStorage.setItem(BRAND_BG_KEY", html)
         self.assertNotIn("localStorage.setItem(BRAND_BORDER_KEY", html)
 
