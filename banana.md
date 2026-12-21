@@ -1305,7 +1305,7 @@ Rotas: `backup-completo.xlsx` Â· `backup-abertos.zip` Â· `congelamento-statu
 
 - Só `zap-teste`. A prévia da lista mostra a última mensagem, não a nota. A nota interna aparece uma vez dentro da conversa, no momento da passagem, e não fica presa no topo depois de mensagem nova. Som, junção por nome, conta do envio e reabrir com texto igual não foram desfeitos.
 - 8011 religada ~10:45 pelo lançador do ensaio. Link `https://wa-teste.zapsistvale.online` saúde 200. Cliente Ensaio 28: lista com «mensagem nova de prova»; a faixa «ja que vc ta atendendo» ficou depois de «teste» e antes dessa mensagem, no computador e em 390 px. Sem ponte, QR, loja ou PC2.
-- Pacote da loja preparado e **não** enviado. Sobe só esta correção, em cima de `whatsapp` `c228bcdc` (código da loja `1d6cb81e`). Arquivos: `atendimento_whatsapp_util.py`, `atendimento_whatsapp.js`, `_wa_skin.html`, `atendimento_whatsapp.html`, `atendimento_whatsapp_celular.html`. Fica de fora o lançador, a ponte, a sessão e o registro do ensaio. Sem migrate. PC2 não mexido.
+- Pacote da loja preparado e **não** enviado. Commit pronto `030700bf`. Sobe só esta correção, em cima de `whatsapp` `c228bcdc` (código da loja `1d6cb81e`). Arquivos: `atendimento_whatsapp_util.py`, `atendimento_whatsapp.js`, `_wa_skin.html`, `atendimento_whatsapp.html`, `atendimento_whatsapp_celular.html`. Fica de fora o lançador, a ponte, a sessão e o registro do ensaio. Sem migrate. PC2 não mexido.
 
 ### Zap ensaio — nota interna dentro da conversa · 21/12/2026
 
