@@ -1756,6 +1756,14 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 | **Preparo** | `./scripts/prep_fidelidade_2112.sh` |
 | **Volta, se subir** | `git push origin 4c7cd32d:producao` · `docs/ROLLBACK-FIDELIDADE-SEM-QR-2112.md` |
 
+### 🟡 Só no teste — Dispenser: borda e linha para cortar · 21/12
+
+| Pacote | Status | Migrate | O quê |
+| ------ | ------ | ------- | ----- |
+| **DSP-FOLHA-MARCAS** | 🟡 **só no teste** | **NÃO** | Na folha A4 do dispenser, **Borda em cada cartão** e **Linha para cortar** ligam e desligam. A linha é fina, preta, e vai de fora a fora para mirar na guilhotina, com ou sem borda. Vale para 4 A6 na A4 em pé e 2 A5 na A4 deitada. Imprimir 1 A6 continua igual. Sem folha A4 inteira. |
+
+Prova no Chrome local: conferência 24/24 · janela com as duas marcas · 4 artes diferentes · PDF de uma página A4 · linha chega na beira · sem a linha a folha sai limpa · cancelar volta a prévia. Impressora da loja ainda não viu. **Não é loja.** Sem push `producao`.
+
 ### ⏸️ Suspenso — Catálogo PDV sem baixar de novo · 20/12
 
 | Pacote | Status | Migrate | O quê |
