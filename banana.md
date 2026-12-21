@@ -590,7 +590,7 @@ Mesma raiz `48900774` → **mesmo certificado A1 + mesmo CSC**. Cupom segue o **
 
 **Excel fase 1:** export com colunas/categorias; import async com histÃ³rico e desfazer; ID oculta; CÃ³digo GM editÃ¡vel; cÃ©lula vazia nÃ£o altera. Colunas: Sub 2–4, Unidade, Modelo, Peso (além das originais). **v18.02 CAD-XLSX-ULT-FORN:** Últ. / 2º / 3º fornecedor (só Excel ↓; Entrada NF Agro; import ignora) — ✅ Live · Renan OK 28/08 · roteiro §9.
 
-**Códigos únicos (21/12 · `CAD-CODIGOS-UNICOS-2112` · 🟡 só no teste):** cadastro novo não grava barra EAN no GM, não abre segundo cadastro com o mesmo GM e não reusa barra de outro produto. No PDV, o bip não vende o overlay sem cadastro se o produto certo já tem essa barra. Os 15 GM repetidos antigos não foram fundidos.
+**Códigos únicos (21/12d · `CAD-CODIGOS-UNICOS-2112` · ✅ Live v27.26.305):** cadastro novo não grava barra EAN no GM, não abre segundo cadastro com o mesmo GM e não reusa barra de outro produto. No PDV, o bip não vende o overlay sem cadastro se o produto certo já tem essa barra. Os 15 GM repetidos antigos não foram fundidos.
 
 **Modal cadastro — marca/categoria (08/07):** «Salvar no Agro» grava online (Postgres + overlay). Botão **+** só preenche o campo — **não** substitui salvar. Ao reabrir, detalhe da API prevalece sobre linha da lista (fix bug que «apagava» marca/cat).
 
@@ -1743,27 +1743,28 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 🟡 só no teste — **21/12d** · **DSP-PRONTAS-ID** · clique abre arte pelo ID
+### ✅ PACOTE — **CAD-CODIGOS + DSP-PRONTAS-ID** · **v27.26.305** · 21/12d · no ar / Live
 
-Clique na aba Prontas monta a prévia pelo gravado: nome, marca, sabor, foto do bicho e ingrediente **pelo ID**. Folha sem foto no JSON (como na loja) abre certo. Sem migrate. Loja **não mudou** (v27.26.301). Sem push `producao`. Folhas e fotos **não** foram apagadas.
+Trava de código no cadastro novo + PDV não vende órfão se já existe o cadastro certo. Clique das Prontas abre marca/sabor/foto pelo ID. Sobre a loja **v27.26.301**. Sem Zap. Sem otimização extra do catálogo do PDV. Sem migrate.
 
-### 🟡 CHECKLIST ÚNICO — **21/12d** · só no teste
+### ✅ CHECKLIST ÚNICO — **21/12d** · no ar / Live · **v27.26.305** @ `9af8d785`
 
 | # | Pacote | Status | Migrate | Prova |
-| - | ------ | ------ | ------- | ----- |
-| 1 | **DSP-PRONTAS-ID** | 🟡 **só no teste** | **NÃO** | verify **32/32** · duas folhas sem `petDataUrl` · LUCKCAT/Gato/Salmão → ESTIMACAO/Cão adulto/Carne Bovina |
+| - | ------ | ------- | ------- | ----- |
+| 1 | **CAD-CODIGOS-UNICOS-2112** | ✅ **no ar / Live** | **NÃO** | verify **contratos 11/11** · Django da máquina sem runtime SQLite neste envio |
+| 2 | **DSP-PRONTAS-ID** | ✅ **no ar / Live** | **NÃO** | verify folha **32/32** |
 
-**Não vi:** PC da loja / Ctrl+F5 na loja · impressora.
+**Live** `9af8d785` sobre `ee51b9fc` (**v27.26.301**) · VERSION **27.26.305** · Render `dep-dckjn8om7kps73au044g` **11:47 (São Paulo)**. Sem migrate. Sem merge `teste`. `/healthz` 200 `ok` em `www.sistvale.com.br` e `agro-consulta.onrender.com`. `/pdv/` e `/consulta/` **v27.26.305**.
 
-### 🟡 Só no teste — Códigos repetidos / barra no GM · 21/12 · **CAD-CODIGOS-UNICOS-2112**
+**Checkpoint de volta:** `ee51b9fc` (v27.26.301). Volta: `git push origin ee51b9fc:producao`.
 
-| Pacote | Status | Migrate | O quê |
-| ------ | ------ | ------- | ----- |
-| **CAD-CODIGOS-UNICOS-2112** | 🟡 **só no teste** | **NÃO** | Cadastro novo recusa: barra EAN (8+ dígitos) no GM; segundo cadastro com o mesmo GM; barra já usada em outro produto. PDV não vende pela linha órfã se já existe cadastro certo com essa barra. Os 15 GM repetidos de produtos diferentes ficam. Sem juntar estoque. Sem apagar overlay. Sem migrate. Loja **não** mudou. |
+**Corte:** `9af8d7857544ca0bb2d917c31ee0f9cf23a63ec9` (parent `ee51b9fc`). Não copiou `views.py` da teste inteira — só a trava; o catálogo slim da loja ficou igual.
 
-**Prova local:** `scripts/verify_cadastro_codigos_unicos_path.py` **VERIFY_OK 21/21** (SQLite da máquina, não o Postgres da loja). Chrome da loja não aberto.
+**Loja dados (mesmo dia, depois do ar):** 6 linhas sem cadastro perderam a barra (molinete, alface, pirulito, repositor, Fini, gel). Shampoo: barra `9503360319054` foi para extra do cadastro **GM9503** (produto 3233). Overlay fantasma 257 ficou sem barra/GM. Cadastro **teste** 3235 **não** mexido. Ajustes de estoque iguais. Os 15 GM repetidos **não** foram juntados. Sem apagar venda.
 
-**Não é loja.** Sem push `producao`. Sem escrita no banco da loja.
+**Não vi:** bip na tela da loja · Ctrl+F5 no PC do Renan · impressora · venda de prova.
+
+**Fora:** Zap · otimização suspensa do catálogo do PDV · resto da `teste`.
 
 ### ✅ PACOTE — **DSP-PRONTAS-LOJA** · **v27.26.301** · 21/12c · no ar / Live
 
