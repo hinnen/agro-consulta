@@ -1741,19 +1741,25 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 🟡 Só no teste — Clique das Prontas com folha da loja · 21/12c
+### ✅ PACOTE — **DSP-PRONTAS-LOJA** · **v27.26.301** · 21/12c · no ar / Live
 
-| Pacote | Status | Migrate | O quê |
-| ------ | ------ | ------- | ----- |
-| **DSP-PRONTAS-LOJA-2112c** | 🟡 **só no teste** | **NÃO** | Clique na aba Prontas abre a arte gravada no sistema. Folha da loja vem sem foto dentro (só id); a tela junta logo/pet da biblioteca. Gravar deixa a foto na folha. Loja **v27.26.300** ainda com o bug. |
+Clique das Prontas reconstitui a arte gravada (foto pelo id). Gravar não tira a foto da folha. Sobre a loja **v27.26.300**. Sem migrate. Sem o resto da `teste`. Sem catálogo do PDV. Sem fidelidade extra.
 
-**Não é loja.** Sem push `producao`. Sem migrate.
+### ✅ CHECKLIST ÚNICO — **21/12c** · no ar / Live · **v27.26.301** @ `ee51b9fc`
 
-**Causa:** o save no sistema apagava `logoDataUrl` / `petDataUrl`. No PC do teste a arte ainda estava na memória (MarcaA/MarcaB). Na loja, depois do reload, a folha chega só com id — logo some e a prévia fica no exemplo Robustus.
+| # | Pacote | Status | Migrate | Prova |
+| - | ------ | ------- | ------- | ----- |
+| 1 | **DSP-PRONTAS-LOJA-2112c** | ✅ **no ar / Live** | **NÃO** | verify folha **32/32** · clique Golden adulto 15kg (formato loja, sem dataUrl) → Golden + logo + pet |
 
-**Prova:** `scripts/verify_dsp_impressao_folha_path.py` **32/32** · `scripts/verify_dsp_prontas_loja_click.py` clique **Golden adulto 15kg** (formato loja, sem dataUrl) → Golden + logo + pet.
+**Live** `ee51b9fc` sobre `91c31e8d` (**v27.26.300**) · VERSION **27.26.301** · Render `dep-dckirj0n74is73a7k2h0` **10:47 (São Paulo)**. Sem migrate. Sem merge `teste`. `/healthz` 200 `ok` em `www.sistvale.com.br` e `agro-consulta.onrender.com`. `/pdv/` e `/consulta/` **v27.26.301**.
 
-**Não vi:** Postgres da loja ao vivo · Chrome do PC da loja · Ctrl+F5 na loja · Django migrate desta máquina (banco de teste quebrado).
+**Corte:** `ee51b9fcce195737edbab491da19ec5824150dd2` (parent `91c31e8d`). `produtos/views.py` só ganhou `@never_cache` na tela do dispenser. Volta: `git push origin 91c31e8d:producao`.
+
+**Causa:** o save no sistema apagava a foto de dentro da folha. Na loja, depois do reload, a folha chegava só com id.
+
+**Não vi:** impressora da loja · PC do Renan / Ctrl+F5 na loja.
+
+**Fora:** catálogo do PDV · fidelidade extra · resto da `teste`.
 
 ### ✅ PACOTE — **DSP-PRONTAS + ETQ-BOTAO** · **v27.26.300** · 21/12b · no ar / Live
 
