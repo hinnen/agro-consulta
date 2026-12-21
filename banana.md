@@ -414,6 +414,7 @@ Cada bloco: **o que Ã© Â· rotas Â· arquivos-chave Â· armadilhas**.
 - Gastos por plano de conta: oculto por padrÃ£o (`AGRO_DASHBOARD_GASTOS_PLANO=true` no `.env`).
 - Template: `produtos/templates/produtos/dashboard_gerencial.html`.
 - **Central de Relatórios** (`/relatorios/`): **hora a hora** (`/relatorios/hora/`) · mais vendidos · por grupo · ABC · margem · validade · **quem já comprou** (produto/categoria → clientes + Zap) · etc. Filtros cat/sub 1–4 (OR no campo, AND entre campos) · agrupar · Excel. Contrato: `vendas_por_grupo_relatorio()` (Central) vs `vendas_por_grupo()` lista (DRE/BI). **500 cat/sub (ago/26) → Live v18.26.1** — Renan OK 28/08 · CHECKPOINT `relatórios` · `REL-QUEM-COMPROU` (08/09).
+- **Composição nos relatórios (21/12 · `REL-FAMILIA-VENDA` · só no teste v27.26.309):** mais vendidos, ABC, grupo, fornecedor e marca somam granel/pacote no saco pelo peso. **Qtd saco** = só o saco. **Qtd** = soma arredondada (até ,4 desce; de ,5 sobe). Vale o vínculo atual, inclusive venda antiga. Margem, comissão e etiquetas não mudam.
 
 ### 4.2 PDV â€” ponto de venda
 
@@ -1742,6 +1743,14 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 | 1 | **AJUSTE-QTD-BIP** | 🟢 Pronto | **NÃO** | alterar **6→5** depois soma **7** · −10/+10 só no item da vez |
 
 ## CHECKPOINT DE ATUALIZAÇÃO
+
+### 🟡 Só no teste — Relatórios somam composição no saco · 21/12g · **v27.26.309** @ `30c73b9b`
+
+| Pacote | Status | Migrate | O quê |
+| ------ | ------ | ------- | ----- |
+| **REL-FAMILIA-VENDA** | 🟡 **só no teste** | **NÃO** | Mais vendidos, curva ABC, venda por grupo, por fornecedor e por marca somam o granel e o pacote no saco. Converte pelo peso e arredonda: até ,4 desce, de ,5 sobe. Coluna **Qtd saco** = só o cadastro do saco. **Qtd** = saco + composição. O vínculo de agora vale para venda antiga. Item ainda sem composição continua separado. A busca lê só quem já tem vínculo, não o cadastro inteiro. Margem, comissão e etiquetas iguais. |
+
+**Não é loja.** Sem migrate. Sem push `producao`. Prova nesta máquina: ranking 23/09–21/12, milho grande 47 kg **Qtd saco 390** e **Qtd 433**; dezembro saco 94 e soma 105. Telas com as duas colunas. Loja segue **v27.26.307**.
 
 ### ✅ PACOTE — **DSP-PET-PNG-ING-CLIQUE** · **v27.26.307** · 21/12f · no ar / Live
 
