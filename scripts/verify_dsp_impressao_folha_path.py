@@ -34,6 +34,10 @@ def main():
     ok("pintarFundoBranco" in html and 'ctx.fillStyle = corAtras(img)' in html, "foto transparente imprime no fundo da prévia")
     ok("size: 210mm 297mm" in css and "size: 297mm 210mm" in css, "papel A4")
     ok("page: dspA4v" in css and "page: dspA4h" in css, "modo de página")
+    ok('id="dspPrintBorda"' in html and 'id="dspPrintCorte"' in html, "borda e linha para cortar")
+    ok("tem-borda" in html and "tem-corte" in html and "dsp-corte-v" in html, "marca a folha na hora de imprimir")
+    ok("height: 297mm" in css and "width: 210mm" in css and "left: 148.5mm" in css, "linha de corte de fora a fora")
+    ok("border: 0.35mm solid #111" in css, "borda fina em cada cartão")
 
     # 2× A6 = largura A4; 2× A6 altura cabe na A4 em pé (297)
     ok(105 * 2 == 210 and 148 * 2 <= 297, "4 A6 cabem na A4 em pé")

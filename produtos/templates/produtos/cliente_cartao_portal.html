@@ -44,22 +44,30 @@
 <body>
 <main>
   <p class="marca">GM AGRO</p>
-  {% if not liberado %}
+  {% if entrada or not liberado %}
   <h1>Ver minhas compras</h1>
+  {% if entrada %}
+  <p class="sub">Digite o número do cartão e o WhatsApp do cadastro.</p>
+  {% else %}
   <p class="sub">Digite o WhatsApp que está no seu cadastro.</p>
   <div class="cartao">Cartão {{ numero_curto }}</div>
+  {% endif %}
   {% if aviso %}
   <p class="aviso">{{ aviso }}</p>
   <a class="loja" href="{{ zap_url }}">Falar com a loja</a>
   {% endif %}
   <form method="post">
     {% csrf_token %}
+    {% if entrada %}
+    <label for="numero">Número do cartão</label>
+    <input id="numero" name="numero" inputmode="numeric" autocomplete="off" placeholder="00001" value="{{ numero_digitado }}" required>
+    {% endif %}
     <label for="whatsapp">WhatsApp</label>
-    <input id="whatsapp" name="whatsapp" inputmode="tel" autocomplete="tel" placeholder="DDD e número" required>
+    <input id="whatsapp" name="whatsapp" inputmode="tel" autocomplete="tel" placeholder="DDD e número" value="{{ whatsapp_digitado }}" required>
     <button type="submit">Entrar</button>
   </form>
   {% elif tela == "compras" %}
-  <a class="voltar" href="/cartao/{{ token }}/">Voltar</a>
+  <a class="voltar" href="{{ portal_url }}">Voltar</a>
   <h1>Minhas compras</h1>
   {% for c in compras %}
   <article>
@@ -78,10 +86,10 @@
   <p class="vazio">Nenhuma compra neste cadastro.</p>
   {% endfor %}
   {% elif tela == "aniversario" %}
-  <a class="voltar" href="/cartao/{{ token }}/">Voltar</a>
+  <a class="voltar" href="{{ portal_url }}">Voltar</a>
   <h1>Meu aniversário</h1>
   {% if aviso_niver %}<p class="aviso">{{ aviso_niver }}</p>{% endif %}
-  <form method="post" action="/cartao/{{ token }}/?tela=aniversario">
+  <form method="post" action="{{ portal_url }}?tela=aniversario">
     {% csrf_token %}
     <label for="aniversario_dia">Dia</label>
     <input id="aniversario_dia" name="aniversario_dia" inputmode="numeric" maxlength="2" placeholder="19" required>
@@ -129,15 +137,15 @@
   </article>
   {% endfor %}
   {% endif %}
-  <a class="atalho" href="/cartao/{{ token }}/?tela=compras">
+  <a class="atalho" href="{{ portal_url }}?tela=compras">
     <strong>Minhas compras</strong>
     <span>{% if qtd_compras == 1 %}1 compra{% elif qtd_compras %}{{ qtd_compras }} compras{% else %}Nenhuma compra ainda{% endif %}</span>
   </a>
   {% if niver.preenchido %}
   <p class="linha">Aniversário: {{ niver.frase }}</p>
-  <a class="atalho" href="/cartao/{{ token }}/?tela=aniversario"><strong>Corrigir aniversário</strong></a>
+  <a class="atalho" href="{{ portal_url }}?tela=aniversario"><strong>Corrigir aniversário</strong></a>
   {% else %}
-  <a class="atalho" href="/cartao/{{ token }}/?tela=aniversario"><strong>Meu aniversário</strong><span>Toque para colocar o dia e o mês</span></a>
+  <a class="atalho" href="{{ portal_url }}?tela=aniversario"><strong>Meu aniversário</strong><span>Toque para colocar o dia e o mês</span></a>
   {% endif %}
   {% endif %}
 </main>

@@ -5,7 +5,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Dispenser A6 · GM Agro Mais</title>
-  <link rel="stylesheet" href="{% static 'produtos/dispenser-a6/dispenser.css' %}?v=13.64" />
+  <link rel="stylesheet" href="{% static 'produtos/dispenser-a6/dispenser.css' %}?v=13.65" />
   <script src="{% static 'produtos/dispenser-a6/js/flavor_lib.js' %}?v=13.60"></script>
   <script src="{% static 'produtos/dispenser-a6/js/layout_edit.js' %}?v=13.60"></script>
   <script src="{% static 'produtos/dispenser-a6/js/dispenser_cloud.js' %}?v=13.60"></script>
@@ -326,6 +326,10 @@ Batata-Doce</textarea>
       <div class="dsp-print-layout">
         <div id="dspPrintMap" class="dsp-print-map" aria-hidden="true"></div>
         <div id="dspPrintSlots" class="dsp-print-picks"></div>
+      </div>
+      <div class="dsp-print-marks">
+        <label><input type="checkbox" id="dspPrintBorda" /> Borda em cada cartão</label>
+        <label><input type="checkbox" id="dspPrintCorte" checked /> Linha para cortar</label>
       </div>
       <p class="dsp-print-warn" id="dspPrintWarn" hidden></p>
       <div class="dsp-print-modal-actions">
@@ -3198,10 +3202,29 @@ Batata-Doce</textarea>
       document.documentElement.classList.add(modo === "a4v" ? "dsp-modo-a4v" : "dsp-modo-a4h");
     }
 
+    function printMarks() {
+      var borda = document.getElementById("dspPrintBorda");
+      var corte = document.getElementById("dspPrintCorte");
+      return {
+        borda: !!(borda && borda.checked),
+        corte: !!(corte && corte.checked)
+      };
+    }
+
+    function syncPrintMapMarks() {
+      if (!printMap) return;
+      var marks = printMarks();
+      printMap.classList.toggle("tem-borda", marks.borda);
+      printMap.classList.toggle("tem-corte", marks.corte);
+    }
+
     function mountPrintSheet(modo, clones) {
       var host = document.getElementById("dspPrintSheet");
       if (!host) return;
+      var marks = printMarks();
       host.className = "dsp-print-sheet " + (modo === "a4v" ? "dsp-print-sheet--a4v" : "dsp-print-sheet--a4h");
+      if (marks.borda) host.classList.add("tem-borda");
+      if (marks.corte) host.classList.add("tem-corte");
       host.innerHTML = "";
       clones.forEach(function (clone) {
         var slot = document.createElement("div");
@@ -3209,6 +3232,16 @@ Batata-Doce</textarea>
         slot.appendChild(clone);
         host.appendChild(slot);
       });
+      if (marks.corte) {
+        var corteV = document.createElement("div");
+        corteV.className = "dsp-corte dsp-corte-v";
+        host.appendChild(corteV);
+        if (modo === "a4v") {
+          var corteH = document.createElement("div");
+          corteH.className = "dsp-corte dsp-corte-h";
+          host.appendChild(corteH);
+        }
+      }
     }
 
     function corAtras(img) {
@@ -3452,6 +3485,7 @@ Batata-Doce</textarea>
       printSlots.innerHTML = "";
       printMap.innerHTML = "";
       printMap.className = "dsp-print-map " + (modo === "a4v" ? "is-4" : "is-2");
+      syncPrintMapMarks();
       labels.forEach(function (label, i) {
         var cell = document.createElement("div");
         cell.className = "dsp-print-map-cell";
@@ -3497,6 +3531,8 @@ Batata-Doce</textarea>
     });
     document.getElementById("dspPrintA4v").addEventListener("click", function () { openPrintModal("a4v"); });
     document.getElementById("dspPrintA4h").addEventListener("click", function () { openPrintModal("a4h"); });
+    document.getElementById("dspPrintBorda").addEventListener("change", syncPrintMapMarks);
+    document.getElementById("dspPrintCorte").addEventListener("change", syncPrintMapMarks);
     document.getElementById("dspPrintCancel").addEventListener("click", closePrintModal);
     printModal.addEventListener("click", function (ev) {
       if (ev.target === printModal) closePrintModal();
