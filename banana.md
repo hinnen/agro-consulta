@@ -571,7 +571,7 @@ Mesma raiz `48900774` → **mesmo certificado A1 + mesmo CSC**. Cupom segue o **
 
 ### 4.6 Cadastro / gestÃ£o de produtos
 
-- **Etiquetas `/produtos/etiquetas/`:** presets = **Postgres**. **Impressão direta** (`ETQ-PRINT-DIRETO` Live v26.35 + mapa Elgin `ETQ-PRINT-ELGIN-MAP` Live v26.40): 2 filas 40×40/50×30.
+- **Etiquetas `/produtos/etiquetas/`:** presets = **Postgres**. **Impressão direta** (`ETQ-PRINT-DIRETO` Live v26.35 + mapa Elgin `ETQ-PRINT-ELGIN-MAP` Live v26.40): 2 filas 40×40/50×30. **Botão Dispenser** (pronto para envio, ainda não na loja): abre `/interno/dispenser-a6/`.
 - **Presets espelho gestão×PDV (`ETQ-PRESET-ESPELHO` · 05/10):** cadastro ERP, entrada NF e PDV passam a **puxar a API** ao abrir o dropdown (antes gestão/NF ficavam só no Chrome). Fila já puxava. Mudou num PC/tela → todos veem a mesma lista.
 - **Presets nota = fila (`ETQ-PRESET-NF-MEM` · 07/10 · v26.58):** se o Chrome estiver cheio, a nota não volta aos 4 padrões — usa memória/API; sobe preset que ainda estava só no PC; `?v=34`.
 
@@ -1741,21 +1741,24 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 🟡 Só no teste — Dispenser: clique das folhas prontas · 21/12
+### 📦 PACOTE PRONTO — **DSP-PRONTAS + ETQ-BOTAO** · **v27.26.300** · 21/12
 
-| Pacote | Status | Migrate | O quê |
-| ------ | ------ | ------- | ----- |
-| **DSP-PRONTAS-CLIQUE-2112** | 🟡 **só no teste** · VERSION **27.26.299** | **NÃO** | Na aba Prontas, clicar na miniatura volta a abrir essa arte na prévia. A borda/linha da A4 não era o clique; o clique estava frágil (botão dentro de botão + impressão podendo devolver a foto antiga). |
+Clique das artes prontas na prévia + botão **Dispenser** na tela de etiquetas. Sobre a loja **v27.26.296**. Sem migrate. Sem o resto da `teste`. Sem otimização do catálogo do PDV.
 
-**Não é loja.** Sem migrate. Sem push `producao`. Loja continua **v27.26.296**. Prova: `scripts/verify_dsp_impressao_folha_path.py`. Tela do Renan ainda não viu.
+### 🟢 CHECKLIST ÚNICO — **21/12b** · pronto para envio à produção
 
-### 🟡 Só no teste — Botão Dispenser nas etiquetas · 21/12
+| # | Pacote | Status | Migrate | Prova |
+| - | ------ | ------ | ------- | ----- |
+| 1 | **DSP-PRONTAS-CLIQUE-2112** | 🟢 Pronto | **NÃO** | verify **29/29** · clique A→B troca a prévia (MarcaA / MarcaB) · miniatura é `div` |
+| 2 | **ETQ-BOTAO-DISPENSER** | 🟢 Pronto | **NÃO** | HTML da tela de etiquetas tem o botão para `/interno/dispenser-a6/` |
 
-| Pacote | Status | Migrate | O quê |
-| ------ | ------ | ------- | ----- |
-| **ETQ-BOTAO-DISPENSER** | 🟡 **só no teste** · VERSION **27.26.298** | **NÃO** | Na tela `/produtos/etiquetas/` (Etiquetas de preço), botão grande **Dispenser** abre `/interno/dispenser-a6/`. Não mexe impressão, fidelidade, PDV nem loja. |
+**Corte** `91c31e8d` sobre `ec2ad155` · VERSION **27.26.300** · `./scripts/prep_dsp_prontas_etq_2112.sh` · volta `docs/ROLLBACK-DSP-PRONTAS-ETQ-2112.md` (`git push origin ec2ad155:producao`).
 
-**Não é loja.** Sem migrate. Sem push `producao`. Loja continua **v27.26.296**. Renan valida no PC (Ctrl+F5 na tela de etiquetas).
+**Não sobe** sem frase + senha. **Loja continua v27.26.296** @ `ec2ad155`.
+
+**Não vi:** Django/PIN 9999 nesta máquina (sem pacotes / sem tela logada) · tela `/produtos/etiquetas/` no browser · impressora · PC do Renan.
+
+**Fora:** fidelidade (já no ar) · otimização suspensa do catálogo do PDV · leitura econômica · resto da `teste`.
 
 ### ✅ CHECKLIST ÚNICO — **21/12** · PACOTE fidelidade + dispenser · no ar / Live · **v27.26.296** @ `ec2ad155`
 
