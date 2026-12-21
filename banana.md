@@ -1741,20 +1741,20 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 📦 PACOTE PRONTO — **DSP-PRONTAS + ETQ-BOTAO** · **v27.26.300** · 21/12
+### ✅ PACOTE — **DSP-PRONTAS + ETQ-BOTAO** · **v27.26.300** · 21/12b · no ar / Live
 
 Clique das artes prontas na prévia + botão **Dispenser** na tela de etiquetas. Sobre a loja **v27.26.296**. Sem migrate. Sem o resto da `teste`. Sem otimização do catálogo do PDV.
 
-### 🟢 CHECKLIST ÚNICO — **21/12b** · pronto para envio à produção
+### ✅ CHECKLIST ÚNICO — **21/12b** · no ar / Live · **v27.26.300** @ `91c31e8d`
 
 | # | Pacote | Status | Migrate | Prova |
-| - | ------ | ------ | ------- | ----- |
-| 1 | **DSP-PRONTAS-CLIQUE-2112** | 🟢 Pronto | **NÃO** | verify **29/29** · Django local · login teste/teste · aba Prontas · prévia MarcaA→MarcaB |
-| 2 | **ETQ-BOTAO-DISPENSER** | 🟢 Pronto | **NÃO** | `/produtos/etiquetas/` · botão Dispenser abre `/interno/dispenser-a6/` |
+| - | ------ | ------- | ------- | ----- |
+| 1 | **DSP-PRONTAS-CLIQUE-2112** | ✅ **no ar / Live** | **NÃO** | verify **29/29** · Django local · login teste/teste · aba Prontas · prévia MarcaA→MarcaB |
+| 2 | **ETQ-BOTAO-DISPENSER** | ✅ **no ar / Live** | **NÃO** | `/produtos/etiquetas/` · botão Dispenser abre `/interno/dispenser-a6/` |
 
-**Corte** `91c31e8d` sobre `ec2ad155` · VERSION **27.26.300** · `./scripts/prep_dsp_prontas_etq_2112.sh` · volta `docs/ROLLBACK-DSP-PRONTAS-ETQ-2112.md` (`git push origin ec2ad155:producao`).
+**Live** `91c31e8d` sobre `ec2ad155` (**v27.26.296**) · VERSION **27.26.300** · Render `dep-dckien0m7kps73ars8d0` **10:20 (São Paulo)**. Sem migrate. Sem merge `teste`. `/healthz` 200 `ok` em `www.sistvale.com.br` e `agro-consulta.onrender.com`. `/pdv/` e `/consulta/` **v27.26.300**.
 
-**Não sobe** sem frase + senha. **Loja continua v27.26.296** @ `ec2ad155`.
+**Corte:** `91c31e8dc748bda2cafc88cc4b8f46a2a0bf9c50` (parent `ec2ad155`). Script `./scripts/prep_dsp_prontas_etq_2112.sh`. Volta: `git push origin ec2ad155:producao` · `docs/ROLLBACK-DSP-PRONTAS-ETQ-2112.md`.
 
 **Visto nesta máquina (21/12):** Django SQLite porta 8010 · login **teste/teste** · `/interno/dispenser-a6/` · PIN 9999 liberou o descanso (API `ok` Renan) · clique ArteA/ArteB troca a prévia · etiquetas: botão **Dispenser** abre a tela do dispenser.
 

@@ -1,6 +1,6 @@
 # BANANA ROTEIRO — ler isto **antes** do `banana.md`
 
-**Pronto p/ produção (21/12b):** dispenser — clique das artes prontas + botão Dispenser nas etiquetas. Corte `91c31e8d` sobre `ec2ad155`. Sem migrate. Loja continua **v27.26.296**. Ver CHECKPOINT.
+**No ar (21/12b · v27.26.300):** dispenser — clique das artes prontas + botão Dispenser nas etiquetas. Corte `91c31e8d` sobre `ec2ad155`. Render `dep-dckien0m7kps73ars8d0` Live **10:20 (São Paulo)**. Sem migrate. `/healthz` 200. PDV **v27.26.300**. Volta `ec2ad155`. Ver CHECKPOINT.
 
 **No ar (21/12 · v27.26.296):** fidelidade sem QR + borda e linha do dispenser. Corte `ec2ad155` sobre `4c7cd32d`. Render `dep-dckhq7ss728c73cv6v10` Live **09:36 (São Paulo)**. Sem migrate. `/healthz` 200. PDV **v27.26.296**. Volta `4c7cd32d`. Ver CHECKPOINT.
 
