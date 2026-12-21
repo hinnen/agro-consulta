@@ -1,8 +1,6 @@
 # BANANA ROTEIRO — ler isto **antes** do `banana.md`
 
-**Pronto p/ produção (21/12h):** relatórios somam granel e pacote no saco. Corte em cima da loja **v27.26.307**. Sem migrate. Loja ainda **não** mudou. Ver CHECKPOINT.
-
-**Só no teste (21/12 · dispenser fundo/moldura):** fundo e moldura não vazam entre folhas. Sem migrate. Fora deste pacote. Ver CHECKPOINT.
+**Pronto p/ produção (21/12i):** dispenser fundo/moldura + relatórios somam granel e pacote no saco. Corte `5d22e2cc` sobre `8ca41f84` (**v27.26.307**). Alvo **v27.26.312**. Sem migrate. Sem push `producao`. Loja ainda **não** mudou. Ver CHECKPOINT.
 
 **No ar (21/12f · v27.26.307):** dispenser — pet em PNG no save + clique da Pronta troca o ingrediente. Corte `8ca41f84` sobre `1655c3c1`. Render `dep-dckl2rks728c73d51iag` Live **13:19 (São Paulo)**. Sem migrate. `/healthz` 200. PDV **v27.26.307**. Volta `1655c3c1`. Ver CHECKPOINT.
 

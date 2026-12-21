@@ -1744,23 +1744,16 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 🟡 Só no teste — Dispenser fundo/moldura por folha · 21/12 · **DSP-BRAND-CHROME-FOLHA** · **v27.26.310**
-
-| Pacote | Status | Migrate | O quê |
-| ------ | ------ | ------- | ----- |
-| **DSP-BRAND-CHROME-FOLHA** | 🟡 **só no teste** | **NÃO** | Fundo e moldura da marca ficam na folha gravada. Não vazam para as outras. Clique da Pronta e reabrir usam o que está naquela folha. Sem migrate. Sem folha da loja. Loja **não** mudou. |
-
-**Prova nesta máquina:** verify folha **41/41** · clique **OK** · Django SQLite porta 8010 (não o Postgres da loja): salvar preta+amarela, clicar limpa sem vazamento, reabrir e clicar de novo com fundo/moldura.
-
-**Não é loja.** Sem push `producao`. Sem escrita no banco da loja.
-
-### 🟢 CHECKLIST ÚNICO — **21/12h** · **REL-FAMILIA-VENDA** · pronto para envio à produção
+### 🟢 CHECKLIST ÚNICO — **21/12i** · fundo/moldura do dispenser + relatórios no saco · pronto para produção · alvo **v27.26.312**
 
 | # | Pacote | Status | Migrate | Prova |
 | - | ------ | ------ | ------- | ----- |
-| 1 | **REL-FAMILIA-VENDA** | 🟢 **pronto para envio** | **NÃO** | 60 pais · 59 filhos com venda · dinheiro igual · milho 390 / 434 · telas e Excel com Qtd saco e Qtd |
+| 1 | **DSP-BRAND-CHROME-FOLHA** | 🟢 **pronto para produção** | **NÃO** | verify folha **41/41** · clique **OK** · Django SQLite 8010 (não o Postgres da loja) |
+| 2 | **REL-FAMILIA-VENDA** | 🟢 **pronto para produção** | **NÃO** | 60 pais · 59 filhos com venda · dinheiro igual · milho 390 / 434 · telas e Excel com Qtd saco e Qtd |
 
-Mais vendidos, curva ABC, grupo, fornecedor e marca somam granel e pacote no saco, pelo peso, arredondado. Vínculo de agora vale para venda antiga. Margem, comissão e etiquetas iguais. Corte `30c73b9b` em cima da loja `8ca41f84` (**v27.26.307**). Sem migrate. Dispenser fundo/moldura fica de fora, ainda só no teste. **Não** sobe sem frase + senha.
+**O quê (loja):** (1) fundo e moldura da marca ficam na folha; não vazam para as outras. (2) Mais vendidos, curva ABC, grupo, fornecedor e marca somam granel e pacote no saco, pelo peso, arredondado. Vínculo de agora vale para venda antiga. Margem, comissão e etiquetas iguais.
+
+**Corte:** `5d22e2cc1246d68657810d67bfe2daed72c05b90` (parent `8ca41f84`, loja **v27.26.307**). Alvo **v27.26.312**. Sem migrate. Sem merge da `teste`. Sem Zap. Sem otimização do catálogo do PDV. Script `./scripts/prep_dsp_rel_familia_2112.sh`. **Não** sobe sem frase + senha. Loja **não** mudou.
 
 Volta, se subir: `git push origin 8ca41f84:producao`.
 
