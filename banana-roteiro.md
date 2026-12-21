@@ -1,5 +1,7 @@
 # BANANA ROTEIRO — ler isto **antes** do `banana.md`
 
+**Só no teste (21/12):** botão **Dispenser** na tela de etiquetas (`/produtos/etiquetas/`) abre `/interno/dispenser-a6/`. Sem migrate. Loja continua **v27.26.296**. Ver CHECKPOINT.
+
 **No ar (21/12 · v27.26.296):** fidelidade sem QR + borda e linha do dispenser. Corte `ec2ad155` sobre `4c7cd32d`. Render `dep-dckhq7ss728c73cv6v10` Live **09:36 (São Paulo)**. Sem migrate. `/healthz` 200. PDV **v27.26.296**. Volta `4c7cd32d`. Ver CHECKPOINT.
 
 **No ar (20/12 · v27.26.282):** lista de clientes do PDV em lote. Corte `4c7cd32d` sobre `84577002`. Render Live **16:13 (São Paulo)**. Sem migrate. Volta `84577002`. Ver CHECKPOINT.

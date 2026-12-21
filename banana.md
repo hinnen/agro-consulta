@@ -1741,6 +1741,14 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### 🟡 Só no teste — Botão Dispenser nas etiquetas · 21/12
+
+| Pacote | Status | Migrate | O quê |
+| ------ | ------ | ------- | ----- |
+| **ETQ-BOTAO-DISPENSER** | 🟡 **só no teste** · VERSION **27.26.298** | **NÃO** | Na tela `/produtos/etiquetas/` (Etiquetas de preço), botão grande **Dispenser** abre `/interno/dispenser-a6/`. Não mexe impressão, fidelidade, PDV nem loja. |
+
+**Não é loja.** Sem migrate. Sem push `producao`. Loja continua **v27.26.296**. Renan valida no PC (Ctrl+F5 na tela de etiquetas).
+
 ### ✅ CHECKLIST ÚNICO — **21/12** · PACOTE fidelidade + dispenser · no ar / Live · **v27.26.296** @ `ec2ad155`
 
 | # | Pacote | Status | Migrate | Prova |
