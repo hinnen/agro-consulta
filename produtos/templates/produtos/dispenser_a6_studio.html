@@ -2301,11 +2301,12 @@ Batata-Doce</textarea>
       }
       var ingData = "";
       if (ing && ing.dataUrl) ingData = compressDataUrl(ing.dataUrl, 720, 0.72, "image/png");
-      else if (ingImg && ingImg.src && String(ingImg.src).indexOf("data:") === 0) {
+        else if (ingImg && ingImg.src && String(ingImg.src).indexOf("data:") === 0) {
         ingData = compressDataUrl(ingImg.src, 720, 0.72, "image/png");
       }
       var logoData = "";
-      if (logo && logo.dataUrl) logoData = compressDataUrl(logo.dataUrl, 480, 0.8);
+      /* PNG: JPEG pintava o fundo transparente de branco (quadrado na prévia). */
+      if (logo && logo.dataUrl) logoData = compressDataUrl(logo.dataUrl, 480, 0.8, "image/png");
       return {
         cat: catEl.value,
         brand: brandEl.value,

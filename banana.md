@@ -572,7 +572,7 @@ Mesma raiz `48900774` → **mesmo certificado A1 + mesmo CSC**. Cupom segue o **
 
 ### 4.6 Cadastro / gestÃ£o de produtos
 
-- **Etiquetas `/produtos/etiquetas/`:** presets = **Postgres**. **Impressão direta** (`ETQ-PRINT-DIRETO` Live v26.35 + mapa Elgin `ETQ-PRINT-ELGIN-MAP` Live v26.40): 2 filas 40×40/50×30. **Botão Dispenser** (no ar): abre `/interno/dispenser-a6/`. **Fundo/moldura por folha** no ar **v27.26.314**.
+- **Etiquetas `/produtos/etiquetas/`:** presets = **Postgres**. **Impressão direta** (`ETQ-PRINT-DIRETO` Live v26.35 + mapa Elgin `ETQ-PRINT-ELGIN-MAP` Live v26.40): 2 filas 40×40/50×30. **Botão Dispenser** (no ar): abre `/interno/dispenser-a6/`. **Fundo/moldura por folha** no ar **v27.26.314**. **Logo transparente no save** 🟡 só no teste (**v27.26.315**): JPEG não pinta mais quadrado branco; logos já estragadas na loja não são recuperadas.
 - **Presets espelho gestão×PDV (`ETQ-PRESET-ESPELHO` · 05/10):** cadastro ERP, entrada NF e PDV passam a **puxar a API** ao abrir o dropdown (antes gestão/NF ficavam só no Chrome). Fila já puxava. Mudou num PC/tela → todos veem a mesma lista.
 - **Presets nota = fila (`ETQ-PRESET-NF-MEM` · 07/10 · v26.58):** se o Chrome estiver cheio, a nota não volta aos 4 padrões — usa memória/API; sobe preset que ainda estava só no PC; `?v=34`.
 
@@ -1743,6 +1743,18 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 | 1 | **AJUSTE-QTD-BIP** | 🟢 Pronto | **NÃO** | alterar **6→5** depois soma **7** · −10/+10 só no item da vez |
 
 ## CHECKPOINT DE ATUALIZAÇÃO
+
+### 🟡 Só no teste — **DSP-LOGO-PNG-SAVE** · **v27.26.315** · 21/12
+
+Salvar a folha do dispenser guarda a logo em PNG (fundo transparente). JPEG pintava quadrado branco. Sombra da logo na tela tirada (Chrome pintava PNG de preto). Logos já gravadas na loja **não** foram apagadas nem recuperadas. Folha da loja **não** gravada. Sem migrate. Sem push `producao`.
+
+### 🟡 CHECKLIST ÚNICO — **21/12** · só no teste · **v27.26.315**
+
+| # | Pacote | Status | Migrate | Prova |
+| - | ------ | ------ | ------- | ----- |
+| 1 | **DSP-LOGO-PNG-SAVE** | 🟡 **só no teste** | **NÃO** | `verify_dsp_logo_png_save` **VERIFY_OK** · path **44/44** |
+
+**Não vi:** Chrome da loja · Ctrl+F5 · impressora · gravar folha da loja.
 
 ### ✅ PACOTE — **DSP-FUNDO-MOLDURA-FOLHA** · **v27.26.314** · 21/12k · no ar / Live
 
