@@ -28,6 +28,10 @@ class RelatoriosCatalogoUtilTests(SimpleTestCase):
         self.patches = [
             patch.object(ru, "_agg_itens_por_produto", return_value=[dict(x) for x in AGG]),
             patch.object(ru, "mapa_produtos_meta", return_value=META),
+            patch(
+                "produtos.relatorios_familia_util.indice_filhos_custo_familia",
+                return_value={},
+            ),
         ]
         for p in self.patches:
             p.start()
@@ -226,8 +230,12 @@ class RelatoriosCentralRoutesTests(SimpleTestCase):
         self.rf = RequestFactory()
         self.agg = patch.object(ru, "_agg_itens_por_produto", return_value=[dict(x) for x in AGG])
         self.meta = patch.object(ru, "mapa_produtos_meta", return_value=META)
-        self.agg.start(); self.meta.start()
-        self.addCleanup(self.agg.stop); self.addCleanup(self.meta.stop)
+        self.fam = patch(
+            "produtos.relatorios_familia_util.indice_filhos_custo_familia",
+            return_value={},
+        )
+        self.agg.start(); self.meta.start(); self.fam.start()
+        self.addCleanup(self.agg.stop); self.addCleanup(self.meta.stop); self.addCleanup(self.fam.stop)
 
     def test_reverse_e_quatro_relatorios_html_multi_e_xlsx(self):
         casos = (

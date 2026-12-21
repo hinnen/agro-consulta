@@ -658,6 +658,7 @@ def ranking_produtos(
     subcategoria_4: object = None,
     fornecedor: object = None,
     deposito: str | None = None,
+    somar_familia: bool = False,
 ) -> list[dict]:
     filtros = _norm_filtros_kwargs(
         categoria=categoria,
@@ -668,6 +669,10 @@ def ranking_produtos(
     )
     filtros["fornecedor"] = _as_filtro_lista(fornecedor) or None
     rows = _agg_itens_por_produto(desde, ate, deposito=deposito)
+    if somar_familia:
+        from produtos.relatorios_familia_util import somar_composicao_nas_vendas
+
+        rows = somar_composicao_nas_vendas(rows)
     reverse = sentido != "menos"
     key = "qtd" if ordenar == "qtd" else "valor"
     rows.sort(key=lambda x: x[key], reverse=reverse)
@@ -682,6 +687,8 @@ def ranking_produtos(
             continue
         qtd = float(r["qtd"] or 0)
         valor = float(r["valor"] or 0)
+        qtd_base = float(r["qtd_custo"] if r.get("qtd_custo") is not None else qtd)
+        qtd_saco = float(r["qtd_saco"] if r.get("qtd_saco") is not None else qtd)
         out.append(
             {
                 "produto_id": pid,
@@ -690,8 +697,9 @@ def ranking_produtos(
                 **dims,
                 "custo": float(m.get("custo") or 0),
                 "qtd": round(qtd, 3),
+                "qtd_saco": round(qtd_saco, 3),
                 "valor": round(valor, 2),
-                "ticket_medio": round(valor / qtd, 2) if qtd else 0.0,
+                "ticket_medio": round(valor / qtd_base, 2) if qtd_base else 0.0,
             }
         )
     lim = int(limite or 0)
@@ -715,13 +723,20 @@ def facetas_categoria_sub(
     ordenar: str = "valor",
     sentido: str = "mais",
     deposito: str | None = None,
+    somar_familia: bool = False,
 ) -> tuple[dict[str, Any], list[dict]]:
     """
     Uma passagem: ranking do período + listas/rótulos ativos + linhas já filtradas.
     Multi-select = OR no nível; AND entre níveis. Fornecedor é outro recorte (OR).
     """
     rows = ranking_produtos(
-        desde, ate, ordenar=ordenar, sentido=sentido, limite=0, deposito=deposito
+        desde,
+        ate,
+        ordenar=ordenar,
+        sentido=sentido,
+        limite=0,
+        deposito=deposito,
+        somar_familia=somar_familia,
     )
     pedidos = _norm_filtros_kwargs(
         categoria=categoria,
@@ -912,14 +927,18 @@ def _agrupa_buckets_com_margem(
         pid = str(r.get("produto_id_externo") or "")
         m = meta.get(pid) or {}
         qtd = float(r.get("qtd") or 0)
+        qtd_saco = float(r.get("qtd_saco") if r.get("qtd_saco") is not None else qtd)
+        qtd_custo = float(r.get("qtd_custo") if r.get("qtd_custo") is not None else qtd)
         valor = float(r.get("valor") or 0)
         custo_u = float(m.get("custo") or 0)
-        custo_linha = round(custo_u * qtd, 2)
+        custo_linha = round(custo_u * qtd_custo, 2)
         b = buckets.setdefault(
             chave,
             {
                 "grupo": chave,
                 "qtd": 0.0,
+                "qtd_saco": 0.0,
+                "qtd_custo": 0.0,
                 "valor": 0.0,
                 "custo": 0.0,
                 "itens": 0,
@@ -927,6 +946,8 @@ def _agrupa_buckets_com_margem(
             },
         )
         b["qtd"] += qtd
+        b["qtd_saco"] += qtd_saco
+        b["qtd_custo"] += qtd_custo
         b["valor"] += valor
         b["custo"] += custo_linha
         b["itens"] += 1
@@ -953,8 +974,9 @@ def _finalize_grupo_rows(
         custo = round(float(b["custo"]), 2)
         margem_rs = round(valor - custo, 2)
         qtd = round(float(b["qtd"]), 3)
+        qtd_ticket = float(b.get("qtd_custo") or b["qtd"] or 0)
         margem_pct = round(100.0 * margem_rs / valor, 1) if valor else 0.0
-        ticket = round(valor / qtd, 2) if qtd else 0.0
+        ticket = round(valor / qtd_ticket, 2) if qtd_ticket else 0.0
         if min_valor is not None and valor < min_valor:
             continue
         if margem_pct_min is not None and margem_pct < margem_pct_min:
@@ -968,6 +990,7 @@ def _finalize_grupo_rows(
             {
                 "grupo": b["grupo"],
                 "qtd": qtd,
+                "qtd_saco": round(float(b.get("qtd_saco") or 0), 3),
                 "valor": valor,
                 "custo": custo,
                 "margem_rs": margem_rs,
@@ -1007,6 +1030,7 @@ def _finalize_grupo_rows(
                 "pos": i,
                 "grupo": r["grupo"],
                 "qtd": r["qtd"],
+                "qtd_saco": r["qtd_saco"],
                 "valor": r["valor"],
                 "custo": r["custo"],
                 "margem_rs": r["margem_rs"],
@@ -1057,6 +1081,9 @@ def vendas_por_grupo_relatorio(
         subcategoria_4=subcategoria_4,
     )
     agg = _agg_itens_por_produto(desde, ate, deposito=deposito)
+    from produtos.relatorios_familia_util import somar_composicao_nas_vendas
+
+    agg = somar_composicao_nas_vendas(agg)
     pids = [str(r["produto_id_externo"]) for r in agg]
     meta = mapa_produtos_meta(pids)
 
@@ -1320,6 +1347,9 @@ def vendas_por_marca(
 ) -> list[dict]:
     """Faturamento e quantidade agrupados pela marca do cadastro (Agro/overlay/Mongo)."""
     agg = _agg_itens_por_produto(desde, ate)
+    from produtos.relatorios_familia_util import somar_composicao_nas_vendas
+
+    agg = somar_composicao_nas_vendas(agg)
     pids = [str(r["produto_id_externo"]) for r in agg]
     meta = mapa_produtos_meta(pids)
     buckets: dict[str, dict] = {}
@@ -1329,9 +1359,10 @@ def vendas_por_marca(
         marca = str(marca_raw).strip() or "Sem marca"
         key = marca.casefold()
         b = buckets.setdefault(
-            key, {"marca": marca, "qtd": 0.0, "valor": 0.0, "itens": 0}
+            key, {"marca": marca, "qtd": 0.0, "qtd_saco": 0.0, "valor": 0.0, "itens": 0}
         )
         b["qtd"] += float(r["qtd"] or 0)
+        b["qtd_saco"] += float(r.get("qtd_saco") if r.get("qtd_saco") is not None else r.get("qtd") or 0)
         b["valor"] += float(r["valor"] or 0)
         b["itens"] += 1
     sort_key = "qtd" if ordenar == "qtd" else "valor"
@@ -1344,6 +1375,7 @@ def vendas_por_marca(
                 "pos": i,
                 "marca": r["marca"],
                 "qtd": round(r["qtd"], 3),
+                "qtd_saco": round(r["qtd_saco"], 3),
                 "valor": round(r["valor"], 2),
                 "skus": r["itens"],
                 "pct": round(100.0 * r["valor"] / total_valor, 1),
@@ -1379,6 +1411,7 @@ def curva_abc(
         subcategoria_4=subcategoria_4,
         ordenar="valor",
         sentido="mais",
+        somar_familia=True,
     )
     total_bruto = sum(r["valor"] for r in rows)
     total = total_bruto or 1.0
