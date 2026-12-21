@@ -1373,11 +1373,12 @@ Rotas: `backup-completo.xlsx` Â· `backup-abertos.zip` Â· `congelamento-statu
 |---|---|
 | **Onde** | PC2-Centro · branch `whatsapp` · `C:\AgroWhatsApp\repo`. |
 | **Autorizado** | «pode mudar o Zap» + senha na mesma mensagem. |
-| **Commit** | `3d58d312` (`origin/zap-loja-release-20261218b`) · ff de `91e81109`. Sem migrate. |
+| **Commit** | código `3d58d312` · HEAD docs **`7d0eafe6`** (`whatsapp`). Sem migrate. |
 | **Parado** | Ponte off → ff-only → Django 8000 → `iniciar.bat` (node pid 13784). healthz ok. |
 | **Smoke** | healthz 200 · HEAD `3d58d312` · ponte 1. |
 | **Conferir** | Ctrl+F5 · Digite/áudio após PIN · cancelar/timeout · TTL ~45s. |
 | **TTL** | 15s **só** `AGRO_WA_TESTE`; loja ~45s. |
+| **Ensaio** | Alinhado ao Live **`7d0eafe6`** — sem patches novos. |
 
 ### Zap ensaio — Digite + Quem ao lado do Off · 18/12/2026
 
