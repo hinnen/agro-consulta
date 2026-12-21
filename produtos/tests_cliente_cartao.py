@@ -5,6 +5,7 @@ from datetime import timedelta
 from decimal import Decimal
 
 from django.contrib.auth import get_user_model
+from django.core.cache import cache
 from django.test import TestCase
 from django.utils import timezone
 
@@ -35,6 +36,7 @@ class CartaoFluxoTest(TestCase):
         self.outro = ClienteAgro.objects.create(nome="João Souza", whatsapp="13988887777")
         User = get_user_model()
         self.user = User.objects.create_user("caixa", password="x")
+        cache.clear()
 
     def test_folha_e_bip(self):
         self.client.force_login(self.user)
@@ -148,3 +150,54 @@ class CartaoFluxoTest(TestCase):
         self.assertContains(pagina, "já passou do prazo habitual")
         self.assertContains(pagina, "40.00")
         self.assertContains(pagina, "venceu em")
+
+    def test_entrada_sem_qr_pede_numero_e_whatsapp(self):
+        cartao = emitir_cartoes(1)[0]
+        vincular(cartao, self.cliente)
+        antiga = self.client.get("/cartao/")
+        self.assertEqual(antiga.status_code, 302)
+        self.assertEqual(antiga["Location"], "/fidelidade/")
+        pagina = self.client.get("/fidelidade/")
+        self.assertEqual(pagina.status_code, 200)
+        self.assertContains(pagina, "Número do cartão")
+        self.assertContains(pagina, "WhatsApp")
+        self.assertNotContains(pagina, "Maria Silva")
+        errado = self.client.post("/fidelidade/", {"numero": numero_curto(cartao.codigo), "whatsapp": "11911112222"})
+        self.assertContains(errado, "Confira o número do cartão")
+        self.assertNotContains(errado, "Maria Silva")
+        certo = self.client.post(
+            "/fidelidade/",
+            {"numero": str(int(numero_curto(cartao.codigo))), "whatsapp": "13 99999-8888"},
+        )
+        self.assertEqual(certo.status_code, 302)
+        self.assertEqual(certo["Location"], f"/fidelidade/{cartao.token}/")
+        abriu = self.client.get(certo["Location"])
+        self.assertContains(abriu, "Maria Silva")
+        self.assertContains(abriu, "Cashback")
+        self.assertContains(abriu, f'href="/fidelidade/{cartao.token}/?tela=compras"')
+        qr_antigo = self.client.get(f"/cartao/{cartao.token}/")
+        self.assertContains(qr_antigo, "Maria Silva")
+        barras = self.client.post("/fidelidade/", {"numero": cartao.codigo, "whatsapp": "13999998888"})
+        self.assertEqual(barras.status_code, 302)
+
+    def test_entrada_sem_qr_recusa_cartao_solto_ou_cancelado(self):
+        solto = emitir_cartoes(1)[0]
+        recusa = self.client.post("/fidelidade/", {"numero": numero_curto(solto.codigo), "whatsapp": "13999998888"})
+        self.assertContains(recusa, "Confira o número do cartão")
+        antigo = emitir_cartoes(1)[0]
+        vincular(antigo, self.cliente)
+        novo = emitir_cartoes(1)[0]
+        vincular(novo, self.cliente)
+        cancelado = self.client.post(
+            "/fidelidade/",
+            {"numero": numero_curto(antigo.codigo), "whatsapp": "13999998888"},
+        )
+        self.assertContains(cancelado, "Confira o número do cartão")
+        self.assertNotContains(cancelado, "Maria Silva")
+        for _ in range(8):
+            self.client.post("/fidelidade/", {"numero": "99999", "whatsapp": "13999998888"})
+        travou = self.client.post(
+            "/fidelidade/",
+            {"numero": numero_curto(novo.codigo), "whatsapp": "13999998888"},
+        )
+        self.assertContains(travou, "Muitas tentativas")

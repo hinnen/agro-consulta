@@ -1031,6 +1031,21 @@ urlpatterns = [
         name='caixa_cartao_imprimir',
     ),
     path(
+        'fidelidade/',
+        views_cliente_cartao.cliente_cartao_entrada,
+        name='cliente_fidelidade_entrada',
+    ),
+    path(
+        'fidelidade/<str:token>/',
+        views_cliente_cartao.cliente_cartao_portal,
+        name='cliente_fidelidade_portal',
+    ),
+    path(
+        'cartao/',
+        views_cliente_cartao.cliente_cartao_entrada_antiga,
+        name='cliente_cartao_entrada',
+    ),
+    path(
         'cartao/<str:token>/',
         views_cliente_cartao.cliente_cartao_portal,
         name='cliente_cartao_portal',

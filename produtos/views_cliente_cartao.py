@@ -5,14 +5,16 @@ import json
 
 from django.contrib.auth.decorators import login_required
 from django.contrib.staticfiles.finders import find
+from django.core.cache import cache
 from django.http import HttpResponse, JsonResponse
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_http_methods, require_POST
 
 from produtos.cliente_cartao_util import (
     SESSAO_OK,
+    cartao_pelo_numero_digitado,
     cartao_por_codigo,
     cartao_por_token,
     aviso_racao,
@@ -57,7 +59,7 @@ def caixa_cartao_imprimir(request):
         cartoes = emitir_cartoes(qtd)
     blocos = []
     for cartao in cartoes:
-        url = request.build_absolute_uri(reverse("cliente_cartao_portal", args=[cartao.token]))
+        url = request.build_absolute_uri(reverse("cliente_fidelidade_portal", args=[cartao.token]))
         blocos.append({
             "codigo": cartao.codigo,
             "numero": numero_curto(cartao.codigo),
@@ -166,6 +168,89 @@ def api_pdv_cartao_cliente(request):
     )
 
 
+_ENTRADA_LIMITE = 8
+_ENTRADA_JANELA = 15 * 60
+
+
+def _zap_loja(texto: str) -> str:
+    from urllib.parse import quote
+
+    from produtos.models import CatalogoDeliveryConfig
+
+    cfg = CatalogoDeliveryConfig.objects.order_by("pk").first()
+    wa = "".join(c for c in ((cfg.whatsapp_contato if cfg else "") or "") if c.isdigit())
+    if wa and not wa.startswith("55"):
+        wa = "55" + wa
+    return "https://wa.me/" + (wa + "?" if wa else "?") + "text=" + quote(texto)
+
+
+def _chave_tentativa(request) -> str:
+    ip = (request.META.get("REMOTE_ADDR") or "desconhecido").strip() or "desconhecido"
+    return f"cartao-entrada:{ip}"
+
+
+def _entrada_bloqueada(request) -> bool:
+    return int(cache.get(_chave_tentativa(request)) or 0) >= _ENTRADA_LIMITE
+
+
+def _registrar_falha(request) -> None:
+    chave = _chave_tentativa(request)
+    atual = int(cache.get(chave) or 0) + 1
+    cache.set(chave, atual, _ENTRADA_JANELA)
+
+
+def _pagina_entrada(request, aviso: str = "", numero: str = "", whatsapp: str = ""):
+    return render(
+        request,
+        "produtos/cliente_cartao_portal.html",
+        {
+            "entrada": True,
+            "liberado": False,
+            "aviso": aviso,
+            "numero_digitado": numero,
+            "whatsapp_digitado": whatsapp,
+            "zap_url": _zap_loja(
+                "Olá, tentei abrir o cartão pelo número e o WhatsApp e não consegui. Pode conferir?"
+            ),
+        },
+    )
+
+
+@ensure_csrf_cookie
+@require_http_methods(["GET", "POST"])
+def cliente_cartao_entrada(request):
+    if request.method != "POST":
+        return _pagina_entrada(request)
+    numero = (request.POST.get("numero") or "").strip()
+    whatsapp = (request.POST.get("whatsapp") or "").strip()
+    if _entrada_bloqueada(request):
+        return _pagina_entrada(
+            request,
+            "Muitas tentativas. Espere um pouco e tente de novo.",
+            numero,
+            whatsapp,
+        )
+    if not numero or not whatsapp:
+        return _pagina_entrada(request, "Preencha o número do cartão e o WhatsApp.", numero, whatsapp)
+    cartao = cartao_pelo_numero_digitado(numero)
+    cliente = cartao.cliente if cartao is not None else None
+    if cartao is None or cliente is None or not mesmo_whatsapp(cliente.whatsapp, whatsapp):
+        _registrar_falha(request)
+        return _pagina_entrada(
+            request,
+            "Não consegui abrir. Confira o número do cartão e o WhatsApp do cadastro.",
+            numero,
+            whatsapp,
+        )
+    cache.delete(_chave_tentativa(request))
+    request.session[SESSAO_OK] = cartao.token
+    return redirect("cliente_fidelidade_portal", token=cartao.token)
+
+
+def cliente_cartao_entrada_antiga(request):
+    return redirect("cliente_fidelidade_entrada")
+
+
 @ensure_csrf_cookie
 @require_http_methods(["GET", "POST"])
 def cliente_cartao_portal(request, token: str):
@@ -203,20 +288,11 @@ def cliente_cartao_portal(request, token: str):
     racoes = aviso_racao(cliente) if liberado else []
     fiado = fiado_em_aberto(cliente) if liberado else None
     niver = texto_aniversario(cliente) if liberado else {"preenchido": False, "frase": "", "aviso": ""}
-    from urllib.parse import quote
-
-    from produtos.models import CatalogoDeliveryConfig
-
-    cfg = CatalogoDeliveryConfig.objects.order_by("pk").first()
-    wa = "".join(c for c in ((cfg.whatsapp_contato if cfg else "") or "") if c.isdigit())
-    if wa and not wa.startswith("55"):
-        wa = "55" + wa
     curto = numero_curto(cartao.codigo)
-    texto = (
+    zap_url = _zap_loja(
         f"Olá, tentei ver as compras do meu cartão {curto} "
         "e o WhatsApp não bateu com o cadastro. Pode conferir?"
     )
-    zap_url = "https://wa.me/" + (wa + "?" if wa else "?") + "text=" + quote(texto)
     return render(
         request,
         "produtos/cliente_cartao_portal.html",
@@ -233,6 +309,7 @@ def cliente_cartao_portal(request, token: str):
             "niver": niver,
             "aviso_niver": aviso_niver,
             "token": token,
+            "portal_url": request.path,
             "zap_url": zap_url,
             "numero_curto": curto,
         },

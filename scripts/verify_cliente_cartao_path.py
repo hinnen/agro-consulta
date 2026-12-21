@@ -52,8 +52,14 @@ def main() -> int:
         fail("busca ou janela do bip")
 
     urls = (ROOT / "produtos/urls.py").read_text(encoding="utf-8")
-    if "caixa/cartao-cliente/" in urls and "cartao/<str:token>/" in urls and "api/pdv/cartao-cliente/" in urls:
-        ok("rotas da folha, do celular e do bip")
+    if (
+        "caixa/cartao-cliente/" in urls
+        and "fidelidade/" in urls
+        and "fidelidade/<str:token>/" in urls
+        and "cartao/<str:token>/" in urls
+        and "api/pdv/cartao-cliente/" in urls
+    ):
+        ok("rotas da folha, da entrada sem QR, do celular e do bip")
     else:
         fail("rota faltando")
 

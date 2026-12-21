@@ -96,6 +96,34 @@ def emitir_cartoes(quantidade: int) -> list[ClienteCartaoAgro]:
     return criados
 
 
+def cartao_pelo_numero_digitado(bruto: str) -> ClienteCartaoAgro | None:
+    """Número curto do cartão (1 ou 00001) ou as 13 barras. Só cartão ativo e já ligado a um cliente."""
+    lido = codigo_cartao_lido(bruto)
+    cartao = None
+    if lido:
+        cartao = cartao_por_codigo(lido)
+    else:
+        digitos = normalizar_codigo(bruto)
+        if digitos and len(digitos) <= 9:
+            try:
+                seq = int(digitos)
+            except ValueError:
+                seq = 0
+            if seq > 0:
+                corpo = PREFIXO + f"{seq:09d}"
+                cartao = (
+                    ClienteCartaoAgro.objects.select_related("cliente")
+                    .filter(codigo=corpo + digito_ean13(corpo))
+                    .first()
+                )
+    if cartao is None or not cartao.ativo or cartao.cliente_id is None:
+        return None
+    dono = cartao.cliente
+    if dono is None or not dono.ativo:
+        return None
+    return cartao
+
+
 def cartao_por_codigo(bruto: str) -> ClienteCartaoAgro | None:
     codigo = normalizar_codigo(bruto)
     if not eh_codigo_cartao(codigo):
