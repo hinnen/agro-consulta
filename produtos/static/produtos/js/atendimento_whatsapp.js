@@ -14,6 +14,7 @@
   } catch (e) {}
   var convId = 0;
   var convNota = '';
+  var convNotaEm = '';
   var convVip = false;
   var convLoja = '';
   var afterId = 0;
@@ -1434,7 +1435,6 @@
       var titulo = nomeExibicao(c);
       if (c.vip) titulo = '★ ' + titulo;
       var preview = c.ultima_preview || '';
-      if (c.nota) preview = '📝 ' + String(c.nota).slice(0, 40) + (preview ? ' · ' + preview : '');
       var foto = fotoLocal(c.foto_url);
       var btn = el.querySelector('.wa-item[data-id="' + id + '"]');
       if (!btn) {
@@ -1456,7 +1456,11 @@
       btn.setAttribute('data-digitando', c.digitando ? '1' : '0');
       btn.setAttribute('data-vip', c.vip ? '1' : '0');
       btn.setAttribute('data-nota', c.nota || '');
-      if (Number(c.id) === convId) convNota = String(c.nota || '');
+      btn.setAttribute('data-nota-em', c.nota_em || '');
+      if (Number(c.id) === convId) {
+        convNota = String(c.nota || '');
+        convNotaEm = String(c.nota_em || '');
+      }
       garantirAvatar(btn.querySelector('.wa-av'), foto, titulo);
       var nEl = btn.querySelector('.wa-n');
       var tEl = btn.querySelector('.wa-t');
@@ -1637,6 +1641,8 @@
           return (
             '<div class="wa-recado-faixa" data-msg-id="' +
             escapeHtml(String(m.id)) +
+            '" data-criado="' +
+            escapeHtml(String(m.criado_em || '')) +
             '"><div class="wa-recado-faixa-top"><b>' +
             escapeHtml(m.autor || 'Equipe') +
             '</b>' +
@@ -1804,6 +1810,8 @@
           cls +
           '" data-msg-id="' +
           escapeHtml(String(m.id)) +
+          '" data-criado="' +
+          escapeHtml(String(m.criado_em || '')) +
           '" data-dia="' +
           escapeHtml(diaKey) +
           '" data-wa-id="' +
@@ -1825,8 +1833,8 @@
     if (append) {
       if (html) el.insertAdjacentHTML('beforeend', html);
     } else el.innerHTML = html || '<p class="text-sm text-slate-500">Sem mensagens.</p>';
-    if (!append || nearBottom) el.scrollTop = el.scrollHeight;
     pintarNotaPassagem();
+    if (!append || nearBottom) el.scrollTop = el.scrollHeight;
     atualizarScrollFim();
     revisarAudios(!!append);
   }
@@ -1859,7 +1867,23 @@
       '<div class="wa-recado-faixa-top"><b>Nota interna</b><span>Não é mensagem do cliente</span></div><p>' +
       escapeHtml(nota) +
       '</p>';
-    el.insertBefore(faixa, el.firstChild);
+    var quando = Date.parse(convNotaEm || '');
+    var alvo = null;
+    if (Number.isFinite(quando)) {
+      var nos = el.querySelectorAll('[data-criado]');
+      for (var i = 0; i < nos.length; i++) {
+        var t = Date.parse(nos[i].getAttribute('data-criado') || '');
+        if (Number.isFinite(t) && t > quando) {
+          alvo = nos[i];
+          break;
+        }
+      }
+    }
+    if (alvo) {
+      var antes = alvo.previousElementSibling;
+      if (antes && antes.classList && antes.classList.contains('wa-day-sep')) el.insertBefore(faixa, antes);
+      else el.insertBefore(faixa, alvo);
+    } else el.appendChild(faixa);
   }
 
   function atualizarScrollFim() {
@@ -2621,6 +2645,7 @@
     }
     if (!aberta) return;
     convNota = String(aberta.nota || '');
+    convNotaEm = String(aberta.nota_em || '');
     pintarNotaPassagem();
     if (aberta.loja && aberta.loja !== convLoja) {
       convLoja = aberta.loja;
@@ -2956,6 +2981,7 @@
     setDigitando(!!(item && item.getAttribute('data-digitando') === '1'));
     convVip = !!(item && item.getAttribute('data-vip') === '1');
     convNota = (item && item.getAttribute('data-nota')) || notaDaConversa(convId);
+    convNotaEm = (item && item.getAttribute('data-nota-em')) || '';
     pintarAcoesRecurso();
     limparReply();
     var nomeEl = $('wa-topo-nome');
@@ -3051,6 +3077,7 @@
     convTel = '';
     convNome = '';
     convNota = '';
+    convNotaEm = '';
     convFoto = '';
     convArquivada = false;
     afterId = 0;
