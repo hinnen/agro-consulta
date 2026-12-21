@@ -1741,6 +1741,14 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### 🟡 Só no teste — Dispenser: clique das folhas prontas · 21/12
+
+| Pacote | Status | Migrate | O quê |
+| ------ | ------ | ------- | ----- |
+| **DSP-PRONTAS-CLIQUE-2112** | 🟡 **só no teste** · VERSION **27.26.299** | **NÃO** | Na aba Prontas, clicar na miniatura volta a abrir essa arte na prévia. A borda/linha da A4 não era o clique; o clique estava frágil (botão dentro de botão + impressão podendo devolver a foto antiga). |
+
+**Não é loja.** Sem migrate. Sem push `producao`. Loja continua **v27.26.296**. Prova: `scripts/verify_dsp_impressao_folha_path.py`. Tela do Renan ainda não viu.
+
 ### 🟡 Só no teste — Botão Dispenser nas etiquetas · 21/12
 
 | Pacote | Status | Migrate | O quê |
