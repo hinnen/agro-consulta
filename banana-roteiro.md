@@ -1,6 +1,6 @@
 # BANANA ROTEIRO — ler isto **antes** do `banana.md`
 
-**Só no teste (21/12 · v27.26.315):** dispenser — logo transparente continua sem fundo depois de salvar (PNG, sem quadrado branco). Logos já estragadas não recuperadas. Sem migrate. Sem push loja. Loja continua **v27.26.314**. Ver CHECKPOINT.
+**No ar (21/12l · v27.26.315):** dispenser — logo transparente continua PNG ao salvar (sem quadrado branco). Corte `a9943604` sobre `18c513e6`. Render `dep-dcknuo68bjmc73f3da10` Live **16:36 (São Paulo)**. Sem migrate. `/healthz` 200. PDV **v27.26.315**. Volta `18c513e6`. Ver CHECKPOINT.
 
 **No ar (21/12k · v27.26.314):** dispenser — fundo e moldura por folha, grava no Postgres ao salvar, tela pinta a cor da folha aberta. Corte `18c513e6` sobre `41dcbd09`. Render `dep-dckni7142hec73dc0lk0` Live **16:09 (São Paulo)**. Sem migrate. `/healthz` 200. PDV **v27.26.314**. Volta `41dcbd09`. Ver CHECKPOINT.
 
