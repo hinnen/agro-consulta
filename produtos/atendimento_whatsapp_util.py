@@ -2939,6 +2939,31 @@ def _preview(texto: str) -> str:
     return t
 
 
+def _nota_em_conversa(c: WhatsAppConversaAgro) -> str:
+    extras = getattr(c, "extras", None) or {}
+    nota = str(extras.get("nota") or "").strip()
+    quando = str(extras.get("nota_em") or "").strip()
+    if not nota:
+        return ""
+    if quando:
+        return quando[:40]
+    aviso = (
+        WhatsAppMensagemAgro.objects.filter(
+            conversa_id=c.pk,
+            direcao=WhatsAppMensagemAgro.DIRECAO_BOT,
+            texto__startswith="Seu atendimento foi passado para a loja",
+        )
+        .order_by("-id")
+        .values_list("criado_em", flat=True)
+        .first()
+    )
+    quando = aviso.isoformat() if aviso else timezone.now().isoformat()
+    from produtos.atendimento_whatsapp_recursos import salvar_conversa_extras
+
+    salvar_conversa_extras(c, {"nota_em": quando})
+    return quando[:40]
+
+
 def serializar_conversa(c: WhatsAppConversaAgro) -> dict:
     ult = c.ultima_em
     try:
@@ -2970,6 +2995,7 @@ def serializar_conversa(c: WhatsAppConversaAgro) -> dict:
         "foto_url": _foto_url_local(c),
         "vip": bool((getattr(c, "extras", None) or {}).get("vip")),
         "nota": str((getattr(c, "extras", None) or {}).get("nota") or "")[:200],
+        "nota_em": _nota_em_conversa(c),
         "tags": list((getattr(c, "extras", None) or {}).get("tags") or [])[:8],
         "arquivada": bool(getattr(c, "arquivada", False)),
         "arquivada_em": c.arquivada_em.isoformat() if getattr(c, "arquivada_em", None) else "",
@@ -5480,7 +5506,14 @@ def transferir_conversa(
     cfg = carregar_bot()
     nota_n = str(nota or "").strip()[:400]
     if recurso_on(cfg, "feat_xfer_nota") and nota_n:
-        salvar_conversa_extras(conv, {"nota": nota_n, "nota_autor": (autor or "")[:80]})
+        salvar_conversa_extras(
+            conv,
+            {
+                "nota": nota_n,
+                "nota_autor": (autor or "")[:80],
+                "nota_em": timezone.now().isoformat(),
+            },
+        )
     conv.loja = dest
     conv.nao_lidas = int(conv.nao_lidas or 0) + 1
     campos = ["loja", "nao_lidas"]
