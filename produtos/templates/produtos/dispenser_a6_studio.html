@@ -624,6 +624,17 @@ Batata-Doce</textarea>
       applyBrandChrome();
     }
 
+    function patchActiveFolhaBrand() {
+      if (!folhaActive) return;
+      var all = loadFolhas();
+      var m = all[folhaActive];
+      if (!m) return;
+      if (!m.sheet || typeof m.sheet !== "object") m.sheet = {};
+      m.sheet.brandBg = brandBg || "";
+      m.sheet.brandBorder = brandBorder || "";
+      saveFolhas(all);
+    }
+
     function setBrandBg(c) {
       brandBg = normalizeBrandBg(c);
       applyBrandChrome();
@@ -715,11 +726,13 @@ Batata-Doce</textarea>
       if (picker) {
         picker.addEventListener("input", function () {
           setBrandBg(picker.value);
+          patchActiveFolhaBrand();
         });
       }
       if (clearBtn) {
         clearBtn.addEventListener("click", function () {
           setBrandBg("");
+          patchActiveFolhaBrand();
         });
       }
       if (sw) {
@@ -727,6 +740,7 @@ Batata-Doce</textarea>
           var btn = ev.target.closest(".dsp-brand-bg-swatch");
           if (!btn || !btn.hasAttribute("data-bg")) return;
           setBrandBg(btn.getAttribute("data-bg") || "");
+          patchActiveFolhaBrand();
         });
       }
       var bdPicker = document.getElementById("dspBrandBorderColor");
@@ -735,11 +749,13 @@ Batata-Doce</textarea>
       if (bdPicker) {
         bdPicker.addEventListener("input", function () {
           setBrandBorder(bdPicker.value);
+          patchActiveFolhaBrand();
         });
       }
       if (bdClear) {
         bdClear.addEventListener("click", function () {
           setBrandBorder("");
+          patchActiveFolhaBrand();
         });
       }
       if (bdSw) {
@@ -747,6 +763,7 @@ Batata-Doce</textarea>
           var btn = ev.target.closest(".dsp-brand-bg-swatch");
           if (!btn || !btn.hasAttribute("data-bd")) return;
           setBrandBorder(btn.getAttribute("data-bd") || "");
+          patchActiveFolhaBrand();
         });
       }
     }
