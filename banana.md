@@ -1747,7 +1747,7 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 | ------ | ------ | ------- | ----- |
 | **FIDELIDADE-SEM-QR** | 🟡 **só no teste** | **NÃO** | Página `/fidelidade/`: número do cartão + WhatsApp do cadastro. Depois entra na mesma tela do QR. `/cartao/` vai para `/fidelidade/`. QR já impresso em `/cartao/<token>/` continua. Cartão solto ou cancelado não abre. Erro igual se o número ou o WhatsApp não bater. Muitas tentativas travam um pouco. |
 
-**Não é loja.** Sem migration. Prova: testes do cartão 6/6 · `verify_cliente_cartao_path.py` VERIFY_OK 9 · tela no PC local. Loja continua **v27.26.282**.
+**Não é loja.** Sem migration. VERSION **27.26.292**. Prova: testes do cartão 6/6 · `verify_cliente_cartao_path.py` VERIFY_OK 9 · tela no PC local. Loja continua **v27.26.282**.
 
 ### ⏸️ Suspenso — Catálogo PDV sem baixar de novo · 20/12
 
