@@ -1744,6 +1744,16 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### 🟡 Só no teste — **DSP-PRINT-JANELA** · 21/12 · v27.26.316
+
+Na janela **A4 em pé · 4 cartões A6** e **A4 deitada · 2 cartões A5**, o botão **Imprimir** agora abre a impressão do Windows no mesmo clique. Antes esperava foto e o Chrome ignorava o print. 1 A6 já abria. Sem migrate. Folha da loja **não** gravada. Loja continua **v27.26.315**.
+
+### ✅ CHECKLIST ÚNICO — **21/12** · 🟡 só no teste · **DSP-PRINT-JANELA**
+
+| # | Pacote | Status | Migrate | Prova |
+| - | ------ | ------ | ------- | ----- |
+| 1 | **DSP-PRINT-JANELA** | 🟡 **só no teste** | **NÃO** | verify folha **48/48** · clique 4 A6 e 2 A5 → `window.print` 1× cada |
+
 ### ✅ PACOTE — **DSP-LOGO-PNG-SAVE** · **v27.26.315** · 21/12l · no ar / Live
 
 Salvar a folha do dispenser guarda a logo em PNG (fundo transparente). JPEG pintava quadrado branco. Sombra da logo na tela tirada (Chrome pintava PNG de preto). Sobre a loja **v27.26.314**. Sem merge da `teste`. Sem migrate. Folhas **não** apagadas. Banco **não** mexido. Logos já gravadas **não** recuperadas.

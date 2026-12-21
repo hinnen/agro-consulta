@@ -3380,8 +3380,13 @@ Batata-Doce</textarea>
     }
 
     function applyModelOnCard(model) {
-      if (model && model.sheet) applySheet(model.sheet);
-      if (model && model.items && window.DspLayoutEdit && window.DspLayoutEdit.applyLayout) {
+      if (!model) return;
+      var sheet = model.sheet;
+      try {
+        sheet = hydrateFolhaSheet(folhaSheetFromModel(model)) || model.sheet;
+      } catch (eH) {}
+      if (sheet) applySheet(sheet);
+      if (model.items && window.DspLayoutEdit && window.DspLayoutEdit.applyLayout) {
         window.DspLayoutEdit.applyLayout({ v: 1, items: model.items });
       } else if (window.DspLayoutEdit && window.DspLayoutEdit.resetToFlow) {
         window.DspLayoutEdit.resetToFlow();
@@ -3443,20 +3448,24 @@ Batata-Doce</textarea>
     }
 
     function clonesForChoices(choices) {
-      var folhas = loadFolhas();
       var backup = captureEditor();
       var previewClone = null;
-      if (choices.indexOf("__preview__") >= 0) previewClone = cloneLiveCard();
       var out = [];
-      choices.forEach(function (key) {
-        if (key === "__preview__") {
-          out.push(previewClone ? previewClone.cloneNode(true) : cloneLiveCard());
-          return;
-        }
-        applyModelOnCard(folhas[key]);
-        out.push(cloneLiveCard());
-      });
-      restoreEditor(backup);
+      try {
+        if (choices.indexOf("__preview__") >= 0) previewClone = cloneLiveCard();
+        choices.forEach(function (key) {
+          if (key === "__preview__") {
+            out.push(previewClone ? previewClone.cloneNode(true) : cloneLiveCard());
+            return;
+          }
+          try {
+            applyModelOnCard(folhaByName(key));
+          } catch (eApply) {}
+          out.push(cloneLiveCard());
+        });
+      } finally {
+        restoreEditor(backup);
+      }
       return out;
     }
 
@@ -3538,52 +3547,30 @@ Batata-Doce</textarea>
       return "#ffffff";
     }
 
-    function pintarFundoBranco(root, done) {
+    function pintarFundoBrancoAgora(root) {
       var imgs = Array.prototype.filter.call(
-        root.querySelectorAll(".dsp-brand-logo, .dsp-pet-img, .dsp-ing-img"),
-        function (img) { return img && img.getAttribute("src"); }
+        (root || document).querySelectorAll(".dsp-brand-logo, .dsp-pet-img, .dsp-ing-img"),
+        function (img) { return img && img.getAttribute("src") && img.complete && img.naturalWidth; }
       );
-      var left = imgs.length;
-      if (!left) { done(); return; }
-      function uma() {
-        left -= 1;
-        if (left <= 0) done();
-      }
       imgs.forEach(function (img) {
-        var fechou = false;
-        function fecha() {
-          if (fechou) return;
-          fechou = true;
-          uma();
-        }
-        function paint() {
-          try {
-            var w = img.naturalWidth;
-            var h = img.naturalHeight;
-            if (!w || !h) { fecha(); return; }
-            var c = document.createElement("canvas");
-            c.width = w;
-            c.height = h;
-            var ctx = c.getContext("2d");
-            ctx.fillStyle = corAtras(img);
-            ctx.fillRect(0, 0, w, h);
-            ctx.drawImage(img, 0, 0);
-            var url = c.toDataURL("image/png");
-            img.addEventListener("load", fecha, { once: true });
-            img.addEventListener("error", fecha, { once: true });
-            img.src = url;
-            if (img.complete) fecha();
-          } catch (e) {
-            fecha();
-          }
-        }
-        if (img.complete && img.naturalWidth) paint();
-        else if (img.complete) fecha();
-        else {
-          img.addEventListener("load", paint, { once: true });
-          img.addEventListener("error", fecha, { once: true });
-        }
+        try {
+          var w = img.naturalWidth;
+          var h = img.naturalHeight;
+          var c = document.createElement("canvas");
+          c.width = w;
+          c.height = h;
+          var ctx = c.getContext("2d");
+          ctx.fillStyle = corAtras(img);
+          ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0);
+          img.src = c.toDataURL("image/png");
+        } catch (ePaint) {}
       });
+    }
+
+    function pintarFundoBranco(root, done) {
+      pintarFundoBrancoAgora(root);
+      if (done) done();
     }
 
     function lembrarFotos(root) {
@@ -3601,52 +3588,14 @@ Batata-Doce</textarea>
       fotosParaRestaurar = [];
     }
 
-    function whenImages(root, done) {
-      var imgs = root.querySelectorAll("img");
-      var left = 0;
-      var finished = false;
-      function finish() {
-        if (finished) return;
-        left -= 1;
-        if (left <= 0) {
-          finished = true;
-          done();
-        }
-      }
-      imgs.forEach(function (img) {
-        if (img.complete) return;
-        left += 1;
-        img.addEventListener("load", finish);
-        img.addEventListener("error", finish);
-      });
-      if (!left) done();
-      else setTimeout(function () {
-        if (!finished) {
-          finished = true;
-          done();
-        }
-      }, 1600);
-    }
-
     function printChoicesNow(modo, choices) {
       clearPrintMode();
       var clones = clonesForChoices(choices);
       armPrintMode(modo);
       mountPrintSheet(modo, clones);
       var host = document.getElementById("dspPrintSheet");
-      var started = false;
-      function go() {
-        if (started) return;
-        started = true;
-        window.print();
-      }
-      whenImages(host, function () {
-        pintarFundoBranco(host, function () {
-          requestAnimationFrame(function () {
-            requestAnimationFrame(go);
-          });
-        });
-      });
+      pintarFundoBrancoAgora(host);
+      window.print();
     }
 
     function slotLabels(modo) {
@@ -3820,11 +3769,15 @@ Batata-Doce</textarea>
       if (ev.target === printModal) closePrintModal();
     });
     document.getElementById("dspPrintGo").addEventListener("click", function () {
-      if (printGo.disabled) return;
       var keys = selectedKeys();
-      var modo = printModo;
+      if (!keys.length || keys.some(function (k) { return !k; })) return;
+      var modo = printModo || "a4v";
       closePrintModal();
-      printChoicesNow(modo, keys);
+      try {
+        printChoicesNow(modo, keys);
+      } catch (eGo) {
+        try { window.print(); } catch (eP2) {}
+      }
     });
     window.addEventListener("afterprint", function () {
       clearPrintMode();
