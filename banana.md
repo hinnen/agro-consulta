@@ -562,7 +562,7 @@ Mesma raiz `48900774` → **mesmo certificado A1 + mesmo CSC**. Cupom segue o **
 - `**editado_local=True` nÃ£o Ã© sobrescrito** na sync.
 - PDV lista/busca clientes **sÃ³ no Agro** (`api/listar-clientes/`, `api/buscar-clientes/`).
 - **Cartão do cliente (16/11, `teste`):** folha no menu do caixa. Código `981` no leitor. QR abre `/cartao/<token>/`. Um cartão novo cancela o anterior.
-- **Fidelidade sem QR (21/12, `teste`):** o cliente abre `https://www.sistvale.com.br/fidelidade/`, digita o número do cartão (ex. 00351) e o WhatsApp do cadastro. O QR antigo continua abrindo. Cartão em branco ou cancelado não entra.
+- **Fidelidade sem QR (21/12, pronto para envio):** o cliente abre `https://www.sistvale.com.br/fidelidade/`, digita o número do cartão e o WhatsApp do cadastro. O QR antigo continua abrindo. Ainda não está na loja.
 - **Editar cadastro (PDV):** modal sem scroll; telefone duplicado = popup no meio (abrir o outro ou **limpar o número** dali, com PIN) — overlay acao **z 250** acima do EDITAR **240** (`CLI-DUP-TEL-Z` · 10/09). **Excluir** (bloqueia fiado em aberto e vínculo RH) + transferir cashback/vale. **Vale crédito:** clicar no saldo ou no cadastro — pagar (entra no caixa) ou manual (sem caixa). Log em `ClienteAgroEventoAgro`. Mesmas ações em `/clientes/…/editar/` — layout largo alinhado ao PDV (`CLI-FORM-PDV-LAYOUT`).
 - IDs Mongo no JSON viram `local:{pk}` para nÃ£o mandar ObjectId ao ERP.
 - Contexto antigo detalhado: `docs/CONTEXTO_SESSAO_CLIENTES_PDV.md`.
@@ -1741,13 +1741,20 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 🟡 Só no teste — Fidelidade sem QR · 21/12
+### 🟢 CHECKLIST ÚNICO — **21/12** · **FIDELIDADE-SEM-QR** · pronto para envio à produção
 
-| Pacote | Status | Migrate | O quê |
-| ------ | ------ | ------- | ----- |
-| **FIDELIDADE-SEM-QR** | 🟡 **só no teste** | **NÃO** | Página `/fidelidade/`: número do cartão + WhatsApp do cadastro. Depois entra na mesma tela do QR. `/cartao/` vai para `/fidelidade/`. QR já impresso em `/cartao/<token>/` continua. Cartão solto ou cancelado não abre. Erro igual se o número ou o WhatsApp não bater. Muitas tentativas travam um pouco. |
+| # | Pacote | Status | Migrate | Prova |
+| - | ------ | ------ | ------- | ----- |
+| 1 | **FIDELIDADE-SEM-QR** | 🟢 Pronto | **NÃO** | testes 6/6 · VERIFY_OK 9 · tela no PC |
 
-**Não é loja.** Sem migration. VERSION **27.26.292**. Prova: testes do cartão 6/6 · `verify_cliente_cartao_path.py` VERIFY_OK 9 · tela no PC local. Loja continua **v27.26.282**.
+`/fidelidade/` abre com o número do cartão e o WhatsApp. O QR já impresso em `/cartao/<token>/` continua. Cartão em branco ou cancelado não abre. Sem merge do resto do `teste`. Loja hoje **v27.26.282** @ `4c7cd32d`. **Não** sobe sem frase + senha.
+
+| Campo | Valor |
+| ----- | ----- |
+| **VERSION** | **27.26.293** |
+| **Corte** | `8be0b672` sobre `4c7cd32d` |
+| **Preparo** | `./scripts/prep_fidelidade_2112.sh` |
+| **Volta, se subir** | `git push origin 4c7cd32d:producao` · `docs/ROLLBACK-FIDELIDADE-SEM-QR-2112.md` |
 
 ### ⏸️ Suspenso — Catálogo PDV sem baixar de novo · 20/12
 

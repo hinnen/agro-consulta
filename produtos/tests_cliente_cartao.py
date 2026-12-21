@@ -201,3 +201,9 @@ class CartaoFluxoTest(TestCase):
             {"numero": numero_curto(novo.codigo), "whatsapp": "13999998888"},
         )
         self.assertContains(travou, "Muitas tentativas")
+        outro = self.client.post(
+            "/fidelidade/",
+            {"numero": numero_curto(novo.codigo), "whatsapp": "13999998888"},
+            HTTP_CF_CONNECTING_IP="203.0.113.10",
+        )
+        self.assertEqual(outro.status_code, 302)

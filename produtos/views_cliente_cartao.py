@@ -184,9 +184,26 @@ def _zap_loja(texto: str) -> str:
     return "https://wa.me/" + (wa + "?" if wa else "?") + "text=" + quote(texto)
 
 
+def _ip_entrada(request) -> str:
+    """Na loja o pedido passa pela Cloudflare. Sem isso, todo mundo cairia no mesmo limite."""
+    import ipaddress
+
+    candidatos = (
+        request.META.get("HTTP_CF_CONNECTING_IP") or "",
+        (request.META.get("HTTP_X_FORWARDED_FOR") or "").split(",")[0],
+        request.META.get("REMOTE_ADDR") or "",
+    )
+    for bruto in candidatos:
+        ip = bruto.strip()
+        try:
+            return str(ipaddress.ip_address(ip))
+        except ValueError:
+            continue
+    return "desconhecido"
+
+
 def _chave_tentativa(request) -> str:
-    ip = (request.META.get("REMOTE_ADDR") or "desconhecido").strip() or "desconhecido"
-    return f"cartao-entrada:{ip}"
+    return f"cartao-entrada:{_ip_entrada(request)}"
 
 
 def _entrada_bloqueada(request) -> bool:
