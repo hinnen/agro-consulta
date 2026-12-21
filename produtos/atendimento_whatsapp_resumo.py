@@ -44,10 +44,15 @@ def texto_duracao(segundos) -> str:
 
 
 def _humanas():
-    return WhatsAppMensagemAgro.objects.filter(
-        direcao=WhatsAppMensagemAgro.DIRECAO_OUT,
-        apagada=False,
-    ).exclude(tipo_midia__in=["recado", "reaction"])
+    return (
+        WhatsAppMensagemAgro.objects.filter(
+            direcao=WhatsAppMensagemAgro.DIRECAO_OUT,
+            apagada=False,
+            pendente_envio=False,
+        )
+        .exclude(tipo_midia__in=["recado", "reaction"])
+        .exclude(erro_envio__gt="")
+    )
 
 
 def resumo_lojas(codigo: str) -> dict:

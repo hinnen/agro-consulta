@@ -3609,8 +3609,9 @@ def _enfileirar_saida(
         conversa.ultima_em = agora
         campos = ["ultima_preview", "ultima_em"]
         if direcao == WhatsAppMensagemAgro.DIRECAO_OUT:
-            conversa.aguardando_loja = False
-            campos.append("aguardando_loja")
+            if ja_enviado:
+                conversa.aguardando_loja = False
+                campos.append("aguardando_loja")
             campos.extend(
                 _marcar_ultima_saida(conversa, direcao=direcao, ack=ack_lista, zerar_nao_lidas=True)
             )
@@ -3623,7 +3624,11 @@ def _enfileirar_saida(
                 _marcar_ultima_saida(conversa, direcao=direcao, ack=ack_lista, zerar_nao_lidas=False)
             )
         conversa.save(update_fields=campos)
-    elif direcao == WhatsAppMensagemAgro.DIRECAO_OUT and (tipo_midia or "").strip().lower() != "reaction":
+    elif (
+        direcao == WhatsAppMensagemAgro.DIRECAO_OUT
+        and (tipo_midia or "").strip().lower() != "reaction"
+        and ja_enviado
+    ):
         conversa.aguardando_loja = False
         conversa.save(update_fields=["aguardando_loja"])
     if not ja_enviado:
@@ -4201,10 +4206,11 @@ def processar_entrada(
             .first()
         )
         if pend is not None:
-            if wa and not (pend.wa_id or "").strip():
+            if pend.pendente_envio:
+                marcar_enviadas([pend.pk], wa_id=wa or "", ack=2)
+            elif wa and not (pend.wa_id or "").strip():
                 pend.wa_id = wa
-                pend.pendente_envio = False
-                pend.save(update_fields=["wa_id", "pendente_envio"])
+                pend.save(update_fields=["wa_id"])
             return None, "duplicada"
     elif de_mim and not historico:
         corte = timezone.now() - timedelta(seconds=45)
@@ -5722,6 +5728,34 @@ def listar_fotos_pendentes(*, limit: int = 25) -> list[dict]:
     return saida
 
 
+def _fechar_espera_envio_confirmado(msgs: list[WhatsAppMensagemAgro]) -> None:
+    """A conversa só sai de A responder depois que o envio da loja foi aceito."""
+    ignorar = {"reaction", "recado"}
+    for m in msgs:
+        if m.direcao != WhatsAppMensagemAgro.DIRECAO_OUT:
+            continue
+        if (m.tipo_midia or "").strip().lower() in ignorar:
+            continue
+        conv = WhatsAppConversaAgro.objects.filter(pk=m.conversa_id).first()
+        if conv is None or conv.arquivada:
+            continue
+        pergunta_depois = (
+            WhatsAppMensagemAgro.objects.filter(
+                conversa_id=conv.pk,
+                direcao=WhatsAppMensagemAgro.DIRECAO_IN,
+                apagada=False,
+                criado_em__gt=m.criado_em,
+            )
+            .exclude(tipo_midia__in=list(ignorar))
+            .exists()
+        )
+        campos = _marcar_ultima_saida(conv, direcao=m.direcao, ack=1, zerar_nao_lidas=True)
+        if not pergunta_depois and conv.aguardando_loja:
+            conv.aguardando_loja = False
+            campos.append("aguardando_loja")
+        conv.save(update_fields=campos)
+
+
 def marcar_enviadas(ids: list[int], *, erro: str = "", wa_id: str = "", ack: int = 1) -> int:
     if not ids:
         return 0
@@ -5732,6 +5766,11 @@ def marcar_enviadas(ids: list[int], *, erro: str = "", wa_id: str = "", ack: int
             erro_envio=str(erro)[:200],
             liberar_envio_em=agora + timedelta(seconds=5),
         )
+    pendentes = list(
+        WhatsAppMensagemAgro.objects.filter(id__in=ids, pendente_envio=True).only(
+            "id", "conversa_id", "direcao", "tipo_midia", "criado_em"
+        )
+    )
     campos = {
         "pendente_envio": False,
         "enviado_em": agora,
@@ -5742,7 +5781,10 @@ def marcar_enviadas(ids: list[int], *, erro: str = "", wa_id: str = "", ack: int
     wid = (wa_id or "").strip()[:80]
     if wid and len(ids) == 1:
         campos["wa_id"] = wid
-    return WhatsAppMensagemAgro.objects.filter(id__in=ids, pendente_envio=True).update(**campos)
+    n = WhatsAppMensagemAgro.objects.filter(id__in=ids, pendente_envio=True).update(**campos)
+    if n:
+        _fechar_espera_envio_confirmado(pendentes)
+    return n
 
 
 def marcar_lidas(conversa_id: int) -> None:

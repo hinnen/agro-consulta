@@ -1299,6 +1299,11 @@ Rotas: `backup-completo.xlsx` Â· `backup-abertos.zip` Â· `congelamento-statu
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### Zap ensaio — envio só conta depois de sair · 21/12/2026
+
+- Só `zap-teste`, pasta do ensaio. Resposta da loja só tira a conversa de A responder e só entra no painel depois que o envio foi aceito. Falha da ponte mostra «não saiu», mantém a espera e não melhora a média. Confirmação atrasada depois de pergunta nova não fecha a fila. Som, junção por nome e texto repetido após resolver não foram mexidos.
+- 8011 religada ~10:09 pelo lançador do ensaio. Link `https://wa-teste.zapsistvale.online` saúde 200. Teste curto isolado passou. Chrome logado abriu a tela; não houve envio real nem falha forçada na tela. Sem ponte, QR, loja ou PC2.
+
 ### Zap ensaio — som só no aviso e nome sem junção · 21/12/2026
 
 - Só `zap-teste`, pasta do ensaio. O botão Centro/Vila/Todas do som não reordena nem esconde conversa em A responder. Continua volume, silenciar e o som da loja escolhida. Nome parecido não une conversa, destino nem fiado. Vínculo confiável de telefone/`@lid`/mapa do PC continua.

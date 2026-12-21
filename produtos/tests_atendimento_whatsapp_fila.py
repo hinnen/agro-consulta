@@ -208,6 +208,9 @@ class FilaCompartilhadaTests(TestCase):
         c.refresh_from_db()
         self.assertEqual(c.loja, "vila")
         self.assertEqual(m.conversa.loja, "vila")
+        self.assertTrue(c.aguardando_loja)
+        wa.marcar_enviadas([m.pk], wa_id="fila-vila-1")
+        c.refresh_from_db()
         self.assertFalse(c.aguardando_loja)
         self.assertEqual(list(Mensagem.objects.filter(conversa=c).values_list("texto", flat=True)), ["Bom dia"])
 
@@ -218,12 +221,14 @@ class FilaCompartilhadaTests(TestCase):
         c = self.criar("pendente", 300)
         wa.arquivar_conversa(c.pk, sync_zap=False)
         with patch.object(wa, "pedir_arquivar_zap") as pedido:
-            _, erro = wa.enviar_loja(conversa_id=c.pk, texto="Bom dia", loja_painel="centro")
+            m, erro = wa.enviar_loja(conversa_id=c.pk, texto="Bom dia", loja_painel="centro")
             self.assertFalse(erro)
             pedido.assert_called_once_with(c.pk, arquivar=False)
         c.refresh_from_db()
         self.assertFalse(c.arquivada)
         self.assertEqual(c.loja, "centro")
+        wa.marcar_enviadas([m.pk], wa_id="fila-centro-1")
+        c.refresh_from_db()
         self.assertFalse(c.aguardando_loja)
 
     def test_dois_atendentes_sinal_visivel_so_na_conversa_certa(self):

@@ -1157,7 +1157,13 @@ class ChamarHistoricoWhatsAppTests(TestCase):
         conv.refresh_from_db()
         self.assertTrue(conv.aguardando_loja)
         marcar_lidas(conv.pk)
-        enviar_loja(conversa_id=conv.pk, texto="Já te ajudo", autor="Loja")
+        msg, err_env = enviar_loja(conversa_id=conv.pk, texto="Já te ajudo", autor="Loja")
+        self.assertEqual(err_env, "")
+        conv.refresh_from_db()
+        self.assertTrue(conv.aguardando_loja)
+        from produtos.atendimento_whatsapp_util import marcar_enviadas
+
+        marcar_enviadas([msg.pk], wa_id="ag-out-1")
         conv.refresh_from_db()
         self.assertFalse(conv.aguardando_loja)
         self.assertEqual(serializar_conversa(conv)["status"], "ok")
@@ -1191,9 +1197,13 @@ class ChamarHistoricoWhatsAppTests(TestCase):
         self.assertEqual(conv.nao_lidas, 1)
         self.assertTrue(conv.aguardando_loja)
         # Já respondida: não-lida não volta pra Esperando
-        from produtos.atendimento_whatsapp_util import enviar_loja
+        from produtos.atendimento_whatsapp_util import enviar_loja, marcar_enviadas
 
-        enviar_loja(conversa_id=conv.pk, texto="Respondi", autor="Loja")
+        msg, err_env = enviar_loja(conversa_id=conv.pk, texto="Respondi", autor="Loja")
+        self.assertEqual(err_env, "")
+        conv.refresh_from_db()
+        self.assertTrue(conv.aguardando_loja)
+        marcar_enviadas([msg.pk], wa_id="esp-out-1")
         conv.refresh_from_db()
         self.assertFalse(conv.aguardando_loja)
         marcar_nao_lida(conv.pk)
@@ -1394,7 +1404,7 @@ class ArquivoConversaTests(TestCase):
         self.assertFalse(conv.arquivada)
 
     def test_espera_junta_quem_nao_foi_respondido(self):
-        from produtos.atendimento_whatsapp_util import enviar_loja, listar_conversas
+        from produtos.atendimento_whatsapp_util import enviar_loja, listar_conversas, marcar_enviadas
 
         processar_entrada(jid="5513999222001@s.whatsapp.net", texto="oi", nome="Sem loja")
         processar_entrada(jid="5513999222002@s.whatsapp.net", texto="2", nome="Vila espera")
@@ -1402,12 +1412,85 @@ class ArquivoConversaTests(TestCase):
         sem = WhatsAppConversaAgro.objects.get(telefone="5513999222001")
         vila = WhatsAppConversaAgro.objects.get(telefone="5513999222002")
         centro = WhatsAppConversaAgro.objects.get(telefone="5513999222003")
-        enviar_loja(conversa_id=centro.pk, texto="já vi", autor="Loja")
+        msg, err_env = enviar_loja(conversa_id=centro.pk, texto="já vi", autor="Loja")
+        self.assertEqual(err_env, "")
+        marcar_enviadas([msg.pk], wa_id="esp-centro-1")
         ids = {c["id"] for c in listar_conversas(loja="espera")}
         self.assertIn(sem.pk, ids)
         self.assertIn(vila.pk, ids)
         self.assertNotIn(centro.pk, ids)
         self.assertIn(vila.pk, {c["id"] for c in listar_conversas(loja="vila")})
+
+    def test_envio_falho_nao_conta_como_respondido(self):
+        from produtos.atendimento_whatsapp_resumo import resumo_lojas
+        from produtos.atendimento_whatsapp_util import (
+            enviar_loja,
+            listar_conversas,
+            marcar_enviadas,
+            serializar_mensagem,
+        )
+
+        processar_entrada(jid="5513999333001@s.whatsapp.net", texto="preciso de ração", wa_id="falha-1")
+        conv = WhatsAppConversaAgro.objects.get()
+        conv.loja = WhatsAppConversaAgro.LOJA_VILA
+        conv.save(update_fields=["loja"])
+        desde = (conv.extras or {}).get("fila_desde")
+        msg, err = enviar_loja(conversa_id=conv.pk, texto="já separo", autor="Loja")
+        self.assertEqual(err, "")
+        conv.refresh_from_db()
+        self.assertTrue(conv.aguardando_loja)
+        self.assertEqual((conv.extras or {}).get("fila_desde"), desde)
+        marcar_enviadas([msg.pk], erro="ponte caiu")
+        msg.refresh_from_db()
+        conv.refresh_from_db()
+        self.assertTrue(msg.pendente_envio)
+        self.assertEqual(msg.erro_envio, "ponte caiu")
+        self.assertTrue(conv.aguardando_loja)
+        self.assertIn(conv.pk, {c["id"] for c in listar_conversas(loja="espera")})
+        visto = serializar_mensagem(msg)
+        self.assertTrue(visto["pendente"])
+        self.assertEqual(visto["erro"], "ponte caiu")
+        painel = resumo_lojas("hoje")["lojas"][1]
+        self.assertEqual(painel["respondidos"], 0)
+        self.assertFalse(painel["tem_amostra"])
+        processar_entrada(jid="5513999333001@s.whatsapp.net", texto="e o preço?", wa_id="falha-2")
+        conv.refresh_from_db()
+        self.assertTrue(conv.aguardando_loja)
+        self.assertEqual((conv.extras or {}).get("fila_desde"), desde)
+        marcar_enviadas([msg.pk], wa_id="falha-ok-1")
+        conv.refresh_from_db()
+        self.assertTrue(conv.aguardando_loja)
+        msg2, err2 = enviar_loja(conversa_id=conv.pk, texto="o preço é esse", autor="Loja")
+        self.assertEqual(err2, "")
+        marcar_enviadas([msg2.pk], wa_id="falha-ok-2")
+        conv.refresh_from_db()
+        self.assertFalse(conv.aguardando_loja)
+        painel = resumo_lojas("hoje")["lojas"][1]
+        self.assertEqual(painel["respondidos"], 1)
+        processar_entrada(jid="5513999333001@s.whatsapp.net", texto="manda foto", wa_id="falha-3")
+        conv.refresh_from_db()
+        self.assertTrue(conv.aguardando_loja)
+        foto, err3 = enviar_loja(
+            conversa_id=conv.pk,
+            texto="",
+            autor="Loja",
+            tipo_midia="image",
+            midia_b64="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=",
+        )
+        self.assertEqual(err3, "")
+        conv.refresh_from_db()
+        self.assertTrue(conv.aguardando_loja)
+        processar_entrada(
+            jid="5513999333001@s.whatsapp.net",
+            texto="[imagem]",
+            de_mim=True,
+            wa_id="falha-foto-1",
+            tipo_midia="image",
+        )
+        foto.refresh_from_db()
+        conv.refresh_from_db()
+        self.assertFalse(foto.pendente_envio)
+        self.assertFalse(conv.aguardando_loja)
 
     def test_arquivo_auto_default_off(self):
         self.assertFalse(BOT_DEFAULT.get("arquivo_auto_ligado"))

@@ -1560,7 +1560,7 @@
   function ackHtml(m) {
     if (m.direcao !== 'out' && m.direcao !== 'bot') return '';
     if (m.apagada) return '';
-    if (m.erro && !m.pendente) {
+    if (m.erro) {
       return '<span class="wa-ack is-fail" title="' + escapeHtml(m.erro) + '">não saiu</span>';
     }
     var n = Number(m.ack || 0);
