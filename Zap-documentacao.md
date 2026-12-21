@@ -6,6 +6,8 @@ Vale no Cursor da nuvem e no Cursor instalado. Renan chama o detalhe com `@Zap-d
 
 Atualizado **21/12/2026**.
 
+21/12: PC2 em `8d370493`, correção do ensaio `030700bf`. A nota da passagem aparece dentro da conversa, no momento da passagem. A prévia da lista mostra a última mensagem. Só os 5 arquivos desse pacote. Sem migrate. Django reiniciado (`--noreload`) no `agro_wa`. healthz 200. Tela de entrar abre. Ponte não mexida. Ensaio do PC Renan não mexido. Rollback: `c228bcdc`.
+
 21/12: PC2 em `1d6cb81e`, código do ensaio `90de8de5`. Subiu fila A responder, horários do expediente, som só no aviso, junção sem nome parecido, conversa só conta respondida depois do envio, e texto igual depois de resolver reabre. Sem migrate. Django reiniciado (`--noreload`) no `agro_wa`. healthz 200. Login da tela continuou. Ponte não mexida. Ensaio do PC Renan não mexido. Ficou de fora o lançador do ensaio e o `index.js` da ponte. Rollback: `c787acbe`.
 
 20/12: PC2 em `a59a80e1`, foto de perfil. Quando chega ou sai mensagem, o Zap busca e guarda a foto, uma por vez. A tela só mostra o arquivo local. Se o arquivo sumiu, a próxima mensagem pede de novo. A busca e a lista não pedem foto. Sem lote. Conferência da meia-noite não religada. Sem migrate. Modelo de áudio já estava no disco; não baixou de novo. Django reiniciado (`--noreload`). healthz 200. Ponte não mexida. Ficou de fora o que é só do ensaio. Rollback: `f0fbe299`.

@@ -744,6 +744,7 @@ Env opcional: `AGRO_NOVO_PRODUTO_COD_MIN` (piso da sequÃªncia; padrÃ£o **401
 ### 4.16 WhatsApp lojas (`/atendimento-whatsapp/`)
 
 - Uso próprio · **QR no celular** (não API Meta) · 1 número · bot pergunta **Centro ou Vila** · duas filas no Agro.
+- **21/12 na loja (`8d370493`):** nota da passagem dentro da conversa, no momento certo; prévia da lista mostra a última mensagem. Sem migrate. Ponte não mexida.
 - **21/12 na loja (`1d6cb81e`):** fila A responder, horários do expediente, som só no aviso, sem juntar por nome parecido, envio só conta depois de sair, texto igual depois de resolver reabre. Sem migrate. Ponte não mexida.
 - **20/12 na loja (`a59a80e1`):** foto de perfil quando chega ou sai mensagem, uma por vez. Tela só com o arquivo guardado. Se o arquivo sumiu, pede de novo. Sem lote. Ponte não mexida.
 - **19/12 na loja:** citação, reação, figurinha, prévia, recibo e transcrição do pacote `bc056182`. Sem migrate. Ponte não mexida.
@@ -1299,6 +1300,20 @@ Rotas: `backup-completo.xlsx` Â· `backup-abertos.zip` Â· `congelamento-statu
 ---
 
 ## CHECKPOINT DE ATUALIZAÇÃO
+
+### Zap loja — nota da passagem · ✅ Live · 21/12/2026
+
+| | |
+|---|---|
+| **Onde** | PC2-Centro · branch `whatsapp` · `C:\AgroWhatsApp\repo`. |
+| **Autorizado** | «pode mudar o Zap» + senha na mesma conversa. |
+| **Pacote** | Só a correção do ensaio `030700bf`: nota dentro da conversa no momento da passagem; prévia da lista com a última mensagem. 5 arquivos. |
+| **Commit** | `8d370493` sobre `c228bcdc`. Sem migrate. VERSION `27.26.86`. |
+| **Parado** | receptor 8791 → Django 8000 parado → collectstatic → Django `--noreload` → healthz ok. Ponte pid 3104 intacta. |
+| **Smoke** | healthz local e público 200 · `/entrar/` local e público 200 · JS novo no ar. |
+| **Login** | Banco `agro_wa`. Usuários `gmagromais` e `renan` no banco. Sem arquivo temporário. Ponte intacta. |
+| **Ficou de fora** | resto do ensaio · ponte `index.js` · ensaio do PC Renan. |
+| **Rollback** | `c228bcdc`. |
 
 ### Zap loja — fila, horário, som, junção e envio · ✅ Live · 21/12/2026
 
