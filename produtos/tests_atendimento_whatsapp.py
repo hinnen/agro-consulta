@@ -1374,6 +1374,33 @@ class ArquivoConversaTests(TestCase):
         self.assertFalse(conv.arquivada)
         self.assertIn(conv.pk, {c["id"] for c in listar_conversas(loja="vila")})
 
+    def test_mesmo_texto_apos_resolver_reabre(self):
+        from produtos.atendimento_whatsapp_util import arquivar_conversa, listar_conversas
+
+        processar_entrada(jid="5513999111099@s.whatsapp.net", texto="tem racao?", wa_id="reabre-igual-1")
+        conv = WhatsAppConversaAgro.objects.get(telefone="5513999111099")
+        arquivar_conversa(conv.pk, operador="Loja", sync_zap=False)
+        conv.refresh_from_db()
+        self.assertTrue(conv.arquivada)
+        m2, err2 = processar_entrada(
+            jid="5513999111099@s.whatsapp.net", texto="tem racao?", wa_id="reabre-igual-2"
+        )
+        self.assertEqual(err2, "")
+        self.assertIsNotNone(m2)
+        conv.refresh_from_db()
+        self.assertFalse(conv.arquivada)
+        self.assertTrue(conv.aguardando_loja)
+        self.assertIn(conv.pk, {c["id"] for c in listar_conversas(loja="espera")})
+        m3, err3 = processar_entrada(
+            jid="5513999111099@s.whatsapp.net", texto="tem racao?", wa_id="reabre-igual-2"
+        )
+        self.assertEqual(err3, "duplicada")
+        self.assertIsNone(m3)
+        self.assertEqual(
+            WhatsAppMensagemAgro.objects.filter(conversa=conv, texto="tem racao?", direcao="in").count(),
+            2,
+        )
+
     def test_msg_loja_celular_desarquiva(self):
         """Eco fromMe (oficial/celular) também tira de Resolvidas."""
         from produtos.atendimento_whatsapp_util import arquivar_conversa, listar_conversas

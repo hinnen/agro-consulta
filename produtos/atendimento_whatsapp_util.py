@@ -4241,7 +4241,13 @@ def processar_entrada(
 
     # Corrida notify×append / duas pontes: mesma msg com wa_id diferente é raro;
     # mesma conversa+texto+direção em ~4s = eco. Foto e áudio repetem o texto curto.
-    if not historico and t and tipo_n not in ("image", "audio", "sticker"):
+    # Conversa resolvida: texto igual do cliente é mensagem nova e reabre.
+    if (
+        not historico
+        and t
+        and tipo_n not in ("image", "audio", "sticker")
+        and not (conv.arquivada and not de_mim)
+    ):
         corte_eco = timezone.now() - timedelta(seconds=4)
         eco_vivo = WhatsAppMensagemAgro.objects.filter(
             conversa=conv,

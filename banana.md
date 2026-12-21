@@ -1299,6 +1299,11 @@ Rotas: `backup-completo.xlsx` Â· `backup-abertos.zip` Â· `congelamento-statu
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### Zap ensaio — texto igual depois de resolver reabre · 21/12/2026
+
+- Só `zap-teste`, pasta do ensaio. Depois de resolver, mensagem nova do cliente reabre a conversa mesmo com o mesmo texto. A mesma mensagem continua sem duplicar. Som, junção por nome e a conta do envio não foram desfeitos.
+- 8011 religada ~10:11 pelo lançador do ensaio. Link `https://wa-teste.zapsistvale.online` saúde 200. Teste curto isolado passou. Sem ponte, QR, loja ou PC2.
+
 ### Zap ensaio — envio só conta depois de sair · 21/12/2026
 
 - Só `zap-teste`, pasta do ensaio. Resposta da loja só tira a conversa de A responder e só entra no painel depois que o envio foi aceito. Falha da ponte mostra «não saiu», mantém a espera e não melhora a média. Confirmação atrasada depois de pergunta nova não fecha a fila. Som, junção por nome e texto repetido após resolver não foram mexidos.
