@@ -1,6 +1,6 @@
 # BANANA ROTEIRO — ler isto **antes** do `banana.md`
 
-**Só no teste (21/12 · dispenser pet/ing):** save do pet em PNG (sem fundo preto); clique da Pronta troca o ingrediente da folha. Sem migrate. Loja continua **v27.26.306**. Ver CHECKPOINT.
+**No ar (21/12f · v27.26.307):** dispenser — pet em PNG no save + clique da Pronta troca o ingrediente. Corte `8ca41f84` sobre `1655c3c1`. Render `dep-dckl2rks728c73d51iag` Live **13:19 (São Paulo)**. Sem migrate. `/healthz` 200. PDV **v27.26.307**. Volta `1655c3c1`. Ver CHECKPOINT.
 
 **No ar (21/12e · v27.26.306):** dispenser — clique da pronta busca a foto do bicho pelo ID. Corte `1655c3c1` sobre `9af8d785`. Render `dep-dckk2g0u01pc73fftt6g` Live **12:11 (São Paulo)**. Sem migrate. `/healthz` 200. PDV **v27.26.306**. Volta `9af8d785`. Ver CHECKPOINT.
 

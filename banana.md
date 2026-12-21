@@ -571,7 +571,7 @@ Mesma raiz `48900774` → **mesmo certificado A1 + mesmo CSC**. Cupom segue o **
 
 ### 4.6 Cadastro / gestÃ£o de produtos
 
-- **Etiquetas `/produtos/etiquetas/`:** presets = **Postgres**. **Impressão direta** (`ETQ-PRINT-DIRETO` Live v26.35 + mapa Elgin `ETQ-PRINT-ELGIN-MAP` Live v26.40): 2 filas 40×40/50×30. **Botão Dispenser** (pronto para envio, ainda não na loja): abre `/interno/dispenser-a6/`.
+- **Etiquetas `/produtos/etiquetas/`:** presets = **Postgres**. **Impressão direta** (`ETQ-PRINT-DIRETO` Live v26.35 + mapa Elgin `ETQ-PRINT-ELGIN-MAP` Live v26.40): 2 filas 40×40/50×30. **Botão Dispenser** (no ar): abre `/interno/dispenser-a6/`.
 - **Presets espelho gestão×PDV (`ETQ-PRESET-ESPELHO` · 05/10):** cadastro ERP, entrada NF e PDV passam a **puxar a API** ao abrir o dropdown (antes gestão/NF ficavam só no Chrome). Fila já puxava. Mudou num PC/tela → todos veem a mesma lista.
 - **Presets nota = fila (`ETQ-PRESET-NF-MEM` · 07/10 · v26.58):** se o Chrome estiver cheio, a nota não volta aos 4 padrões — usa memória/API; sobe preset que ainda estava só no PC; `?v=34`.
 
@@ -1743,15 +1743,23 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 🟡 Só no teste — Dispenser pet PNG + ingrediente no clique · 21/12 · **DSP-PET-PNG-ING-CLIQUE**
+### ✅ PACOTE — **DSP-PET-PNG-ING-CLIQUE** · **v27.26.307** · 21/12f · no ar / Live
 
-| Pacote | Status | Migrate | O quê |
-| ------ | ------ | ------- | ----- |
-| **DSP-PET-PNG-ING-CLIQUE** | 🟡 **só no teste** | **NÃO** | Ao salvar, foto do pet fica PNG (fundo transparente, sem JPEG preto). Clique da Pronta reaplica o ingrediente daquela folha, como já faz com o bicho. Sem migrate. Sem folha da loja. Loja **não** mudou. |
+Ao salvar, foto do pet fica PNG (fundo transparente). Clique da Pronta reaplica o ingrediente daquela folha. Sobre a loja **v27.26.306**. Sem merge da `teste`. Sem migrate. Folhas **não** apagadas. Banco de produtos **não** mexido.
 
-**Prova nesta máquina:** verify folha **39/39** · clique **OK** (peixe+ing) · Chrome local: pet PNG alpha 0 no xadrez; Folha A peixe / Folha B carne. Django da loja **não** usado.
+### ✅ CHECKLIST ÚNICO — **21/12f** · no ar / Live · **v27.26.307** @ `8ca41f84`
 
-**Não é loja.** Sem push `producao`. Sem escrita no banco da loja.
+| # | Pacote | Status | Migrate | Prova |
+| - | ------ | ------- | ------- | ----- |
+| 1 | **DSP-PET-PNG-ING-CLIQUE** | ✅ **no ar / Live** | **NÃO** | corte = 8aed6bcc sem banana · `/healthz` 200 · `/pdv/` **v27.26.307** |
+
+**Live** `8ca41f84` sobre `1655c3c1` (**v27.26.306**) · VERSION **27.26.307** · Render `dep-dckl2rks728c73d51iag` **13:19 (São Paulo)**. Sem migrate. Sem merge `teste`. `/healthz` 200 `ok` em `www.sistvale.com.br` e `agro-consulta.onrender.com`. `/pdv/` e `/consulta/` **v27.26.307**.
+
+**Checkpoint de volta:** `1655c3c1` (v27.26.306). Volta: `git push origin 1655c3c1:producao`.
+
+**Corte:** `8ca41f842b9403cbf67293a884e41f6163abd41e` (parent `1655c3c1`). Mesmo ajuste do `8aed6bcc` na `teste`, sem o resto da `teste`. Diff vs loja: VERSION, `dispenser_a6_studio.html`, `tests_dispenser_prontas_loja.py`, `verify_dsp_impressao_folha_path.py`, `verify_dsp_prontas_loja_click.py`.
+
+**Não vi:** PC da loja / Ctrl+F5 na loja · impressora · save do pet PNG · clique do ingrediente nas Prontas no Chrome da loja.
 
 ### ✅ PACOTE — **DSP-PRONTAS-PET-GET** · **v27.26.306** · 21/12e · no ar / Live
 
