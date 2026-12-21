@@ -327,6 +327,17 @@
     });
   }
 
+  function getMidia(tipo, itemId) {
+    var q =
+      "/interno/dispenser-a6/api/midia/?tipo=" +
+      encodeURIComponent(tipo || "") +
+      "&item_id=" +
+      encodeURIComponent(itemId || "");
+    return api(q, { method: "GET" }).then(function (j) {
+      return j && j.item ? j.item : null;
+    });
+  }
+
   function deleteMidia(tipo, itemId) {
     var q =
       "/interno/dispenser-a6/api/midia/?tipo=" +
@@ -392,6 +403,7 @@
     KEYS: KEYS,
     getBiblioteca: getBiblioteca,
     upsertMidia: upsertMidia,
+    getMidia: getMidia,
     deleteMidia: deleteMidia,
     upsertDocumento: upsertDocumento,
     deleteDocumento: deleteDocumento,

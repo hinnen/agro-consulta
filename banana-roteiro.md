@@ -1,5 +1,7 @@
 # BANANA ROTEIRO — ler isto **antes** do `banana.md`
 
+**Só no teste (21/12e):** dispenser — clique da pronta busca a foto do bicho pelo ID (não fica o cachorro padrão). Loja continua **v27.26.305**. Sem migrate. Sem push `producao`. Ver CHECKPOINT.
+
 **No ar (21/12d · v27.26.305):** trava de código repetido + clique das Prontas pelo ID. Corte `9af8d785` sobre `ee51b9fc`. Render `dep-dckjn8om7kps73au044g` Live **11:47 (São Paulo)**. Sem migrate. `/healthz` 200. PDV **v27.26.305**. Volta `ee51b9fc`. Ver CHECKPOINT.
 
 **Loja dados (21/12d):** 6 barras órfãs saíram da linha sem cadastro; shampoo 950 virou barra extra do cadastro GM9503. Sem juntar os 15 GM. Sem zerar estoque. Ver CHECKPOINT.

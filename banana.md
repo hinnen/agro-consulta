@@ -1743,6 +1743,18 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### 🟡 só no teste — **21/12e** · **DSP-PRONTAS-PET-GET** · foto do bicho pelo ID
+
+Clique da pronta busca a foto do bicho **uma a uma** pelo ID (`GET /midia/`). Na loja o JSON da folha não tem a foto; a lista grande às vezes não deixa a foto na RAM e o círculo ficava no cachorro padrão. Sem migrate. Loja **não mudou** (v27.26.305). Folhas **não** apagadas.
+
+### 🟡 CHECKLIST ÚNICO — **21/12e** · só no teste
+
+| # | Pacote | Status | Migrate | Prova |
+| - | ------ | ------ | ------- | ----- |
+| 1 | **DSP-PRONTAS-PET-GET** | 🟡 **só no teste** | **NÃO** | verify **36/36** · RAM de pets vazia · LUCKCAT gato persa → ESTIMACAO golden |
+
+**Não vi:** PC da loja / Ctrl+F5 na loja.
+
 ### ✅ PACOTE — **CAD-CODIGOS + DSP-PRONTAS-ID** · **v27.26.305** · 21/12d · no ar / Live
 
 Trava de código no cadastro novo + PDV não vende órfão se já existe o cadastro certo. Clique das Prontas abre marca/sabor/foto pelo ID. Sobre a loja **v27.26.301**. Sem Zap. Sem otimização extra do catálogo do PDV. Sem migrate.
