@@ -1,6 +1,6 @@
 # BANANA ROTEIRO — ler isto **antes** do `banana.md`
 
-**Só no teste (21/12 · v27.26.318):** dispenser — 4 A6 pinta a grade e assa as fotos; Windows só abre com as 4 artes completas. Sem migrate. Loja continua **v27.26.315**. Ver CHECKPOINT.
+**Pronto p/ produção (21/12 · v27.26.318):** dispenser — 1 A6 + 4 A6 (1ª já completa) + 2 A5. Sem migrate. Loja continua **v27.26.315**. Ver CHECKLIST ÚNICO.
 
 **Só no teste (21/12 · v27.26.317):** dispenser — 4 A6 espera fotos e logos antes do Windows. Sem migrate. Loja continua **v27.26.315**. Ver CHECKPOINT.
 

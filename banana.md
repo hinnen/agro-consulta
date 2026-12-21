@@ -1744,38 +1744,21 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 🟡 Só no teste — **DSP-PRINT-ASSA-FOLHA** · 21/12 · v27.26.318
+### 🟢 PACOTE PRONTO — **DSP-PRINT** · 21/12 · v27.26.318 @ `1ad28a64`
 
-Causa: a folha 4 A6 ficava `display:none` na tela; o Chrome não pintava as artes de baixo na 1ª vez. Agora a grade pinta no tamanho real, as fotos/logo/sabor são assadas em PNG e o Windows **só** abre se as 4 estiverem completas. Prova local: 3 impressões seguidas, a 1ª já com 4 artes. Sem migrate. Sem loja.
+Impressão do dispenser: 1 A6; 4 A6 na A4 em pé (fotos/logo/sabor assados, Windows só com as 4 completas); 2 A5 na A4 deitada. Sem migrate. Loja continua **v27.26.315**. Sem Zap.
 
-### ✅ CHECKLIST ÚNICO — **21/12** · 🟡 só no teste · **DSP-PRINT-ASSA-FOLHA**
+**Prova visual (ensaio PC Renan, PIN 9999, artes GM01/gm02/gm05/GM10 MIXCATS):** 1ª 4 A6 já completa · 3× iguais · 2 A5 1ª completa. Capturas `D:\projetos\agro-consulta\var\dsp-print-prova\`.
 
-| # | Pacote | Status | Migrate | Prova |
-| - | ------ | ------ | ------- | ----- |
-| 1 | **DSP-PRINT-ASSA-FOLHA** | 🟡 **só no teste** | **NÃO** | verify **50/50** · 3× 4 A6 completas na 1ª |
-| 2 | **DSP-PRINT-ESPERA-FOTO** | 🟡 **só no teste** · v27.26.317 | **NÃO** | load() não bastou |
-| 3 | **DSP-PRINT-JANELA** | 🟡 **só no teste** · v27.26.316 | **NÃO** | janela chama o Windows |
-
-### 🟡 Só no teste — **DSP-PRINT-ESPERA-FOTO** · 21/12 · v27.26.317
-
-Na janela **4 A6** / **2 A5**, o Windows só abre depois de logo, animal e fotos da folha carregarem. Ensaio: 1ª impressão cortava e faltava bicho/logo. Sem migrate. Sem loja.
-
-### ✅ CHECKLIST ÚNICO — **21/12** · 🟡 só no teste · **DSP-PRINT-ESPERA-FOTO**
+### ✅ CHECKLIST ÚNICO — **21/12** · 🟢 **pronto para envio à produção** · **DSP-PRINT**
 
 | # | Pacote | Status | Migrate | Prova |
 | - | ------ | ------ | ------- | ----- |
-| 1 | **DSP-PRINT-ESPERA-FOTO** | 🟡 **só no teste** | **NÃO** | verify folha **49/49** |
-| 2 | **DSP-PRINT-JANELA** | 🟡 **só no teste** · v27.26.316 | **NÃO** | janela chama o Windows |
+| 1 | **Imprimir 1 A6** | 🟢 **pronto para envio à produção** | **NÃO** | folha `01-a6.png` |
+| 2 | **4 A6 na A4 em pé** (1ª já completa) | 🟢 **pronto para envio à produção** | **NÃO** | `02-a4v-1.png` … `-3.png` · Luck Cat / gato / frango |
+| 3 | **2 A5 na A4 deitada** (1ª completa) | 🟢 **pronto para envio à produção** | **NÃO** | `03-a4h.png` |
 
-### 🟡 Só no teste — **DSP-PRINT-JANELA** · 21/12 · v27.26.316
-
-Na janela **A4 em pé · 4 cartões A6** e **A4 deitada · 2 cartões A5**, o botão **Imprimir** agora abre a impressão do Windows no mesmo clique. Antes esperava foto e o Chrome ignorava o print. 1 A6 já abria. Sem migrate. Folha da loja **não** gravada. Loja continua **v27.26.315**.
-
-### ✅ CHECKLIST ÚNICO — **21/12** · 🟡 só no teste · **DSP-PRINT-JANELA**
-
-| # | Pacote | Status | Migrate | Prova |
-| - | ------ | ------ | ------- | ----- |
-| 1 | **DSP-PRINT-JANELA** | 🟡 **só no teste** | **NÃO** | verify folha **48/48** · clique 4 A6 e 2 A5 → `window.print` 1× cada |
+Loja ainda **não**. Só frase + senha. Não merge `teste` inteiro.
 
 ### ✅ PACOTE — **DSP-LOGO-PNG-SAVE** · **v27.26.315** · 21/12l · no ar / Live
 
