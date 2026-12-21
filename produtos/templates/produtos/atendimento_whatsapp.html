@@ -145,9 +145,9 @@
   </section>
   <div class="wa-rail-foot">
   <div id="wa-espera-som-card" class="wa-espera-som-card" aria-label="Som de A responder">
-    <label class="wa-espera-loja-wrap" title="As duas lojas aparecem. O som avisa sua loja e os pedidos de apoio.">
-      <span class="wa-espera-loja-lbl">Loja</span>
-      <select id="wa-area-pc" aria-label="Loja deste PC para prioridade e som">
+    <label class="wa-espera-loja-wrap" title="Só o som. A lista A responder não muda.">
+      <span class="wa-espera-loja-lbl">Som</span>
+      <select id="wa-area-pc" aria-label="Loja do som deste PC">
         <option value="centro" selected>Centro</option>
         <option value="vila">Vila</option>
         <option value="todas">Todas</option>
@@ -254,7 +254,7 @@
 {% include "produtos/_wa_ficha.html" %}
 {% include "produtos/_wa_dlg.html" %}
 <form class="hidden" aria-hidden="true" id="wa-csrf-form">{% csrf_token %}</form>
-<script src="{% static 'produtos/js/atendimento_whatsapp.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'1' }}-apagar1-cita2-audio8-foto1-fila4"></script>
+<script src="{% static 'produtos/js/atendimento_whatsapp.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'1' }}-apagar1-cita2-audio8-foto1-fila4-som1"></script>
 <script>
 (function () {
   var DICA_KEY = "agro_wa_pc_pwa_dica_v1";

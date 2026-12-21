@@ -828,20 +828,46 @@ class ConsultaFiadoWhatsAppTests(TestCase):
         self.assertIn("Renan", bot.texto)
 
     def test_fiado_no_lid_com_chat_gemeo(self):
+        from unittest.mock import patch
+
         from produtos.models import ClienteAgro
 
-        ClienteAgro.objects.create(nome="Renan Hinnen 1403", whatsapp="13997851403")
-        lid = "201812074319879@lid"
-        processar_entrada(jid=lid, texto="Oi", nome="Renan Hinnen", wa_id="gemeo-1")
-        processar_entrada(
-            jid="5513997851403@s.whatsapp.net",
-            texto="Oi",
-            nome="Renan Hinnen 1403",
-            wa_id="gemeo-2",
-        )
-        self.assertEqual(WhatsAppConversaAgro.objects.count(), 2)
-        processar_entrada(jid=lid, texto="fiado", nome="Renan Hinnen", wa_id="gemeo-3")
+        ClienteAgro.objects.create(nome="Cliente Gemeo Cadastro", whatsapp="13990001403")
+        lid = "999000111222333@lid"
+        with patch("produtos.atendimento_whatsapp_util._mapa_lid_disco", return_value={}):
+            processar_entrada(jid=lid, texto="Oi", nome="Cliente Gemeo", wa_id="gemeo-1")
+            processar_entrada(
+                jid="5513990001403@s.whatsapp.net",
+                texto="Oi",
+                nome="Cliente Gemeo Cadastro",
+                wa_id="gemeo-2",
+            )
+            self.assertEqual(WhatsAppConversaAgro.objects.count(), 2)
+            processar_entrada(jid=lid, texto="fiado", nome="Cliente Gemeo", wa_id="gemeo-3")
+            self.assertEqual(WhatsAppConversaAgro.objects.count(), 2)
+            bot = WhatsAppMensagemAgro.objects.filter(direcao="bot").order_by("id").last()
+            self.assertIsNotNone(bot)
+            self.assertIn("Não achamos cadastro", bot.texto)
+            processar_entrada(
+                jid=lid,
+                texto="Oi de novo",
+                nome="Cliente Gemeo",
+                wa_id="gemeo-4",
+                telefone="5513990001403",
+                jid_lid=lid,
+            )
+            self.assertEqual(WhatsAppConversaAgro.objects.count(), 1)
+            processar_entrada(
+                jid=lid,
+                texto="quanto eu devo",
+                nome="Cliente Gemeo",
+                wa_id="gemeo-5",
+                telefone="5513990001403",
+                jid_lid=lid,
+            )
         self.assertEqual(WhatsAppConversaAgro.objects.count(), 1)
+        conv = WhatsAppConversaAgro.objects.get()
+        self.assertIn("13990001403", conv.telefone or conv.jid)
         bot = WhatsAppMensagemAgro.objects.filter(direcao="bot").order_by("id").last()
         self.assertIsNotNone(bot)
         self.assertNotIn("Não achamos cadastro", bot.texto)

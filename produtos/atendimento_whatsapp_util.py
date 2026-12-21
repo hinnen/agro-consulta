@@ -3705,35 +3705,8 @@ def _telefone_mesmo(a: str, b: str) -> bool:
 
 @transaction.atomic
 def juntar_conversas_lid_orfas() -> int:
-    """Junta chat @lid com o telefone do mesmo cliente (mapa do PC ou nome)."""
-    aplicar_mapa_lid(_mapa_lid_disco())
-    n = 0
-    lids = list(WhatsAppConversaAgro.objects.select_for_update().filter(jid__endswith="@lid"))
-    if not lids:
-        return 0
-    phones = list(
-        WhatsAppConversaAgro.objects.select_for_update().filter(jid__endswith="@s.whatsapp.net")
-    )
-    vivos = {p.pk: p for p in phones}
-    for lc in lids:
-        if not WhatsAppConversaAgro.objects.filter(pk=lc.pk).exists():
-            continue
-        chave_l = _nome_chave(lc.nome)
-        hits = [p for p in vivos.values() if _nomes_casam(chave_l, _nome_chave(p.nome))]
-        if len(hits) != 1:
-            tel_cad = _telefone_cadastro_por_nome(lc.nome)
-            hits = []
-            if tel_cad:
-                for p in vivos.values():
-                    if _telefone_mesmo(p.telefone, tel_cad) or _telefone_mesmo(p.jid, tel_cad):
-                        hits.append(p)
-        if len(hits) != 1:
-            continue
-        manter = _fundir_conversas(hits[0], lc)
-        vivos[manter.pk] = manter
-        vivos.pop(lc.pk, None)
-        n += 1
-    return n
+    """Junta chat @lid com o telefone só quando o mapa do PC confirma o par."""
+    return aplicar_mapa_lid(_mapa_lid_disco())
 
 
 def _melhor_conversa(cands: list[WhatsAppConversaAgro]) -> WhatsAppConversaAgro:
@@ -4193,22 +4166,6 @@ def processar_entrada(
             historico = False
     if not conv.telefone and tel_limpo:
         conv.telefone = tel_limpo[:32]
-    if not _telefone_real(conv.telefone):
-        tel_cad = ""
-        if not _nome_e_da_loja(conv.nome, None) and not _nome_e_da_loja(nome, None):
-            tel_cad = _telefone_cadastro_por_nome(conv.nome) or _telefone_cadastro_por_nome(nome)
-        if tel_cad:
-            conv.telefone = tel_cad[:32]
-            tel_limpo = tel_cad
-            phone_jid = telefone_para_jid(tel_cad)
-            outro = (
-                WhatsAppConversaAgro.objects.select_for_update()
-                .filter(jid=phone_jid)
-                .exclude(pk=conv.pk)
-                .first()
-            )
-            if outro:
-                conv = _fundir_conversas(outro, conv)
     from produtos.atendimento_whatsapp_bot_config import (
         aviso_fora_da_conversa,
         carregar_bot,
@@ -4423,8 +4380,6 @@ def processar_entrada(
     if conv.aviso_fora_em and _pode_limpar_aviso_fora(cfg, loja_aviso, agora_local):
         conv.aviso_fora_em = None
     fone = _telefone_real(conv.telefone) or tel_limpo or _telefone_real(conv.jid)
-    if not fone:
-        fone = _telefone_cadastro_por_nome(conv.nome)
     eh_fiado = interpretar_consulta_fiado(t, cfg)
     eh_pix = interpretar_pedido_pix(t, cfg)
 

@@ -1299,10 +1299,15 @@ Rotas: `backup-completo.xlsx` Â· `backup-abertos.zip` Â· `congelamento-statu
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### Zap ensaio — som só no aviso e nome sem junção · 21/12/2026
+
+- Só `zap-teste`, pasta do ensaio. O botão Centro/Vila/Todas do som não reordena nem esconde conversa em A responder. Continua volume, silenciar e o som da loja escolhida. Nome parecido não une conversa, destino nem fiado. Vínculo confiável de telefone/`@lid`/mapa do PC continua.
+- 8011 religada ~10:02 pelo lançador do ensaio. Link `https://wa-teste.zapsistvale.online` saúde 200. Chrome logado: lista A responder igual ao trocar o som; celular 390 px manteve a lista. Teste curto isolado passou. Sem ponte, QR, loja ou PC2. Envio sem confirmação e texto repetido após resolver não foram mexidos.
+
 ### Zap ensaio — expediente e painel · 21/12/2026
 
 - `zap-teste` em `28cc5f30`, base `3d9d824b`. Renan pediu contagem por expediente em todos os tempos de atendimento e personalização do horário de referência e do lembrete. Em Ajustes → Lojas, as duas lojas compartilham as três escolhas. Padrão mantido de tempo corrido, referência da loja da conversa e lembrete sem pausa automática. Fila, prioridade, 1ª resposta, maior espera e alerta de 30 min usam a mesma agenda. Sem loja entra no Centro também no painel.
-- **Pendente ativar na porta 8011**. A revisão automática bloqueou o comando de reinício do Django de ensaio. O processo anterior continua com a API antiga e os novos campos ficam ocultos. Não subir segundo ensaio. Conferir após reinício pelo lançador local. Sem alteração de configuração ou dados reais, sem ponte, túnel ou loja.
+- **8011 religada em 21/12 ~09:30** pelo lançador do ensaio, código atual. Saúde local e pública 200. Túnel do ensaio estava parado e voltou depois da saúde. Ponte, QR e loja não mexidos. Falta o Renan entrar e recarregar para ver os tempos. Conferência autenticada e dois aparelhos ainda não. Junção por nome não corrigida.
 - Provas e as nove falhas preexistentes estão em `Zap-pendencias-cursor.md`. 29 testes de fila e horários passaram. Geral 165 de 174. Oito combinações simuladas em leitura no Postgres local nos três períodos. Revisar com prioridade a identificação pelo nome em conversa sem telefone antes de tratar fiado. Nenhum incidente real comprovado.
 
 ### Zap ensaio — tempos compartilhados e fila ativa · 21/12/2026

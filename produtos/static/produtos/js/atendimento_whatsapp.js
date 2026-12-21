@@ -24,7 +24,7 @@
   var ultimaTrocaCel = {};
   var AVISO_FOLGA_MS = 50 * 60 * 1000;
   var AVISO_KEY = 'agro_wa_cel_aviso_v1';
-  /** Loja do PC para prioridade e som. A fila visível é sempre compartilhada. */
+  /** Loja do PC só para o som. A fila visível é sempre compartilhada. */
   var AREA_PC_KEY = 'agro_wa_pc_area_v1';
   var ESPERA_AVISO_KEY = 'agro_wa_pc_espera_aviso_v1';
   /**
@@ -1389,8 +1389,6 @@
     var el = $('wa-lista');
     if (!el) return;
     var fila = loja === 'espera';
-    var area = lerAreaPc();
-    var grupoAnterior = -1;
     rows = aplicarFiltroLista(rows);
     if (fila) {
       // Durante uma atualização o servidor anterior pode ainda fornecer
@@ -1403,7 +1401,7 @@
           estimativa: true, espera_seg: Math.max(0, Math.floor((Date.now() - data) / 1000)),
         });
       }).sort(function (a, b) {
-        return grupoFila(a, area) - grupoFila(b, area) || b.espera_seg - a.espera_seg || a.id - b.id;
+        return b.espera_seg - a.espera_seg || a.id - b.id;
       });
     }
     if (!rows || !rows.length) {
@@ -1426,16 +1424,6 @@
       var id = String(c.id || '');
       if (!id) return;
       keep[id] = true;
-      if (fila) {
-        var grupo = grupoFila(c, area);
-        if (grupo !== grupoAnterior) {
-          var cab = document.createElement('h3');
-          cab.className = 'wa-fila-grupo' + (!grupo ? ' is-apoio' : '');
-          cab.textContent = tituloFila(grupo, area);
-          ordered.push(cab);
-          grupoAnterior = grupo;
-        }
-      }
       var qNao = parseInt(c.nao_lidas || 0, 10) || 0;
       var st = String(c.status || '');
       if (!st) st = qNao ? 'nova' : c.aguardando_loja ? 'espera' : 'ok';
@@ -5427,7 +5415,6 @@
       areaEl.addEventListener('change', function () {
         gravarAreaPc(areaEl.value);
         carregarEstado();
-        carregarLista();
       });
     }
     var mudoFila = $('wa-espera-mudo');
