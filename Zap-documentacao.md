@@ -6,6 +6,8 @@ Vale no Cursor da nuvem e no Cursor instalado. Renan chama o detalhe com `@Zap-d
 
 Atualizado **21/12/2026**.
 
+21/12 ~10:24 · Ensaio alinhado ao código da loja `1d6cb81e`, que veio do ensaio `90de8de5`. A tela e o programa do ensaio já eram iguais. Ficaram o lançador do ensaio e a ponte `index.js`, que a loja não recebeu. 8011 não religada: o código do ensaio não mudou. `https://wa-teste.zapsistvale.online` respondeu 200. Sem login, `estado/` 401. Loja e PC2 não mexidos. Sem patch novo.
+
 21/12 ~10:11 · Só no ensaio. Mensagem nova do cliente, depois de resolver, reabre a conversa mesmo se o texto for igual ao de antes. A mesma mensagem continua sem duplicar. 8011 religada pelo `run_zap_teste.py`. Saúde local e pública 200. Sem login, `estado/` 401. Prova isolada sem WhatsApp. Tela do ensaio abriu logada. Som, junção por nome e a conta do envio não foram desfeitos. Ponte, QR, loja e PC2 não mexidos.
 
 21/12 ~10:09 · Só no ensaio. A conversa só sai de A responder e só conta no painel depois que o envio foi aceito. Se a ponte falhar, a mensagem mostra «não saiu» mesmo enquanto tenta de novo, a conversa continua em A responder e a espera não recomeça. Confirmação atrasada, depois de pergunta nova, não tira a conversa da fila. 8011 religada pelo `run_zap_teste.py`. Saúde local e pública 200. Sem login, `estado/` 401. Prova isolada sem WhatsApp. Chrome logado abriu a tela no computador e em 390 px. Não forcei falha de envio na tela. Ponte, QR, loja e PC2 não mexidos. Texto repetido depois de resolver ficou de fora.
