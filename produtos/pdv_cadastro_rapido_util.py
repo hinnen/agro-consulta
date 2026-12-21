@@ -56,14 +56,20 @@ def buscar_produto_por_codigo(codigo: str) -> dict[str, Any] | None:
         if ov is not None:
             p = obter_produto_model(ov.produto_externo_id)
             if p is None:
-                return {
-                    "id": ov.produto_externo_id,
-                    "nome": (ov.nome or ov.produto_externo_id)[:200],
-                    "codigo": "",
-                    "codigo_nfe": (ov.codigo_nfe or "")[:64],
-                    "codigo_barras": (ov.codigo_barras or ean)[:50],
-                    "preco_venda": float(ov.preco_venda or 0) if ov.preco_venda is not None else 0.0,
-                }
+                from produtos.cadastro_codigos_unicos_util import pids_cadastro_real_por_barra
+
+                reais = pids_cadastro_real_por_barra(ean or cb)
+                if reais:
+                    p = obter_produto_model(reais[0])
+                if p is None:
+                    return {
+                        "id": ov.produto_externo_id,
+                        "nome": (ov.nome or ov.produto_externo_id)[:200],
+                        "codigo": "",
+                        "codigo_nfe": (ov.codigo_nfe or "")[:64],
+                        "codigo_barras": (ov.codigo_barras or ean)[:50],
+                        "preco_venda": float(ov.preco_venda or 0) if ov.preco_venda is not None else 0.0,
+                    }
     if p is None:
         return None
     row = produto_agro_para_row(p)

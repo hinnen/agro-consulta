@@ -590,6 +590,8 @@ Mesma raiz `48900774` → **mesmo certificado A1 + mesmo CSC**. Cupom segue o **
 
 **Excel fase 1:** export com colunas/categorias; import async com histÃ³rico e desfazer; ID oculta; CÃ³digo GM editÃ¡vel; cÃ©lula vazia nÃ£o altera. Colunas: Sub 2–4, Unidade, Modelo, Peso (além das originais). **v18.02 CAD-XLSX-ULT-FORN:** Últ. / 2º / 3º fornecedor (só Excel ↓; Entrada NF Agro; import ignora) — ✅ Live · Renan OK 28/08 · roteiro §9.
 
+**Códigos únicos (21/12 · `CAD-CODIGOS-UNICOS-2112` · 🟡 só no teste):** cadastro novo não grava barra EAN no GM, não abre segundo cadastro com o mesmo GM e não reusa barra de outro produto. No PDV, o bip não vende o overlay sem cadastro se o produto certo já tem essa barra. Os 15 GM repetidos antigos não foram fundidos.
+
 **Modal cadastro — marca/categoria (08/07):** «Salvar no Agro» grava online (Postgres + overlay). Botão **+** só preenche o campo — **não** substitui salvar. Ao reabrir, detalhe da API prevalece sobre linha da lista (fix bug que «apagava» marca/cat).
 
 **ESC fecha overlay (`CAD-ESC-FECHA` · 18/12 · ✅ Live v27.26.274):** no Cadastro, ESC = **Fechar** do modal (e overlays por cima). PDV fora.
@@ -1740,6 +1742,16 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 | 1 | **AJUSTE-QTD-BIP** | 🟢 Pronto | **NÃO** | alterar **6→5** depois soma **7** · −10/+10 só no item da vez |
 
 ## CHECKPOINT DE ATUALIZAÇÃO
+
+### 🟡 Só no teste — Códigos repetidos / barra no GM · 21/12 · **CAD-CODIGOS-UNICOS-2112**
+
+| Pacote | Status | Migrate | O quê |
+| ------ | ------ | ------- | ----- |
+| **CAD-CODIGOS-UNICOS-2112** | 🟡 **só no teste** | **NÃO** | Cadastro novo recusa: barra EAN (8+ dígitos) no GM; segundo cadastro com o mesmo GM; barra já usada em outro produto. PDV não vende pela linha órfã se já existe cadastro certo com essa barra. Os 15 GM repetidos de produtos diferentes ficam. Sem juntar estoque. Sem apagar overlay. Sem migrate. Loja **não** mudou. |
+
+**Prova local:** `scripts/verify_cadastro_codigos_unicos_path.py` **VERIFY_OK 21/21** (SQLite da máquina, não o Postgres da loja). Chrome da loja não aberto.
+
+**Não é loja.** Sem push `producao`. Sem escrita no banco da loja.
 
 ### ✅ PACOTE — **DSP-PRONTAS-LOJA** · **v27.26.301** · 21/12c · no ar / Live
 
