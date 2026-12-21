@@ -5,10 +5,10 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Dispenser A6 · GM Agro Mais</title>
-  <link rel="stylesheet" href="{% static 'produtos/dispenser-a6/dispenser.css' %}?v=13.68" />
-  <script src="{% static 'produtos/dispenser-a6/js/flavor_lib.js' %}?v=13.68"></script>
-  <script src="{% static 'produtos/dispenser-a6/js/layout_edit.js' %}?v=13.68"></script>
-  <script src="{% static 'produtos/dispenser-a6/js/dispenser_cloud.js' %}?v=13.68"></script>
+  <link rel="stylesheet" href="{% static 'produtos/dispenser-a6/dispenser.css' %}?v=13.69" />
+  <script src="{% static 'produtos/dispenser-a6/js/flavor_lib.js' %}?v=13.69"></script>
+  <script src="{% static 'produtos/dispenser-a6/js/layout_edit.js' %}?v=13.69"></script>
+  <script src="{% static 'produtos/dispenser-a6/js/dispenser_cloud.js' %}?v=13.69"></script>
 </head>
 <body>
   {% csrf_token %}
@@ -1135,7 +1135,75 @@ Batata-Doce</textarea>
     }
 
     function petSrc(it) {
-      return it.dataUrl || (STATIC + it.file);
+      if (!it) return "";
+      if (it.dataUrl) return it.dataUrl;
+      if (it.file) return STATIC + it.file;
+      return "";
+    }
+
+    function livePetImg() {
+      var img = document.getElementById("dspPetImg");
+      if (img) petImg = img;
+      return img;
+    }
+
+    function rememberPetInList(item) {
+      if (!item || !item.id || !item.dataUrl) return;
+      var list = loadCustomPets();
+      var found = findById(list, item.id);
+      if (found) {
+        found.dataUrl = item.dataUrl;
+        if (item.label) found.label = item.label;
+        saveCustomPets(list);
+        return;
+      }
+      if (list.length >= PET_MAX_CUSTOM) list.shift();
+      list.push({
+        id: item.id,
+        label: item.label || item.id,
+        dataUrl: item.dataUrl
+      });
+      saveCustomPets(list);
+    }
+
+    function applyPetPhoto(sheet) {
+      if (!sheet || typeof sheet !== "object") return;
+      var p =
+        findById(allPets(), sheet.petId) ||
+        findByLabel(allPets(), sheet.petLabel);
+      var url = sheet.petDataUrl || petSrc(p) || "";
+      if (!url && sheet.petFile) url = STATIC + sheet.petFile;
+
+      function paint(u, it) {
+        if (!u) return;
+        if (it && it.id) petId = it.id;
+        else if (sheet.petId) petId = String(sheet.petId);
+        var el = livePetImg();
+        if (el) el.src = u;
+        loadFitForPet(petId);
+        if (sheet.petFit) {
+          petFit = {
+            x: Number(sheet.petFit.x) || 0,
+            y: Number(sheet.petFit.y) || 0,
+            s: Number(sheet.petFit.s) || 1.05
+          };
+          applyPetFit();
+        }
+        syncGal();
+      }
+
+      if (url) {
+        paint(url, p);
+        return;
+      }
+      if (sheet.petId && window.DspCloud && window.DspCloud.getMidia) {
+        var want = String(sheet.petId);
+        window.DspCloud.getMidia("pet", want).then(function (item) {
+          if (!item || !item.dataUrl) return;
+          rememberPetInList(item);
+          paint(item.dataUrl, item);
+        }).catch(function () {});
+      }
     }
 
     function loadPetFits() {
@@ -1183,7 +1251,9 @@ Batata-Doce</textarea>
 
     function selectPet(it) {
       petId = it.id;
-      petImg.src = petSrc(it);
+      var el = livePetImg();
+      var url = petSrc(it);
+      if (el && url) el.src = url;
       loadFitForPet(petId);
       syncGal();
     }
@@ -2210,47 +2280,12 @@ Batata-Doce</textarea>
         if (logoId) saveLogoFit();
       }
 
-      if (sheet.petDataUrl) {
-        petId = ensureCustomInList(
-          loadCustomPets,
-          saveCustomPets,
-          { id: sheet.petId, label: sheet.petLabel || "Pet", dataUrl: sheet.petDataUrl },
-          PET_MAX_CUSTOM
-        ) || sheet.petId || petId;
-        var petRestored = findById(allPets(), petId);
-        if (petRestored) selectPet(petRestored);
-        if (petImg) petImg.src = sheet.petDataUrl;
-        loadFitForPet(petId);
-        petOk = true;
-      } else if (sheet.petId) {
-        var p = findById(allPets(), sheet.petId);
-        if (p) {
-          selectPet(p);
-          petOk = true;
-        } else if (sheet.petFile) {
-          petId = String(sheet.petId);
-          if (petImg) petImg.src = STATIC + sheet.petFile;
-          loadFitForPet(petId);
-          petOk = true;
-        }
-      } else if (sheet.petFile) {
-        petId = sheet.petId || petId;
-        if (petImg) petImg.src = STATIC + sheet.petFile;
-        loadFitForPet(petId);
-        petOk = true;
-      } else {
-        petOk = true;
-      }
-
-      if (sheet.petFit && petOk) {
-        petFit = {
-          x: Number(sheet.petFit.x) || 0,
-          y: Number(sheet.petFit.y) || 0,
-          s: Number(sheet.petFit.s) || 1.05
-        };
-        applyPetFit();
-        savePetFit();
-      }
+      applyPetPhoto(sheet);
+      petOk = !!(
+        sheet.petDataUrl ||
+        sheet.petFile ||
+        petSrc(findById(allPets(), sheet.petId) || findByLabel(allPets(), sheet.petLabel))
+      );
 
       if (sheet.ingDataUrl) {
         ingId = ensureCustomInList(
@@ -2709,6 +2744,9 @@ Batata-Doce</textarea>
       try {
         renderAll();
       } catch (ePaint) {}
+      try {
+        if (sheet) applyPetPhoto(sheet);
+      } catch (ePet2) {}
       folhaActive = name || "";
       try {
         if (folhaActive) localStorage.setItem(FOLHA_ACTIVE_KEY, folhaActive);

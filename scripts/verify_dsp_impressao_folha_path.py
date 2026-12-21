@@ -49,6 +49,7 @@ def main():
     ok("hydrateFolhaSheet" in html and "folhaSheetFromModel" in html, "folha da loja reconstitui foto pelo id da biblioteca")
     ok("delete sh.petDataUrl" not in html and "delete sh.logoDataUrl" not in html, "gravação no sistema não tira a foto de dentro da folha")
     ok('String(list[i].id || "") === want' in html, "id da folha da loja casa mesmo se o tipo for diferente")
+    ok("function applyPetPhoto" in html and "DspCloud.getMidia" in html, "foto do bicho busca o ID na biblioteca")
 
     # 2× A6 = largura A4; 2× A6 altura cabe na A4 em pé (297)
     ok(105 * 2 == 210 and 148 * 2 <= 297, "4 A6 cabem na A4 em pé")

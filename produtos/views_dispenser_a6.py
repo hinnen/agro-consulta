@@ -31,8 +31,17 @@ def api_dispenser_biblioteca(request):
 
 
 @login_required(login_url="/entrar/")
-@require_http_methods(["POST", "DELETE"])
+@require_http_methods(["GET", "POST", "DELETE"])
 def api_dispenser_midia(request):
+    if request.method == "GET":
+        tipo = (request.GET.get("tipo") or "").strip()
+        item_id = (request.GET.get("item_id") or "").strip()
+        if tipo not in util.TIPOS_MIDIA or not item_id:
+            return JsonResponse({"ok": False, "erro": "Foto não encontrada."}, status=400)
+        row = DispenserMidiaAgro.objects.filter(tipo=tipo, item_id=item_id).first()
+        if not row:
+            return JsonResponse({"ok": False, "erro": "Foto não encontrada."}, status=404)
+        return JsonResponse({"ok": True, "item": util.midia_to_dict(row)})
     if request.method == "DELETE":
         tipo = (request.GET.get("tipo") or "").strip()
         item_id = (request.GET.get("item_id") or "").strip()
