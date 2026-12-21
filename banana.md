@@ -1743,6 +1743,18 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### 🟡 só no teste — **21/12d** · **DSP-PRONTAS-ID** · clique abre arte pelo ID
+
+Clique na aba Prontas monta a prévia pelo gravado: nome, marca, sabor, foto do bicho e ingrediente **pelo ID**. Folha sem foto no JSON (como na loja) abre certo. Sem migrate. Loja **não mudou** (v27.26.301). Sem push `producao`. Folhas e fotos **não** foram apagadas.
+
+### 🟡 CHECKLIST ÚNICO — **21/12d** · só no teste
+
+| # | Pacote | Status | Migrate | Prova |
+| - | ------ | ------ | ------- | ----- |
+| 1 | **DSP-PRONTAS-ID** | 🟡 **só no teste** | **NÃO** | verify **32/32** · duas folhas sem `petDataUrl` · LUCKCAT/Gato/Salmão → ESTIMACAO/Cão adulto/Carne Bovina |
+
+**Não vi:** PC da loja / Ctrl+F5 na loja · impressora.
+
 ### 🟡 Só no teste — Códigos repetidos / barra no GM · 21/12 · **CAD-CODIGOS-UNICOS-2112**
 
 | Pacote | Status | Migrate | O quê |

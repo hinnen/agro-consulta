@@ -1,5 +1,7 @@
 # BANANA ROTEIRO — ler isto **antes** do `banana.md`
 
+**Só no teste (21/12d):** dispenser — clique da pronta abre nome, marca, sabor e foto pelo ID (sem foto no JSON). Loja continua **v27.26.301**. Sem migrate. Sem push `producao`. Ver CHECKPOINT.
+
 **Só no teste (21/12 · códigos):** cadastro novo recusa barra no GM, GM repetido e barra já usada; PDV não vende órfão se já existe o cadastro certo. Sem migrate. Loja continua **v27.26.301**. Ver CHECKPOINT.
 
 **No ar (21/12c · v27.26.301):** dispenser — clique das Prontas reconstitui a arte gravada na loja. Corte `ee51b9fc` sobre `91c31e8d`. Render `dep-dckirj0n74is73a7k2h0` Live **10:47 (São Paulo)**. Sem migrate. `/healthz` 200. PDV **v27.26.301**. Volta `91c31e8d`. Ver CHECKPOINT.
