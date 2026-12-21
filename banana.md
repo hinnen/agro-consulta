@@ -1299,6 +1299,13 @@ Rotas: `backup-completo.xlsx` Â· `backup-abertos.zip` Â· `congelamento-statu
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### Zap ensaio — tempos compartilhados e fila ativa · 21/12/2026
+
+- Só `zap-teste`, código `32f2625a`. Renan escolheu tempos únicos para Centro e Vila em **Ajustes → Lojas → A responder**. Padrão de 5 min para laranja e 10 min para apoio no topo de ambas. Minutos corridos, inclusive fora do horário. Postgres do Zap, sem migração. Alterar só os tempos preserva os demais ajustes.
+- Cliente sem loja em A responder ou Resolvidas pode ter Centro ou Vila escolhido na resposta. Isso não envia aviso de transferência. Os dois comandos de repasse respeitam a opção de nota. Sem alteração dos interruptores do ensaio.
+- **Pendência local de 20/12 resolvida**. Django iniciado por `run_zap_teste.py` na porta 8011 livre, saúde 200 e digitação 401 sem sessão. Conferência em leitura no Postgres confirmou 5/10 em ambas, separação ligada, robô e arquivo automático desligados. Sem ponte, túnel, envio real ou alteração nas lojas.
+- 14 testes da fila passaram. Conjunto de cinco arquivos de testes do Zap em banco isolado teve 150 de 159 passando, com as mesmas nove falhas anteriores. Chrome com dados simulados. Falta comprovar o uso simultâneo em dois equipamentos conectados. Detalhes em `Zap-documentacao.md`.
+
 ### Zap ensaio — A responder nas duas lojas · 20/12/2026
 
 - Só `zap-teste`, base `e9ae0388`. Fila `aa75ef78`, compatibilidade `abc9a411`. Sem migração. Nenhum envio a cliente ou mudança na ponte e na loja.
