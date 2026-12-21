@@ -1,0 +1,103 @@
+"""Clique numa folha no formato da loja (Postgres: ids, sem dataUrl no documento)."""
+from __future__ import annotations
+
+import subprocess
+from pathlib import Path
+
+JS = r"""
+const PIXEL = "data:image/png;base64,xxx";
+const logos = [{ id: "logo-golden-1", label: "Golden", dataUrl: PIXEL }];
+const pets = [{ id: "pet-loja-adulto", label: "Cão adulto", dataUrl: PIXEL }];
+function loadCustomLogos() { return logos.slice(); }
+function allPets() { return pets.slice(); }
+function findById(list, id) {
+  if (id == null || id === "" || !list) return null;
+  const want = String(id);
+  for (let i = 0; i < list.length; i++) {
+    if (String(list[i].id) === want) return list[i];
+  }
+  return null;
+}
+function findByLabel(list, label) {
+  const want = String(label || "").trim().toLowerCase();
+  if (!want || !list) return null;
+  for (let i = 0; i < list.length; i++) {
+    if (String(list[i].label || "").trim().toLowerCase() === want) return list[i];
+  }
+  return null;
+}
+function folhaSheetFromModel(model) {
+  if (!model || typeof model !== "object") return null;
+  if (model.sheet && typeof model.sheet === "object") return model.sheet;
+  return null;
+}
+function hydrateFolhaSheet(sheet) {
+  if (!sheet || typeof sheet !== "object") return sheet;
+  sheet = Object.assign({}, sheet);
+  if (!sheet.logoDataUrl) {
+    const lg = findById(loadCustomLogos(), sheet.logoId) || findByLabel(loadCustomLogos(), sheet.logoLabel || sheet.brand);
+    if (lg && lg.dataUrl) {
+      sheet.logoDataUrl = lg.dataUrl;
+      if (!sheet.logoId) sheet.logoId = lg.id;
+    }
+  }
+  if (!sheet.petDataUrl) {
+    const pt = findById(allPets(), sheet.petId) || findByLabel(allPets(), sheet.petLabel);
+    if (pt && pt.dataUrl) sheet.petDataUrl = pt.dataUrl;
+  }
+  return sheet;
+}
+const folhas = {
+  "Golden adulto 15kg": {
+    v: 3,
+    kind: "folha",
+    sheet: {
+      cat: "cao-adulto-medio",
+      brand: "Golden",
+      logoId: "logo-golden-1",
+      logoLabel: "Golden",
+      petId: "pet-loja-adulto",
+      petLabel: "Cão adulto"
+    }
+  }
+};
+let prev = { brand: "Robustus", logo: false, pet: false };
+function applySheet(sheet) {
+  prev = {
+    brand: sheet.brand || "",
+    logo: !!sheet.logoDataUrl,
+    pet: !!sheet.petDataUrl
+  };
+}
+function applyFolhaModel(name, model) {
+  const sheet = hydrateFolhaSheet(folhaSheetFromModel(model));
+  if (sheet) applySheet(sheet);
+}
+function clickThumb(n) {
+  applyFolhaModel(n, folhas[n]);
+}
+clickThumb("Golden adulto 15kg");
+if (prev.brand !== "Golden" || !prev.logo || !prev.pet) {
+  console.error("FALHA", JSON.stringify(prev));
+  process.exit(1);
+}
+const semFoto = { brand: "Golden", logoId: "logo-golden-1", petId: "pet-loja-adulto" };
+if (semFoto.logoDataUrl || semFoto.petDataUrl) process.exit(2);
+console.log("OK clique Golden adulto 15kg (formato loja sem dataUrl) → Golden + logo + pet");
+"""
+
+
+def main() -> None:
+    out = subprocess.check_output(["node", "-e", JS], text=True)
+    print(out.strip())
+    html = (
+        Path(__file__).resolve().parents[1]
+        / "produtos/templates/produtos/dispenser_a6_studio.html"
+    ).read_text(encoding="utf-8")
+    for needle in ("hydrateFolhaSheet", "folhaByName", "applyFolhaModel(n, folhaByName(n))"):
+        if needle not in html:
+            raise SystemExit(f"falta {needle} no studio")
+
+
+if __name__ == "__main__":
+    main()

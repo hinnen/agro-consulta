@@ -11467,6 +11467,7 @@ def dashboard_interno_preview_view(request):
 
 
 @login_required(login_url="/entrar/")
+@never_cache
 @require_GET
 def dispenser_a6_studio_view(request):
     """Studio visual do cartaz A6 de dispenser (ainda sem cadastro/preço do sistema)."""

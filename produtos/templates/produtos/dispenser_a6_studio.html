@@ -5,10 +5,10 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Dispenser A6 · GM Agro Mais</title>
-  <link rel="stylesheet" href="{% static 'produtos/dispenser-a6/dispenser.css' %}?v=13.66" />
-  <script src="{% static 'produtos/dispenser-a6/js/flavor_lib.js' %}?v=13.60"></script>
-  <script src="{% static 'produtos/dispenser-a6/js/layout_edit.js' %}?v=13.60"></script>
-  <script src="{% static 'produtos/dispenser-a6/js/dispenser_cloud.js' %}?v=13.60"></script>
+  <link rel="stylesheet" href="{% static 'produtos/dispenser-a6/dispenser.css' %}?v=13.67" />
+  <script src="{% static 'produtos/dispenser-a6/js/flavor_lib.js' %}?v=13.61"></script>
+  <script src="{% static 'produtos/dispenser-a6/js/layout_edit.js' %}?v=13.61"></script>
+  <script src="{% static 'produtos/dispenser-a6/js/dispenser_cloud.js' %}?v=13.61"></script>
 </head>
 <body>
   {% csrf_token %}
@@ -1969,11 +1969,71 @@ Batata-Doce</textarea>
     }
 
     function findById(list, id) {
-      if (!id || !list) return null;
+      if (id == null || id === "" || !list) return null;
+      var want = String(id);
       for (var i = 0; i < list.length; i++) {
-        if (list[i].id === id) return list[i];
+        if (String(list[i].id) === want) return list[i];
       }
       return null;
+    }
+
+    function findByLabel(list, label) {
+      var want = String(label || "").trim().toLowerCase();
+      if (!want || !list) return null;
+      for (var i = 0; i < list.length; i++) {
+        if (String(list[i].label || "").trim().toLowerCase() === want) return list[i];
+      }
+      return null;
+    }
+
+    function folhaSheetFromModel(model) {
+      if (!model || typeof model !== "object") return null;
+      if (model.sheet && typeof model.sheet === "object") return model.sheet;
+      if (model.payload && typeof model.payload === "object" && model.payload.sheet) {
+        return model.payload.sheet;
+      }
+      if (
+        model.cat ||
+        model.brand != null ||
+        model.petId ||
+        model.logoId ||
+        model.petDataUrl ||
+        model.logoDataUrl
+      ) {
+        return model;
+      }
+      return null;
+    }
+
+    function hydrateFolhaSheet(sheet) {
+      if (!sheet || typeof sheet !== "object") return sheet;
+      sheet = Object.assign({}, sheet);
+      if (!sheet.logoDataUrl) {
+        var lg =
+          findById(loadCustomLogos(), sheet.logoId) ||
+          findByLabel(loadCustomLogos(), sheet.logoLabel || sheet.brand);
+        if (lg && lg.dataUrl) {
+          sheet.logoDataUrl = lg.dataUrl;
+          if (!sheet.logoId) sheet.logoId = lg.id;
+        }
+      }
+      if (!sheet.petDataUrl) {
+        var pt = findById(allPets(), sheet.petId) || findByLabel(allPets(), sheet.petLabel);
+        if (pt) {
+          if (pt.dataUrl) sheet.petDataUrl = pt.dataUrl;
+          else if (pt.file && !sheet.petFile) sheet.petFile = pt.file;
+          if (!sheet.petId) sheet.petId = pt.id;
+        }
+      }
+      if (!sheet.ingDataUrl) {
+        var ig = findById(allIngs(), sheet.ingId) || findByLabel(allIngs(), sheet.ingLabel);
+        if (ig) {
+          if (ig.dataUrl) sheet.ingDataUrl = ig.dataUrl;
+          else if (ig.file && !sheet.ingFile) sheet.ingFile = ig.file;
+          if (!sheet.ingId) sheet.ingId = ig.id;
+        }
+      }
+      return sheet;
     }
 
     function ensureCustomInList(loadFn, saveFn, item, maxN) {
@@ -2295,7 +2355,7 @@ Batata-Doce</textarea>
         if (!item || !folhaGal.contains(item)) return;
         var n = item.getAttribute("data-folha") || "";
         if (!n) return;
-        applyFolhaModel(n, loadFolhas()[n]);
+        applyFolhaModel(n, folhaByName(n));
       });
       folhaGal.addEventListener("keydown", function (ev) {
         if (ev.key !== "Enter" && ev.key !== " ") return;
@@ -2304,7 +2364,7 @@ Batata-Doce</textarea>
         ev.preventDefault();
         var n = item.getAttribute("data-folha") || "";
         if (!n) return;
-        applyFolhaModel(n, loadFolhas()[n]);
+        applyFolhaModel(n, folhaByName(n));
       });
     }
     var folhaActive = "";
@@ -2322,6 +2382,18 @@ Batata-Doce</textarea>
       "gato-adulto": "#2eb5d6",
       "gato-filhote": "#22b89c"
     };
+
+    function folhaByName(n) {
+      var all = loadFolhas();
+      if (!n || !all) return null;
+      if (all[n]) return all[n];
+      var want = String(n).trim().toLowerCase();
+      var keys = Object.keys(all);
+      for (var i = 0; i < keys.length; i++) {
+        if (String(keys[i]).trim().toLowerCase() === want) return all[keys[i]];
+      }
+      return null;
+    }
 
     function loadFolhas() {
       if (window.DspCloud && window.DspCloud.getFolhas) return window.DspCloud.getFolhas();
@@ -2590,11 +2662,20 @@ Batata-Doce</textarea>
           window.DspLayoutEdit.pushHistory();
         }
       } catch (eHist) {}
-      if (model.sheet) applySheet(model.sheet);
-      if (window.DspLayoutEdit && window.DspLayoutEdit.applySavedLayout) {
-        window.DspLayoutEdit.applySavedLayout(model);
-      } else if (model.items && window.DspLayoutEdit && window.DspLayoutEdit.applyLayout) {
-        window.DspLayoutEdit.applyLayout({ v: 1, items: model.items });
+      var sheet = hydrateFolhaSheet(folhaSheetFromModel(model));
+      try {
+        if (sheet) applySheet(sheet);
+      } catch (eSheet) {
+        console.warn("folha sheet", eSheet);
+      }
+      try {
+        if (window.DspLayoutEdit && window.DspLayoutEdit.applySavedLayout) {
+          window.DspLayoutEdit.applySavedLayout(model);
+        } else if (model.items && window.DspLayoutEdit && window.DspLayoutEdit.applyLayout) {
+          window.DspLayoutEdit.applyLayout({ v: 1, items: model.items });
+        }
+      } catch (eLay) {
+        console.warn("folha layout", eLay);
       }
       folhaActive = name || "";
       try {
@@ -2603,7 +2684,7 @@ Batata-Doce</textarea>
       } catch (e4) {}
       buildFolhaGal();
       /* folhas antigas (só ID, sem foto dentro) — avisa para regravar */
-      var sh = model.sheet || {};
+      var sh = sheet || {};
       var petOk = !!(sh.petDataUrl || sh.petFile || (sh.petId && findById(allPets(), sh.petId)));
       var logoOk = !sh.logoId || !!(sh.logoDataUrl || findById(loadCustomLogos(), sh.logoId));
       if (!petOk || !logoOk) {
@@ -2746,13 +2827,6 @@ Batata-Doce</textarea>
         }
 
         var cloudEntry = leanFolhaModel(entry);
-        if (cloudEntry && cloudEntry.sheet) {
-          var sh = Object.assign({}, cloudEntry.sheet);
-          delete sh.logoDataUrl;
-          delete sh.petDataUrl;
-          delete sh.ingDataUrl;
-          cloudEntry.sheet = sh;
-        }
         var thumbCloud = (cloudEntry && cloudEntry.thumb) || thumb || "";
         if (cloudEntry) delete cloudEntry.thumb;
         if (folhaSaveBtn) folhaSaveBtn.disabled = true;
