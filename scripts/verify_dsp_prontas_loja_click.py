@@ -85,6 +85,18 @@ function applyFolhaModel(name, model) {
 function clickThumb(n) {
   applyFolhaModel(n, folhas[n]);
 }
+function applyBrandFromSheet(sheet) {
+  return {
+    bg: sheet.brandBg != null ? String(sheet.brandBg) : "",
+    bd: sheet.brandBorder != null ? String(sheet.brandBorder) : ""
+  };
+}
+let chrome = applyBrandFromSheet({ brandBg: "#000000", brandBorder: "#fbff00" });
+chrome = applyBrandFromSheet({ brand: "B" });
+if (chrome.bg !== "" || chrome.bd !== "") {
+  console.error("FALHA vazou fundo/moldura", JSON.stringify(chrome));
+  process.exit(3);
+}
 clickThumb("Golden adulto 15kg");
 if (prev.brand !== "Golden" || !prev.logo || !prev.pet || !prev.ing) {
   console.error("FALHA", JSON.stringify(prev));
@@ -103,7 +115,7 @@ def main() -> None:
         Path(__file__).resolve().parents[1]
         / "produtos/templates/produtos/dispenser_a6_studio.html"
     ).read_text(encoding="utf-8")
-    for needle in ("hydrateFolhaSheet", "folhaByName", "applyFolhaModel(n, folhaByName(n))", "function applyIngPhoto"):
+    for needle in ("hydrateFolhaSheet", "folhaByName", "applyFolhaModel(n, folhaByName(n))", "function applyIngPhoto", "restoreActiveFolhaChrome", "setBrandBg(sheet.brandBg)"):
         if needle not in html:
             raise SystemExit(f"falta {needle} no studio")
 

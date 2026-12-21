@@ -1744,6 +1744,16 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### 🟡 Só no teste — Dispenser fundo/moldura por folha · 21/12 · **DSP-BRAND-CHROME-FOLHA** · **v27.26.310**
+
+| Pacote | Status | Migrate | O quê |
+| ------ | ------ | ------- | ----- |
+| **DSP-BRAND-CHROME-FOLHA** | 🟡 **só no teste** | **NÃO** | Fundo e moldura da marca ficam na folha gravada. Não vazam para as outras. Clique da Pronta e reabrir usam o que está naquela folha. Sem migrate. Sem folha da loja. Loja **não** mudou. |
+
+**Prova nesta máquina:** verify folha **41/41** · clique **OK** · Django SQLite porta 8010 (não o Postgres da loja): salvar preta+amarela, clicar limpa sem vazamento, reabrir e clicar de novo com fundo/moldura.
+
+**Não é loja.** Sem push `producao`. Sem escrita no banco da loja.
+
 ### 🟡 Só no teste — Relatórios somam composição no saco · 21/12g · **v27.26.309** @ `30c73b9b`
 
 | Pacote | Status | Migrate | O quê |
