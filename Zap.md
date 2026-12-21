@@ -87,6 +87,7 @@ Já está no ar. O Renan viu e fechou o assunto por agora. Depois mexe de novo.
 - Lista: hora hoje, Ontem, dia da semana nesta semana, data `05/11/26` antes disso.
 - A palavra WhatsApp saiu do topo da lista.
 - Quem e o número ficam na mesma linha, com conversa aberta ou sem nenhuma. Não cobrem a busca.
+- 21/12 na loja (`1d6cb81e`): fila A responder, horários do expediente, som só no aviso, sem juntar conversa por nome parecido, envio só conta depois de sair, e texto igual depois de resolver reabre. Login no `agro_wa`. Ponte não mexida.
 - 20/12 na loja (`a59a80e1`): foto de perfil quando chega ou sai mensagem, uma por vez. A tela mostra o arquivo guardado. Se o arquivo sumiu, pede de novo. Sem lote. Conferência da meia-noite não religada. Ponte não mexida.
 - 20/12, 15:19: o religar da foto tinha deixado o Django num banco temporário sem usuário, e o entrar recusava. Voltou ao `agro_wa`. Login aceito. Ponte não mexida.
 - 19/12 na loja (`ccd6a1eb`): citação, reação, figurinha, prévia, recibo e transcrição do pacote `bc056182`. Sem o que é só do ensaio. Ponte não mexida.
@@ -121,7 +122,7 @@ Depois de copiar: F5 no computador. Fechar e abrir o aplicativo e o Zap de dentr
 - Cópia de tudo, todo dia 21h, no OneDrive `Zap-copia`.
 - Git só guarda o programa, na branch `whatsapp`.
 - Ao ligar o Windows sobe sozinho. Túnel só depois do Zap responder. Duas pontes juntas derrubam o envio.
-- Login: `renan` e `agromais`, em `/entrar/`. Sem PIN fresco não atende. PIN vale 45 segundos.
+- Login: `renan` e `gmagromais`, em `/entrar/`. Sem PIN fresco não atende. PIN vale 45 segundos.
 - Arquivar entre aparelhos: encerrado. Não tentar de novo com a loja no ar.
 - 28/11, na loja: responder cita a mensagem. Seta ao lado ou botão direito → Responder.
 - 28/11, na loja: figurinhas no botão ao lado do emoji. Não entram sozinhas. A setinha só aparece na figurinha, em cima, com o mouse em cima, e abre o menu (Responder, Salvar). O botão direito continua. Um toque na gaveta envia de novo.

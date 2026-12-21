@@ -4,7 +4,9 @@ Detalhe do Zap. A leitura de todo chat é o **`Zap.md`** (roteiro). Este arquivo
 
 Vale no Cursor da nuvem e no Cursor instalado. Renan chama o detalhe com `@Zap-documentacao`. Ao fechar o assunto, atualizar este arquivo sem perguntar se mudou algo que precisa continuar valendo.
 
-Atualizado **20/12/2026**.
+Atualizado **21/12/2026**.
+
+21/12: PC2 em `1d6cb81e`, código do ensaio `90de8de5`. Subiu fila A responder, horários do expediente, som só no aviso, junção sem nome parecido, conversa só conta respondida depois do envio, e texto igual depois de resolver reabre. Sem migrate. Django reiniciado (`--noreload`) no `agro_wa`. healthz 200. Login da tela continuou. Ponte não mexida. Ensaio do PC Renan não mexido. Ficou de fora o lançador do ensaio e o `index.js` da ponte. Rollback: `c787acbe`.
 
 20/12: PC2 em `a59a80e1`, foto de perfil. Quando chega ou sai mensagem, o Zap busca e guarda a foto, uma por vez. A tela só mostra o arquivo local. Se o arquivo sumiu, a próxima mensagem pede de novo. A busca e a lista não pedem foto. Sem lote. Conferência da meia-noite não religada. Sem migrate. Modelo de áudio já estava no disco; não baixou de novo. Django reiniciado (`--noreload`). healthz 200. Ponte não mexida. Ficou de fora o que é só do ensaio. Rollback: `f0fbe299`.
 
@@ -60,7 +62,7 @@ Relatos enviados pelo botão 🐞 (`BugReportAgro`) seguem para o banco `loja` q
 ## Login da tela
 
 - `renan` — o de sempre
-- `agromais` — da loja, criado em 12/11 (senha no CHECKPOINT do `banana.md`)
+- `gmagromais` — da loja, criado em 12/11
 
 Os dois entram em `/entrar/`.
 

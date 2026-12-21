@@ -744,6 +744,7 @@ Env opcional: `AGRO_NOVO_PRODUTO_COD_MIN` (piso da sequÃªncia; padrÃ£o **401
 ### 4.16 WhatsApp lojas (`/atendimento-whatsapp/`)
 
 - Uso próprio · **QR no celular** (não API Meta) · 1 número · bot pergunta **Centro ou Vila** · duas filas no Agro.
+- **21/12 na loja (`1d6cb81e`):** fila A responder, horários do expediente, som só no aviso, sem juntar por nome parecido, envio só conta depois de sair, texto igual depois de resolver reabre. Sem migrate. Ponte não mexida.
 - **20/12 na loja (`a59a80e1`):** foto de perfil quando chega ou sai mensagem, uma por vez. Tela só com o arquivo guardado. Se o arquivo sumiu, pede de novo. Sem lote. Ponte não mexida.
 - **19/12 na loja:** citação, reação, figurinha, prévia, recibo e transcrição do pacote `bc056182`. Sem migrate. Ponte não mexida.
 - **07/12 na loja (`90960bf6`):** aviso fora do horário com variáveis e feriados, Centro e Vila separados. Barra lateral com Vendas Fechadas e botão Voltar/Conversas. Aviso no celular continua. Conversão de venda grava casado ou fora (migrate `0158`). O gancho simulado fica fechado.
@@ -1298,6 +1299,20 @@ Rotas: `backup-completo.xlsx` Â· `backup-abertos.zip` Â· `congelamento-statu
 ---
 
 ## CHECKPOINT DE ATUALIZAÇÃO
+
+### Zap loja — fila, horário, som, junção e envio · ✅ Live · 21/12/2026
+
+| | |
+|---|---|
+| **Onde** | PC2-Centro · branch `whatsapp` · `C:\AgroWhatsApp\repo`. |
+| **Autorizado** | «pode mudar o Zap» + senha na mesma conversa. |
+| **Pacote** | Código do ensaio `90de8de5`: filtros/horários, som só no aviso, sem juntar por nome parecido, envio que falha, texto repetido depois de resolver. |
+| **Commit** | `1d6cb81e` sobre `c787acbe`. Sem migrate. VERSION `27.26.86`. |
+| **Parado** | receptor 8791 → Django 8000 parado → collectstatic → Django `--noreload` → healthz ok. Ponte pid 3104 intacta. |
+| **Smoke** | healthz local e público 200 · `/entrar/` 200 · JS novo no ar · sessão aberta continuou em `estado/` 200. |
+| **Login** | Banco `agro_wa`. Usuários `gmagromais` e `renan` no banco. Sem arquivo temporário. Ponte intacta. |
+| **Ficou de fora** | `run_zap_teste.py` · ponte `index.js` · ensaio do PC Renan. |
+| **Rollback** | `c787acbe`. |
 
 ### Zap loja — foto de perfil · ✅ Live · 20/12/2026
 
