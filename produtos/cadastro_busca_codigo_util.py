@@ -872,7 +872,9 @@ def overlay_pids_por_codigo(termo: str, *, limit: int = 80) -> list[str]:
             if len(out) >= limit:
                 break
 
-    return out
+    from produtos.cadastro_codigos_unicos_util import remapear_pids_overlay_orfao_se_existe_cadastro_real
+
+    return remapear_pids_overlay_orfao_se_existe_cadastro_real(out, termo)
 
 
 def index_codigos_de_campos(

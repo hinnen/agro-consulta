@@ -989,6 +989,11 @@ def _mongo_produtos_por_overlay_codigo_busca(
                     if dissolver_fantasma_agro_vn_por_nome(ov.nome or "", codigo=ov.codigo_nfe or ""):
                         continue
             if ov and (ov.codigo_nfe.strip() or ov.codigo_barras.strip() or ov.nome.strip()):
+                from produtos.cadastro_codigos_unicos_util import pids_cadastro_real_por_barra
+
+                reais = pids_cadastro_real_por_barra(q_raw)
+                if reais:
+                    continue
                 out.append(
                     {
                         "Id": ps,
@@ -2769,6 +2774,30 @@ def _api_produtos_gestao_overlay_salvar_core(request):
         )
         if erro_cb_loja:
             return JsonResponse({"ok": False, "erro": erro_cb_loja}, status=409)
+        from produtos.cadastro_codigos_unicos_util import (
+            erro_codigos_cadastro_editar,
+            erro_codigos_cadastro_novo,
+        )
+
+        gm_payload = str(payload.get("codigo_nfe") or payload.get("codigo") or "").strip()
+        if pid.lower() in ("__novo__", "novo", "_novo"):
+            err_unicos = erro_codigos_cadastro_novo(
+                codigo_nfe=gm_payload,
+                codigo_interno=str(payload.get("codigo") or "").strip(),
+                codigo_barras=cb_salvar,
+            )
+            if err_unicos:
+                return JsonResponse({"ok": False, "erro": err_unicos}, status=409)
+        else:
+            err_unicos = erro_codigos_cadastro_editar(
+                codigo_nfe=gm_payload,
+                codigo_barras=cb_salvar,
+                produto_externo_id=pid_validar,
+                codigo_nfe_no_payload=("codigo_nfe" in payload or "codigo" in payload),
+                codigo_barras_no_payload="codigo_barras" in payload,
+            )
+            if err_unicos:
+                return JsonResponse({"ok": False, "erro": err_unicos}, status=409)
 
     if pid.lower() in ("__novo__", "novo", "_novo"):
         from produtos.agro_fonte_config import agro_catalogo_usa_postgres
@@ -29464,6 +29493,16 @@ def _try_criar_produto_mongo_somente_agro(request, payload: dict) -> tuple[JsonR
     )
     if erro_cb_loja:
         return JsonResponse({"ok": False, "erro": erro_cb_loja}, status=409), None
+
+    from produtos.cadastro_codigos_unicos_util import erro_codigos_cadastro_novo
+
+    err_unicos = erro_codigos_cadastro_novo(
+        codigo_nfe=cod_nfe,
+        codigo_interno=cod_int,
+        codigo_barras=cod_cb,
+    )
+    if err_unicos:
+        return JsonResponse({"ok": False, "erro": err_unicos}, status=409), None
 
     if not cod_int and not cod_nfe:
         err_al, c_sys, c_gm = _mongo_alocar_codigo_sequencial_novo_agro(db, col)

@@ -1323,6 +1323,16 @@ def try_criar_produto_postgres_somente_agro(payload: dict) -> tuple[dict | None,
         if not cod_nfe:
             cod_nfe = gm_sugerido_de_codigo_sistema(cod_int)
 
+    from produtos.cadastro_codigos_unicos_util import erro_codigos_cadastro_novo
+
+    err_unicos = erro_codigos_cadastro_novo(
+        codigo_nfe=cod_nfe,
+        codigo_interno=cod_int,
+        codigo_barras=cod_cb,
+    )
+    if err_unicos:
+        return JsonResponse({"ok": False, "erro": err_unicos}, status=409), None
+
     if not cod_int and not cod_nfe and not cod_cb:
         return (
             JsonResponse(
@@ -1361,8 +1371,8 @@ def try_criar_produto_postgres_somente_agro(payload: dict) -> tuple[dict | None,
         else:
             return JsonResponse({"ok": False, "erro": "Não foi possível gerar Id único."}, status=500), None
 
-        codigo_interno_salvar = (cod_int or cod_cb or novo_id)[:50]
-        codigo_nfe_salvar = (cod_nfe or cod_int or cod_cb or novo_id)[:64]
+        codigo_interno_salvar = (cod_int or novo_id)[:50]
+        codigo_nfe_salvar = (cod_nfe or cod_int or novo_id)[:64]
 
         Produto.objects.create(
             produto_externo_id=novo_id,

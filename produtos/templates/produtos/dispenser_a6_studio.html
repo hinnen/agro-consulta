@@ -5,10 +5,10 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Dispenser A6 · GM Agro Mais</title>
-  <link rel="stylesheet" href="{% static 'produtos/dispenser-a6/dispenser.css' %}?v=13.67" />
-  <script src="{% static 'produtos/dispenser-a6/js/flavor_lib.js' %}?v=13.61"></script>
-  <script src="{% static 'produtos/dispenser-a6/js/layout_edit.js' %}?v=13.61"></script>
-  <script src="{% static 'produtos/dispenser-a6/js/dispenser_cloud.js' %}?v=13.61"></script>
+  <link rel="stylesheet" href="{% static 'produtos/dispenser-a6/dispenser.css' %}?v=13.68" />
+  <script src="{% static 'produtos/dispenser-a6/js/flavor_lib.js' %}?v=13.68"></script>
+  <script src="{% static 'produtos/dispenser-a6/js/layout_edit.js' %}?v=13.68"></script>
+  <script src="{% static 'produtos/dispenser-a6/js/dispenser_cloud.js' %}?v=13.68"></script>
 </head>
 <body>
   {% csrf_token %}
@@ -1972,7 +1972,7 @@ Batata-Doce</textarea>
       if (id == null || id === "" || !list) return null;
       var want = String(id);
       for (var i = 0; i < list.length; i++) {
-        if (String(list[i].id) === want) return list[i];
+        if (String(list[i].id || "") === want) return list[i];
       }
       return null;
     }
@@ -2171,8 +2171,14 @@ Batata-Doce</textarea>
 
     function applySheet(sheet) {
       if (!sheet || typeof sheet !== "object") return;
+      var petOk = false;
+      var ingOk = false;
+      var logoOk = false;
+
       if (sheet.cat && CAT_LABELS[sheet.cat]) catEl.value = sheet.cat;
       if (sheet.brand != null) brandEl.value = String(sheet.brand);
+      if (sheet.flavors != null) flavorsEl.value = String(sheet.flavors);
+      if (sheet.protein != null) proteinEl.value = String(sheet.protein);
 
       if (sheet.logoDataUrl) {
         logoId = ensureCustomInList(
@@ -2181,17 +2187,20 @@ Batata-Doce</textarea>
           { id: sheet.logoId, label: sheet.logoLabel || sheet.brand || "Logo", dataUrl: sheet.logoDataUrl },
           LOGO_MAX_CUSTOM
         ) || "";
+        logoOk = !!logoId;
       } else if (sheet.logoId) {
         var logoHit = findById(loadCustomLogos(), sheet.logoId);
         logoId = logoHit ? logoHit.id : "";
+        logoOk = !!logoHit;
         if (!logoId && sheet.logoLabel) {
           brandEl.value = String(sheet.logoLabel);
         }
       } else {
         logoId = "";
+        logoOk = true;
       }
 
-      if (sheet.logoFit) {
+      if (sheet.logoFit && logoOk) {
         logoFit = {
           x: Number(sheet.logoFit.x) || 0,
           y: Number(sheet.logoFit.y) || 0,
@@ -2201,7 +2210,7 @@ Batata-Doce</textarea>
         if (logoId) saveLogoFit();
       }
 
-        if (sheet.petDataUrl) {
+      if (sheet.petDataUrl) {
         petId = ensureCustomInList(
           loadCustomPets,
           saveCustomPets,
@@ -2212,22 +2221,28 @@ Batata-Doce</textarea>
         if (petRestored) selectPet(petRestored);
         if (petImg) petImg.src = sheet.petDataUrl;
         loadFitForPet(petId);
+        petOk = true;
       } else if (sheet.petId) {
         var p = findById(allPets(), sheet.petId);
         if (p) {
           selectPet(p);
+          petOk = true;
         } else if (sheet.petFile) {
-          petId = sheet.petId;
-          petImg.src = STATIC + sheet.petFile;
+          petId = String(sheet.petId);
+          if (petImg) petImg.src = STATIC + sheet.petFile;
           loadFitForPet(petId);
+          petOk = true;
         }
       } else if (sheet.petFile) {
         petId = sheet.petId || petId;
-        petImg.src = STATIC + sheet.petFile;
+        if (petImg) petImg.src = STATIC + sheet.petFile;
         loadFitForPet(petId);
+        petOk = true;
+      } else {
+        petOk = true;
       }
 
-      if (sheet.petFit) {
+      if (sheet.petFit && petOk) {
         petFit = {
           x: Number(sheet.petFit.x) || 0,
           y: Number(sheet.petFit.y) || 0,
@@ -2244,22 +2259,28 @@ Batata-Doce</textarea>
           { id: sheet.ingId, label: sheet.ingLabel || "Ingredientes", dataUrl: sheet.ingDataUrl },
           ING_MAX_CUSTOM
         ) || sheet.ingId || ingId;
-        ingImg.src = sheet.ingDataUrl;
+        if (ingImg) ingImg.src = sheet.ingDataUrl;
+        ingOk = true;
       } else if (sheet.ingId) {
         var ig = findById(allIngs(), sheet.ingId);
         if (ig) {
           ingId = ig.id;
-          ingImg.src = ig.dataUrl || ingAssetUrl(ig.file);
+          if (ingImg) ingImg.src = ig.dataUrl || ingAssetUrl(ig.file);
+          ingOk = true;
         } else if (sheet.ingFile) {
-          ingId = sheet.ingId;
-          ingImg.src = ingAssetUrl(sheet.ingFile);
+          ingId = String(sheet.ingId);
+          if (ingImg) ingImg.src = ingAssetUrl(sheet.ingFile);
+          ingOk = true;
         }
       } else if (sheet.ingFile) {
         ingId = sheet.ingId || ingId;
-        ingImg.src = ingAssetUrl(sheet.ingFile);
+        if (ingImg) ingImg.src = ingAssetUrl(sheet.ingFile);
+        ingOk = true;
+      } else {
+        ingOk = true;
       }
 
-      if (sheet.ingFit) {
+      if (sheet.ingFit && ingOk) {
         ingFit = {
           x: Number(sheet.ingFit.x) || 0,
           y: Number(sheet.ingFit.y) || 0,
@@ -2268,9 +2289,6 @@ Batata-Doce</textarea>
         applyIngFit();
         saveIngFit();
       }
-
-      if (sheet.flavors != null) flavorsEl.value = String(sheet.flavors);
-      if (sheet.protein != null) proteinEl.value = String(sheet.protein);
 
       if (sheet.fonts && typeof sheet.fonts === "object") {
         FONT_META.forEach(function (m) {
@@ -2652,16 +2670,27 @@ Batata-Doce</textarea>
       }
     }
 
-    function applyFolhaModel(name, model) {
+    function sheetMediaReady(sheet) {
+      if (!sheet || typeof sheet !== "object") return true;
+      var petOk =
+        !sheet.petId ||
+        !!sheet.petDataUrl ||
+        !!sheet.petFile ||
+        !!findById(allPets(), sheet.petId);
+      var ingOk =
+        !sheet.ingId ||
+        !!sheet.ingDataUrl ||
+        !!sheet.ingFile ||
+        !!findById(allIngs(), sheet.ingId);
+      var logoOk =
+        !sheet.logoId ||
+        !!sheet.logoDataUrl ||
+        !!findById(loadCustomLogos(), sheet.logoId);
+      return petOk && ingOk && logoOk;
+    }
+
+    function paintFolhaModel(name, model) {
       if (!model) return;
-      try {
-        fotosParaRestaurar = [];
-      } catch (eRst) {}
-      try {
-        if (window.DspLayoutEdit && window.DspLayoutEdit.pushHistory) {
-          window.DspLayoutEdit.pushHistory();
-        }
-      } catch (eHist) {}
       var sheet = hydrateFolhaSheet(folhaSheetFromModel(model));
       try {
         if (sheet) applySheet(sheet);
@@ -2677,22 +2706,47 @@ Batata-Doce</textarea>
       } catch (eLay) {
         console.warn("folha layout", eLay);
       }
+      try {
+        renderAll();
+      } catch (ePaint) {}
       folhaActive = name || "";
       try {
         if (folhaActive) localStorage.setItem(FOLHA_ACTIVE_KEY, folhaActive);
         else localStorage.removeItem(FOLHA_ACTIVE_KEY);
       } catch (e4) {}
       buildFolhaGal();
-      /* folhas antigas (só ID, sem foto dentro) — avisa para regravar */
-      var sh = sheet || {};
-      var petOk = !!(sh.petDataUrl || sh.petFile || (sh.petId && findById(allPets(), sh.petId)));
-      var logoOk = !sh.logoId || !!(sh.logoDataUrl || findById(loadCustomLogos(), sh.logoId));
-      if (!petOk || !logoOk) {
-        window.alert(
-          "Esta folha foi salva no formato antigo (sem a foto/logo dentro).\n" +
-          "Monte de novo a prévia certa e use «Salvar em cima» — daí fica firme."
-        );
+    }
+
+    function applyFolhaModel(name, model) {
+      if (!model) return;
+      try {
+        fotosParaRestaurar = [];
+      } catch (eRst) {}
+      try {
+        if (window.DspLayoutEdit && window.DspLayoutEdit.pushHistory) {
+          window.DspLayoutEdit.pushHistory();
+        }
+      } catch (eHist) {}
+      var sh = hydrateFolhaSheet(folhaSheetFromModel(model)) || {};
+      if (sh && !sheetMediaReady(sh) && window.DspCloud && window.DspCloud.getBiblioteca) {
+        window.DspCloud
+          .getBiblioteca()
+          .then(function (data) {
+            window.DspCloud.applyBibliotecaToLocal(data);
+            if (window.DspCloud.syncFlavorLibCustoms) window.DspCloud.syncFlavorLibCustoms();
+            buildLogoGal();
+            buildPetGal();
+            buildIngGal();
+            fillFlavorIcoTarget();
+            buildFlavorIcoGal();
+            paintFolhaModel(name, loadFolhas()[name] || model);
+          })
+          .catch(function () {
+            paintFolhaModel(name, model);
+          });
+        return;
       }
+      paintFolhaModel(name, model);
     }
 
     function buildFolhaGal() {
