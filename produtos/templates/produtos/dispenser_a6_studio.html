@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="{% static 'produtos/dispenser-a6/dispenser.css' %}?v=13.70" />
   <script src="{% static 'produtos/dispenser-a6/js/flavor_lib.js' %}?v=13.70"></script>
   <script src="{% static 'produtos/dispenser-a6/js/layout_edit.js' %}?v=13.70"></script>
-  <script src="{% static 'produtos/dispenser-a6/js/dispenser_cloud.js' %}?v=13.70"></script>
+  <script src="{% static 'produtos/dispenser-a6/js/dispenser_cloud.js' %}?v=13.71"></script>
 </head>
 <body>
   {% csrf_token %}
@@ -624,17 +624,6 @@ Batata-Doce</textarea>
       applyBrandChrome();
     }
 
-    function patchActiveFolhaBrand() {
-      if (!folhaActive) return;
-      var all = loadFolhas();
-      var m = all[folhaActive];
-      if (!m) return;
-      if (!m.sheet || typeof m.sheet !== "object") m.sheet = {};
-      m.sheet.brandBg = brandBg || "";
-      m.sheet.brandBorder = brandBorder || "";
-      saveFolhas(all);
-    }
-
     function setBrandBg(c) {
       brandBg = normalizeBrandBg(c);
       applyBrandChrome();
@@ -643,6 +632,29 @@ Batata-Doce</textarea>
     function setBrandBorder(c) {
       brandBorder = normalizeBrandBg(c);
       applyBrandChrome();
+    }
+
+    function paintSheetBrand(sheet) {
+      var bg = "";
+      var bd = "";
+      if (sheet && typeof sheet === "object") {
+        bg = sheet.brandBg != null ? sheet.brandBg : "";
+        bd = sheet.brandBorder != null ? sheet.brandBorder : "";
+      }
+      setBrandBg(bg);
+      setBrandBorder(bd);
+    }
+
+    function patchActiveFolhaBrandRam() {
+      if (!folhaActive) return;
+      var all = loadFolhas();
+      var m = all[folhaActive];
+      if (!m) return;
+      var sheet = Object.assign({}, m.sheet && typeof m.sheet === "object" ? m.sheet : {});
+      sheet.brandBg = brandBg || "";
+      sheet.brandBorder = brandBorder || "";
+      all[folhaActive] = Object.assign({}, m, { sheet: sheet });
+      saveFolhas(all);
     }
 
     function applyProteinColor() {
@@ -726,13 +738,13 @@ Batata-Doce</textarea>
       if (picker) {
         picker.addEventListener("input", function () {
           setBrandBg(picker.value);
-          patchActiveFolhaBrand();
+          patchActiveFolhaBrandRam();
         });
       }
       if (clearBtn) {
         clearBtn.addEventListener("click", function () {
           setBrandBg("");
-          patchActiveFolhaBrand();
+          patchActiveFolhaBrandRam();
         });
       }
       if (sw) {
@@ -740,7 +752,7 @@ Batata-Doce</textarea>
           var btn = ev.target.closest(".dsp-brand-bg-swatch");
           if (!btn || !btn.hasAttribute("data-bg")) return;
           setBrandBg(btn.getAttribute("data-bg") || "");
-          patchActiveFolhaBrand();
+          patchActiveFolhaBrandRam();
         });
       }
       var bdPicker = document.getElementById("dspBrandBorderColor");
@@ -749,13 +761,13 @@ Batata-Doce</textarea>
       if (bdPicker) {
         bdPicker.addEventListener("input", function () {
           setBrandBorder(bdPicker.value);
-          patchActiveFolhaBrand();
+          patchActiveFolhaBrandRam();
         });
       }
       if (bdClear) {
         bdClear.addEventListener("click", function () {
           setBrandBorder("");
-          patchActiveFolhaBrand();
+          patchActiveFolhaBrandRam();
         });
       }
       if (bdSw) {
@@ -763,7 +775,7 @@ Batata-Doce</textarea>
           var btn = ev.target.closest(".dsp-brand-bg-swatch");
           if (!btn || !btn.hasAttribute("data-bd")) return;
           setBrandBorder(btn.getAttribute("data-bd") || "");
-          patchActiveFolhaBrand();
+          patchActiveFolhaBrandRam();
         });
       }
     }
@@ -2410,8 +2422,7 @@ Batata-Doce</textarea>
         applyFontSizes();
       }
 
-      setBrandBg(sheet.brandBg);
-      setBrandBorder(sheet.brandBorder);
+      paintSheetBrand(sheet);
       if (sheet.proteinColor != null) setProteinColor(sheet.proteinColor);
 
       if (sheet.flavorIcos && typeof sheet.flavorIcos === "object") {
@@ -2826,6 +2837,7 @@ Batata-Doce</textarea>
       try {
         if (sheet) applyIngPhoto(sheet);
       } catch (eIng2) {}
+      paintSheetBrand(sheet);
       folhaActive = name || "";
       try {
         if (folhaActive) localStorage.setItem(FOLHA_ACTIVE_KEY, folhaActive);

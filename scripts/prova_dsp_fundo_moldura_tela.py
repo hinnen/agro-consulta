@@ -142,6 +142,7 @@ def main() -> int:
             browser = p.chromium.launch(headless=True)
             context = browser.new_context(viewport={"width": 1280, "height": 800})
             page = context.new_page()
+            page.on("dialog", lambda d: d.accept())
             page.goto(f"{BASE}/entrar/?next=/interno/dispenser-a6/", wait_until="domcontentloaded")
             page.fill("input[name=username]", "teste")
             page.fill("input[name=password]", "teste")
@@ -166,25 +167,56 @@ def main() -> int:
             click_folha(page, "TESTE-PRETA")
             page.click('button.dsp-tab[data-tab="layout"]')
             page.wait_for_timeout(200)
-            page.fill("#dspBrandBgColor", "#ff0000")
-            page.wait_for_timeout(200)
+            page.evaluate(
+                """() => {
+                  const el = document.getElementById("dspBrandBgColor");
+                  if (!el) return;
+                  el.value = "#ff0000";
+                  el.dispatchEvent(new Event("input", { bubbles: true }));
+                }"""
+            )
+            page.wait_for_timeout(250)
             click_folha(page, "TESTE-LIMPA")
             bg_limpa_depois = rgb_of(page, "#dspBrandBox")
 
+            click_folha(page, "TESTE-PRETA")
+            page.click("#dspFolhaSave")
+            page.wait_for_timeout(800)
+
             page.reload(wait_until="domcontentloaded")
             page.wait_for_timeout(1500)
+            pin2 = page.locator("#sspin-root:not(.pointer-events-none)")
+            if pin2.count() and pin2.first.is_visible():
+                page.locator("#sspin-input").fill("9999")
+                page.keyboard.press("Enter")
+                page.wait_for_timeout(400)
             click_folha(page, "TESTE-PRETA")
             bg_preta2 = rgb_of(page, "#dspBrandBox")
             click_folha(page, "TESTE-LIMPA")
             bg_limpa2 = rgb_of(page, "#dspBrandBox")
             browser.close()
 
+        from django.db import connections
+        from produtos.models import DispenserDocumentoAgro
+
+        connections["default"].close()
+        row = DispenserDocumentoAgro.objects.filter(
+            tipo="folha", nome="TESTE-PRETA"
+        ).first()
+        sheet = (row.payload or {}).get("sheet") or {} if row else {}
+        db_bg = str(sheet.get("brandBg") or "")
+
         print("bg_preta", bg_preta, "border", bd_preta)
         print("bg_limpa", bg_limpa, "depois_vermelho", bg_limpa_depois)
-        print("reabrir", bg_preta2, bg_limpa2)
+        print("reabrir", bg_preta2, bg_limpa2, "db", db_bg)
+
         def is_black(s: str) -> bool:
             t = (s or "").replace(" ", "")
             return t in ("rgb(0,0,0)", "rgba(0,0,0,1)", "#000000")
+
+        def is_red(s: str) -> bool:
+            t = (s or "").replace(" ", "")
+            return "255,0,0" in t or t in ("rgb(255,0,0)", "#ff0000")
 
         def is_empty(s: str) -> bool:
             t = (s or "").replace(" ", "").lower()
@@ -194,9 +226,9 @@ def main() -> int:
             is_black(bg_preta)
             and is_empty(bg_limpa)
             and is_empty(bg_limpa_depois)
-            and "255, 0, 0" not in (bg_limpa_depois or "")
-            and is_black(bg_preta2)
+            and is_red(bg_preta2)
             and is_empty(bg_limpa2)
+            and db_bg.lower() == "#ff0000"
         )
         print("PROVA_OK" if ok else "PROVA_FAIL")
         return 0 if ok else 1
