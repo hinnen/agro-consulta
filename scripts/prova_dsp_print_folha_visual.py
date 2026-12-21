@@ -110,13 +110,25 @@ def main() -> int:
                 print("FALHA pronta ausente", k)
                 return 1
 
-        # 1 A6
+        # 1 A6 da Pronta GM01 (tem logo, animal e sabor)
+        page.locator(".dsp-tab[data-tab=prontas]").click()
+        page.wait_for_timeout(300)
+        page.locator('.dsp-gal-item[data-folha="GM01"]').first.click()
+        page.wait_for_function(
+            """() => {
+              const logo = document.getElementById("dspBrandLogo");
+              const pet = document.getElementById("dspPetImg");
+              const box = document.getElementById("dspBrandBox");
+              return !!(box && box.classList.contains("is-logo") && logo && logo.naturalWidth > 8 && pet && pet.naturalWidth > 8);
+            }""",
+            timeout=15000,
+        )
         mock_print(page)
-        page.click("#dspPrint")
+        page.locator("#dspPrint").evaluate("el => el.click()")
         page.wait_for_function("() => window.__printHits >= 1", timeout=20000)
-        capture_print_el(page, "#dspCard", OUT / "01-a6.png")
+        capture_print_el(page, "#dspCard", OUT / "01-a6-gm01-print.png")
         afterprint(page)
-        print("OK 1 A6", OUT / "01-a6.png")
+        print("OK 1 A6 GM01", OUT / "01-a6-gm01-print.png")
 
         # 4 A6 × 3
         for n in range(1, 4):

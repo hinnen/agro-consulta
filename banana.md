@@ -1748,13 +1748,13 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 Impressão do dispenser: 1 A6; 4 A6 na A4 em pé (fotos/logo/sabor assados, Windows só com as 4 completas); 2 A5 na A4 deitada. Sem migrate. Loja continua **v27.26.315**. Sem Zap.
 
-**Prova visual (ensaio PC Renan, PIN 9999, artes GM01/gm02/gm05/GM10 MIXCATS):** 1ª 4 A6 já completa · 3× iguais · 2 A5 1ª completa. Capturas `D:\projetos\agro-consulta\var\dsp-print-prova\`.
+**Prova visual (ensaio PC Renan, PIN 9999):** 1 A6 da Pronta **GM01** (Luck Cat) · 4 A6 ×3 (GM01/gm02/gm05/GM10 MIXCATS) 1ª já completa · 2 A5 1ª completa. Capturas `D:\projetos\agro-consulta\var\dsp-print-prova\`.
 
 ### ✅ CHECKLIST ÚNICO — **21/12** · 🟢 **pronto para envio à produção** · **DSP-PRINT**
 
 | # | Pacote | Status | Migrate | Prova |
 | - | ------ | ------ | ------- | ----- |
-| 1 | **Imprimir 1 A6** | 🟢 **pronto para envio à produção** | **NÃO** | folha `01-a6.png` |
+| 1 | **Imprimir 1 A6** | 🟢 **pronto para envio à produção** | **NÃO** | Pronta GM01 · `01-a6-gm01-print.png` (logo+animal+sabor = prévia) |
 | 2 | **4 A6 na A4 em pé** (1ª já completa) | 🟢 **pronto para envio à produção** | **NÃO** | `02-a4v-1.png` … `-3.png` · Luck Cat / gato / frango |
 | 3 | **2 A5 na A4 deitada** (1ª completa) | 🟢 **pronto para envio à produção** | **NÃO** | `03-a4h.png` |
 
