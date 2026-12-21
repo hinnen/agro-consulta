@@ -1743,17 +1743,23 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 🟡 só no teste — **21/12e** · **DSP-PRONTAS-PET-GET** · foto do bicho pelo ID
+### ✅ PACOTE — **DSP-PRONTAS-PET-GET** · **v27.26.306** · 21/12e · no ar / Live
 
-Clique da pronta busca a foto do bicho **uma a uma** pelo ID (`GET /midia/`). Na loja o JSON da folha não tem a foto; a lista grande às vezes não deixa a foto na RAM e o círculo ficava no cachorro padrão. Sem migrate. Loja **não mudou** (v27.26.305). Folhas **não** apagadas.
+Clique da pronta busca a foto do bicho **uma a uma** pelo ID. Na loja o JSON da folha não tem a foto; a lista grande às vezes não deixa a foto na RAM e o círculo ficava no cachorro padrão. Sobre a loja **v27.26.305**. Sem merge da `teste`. Sem migrate. Folhas **não** apagadas. Banco de produtos **não** mexido.
 
-### 🟡 CHECKLIST ÚNICO — **21/12e** · só no teste
+### ✅ CHECKLIST ÚNICO — **21/12e** · no ar / Live · **v27.26.306** @ `1655c3c1`
 
 | # | Pacote | Status | Migrate | Prova |
 | - | ------ | ------ | ------- | ----- |
-| 1 | **DSP-PRONTAS-PET-GET** | 🟡 **só no teste** | **NÃO** | verify **36/36** · RAM de pets vazia · LUCKCAT gato persa → ESTIMACAO golden |
+| 1 | **DSP-PRONTAS-PET-GET** | ✅ **no ar / Live** | **NÃO** | verify **36/36** · RAM de pets vazia · LUCKCAT gato persa → ESTIMACAO golden · `/healthz` 200 · `/pdv/` **v27.26.306** |
 
-**Não vi:** PC da loja / Ctrl+F5 na loja.
+**Live** `1655c3c1` sobre `9af8d785` (**v27.26.305**) · VERSION **27.26.306** · Render `dep-dckk2g0u01pc73fftt6g` **12:11 (São Paulo)**. Sem migrate. Sem merge `teste`. `/healthz` 200 `ok` em `www.sistvale.com.br`. `/pdv/` e `/consulta/` **v27.26.306**.
+
+**Checkpoint de volta:** `9af8d785` (v27.26.305). Volta: `git push origin 9af8d785:producao`.
+
+**Corte:** `1655c3c10342cb66ba40c2ec51f6a46f3813f859` (parent `9af8d785`). Mesmo ajuste do `c306883d` na `teste`, sem o resto da `teste`. Diff vs loja: VERSION, `dispenser_cloud.js`, `dispenser_a6_studio.html`, `views_dispenser_a6.py`, `verify_dsp_impressao_folha_path.py`.
+
+**Não vi:** PC da loja / Ctrl+F5 na loja · impressora · clique nas Prontas no Chrome da loja.
 
 ### ✅ PACOTE — **CAD-CODIGOS + DSP-PRONTAS-ID** · **v27.26.305** · 21/12d · no ar / Live
 

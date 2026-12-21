@@ -1,6 +1,6 @@
 # BANANA ROTEIRO — ler isto **antes** do `banana.md`
 
-**Só no teste (21/12e):** dispenser — clique da pronta busca a foto do bicho pelo ID (não fica o cachorro padrão). Loja continua **v27.26.305**. Sem migrate. Sem push `producao`. Ver CHECKPOINT.
+**No ar (21/12e · v27.26.306):** dispenser — clique da pronta busca a foto do bicho pelo ID. Corte `1655c3c1` sobre `9af8d785`. Render `dep-dckk2g0u01pc73fftt6g` Live **12:11 (São Paulo)**. Sem migrate. `/healthz` 200. PDV **v27.26.306**. Volta `9af8d785`. Ver CHECKPOINT.
 
 **No ar (21/12d · v27.26.305):** trava de código repetido + clique das Prontas pelo ID. Corte `9af8d785` sobre `ee51b9fc`. Render `dep-dckjn8om7kps73au044g` Live **11:47 (São Paulo)**. Sem migrate. `/healthz` 200. PDV **v27.26.305**. Volta `ee51b9fc`. Ver CHECKPOINT.
 
