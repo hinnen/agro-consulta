@@ -13,6 +13,7 @@
     if (tabSalva === 'arquivadas' || tabSalva === 'todas') loja = tabSalva;
   } catch (e) {}
   var convId = 0;
+  var convNota = '';
   var convVip = false;
   var convLoja = '';
   var afterId = 0;
@@ -1454,6 +1455,8 @@
       btn.setAttribute('data-msg-rev', String(c.msg_rev || 0));
       btn.setAttribute('data-digitando', c.digitando ? '1' : '0');
       btn.setAttribute('data-vip', c.vip ? '1' : '0');
+      btn.setAttribute('data-nota', c.nota || '');
+      if (Number(c.id) === convId) convNota = String(c.nota || '');
       garantirAvatar(btn.querySelector('.wa-av'), foto, titulo);
       var nEl = btn.querySelector('.wa-n');
       var tEl = btn.querySelector('.wa-t');
@@ -1823,8 +1826,40 @@
       if (html) el.insertAdjacentHTML('beforeend', html);
     } else el.innerHTML = html || '<p class="text-sm text-slate-500">Sem mensagens.</p>';
     if (!append || nearBottom) el.scrollTop = el.scrollHeight;
+    pintarNotaPassagem();
     atualizarScrollFim();
     revisarAudios(!!append);
+  }
+
+  function notaDaConversa(id) {
+    var alvo = Number(id) || 0;
+    if (!alvo) return '';
+    if (alvo === convId && convNota) return convNota;
+    var item = document.querySelector('#wa-lista .wa-item[data-id="' + alvo + '"]');
+    if (item && item.getAttribute('data-nota')) return String(item.getAttribute('data-nota') || '');
+    for (var i = 0; i < listaCache.length; i++) {
+      if (Number(listaCache[i].id) === alvo) return String(listaCache[i].nota || '');
+    }
+    return alvo === convId ? convNota : '';
+  }
+
+  function pintarNotaPassagem() {
+    var el = $('wa-msgs');
+    if (!el) return;
+    var antiga = el.querySelector('.wa-nota-passagem');
+    if (antiga) antiga.remove();
+    if (!convId) return;
+    var nota = String(notaDaConversa(convId) || '').trim();
+    convNota = nota;
+    if (!nota) return;
+    var faixa = document.createElement('div');
+    faixa.className = 'wa-recado-faixa wa-nota-passagem';
+    faixa.setAttribute('role', 'note');
+    faixa.innerHTML =
+      '<div class="wa-recado-faixa-top"><b>Nota interna</b><span>Não é mensagem do cliente</span></div><p>' +
+      escapeHtml(nota) +
+      '</p>';
+    el.insertBefore(faixa, el.firstChild);
   }
 
   function atualizarScrollFim() {
@@ -2585,6 +2620,8 @@
       }
     }
     if (!aberta) return;
+    convNota = String(aberta.nota || '');
+    pintarNotaPassagem();
     if (aberta.loja && aberta.loja !== convLoja) {
       convLoja = aberta.loja;
       pintarLojaTag();
@@ -2918,6 +2955,7 @@
     convMsgRev = Number((item && item.getAttribute('data-msg-rev')) || 0) || 0;
     setDigitando(!!(item && item.getAttribute('data-digitando') === '1'));
     convVip = !!(item && item.getAttribute('data-vip') === '1');
+    convNota = (item && item.getAttribute('data-nota')) || notaDaConversa(convId);
     pintarAcoesRecurso();
     limparReply();
     var nomeEl = $('wa-topo-nome');
@@ -3012,6 +3050,7 @@
     convLoja = '';
     convTel = '';
     convNome = '';
+    convNota = '';
     convFoto = '';
     convArquivada = false;
     afterId = 0;

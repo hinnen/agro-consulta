@@ -6,6 +6,8 @@ Vale no Cursor da nuvem e no Cursor instalado. Renan chama o detalhe com `@Zap-d
 
 Atualizado **21/12/2026**.
 
+21/12 ~10:33 · Só no ensaio. A nota interna da passagem aparece dentro da conversa aberta, numa faixa «Nota interna» com o aviso de que não é mensagem do cliente. A lista continua mostrando a nota. 8011 religada pelo `run_zap_teste.py`. Saúde local e pública 200. Sem login, `estado/` 401. No ensaio, a conversa Cliente Ensaio 28 recebeu a nota de prova «ja que vc ta atendendo». A conversa Leonardo oliveira 4809 é da loja e não está no ensaio. Som, junção por nome, conta do envio e reabrir com texto igual não foram desfeitos. Ponte, QR, loja e PC2 não mexidos.
+
 21/12 ~10:24 · Ensaio alinhado ao código da loja `1d6cb81e`, que veio do ensaio `90de8de5`. A tela e o programa do ensaio já eram iguais. Ficaram o lançador do ensaio e a ponte `index.js`, que a loja não recebeu. 8011 não religada: o código do ensaio não mudou. `https://wa-teste.zapsistvale.online` respondeu 200. Sem login, `estado/` 401. Loja e PC2 não mexidos. Sem patch novo.
 
 21/12 ~10:11 · Só no ensaio. Mensagem nova do cliente, depois de resolver, reabre a conversa mesmo se o texto for igual ao de antes. A mesma mensagem continua sem duplicar. 8011 religada pelo `run_zap_teste.py`. Saúde local e pública 200. Sem login, `estado/` 401. Prova isolada sem WhatsApp. Tela do ensaio abriu logada. Som, junção por nome e a conta do envio não foram desfeitos. Ponte, QR, loja e PC2 não mexidos.

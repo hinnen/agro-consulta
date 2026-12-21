@@ -745,6 +745,7 @@ Env opcional: `AGRO_NOVO_PRODUTO_COD_MIN` (piso da sequÃªncia; padrÃ£o **401
 
 - Uso próprio · **QR no celular** (não API Meta) · 1 número · bot pergunta **Centro ou Vila** · duas filas no Agro.
 - **21/12 na loja (`1d6cb81e`):** fila, horário, som só no aviso, junção sem nome parecido, envio e reabrir com texto igual. Código do ensaio `90de8de5`. Sem migrate. Ponte não mexida.
+- **21/12 só no ensaio:** a nota interna da passagem aparece dentro da conversa aberta. A loja ainda não mudou.
 - **20/12 na loja (`a59a80e1`):** foto de perfil quando chega ou sai mensagem, uma por vez. Tela só com o arquivo guardado. Se o arquivo sumiu, pede de novo. Sem lote. Ponte não mexida.
 - **19/12 na loja:** citação, reação, figurinha, prévia, recibo e transcrição do pacote `bc056182`. Sem migrate. Ponte não mexida.
 - **07/12 na loja (`90960bf6`):** aviso fora do horário com variáveis e feriados, Centro e Vila separados. Barra lateral com Vendas Fechadas e botão Voltar/Conversas. Aviso no celular continua. Conversão de venda grava casado ou fora (migrate `0158`). O gancho simulado fica fechado.
@@ -1299,6 +1300,11 @@ Rotas: `backup-completo.xlsx` Â· `backup-abertos.zip` Â· `congelamento-statu
 ---
 
 ## CHECKPOINT DE ATUALIZAÇÃO
+
+### Zap ensaio — nota interna dentro da conversa · 21/12/2026
+
+- Só `zap-teste`, pasta do ensaio. A nota da passagem, que já aparecia na lista, agora aparece dentro da conversa aberta como nota interna, não como mensagem do cliente. Som, junção por nome, conta do envio e reabrir com texto igual não foram desfeitos.
+- 8011 religada ~10:33 pelo lançador do ensaio. Link `https://wa-teste.zapsistvale.online` saúde 200. No ensaio, Cliente Ensaio 28 mostrou a faixa com «ja que vc ta atendendo», no computador e em 390 px. A conversa da loja Leonardo oliveira 4809 não está no ensaio. Sem ponte, QR, loja ou PC2.
 
 ### Zap ensaio — alinhado à loja · 21/12/2026
 
