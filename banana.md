@@ -1749,14 +1749,16 @@ Clique das artes prontas na prévia + botão **Dispenser** na tela de etiquetas.
 
 | # | Pacote | Status | Migrate | Prova |
 | - | ------ | ------ | ------- | ----- |
-| 1 | **DSP-PRONTAS-CLIQUE-2112** | 🟢 Pronto | **NÃO** | verify **29/29** · clique A→B troca a prévia (MarcaA / MarcaB) · miniatura é `div` |
-| 2 | **ETQ-BOTAO-DISPENSER** | 🟢 Pronto | **NÃO** | HTML da tela de etiquetas tem o botão para `/interno/dispenser-a6/` |
+| 1 | **DSP-PRONTAS-CLIQUE-2112** | 🟢 Pronto | **NÃO** | verify **29/29** · Django local · login teste/teste · aba Prontas · prévia MarcaA→MarcaB |
+| 2 | **ETQ-BOTAO-DISPENSER** | 🟢 Pronto | **NÃO** | `/produtos/etiquetas/` · botão Dispenser abre `/interno/dispenser-a6/` |
 
 **Corte** `91c31e8d` sobre `ec2ad155` · VERSION **27.26.300** · `./scripts/prep_dsp_prontas_etq_2112.sh` · volta `docs/ROLLBACK-DSP-PRONTAS-ETQ-2112.md` (`git push origin ec2ad155:producao`).
 
 **Não sobe** sem frase + senha. **Loja continua v27.26.296** @ `ec2ad155`.
 
-**Não vi:** Django/PIN 9999 nesta máquina (sem pacotes / sem tela logada) · tela `/produtos/etiquetas/` no browser · impressora · PC do Renan.
+**Visto nesta máquina (21/12):** Django SQLite porta 8010 · login **teste/teste** · `/interno/dispenser-a6/` · PIN 9999 liberou o descanso (API `ok` Renan) · clique ArteA/ArteB troca a prévia · etiquetas: botão **Dispenser** abre a tela do dispenser.
+
+**Não vi:** PIN pedido sozinho ao abrir (só quando o descanso foi aberto) · impressora da loja · PC do Renan / Ctrl+F5 na loja. Postgres da loja não foi usado.
 
 **Fora:** fidelidade (já no ar) · otimização suspensa do catálogo do PDV · leitura econômica · resto da `teste`.
 
