@@ -1,5 +1,7 @@
 # BANANA ROTEIRO — ler isto **antes** do `banana.md`
 
+**Só no teste (21/12 · v27.26.317):** dispenser — 4 A6 espera fotos e logos antes do Windows. Sem migrate. Loja continua **v27.26.315**. Ver CHECKPOINT.
+
 **Só no teste (21/12 · v27.26.316):** dispenser — Imprimir da janela 4 A6 e 2 A5 abre o Windows. Sem migrate. Loja continua **v27.26.315**. Ver CHECKPOINT.
 
 **No ar (21/12l · v27.26.315):** dispenser — logo transparente continua PNG ao salvar (sem quadrado branco). Corte `a9943604` sobre `18c513e6`. Render `dep-dcknuo68bjmc73f3da10` Live **16:36 (São Paulo)**. Sem migrate. `/healthz` 200. PDV **v27.26.315**. Volta `18c513e6`. Ver CHECKPOINT.

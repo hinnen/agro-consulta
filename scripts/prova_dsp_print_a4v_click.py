@@ -135,6 +135,7 @@ def main() -> int:
                     print("FALHA botao desabilitado", botao)
                     return False
                 page.click("#dspPrintGo")
+                page.wait_for_function("() => window.__printHits >= 1", timeout=8000)
                 hits = page.evaluate("() => window.__printHits")
                 modo = page.evaluate(
                     "(c) => document.documentElement.classList.contains(c)",

@@ -5,10 +5,10 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Dispenser A6 · GM Agro Mais</title>
-  <link rel="stylesheet" href="{% static 'produtos/dispenser-a6/dispenser.css' %}?v=13.70" />
-  <script src="{% static 'produtos/dispenser-a6/js/flavor_lib.js' %}?v=13.70"></script>
-  <script src="{% static 'produtos/dispenser-a6/js/layout_edit.js' %}?v=13.70"></script>
-  <script src="{% static 'produtos/dispenser-a6/js/dispenser_cloud.js' %}?v=13.71"></script>
+  <link rel="stylesheet" href="{% static 'produtos/dispenser-a6/dispenser.css' %}?v=13.72" />
+  <script src="{% static 'produtos/dispenser-a6/js/flavor_lib.js' %}?v=13.72"></script>
+  <script src="{% static 'produtos/dispenser-a6/js/layout_edit.js' %}?v=13.72"></script>
+  <script src="{% static 'produtos/dispenser-a6/js/dispenser_cloud.js' %}?v=13.72"></script>
 </head>
 <body>
   {% csrf_token %}
@@ -3547,10 +3547,103 @@ Batata-Doce</textarea>
       return "#ffffff";
     }
 
+    function printImgList(root) {
+      return Array.prototype.filter.call(
+        (root || document).querySelectorAll(
+          ".dsp-brand-logo, .dsp-pet-img, .dsp-ing-img, .dsp-flavor-ico-img"
+        ),
+        function (img) {
+          if (!img) return false;
+          var src = (img.getAttribute("src") || img.src || "").trim();
+          if (!src) return false;
+          var frame = img.closest(".dsp-brand-frame");
+          if (frame && frame.hidden) return false;
+          return true;
+        }
+      );
+    }
+
+    function waitPrintImgs(root, done) {
+      var imgs = printImgList(root);
+      var left = imgs.length;
+      var doneOnce = false;
+      function finish() {
+        if (doneOnce) return;
+        doneOnce = true;
+        if (timer) clearTimeout(timer);
+        done();
+      }
+      var timer = setTimeout(finish, 10000);
+      if (!left) {
+        finish();
+        return;
+      }
+      function one() {
+        left -= 1;
+        if (left <= 0) finish();
+      }
+      imgs.forEach(function (img) {
+        function decoded() {
+          if (img.decode) {
+            img.decode().then(one, one);
+          } else {
+            one();
+          }
+        }
+        if (img.complete) {
+          if (img.naturalWidth) decoded();
+          else one();
+          return;
+        }
+        img.addEventListener("load", decoded, { once: true });
+        img.addEventListener("error", one, { once: true });
+      });
+    }
+
+    function srcsFromFolhaKey(key) {
+      if (key === "__preview__") {
+        return printImgList(document.getElementById("dspCard")).map(function (img) {
+          return img.src;
+        });
+      }
+      var model = folhaByName(key);
+      var sheet = hydrateFolhaSheet(folhaSheetFromModel(model) || {});
+      if (!sheet) return [];
+      var srcs = [];
+      if (sheet.logoDataUrl) srcs.push(sheet.logoDataUrl);
+      else {
+        var lg = findById(loadCustomLogos(), sheet.logoId);
+        if (lg && lg.dataUrl) srcs.push(lg.dataUrl);
+      }
+      if (sheet.petDataUrl) srcs.push(sheet.petDataUrl);
+      else {
+        var pt = findById(allPets(), sheet.petId) || findByLabel(allPets(), sheet.petLabel);
+        var pu = petSrc(pt) || "";
+        if (!pu && sheet.petFile) pu = STATIC + sheet.petFile;
+        if (pu) srcs.push(pu);
+      }
+      if (sheet.ingDataUrl) srcs.push(sheet.ingDataUrl);
+      else if (sheet.ingFile) srcs.push(STATIC + sheet.ingFile);
+      return srcs;
+    }
+
+    function warmupPrintSrcs(keys) {
+      var seen = {};
+      keys.forEach(function (key) {
+        if (!key) return;
+        srcsFromFolhaKey(key).forEach(function (src) {
+          if (!src || seen[src]) return;
+          seen[src] = true;
+          var im = new Image();
+          im.src = src;
+        });
+      });
+    }
+
     function pintarFundoBrancoAgora(root) {
       var imgs = Array.prototype.filter.call(
-        (root || document).querySelectorAll(".dsp-brand-logo, .dsp-pet-img, .dsp-ing-img"),
-        function (img) { return img && img.getAttribute("src") && img.complete && img.naturalWidth; }
+        printImgList(root),
+        function (img) { return img.complete && img.naturalWidth; }
       );
       imgs.forEach(function (img) {
         try {
@@ -3590,12 +3683,50 @@ Batata-Doce</textarea>
 
     function printChoicesNow(modo, choices) {
       clearPrintMode();
-      var clones = clonesForChoices(choices);
       armPrintMode(modo);
-      mountPrintSheet(modo, clones);
-      var host = document.getElementById("dspPrintSheet");
-      pintarFundoBrancoAgora(host);
-      window.print();
+      var backup = captureEditor();
+      var previewClone = null;
+      var out = [];
+      var i = 0;
+      function finishSheet() {
+        try {
+          restoreEditor(backup);
+        } catch (eRest) {}
+        mountPrintSheet(modo, out);
+        var host = document.getElementById("dspPrintSheet");
+        waitPrintImgs(host, function () {
+          pintarFundoBrancoAgora(host);
+          requestAnimationFrame(function () {
+            requestAnimationFrame(function () {
+              window.print();
+            });
+          });
+        });
+      }
+      function nextCard() {
+        if (i >= choices.length) {
+          finishSheet();
+          return;
+        }
+        var key = choices[i];
+        i += 1;
+        if (key === "__preview__") {
+          out.push(previewClone ? previewClone.cloneNode(true) : cloneLiveCard());
+          nextCard();
+          return;
+        }
+        try {
+          applyModelOnCard(folhaByName(key));
+        } catch (eApply) {}
+        waitPrintImgs(document.getElementById("dspCard"), function () {
+          out.push(cloneLiveCard());
+          nextCard();
+        });
+      }
+      try {
+        if (choices.indexOf("__preview__") >= 0) previewClone = cloneLiveCard();
+      } catch (ePrev) {}
+      nextCard();
     }
 
     function slotLabels(modo) {
@@ -3673,6 +3804,7 @@ Batata-Doce</textarea>
         }
       }
       if (printGo) printGo.disabled = dup || empty;
+      if (!dup && !empty) warmupPrintSrcs(keys);
     }
 
     function defaultKeys(n) {

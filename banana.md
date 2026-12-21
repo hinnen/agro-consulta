@@ -1744,6 +1744,17 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### 🟡 Só no teste — **DSP-PRINT-ESPERA-FOTO** · 21/12 · v27.26.317
+
+Na janela **4 A6** / **2 A5**, o Windows só abre depois de logo, animal e fotos da folha carregarem. Ensaio: 1ª impressão cortava e faltava bicho/logo. Sem migrate. Sem loja.
+
+### ✅ CHECKLIST ÚNICO — **21/12** · 🟡 só no teste · **DSP-PRINT-ESPERA-FOTO**
+
+| # | Pacote | Status | Migrate | Prova |
+| - | ------ | ------ | ------- | ----- |
+| 1 | **DSP-PRINT-ESPERA-FOTO** | 🟡 **só no teste** | **NÃO** | verify folha **49/49** |
+| 2 | **DSP-PRINT-JANELA** | 🟡 **só no teste** · v27.26.316 | **NÃO** | janela chama o Windows |
+
 ### 🟡 Só no teste — **DSP-PRINT-JANELA** · 21/12 · v27.26.316
 
 Na janela **A4 em pé · 4 cartões A6** e **A4 deitada · 2 cartões A5**, o botão **Imprimir** agora abre a impressão do Windows no mesmo clique. Antes esperava foto e o Chrome ignorava o print. 1 A6 já abria. Sem migrate. Folha da loja **não** gravada. Loja continua **v27.26.315**.
