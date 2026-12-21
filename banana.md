@@ -572,7 +572,7 @@ Mesma raiz `48900774` → **mesmo certificado A1 + mesmo CSC**. Cupom segue o **
 
 ### 4.6 Cadastro / gestÃ£o de produtos
 
-- **Etiquetas `/produtos/etiquetas/`:** presets = **Postgres**. **Impressão direta** (`ETQ-PRINT-DIRETO` Live v26.35 + mapa Elgin `ETQ-PRINT-ELGIN-MAP` Live v26.40): 2 filas 40×40/50×30. **Botão Dispenser** (no ar): abre `/interno/dispenser-a6/`.
+- **Etiquetas `/produtos/etiquetas/`:** presets = **Postgres**. **Impressão direta** (`ETQ-PRINT-DIRETO` Live v26.35 + mapa Elgin `ETQ-PRINT-ELGIN-MAP` Live v26.40): 2 filas 40×40/50×30. **Botão Dispenser** (no ar): abre `/interno/dispenser-a6/`. **Fundo/moldura por folha** 🟡 só no teste **v27.26.314**.
 - **Presets espelho gestão×PDV (`ETQ-PRESET-ESPELHO` · 05/10):** cadastro ERP, entrada NF e PDV passam a **puxar a API** ao abrir o dropdown (antes gestão/NF ficavam só no Chrome). Fila já puxava. Mudou num PC/tela → todos veem a mesma lista.
 - **Presets nota = fila (`ETQ-PRESET-NF-MEM` · 07/10 · v26.58):** se o Chrome estiver cheio, a nota não volta aos 4 padrões — usa memória/API; sobe preset que ainda estava só no PC; `?v=34`.
 
@@ -1743,6 +1743,18 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 | 1 | **AJUSTE-QTD-BIP** | 🟢 Pronto | **NÃO** | alterar **6→5** depois soma **7** · −10/+10 só no item da vez |
 
 ## CHECKPOINT DE ATUALIZAÇÃO
+
+### 🟡 PACOTE — **DSP-FUNDO-MOLDURA-FOLHA** · **v27.26.314** · 21/12k · só no teste
+
+Cada folha guarda o próprio fundo e a própria moldura. Mudar uma não muda a outra. Salvar grava no Postgres. Reabrir pinta a cor daquela folha. Sem migrate. Loja continua **v27.26.313**.
+
+### ✅ CHECKLIST ÚNICO — **21/12k** · 🟡 só no teste · **v27.26.314**
+
+| # | Pacote | Status | Migrate | Prova |
+| - | ------ | ------ | ------- | ----- |
+| 1 | **DSP-FUNDO-MOLDURA-FOLHA** | 🟡 **só no teste** | **NÃO** | verify folha + prova duas folhas (salvar/reabrir) |
+
+**Não publicado.** Sem push `producao`.
 
 ### ✅ PACOTE — **DSP-FUNDO-MOLDURA-FOLHA** · **v27.26.313** · 21/12j · no ar / Live
 

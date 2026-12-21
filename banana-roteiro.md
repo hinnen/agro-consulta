@@ -1,5 +1,7 @@
 # BANANA ROTEIRO — ler isto **antes** do `banana.md`
 
+**Só no teste (21/12k · v27.26.314):** dispenser — fundo e moldura por folha (salvar no Postgres, reabrir mostra a cor). Loja continua **v27.26.313**. Sem migrate. Ver CHECKPOINT.
+
 **No ar (21/12j · v27.26.313):** dispenser — mudar fundo/moldura pinta só a folha aberta. Corte `41dcbd09` sobre `5d22e2cc`. Render `dep-dckmo9p42hec73dafdn0` Live **15:13 (São Paulo)**. Sem migrate. `/healthz` 200. PDV **v27.26.313**. Volta `5d22e2cc`. Ver CHECKPOINT.
 
 **No ar (21/12i · v27.26.312):** dispenser fundo/moldura na folha + relatórios somam granel e pacote no saco. Corte `5d22e2cc` sobre `8ca41f84`. Render `dep-dckmck0473hc73e0lrag` Live **14:49 (São Paulo)**. Sem migrate. `/healthz` 200. PDV **v27.26.312**. Volta `8ca41f84`. Ver CHECKPOINT.

@@ -161,13 +161,28 @@
     }
   }
 
+  function cloneFolhas(obj) {
+    var out = {};
+    if (!obj || typeof obj !== "object") return out;
+    Object.keys(obj).forEach(function (k) {
+      var m = obj[k];
+      if (!m || typeof m !== "object") {
+        out[k] = m;
+        return;
+      }
+      var sheet =
+        m.sheet && typeof m.sheet === "object" ? Object.assign({}, m.sheet) : m.sheet;
+      out[k] = Object.assign({}, m, { sheet: sheet });
+    });
+    return out;
+  }
   function getFolhas() {
     ensureMemSeeded();
-    return Object.assign({}, mem.folhas);
+    return cloneFolhas(mem.folhas);
   }
   function setFolhas(obj) {
     ensureMemSeeded();
-    mem.folhas = obj && typeof obj === "object" ? Object.assign({}, obj) : {};
+    mem.folhas = cloneFolhas(obj);
     /* não grava folhas no Chrome — evita «memória cheia» e não pesa o PDV */
     try {
       localStorage.removeItem(KEYS.folhas);
