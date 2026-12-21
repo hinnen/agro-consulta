@@ -1743,6 +1743,16 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### 🟡 Só no teste — Dispenser pet PNG + ingrediente no clique · 21/12 · **DSP-PET-PNG-ING-CLIQUE**
+
+| Pacote | Status | Migrate | O quê |
+| ------ | ------ | ------- | ----- |
+| **DSP-PET-PNG-ING-CLIQUE** | 🟡 **só no teste** | **NÃO** | Ao salvar, foto do pet fica PNG (fundo transparente, sem JPEG preto). Clique da Pronta reaplica o ingrediente daquela folha, como já faz com o bicho. Sem migrate. Sem folha da loja. Loja **não** mudou. |
+
+**Prova nesta máquina:** verify folha **39/39** · clique **OK** (peixe+ing) · Chrome local: pet PNG alpha 0 no xadrez; Folha A peixe / Folha B carne. Django da loja **não** usado.
+
+**Não é loja.** Sem push `producao`. Sem escrita no banco da loja.
+
 ### ✅ PACOTE — **DSP-PRONTAS-PET-GET** · **v27.26.306** · 21/12e · no ar / Live
 
 Clique da pronta busca a foto do bicho **uma a uma** pelo ID. Na loja o JSON da folha não tem a foto; a lista grande às vezes não deixa a foto na RAM e o círculo ficava no cachorro padrão. Sobre a loja **v27.26.305**. Sem merge da `teste`. Sem migrate. Folhas **não** apagadas. Banco de produtos **não** mexido.

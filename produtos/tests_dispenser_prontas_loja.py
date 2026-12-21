@@ -79,6 +79,8 @@ class DispenserProntasLojaFormatTest(TestCase):
         self.assertIn("folhaSheetFromModel", html)
         self.assertNotIn("delete sh.petDataUrl", html)
         self.assertIn("applyFolhaModel(n, folhaByName(n))", html)
+        self.assertIn("function applyIngPhoto", html)
+        self.assertIn('compressDataUrl(pet.dataUrl, 720, 0.72, "image/png")', html)
 
     def test_biblioteca_api_login(self):
         self.client.login(username="loja", password="x")

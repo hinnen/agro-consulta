@@ -8,8 +8,10 @@ JS = r"""
 const PIXEL = "data:image/png;base64,xxx";
 const logos = [{ id: "logo-golden-1", label: "Golden", dataUrl: PIXEL }];
 const pets = [{ id: "pet-loja-adulto", label: "Cão adulto", dataUrl: PIXEL }];
+const ings = [{ id: "solo-peixe", label: "Peixe Branco", dataUrl: PIXEL + "ing" }];
 function loadCustomLogos() { return logos.slice(); }
 function allPets() { return pets.slice(); }
+function allIngs() { return ings.slice(); }
 function findById(list, id) {
   if (id == null || id === "" || !list) return null;
   const want = String(id);
@@ -45,6 +47,10 @@ function hydrateFolhaSheet(sheet) {
     const pt = findById(allPets(), sheet.petId) || findByLabel(allPets(), sheet.petLabel);
     if (pt && pt.dataUrl) sheet.petDataUrl = pt.dataUrl;
   }
+  if (!sheet.ingDataUrl) {
+    const ig = findById(allIngs(), sheet.ingId) || findByLabel(allIngs(), sheet.ingLabel);
+    if (ig && ig.dataUrl) sheet.ingDataUrl = ig.dataUrl;
+  }
   return sheet;
 }
 const folhas = {
@@ -57,16 +63,19 @@ const folhas = {
       logoId: "logo-golden-1",
       logoLabel: "Golden",
       petId: "pet-loja-adulto",
-      petLabel: "Cão adulto"
+      petLabel: "Cão adulto",
+      ingId: "solo-peixe",
+      ingLabel: "Peixe Branco"
     }
   }
 };
-let prev = { brand: "Robustus", logo: false, pet: false };
+let prev = { brand: "Robustus", logo: false, pet: false, ing: false };
 function applySheet(sheet) {
   prev = {
     brand: sheet.brand || "",
     logo: !!sheet.logoDataUrl,
-    pet: !!sheet.petDataUrl
+    pet: !!sheet.petDataUrl,
+    ing: !!sheet.ingDataUrl
   };
 }
 function applyFolhaModel(name, model) {
@@ -77,13 +86,13 @@ function clickThumb(n) {
   applyFolhaModel(n, folhas[n]);
 }
 clickThumb("Golden adulto 15kg");
-if (prev.brand !== "Golden" || !prev.logo || !prev.pet) {
+if (prev.brand !== "Golden" || !prev.logo || !prev.pet || !prev.ing) {
   console.error("FALHA", JSON.stringify(prev));
   process.exit(1);
 }
-const semFoto = { brand: "Golden", logoId: "logo-golden-1", petId: "pet-loja-adulto" };
-if (semFoto.logoDataUrl || semFoto.petDataUrl) process.exit(2);
-console.log("OK clique Golden adulto 15kg (formato loja sem dataUrl) → Golden + logo + pet");
+const semFoto = { brand: "Golden", logoId: "logo-golden-1", petId: "pet-loja-adulto", ingId: "solo-peixe" };
+if (semFoto.logoDataUrl || semFoto.petDataUrl || semFoto.ingDataUrl) process.exit(2);
+console.log("OK clique Golden adulto 15kg (formato loja sem dataUrl) → Golden + logo + pet + ing");
 """
 
 
@@ -94,7 +103,7 @@ def main() -> None:
         Path(__file__).resolve().parents[1]
         / "produtos/templates/produtos/dispenser_a6_studio.html"
     ).read_text(encoding="utf-8")
-    for needle in ("hydrateFolhaSheet", "folhaByName", "applyFolhaModel(n, folhaByName(n))"):
+    for needle in ("hydrateFolhaSheet", "folhaByName", "applyFolhaModel(n, folhaByName(n))", "function applyIngPhoto"):
         if needle not in html:
             raise SystemExit(f"falta {needle} no studio")
 

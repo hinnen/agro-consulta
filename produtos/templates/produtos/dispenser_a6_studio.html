@@ -1206,6 +1206,73 @@ Batata-Doce</textarea>
       }
     }
 
+    function liveIngImg() {
+      var img = document.getElementById("dspIngImg");
+      if (img) ingImg = img;
+      return img;
+    }
+
+    function rememberIngInList(item) {
+      if (!item || !item.id || !item.dataUrl) return;
+      var list = loadCustomIngs();
+      var found = findById(list, item.id);
+      if (found) {
+        found.dataUrl = item.dataUrl;
+        if (item.label) found.label = item.label;
+        saveCustomIngs(list);
+        return;
+      }
+      if (list.length >= ING_MAX_CUSTOM) list.shift();
+      list.push({
+        id: item.id,
+        label: item.label || item.id,
+        dataUrl: item.dataUrl
+      });
+      saveCustomIngs(list);
+    }
+
+    function applyIngPhoto(sheet) {
+      if (!sheet || typeof sheet !== "object") return;
+      var ig =
+        findById(allIngs(), sheet.ingId) ||
+        findByLabel(allIngs(), sheet.ingLabel);
+      var url = sheet.ingDataUrl || "";
+      if (!url && ig) url = ig.dataUrl || (ig.file ? ingAssetUrl(ig.file) : "");
+      if (!url && sheet.ingFile) url = ingAssetUrl(sheet.ingFile);
+
+      function paintIng(u, it) {
+        if (!u) return;
+        if (it && it.id) ingId = it.id;
+        else if (sheet.ingId) ingId = String(sheet.ingId);
+        var el = liveIngImg();
+        if (el) el.src = u;
+        loadFitForIng(ingId);
+        if (sheet.ingFit) {
+          ingFit = {
+            x: Number(sheet.ingFit.x) || 0,
+            y: Number(sheet.ingFit.y) || 0,
+            s: Number(sheet.ingFit.s) || 1.05
+          };
+          applyIngFit();
+        }
+        syncGal();
+        if (el && el.complete) syncIngFrameBg();
+      }
+
+      if (url) {
+        paintIng(url, ig);
+        return;
+      }
+      if (sheet.ingId && window.DspCloud && window.DspCloud.getMidia) {
+        var wantIng = String(sheet.ingId);
+        window.DspCloud.getMidia("ing", wantIng).then(function (item) {
+          if (!item || !item.dataUrl) return;
+          rememberIngInList(item);
+          paintIng(item.dataUrl, item);
+        }).catch(function () {});
+      }
+    }
+
     function loadPetFits() {
       try {
         var raw = localStorage.getItem(PET_FIT_KEY);
@@ -2131,11 +2198,13 @@ Batata-Doce</textarea>
       return id;
     }
 
-    function compressDataUrl(dataUrl, maxSide, quality) {
+    function compressDataUrl(dataUrl, maxSide, quality, mimeOut) {
       try {
         if (!dataUrl || String(dataUrl).indexOf("data:image") !== 0) return dataUrl || "";
         maxSide = maxSide || 720;
         quality = quality || 0.72;
+        mimeOut = mimeOut || "image/jpeg";
+        var keepAlpha = mimeOut === "image/png";
         var img = new Image();
         img.src = dataUrl;
         /* sync path: se já cached no browser, desenha; senão devolve original */
@@ -2150,8 +2219,14 @@ Batata-Doce</textarea>
         canvas.height = ch;
         var ctx = canvas.getContext("2d");
         if (!ctx) return dataUrl;
+        if (keepAlpha) {
+          ctx.clearRect(0, 0, cw, ch);
+        } else {
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, cw, ch);
+        }
         ctx.drawImage(img, 0, 0, cw, ch);
-        return canvas.toDataURL("image/jpeg", quality);
+        return keepAlpha ? canvas.toDataURL("image/png") : canvas.toDataURL("image/jpeg", quality);
       } catch (e) {
         return dataUrl || "";
       }
@@ -2187,14 +2262,14 @@ Batata-Doce</textarea>
       if (!pos) pos = loadProteinPos();
       /* guarda mídia DENTRO da folha — senão, se a biblioteca sumir, abre tudo igual */
       var petData = "";
-      if (pet && pet.dataUrl) petData = compressDataUrl(pet.dataUrl, 720, 0.72);
+      if (pet && pet.dataUrl) petData = compressDataUrl(pet.dataUrl, 720, 0.72, "image/png");
       else if (petImg && petImg.src && String(petImg.src).indexOf("data:") === 0) {
-        petData = compressDataUrl(petImg.src, 720, 0.72);
+        petData = compressDataUrl(petImg.src, 720, 0.72, "image/png");
       }
       var ingData = "";
-      if (ing && ing.dataUrl) ingData = compressDataUrl(ing.dataUrl, 720, 0.72);
+      if (ing && ing.dataUrl) ingData = compressDataUrl(ing.dataUrl, 720, 0.72, "image/png");
       else if (ingImg && ingImg.src && String(ingImg.src).indexOf("data:") === 0) {
-        ingData = compressDataUrl(ingImg.src, 720, 0.72);
+        ingData = compressDataUrl(ingImg.src, 720, 0.72, "image/png");
       }
       var logoData = "";
       if (logo && logo.dataUrl) logoData = compressDataUrl(logo.dataUrl, 480, 0.8);
@@ -2287,33 +2362,13 @@ Batata-Doce</textarea>
         petSrc(findById(allPets(), sheet.petId) || findByLabel(allPets(), sheet.petLabel))
       );
 
-      if (sheet.ingDataUrl) {
-        ingId = ensureCustomInList(
-          loadCustomIngs,
-          saveCustomIngs,
-          { id: sheet.ingId, label: sheet.ingLabel || "Ingredientes", dataUrl: sheet.ingDataUrl },
-          ING_MAX_CUSTOM
-        ) || sheet.ingId || ingId;
-        if (ingImg) ingImg.src = sheet.ingDataUrl;
-        ingOk = true;
-      } else if (sheet.ingId) {
-        var ig = findById(allIngs(), sheet.ingId);
-        if (ig) {
-          ingId = ig.id;
-          if (ingImg) ingImg.src = ig.dataUrl || ingAssetUrl(ig.file);
-          ingOk = true;
-        } else if (sheet.ingFile) {
-          ingId = String(sheet.ingId);
-          if (ingImg) ingImg.src = ingAssetUrl(sheet.ingFile);
-          ingOk = true;
-        }
-      } else if (sheet.ingFile) {
-        ingId = sheet.ingId || ingId;
-        if (ingImg) ingImg.src = ingAssetUrl(sheet.ingFile);
-        ingOk = true;
-      } else {
-        ingOk = true;
-      }
+      applyIngPhoto(sheet);
+      ingOk = !!(
+        sheet.ingDataUrl ||
+        sheet.ingFile ||
+        findById(allIngs(), sheet.ingId) ||
+        findByLabel(allIngs(), sheet.ingLabel)
+      );
 
       if (sheet.ingFit && ingOk) {
         ingFit = {
@@ -2747,6 +2802,9 @@ Batata-Doce</textarea>
       try {
         if (sheet) applyPetPhoto(sheet);
       } catch (ePet2) {}
+      try {
+        if (sheet) applyIngPhoto(sheet);
+      } catch (eIng2) {}
       folhaActive = name || "";
       try {
         if (folhaActive) localStorage.setItem(FOLHA_ACTIVE_KEY, folhaActive);
