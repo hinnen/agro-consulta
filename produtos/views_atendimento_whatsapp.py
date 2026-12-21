@@ -400,6 +400,11 @@ def api_atendimento_whatsapp_bot_salvar(request):
         return JsonResponse({"ok": False, "erro": "JSON inválido."}, status=400)
     autor = _autor_wa(request, data)
     try:
+        if "tempos_fila" in data:
+            from produtos.atendimento_whatsapp_bot_config import salvar_tempos_fila
+
+            bot = textos_aviso_para_tela(salvar_tempos_fila(data["tempos_fila"], usuario=autor))
+            return JsonResponse({"ok": True, "bot": bot, "avisos": avisos_bot(bot)})
         if data.get("reset"):
             bot = textos_aviso_para_tela(resetar_bot(usuario=autor))
             _parar_audio_se_desligado(bot)
@@ -408,6 +413,8 @@ def api_atendimento_whatsapp_bot_salvar(request):
         bot = textos_aviso_para_tela(salvar_bot(payload, usuario=autor))
         _parar_audio_se_desligado(bot)
         return JsonResponse({"ok": True, "bot": bot, "avisos": avisos_bot(bot)})
+    except ValueError as exc:
+        return JsonResponse({"ok": False, "erro": str(exc)}, status=400)
     except Exception as exc:
         return JsonResponse({"ok": False, "erro": f"Não salvou: {exc}"}, status=500)
 
@@ -442,9 +449,11 @@ def api_atendimento_whatsapp_estado(request):
             "ok": True,
             "ponte": serializar_ponte(),
             "nao_lidas": contar_nao_lidas(),
-            "esperando": contar_esperando(),
+            "esperando": contar_esperando(cfg),
             "bot": {
                 "separar_lojas": cfg_flag(cfg, "separar_lojas"),
+                "fila_atencao_min": cfg["fila_atencao_min"],
+                "fila_apoio_min": cfg["fila_apoio_min"],
                 "xfer_avisar_cliente": cfg_flag(cfg, "xfer_avisar_cliente", default=True),
             },
             "recursos": flags_recursos(cfg),
@@ -595,7 +604,7 @@ def api_atendimento_whatsapp_enviar(request):
     )
     if err or m is None:
         return JsonResponse({"ok": False, "erro": err or "Não enviou."}, status=400)
-    return JsonResponse({"ok": True, "mensagem": serializar_mensagem(m)})
+    return JsonResponse({"ok": True, "mensagem": serializar_mensagem(m), "loja": m.conversa.loja})
 
 
 @login_required_zap_api

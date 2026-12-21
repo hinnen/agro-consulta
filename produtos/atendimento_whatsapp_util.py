@@ -3521,8 +3521,8 @@ def contar_nao_lidas() -> dict:
     return out
 
 
-def contar_esperando() -> dict:
-    return contar_fila()
+def contar_esperando(cfg=None) -> dict:
+    return contar_fila(cfg)
 
 
 def _enfileirar_saida(

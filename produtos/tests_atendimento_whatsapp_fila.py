@@ -129,3 +129,112 @@ class FilaCompartilhadaTests(TestCase):
         self.assertTrue(c.aguardando_loja)
         self.assertEqual(c.nao_lidas, 0)
         self.assertEqual(req.session, {})
+
+    def test_tempos_compartilhados_e_apoio_nas_duas_lojas(self):
+        from produtos import atendimento_whatsapp_bot_config as config
+        from produtos import views_atendimento_whatsapp as views
+        from produtos.models import WhatsAppBotConfigAgro
+
+        self.addCleanup(setattr, config.carregar_bot_leve, "_cache", {})
+        original = {"bot_ligado": False, "poll_saida_seg": 25, "separar_lojas": True,
+                    "por_loja": {"vila": {"msg_ausencia": "Vila"}}, "dado_legado": "preservar"}
+        obj = WhatsAppBotConfigAgro.objects.create(chave=config.CHAVE_DEFAULT, dados=original)
+        self.criar("centro", 360)
+        self.criar("vila", 359)
+        self.assertEqual(wa.contar_esperando()["alerta_vila"], 1)
+        tempos = {"fila_atencao_min": 2, "fila_apoio_min": 6}
+        req = RequestFactory().post("/", {"tempos_fila": tempos}, content_type="application/json")
+        self.assertEqual(views.api_atendimento_whatsapp_bot_salvar(req).status_code, 401)
+        req.user = SimpleNamespace(is_authenticated=True)
+        req.session = {}
+        with patch.object(views, "_autor_wa", return_value="Ana"), patch.object(views, "_parar_audio_se_desligado") as audio:
+            res = views.api_atendimento_whatsapp_bot_salvar(req)
+            self.assertEqual(res.status_code, 200)
+            audio.assert_not_called()
+        obj.refresh_from_db()
+        self.assertEqual(obj.dados, {**original, **tempos})
+        self.assertEqual(obj.atualizado_por, "Ana")
+        req = RequestFactory().get("/")
+        req.user = SimpleNamespace(is_authenticated=True)
+        req.session = {}
+        with patch.object(views, "serializar_ponte", return_value={}), patch.object(views, "_id_audio_texto", return_value=0):
+            estado = json.loads(views.api_atendimento_whatsapp_estado(req).content)
+        self.assertEqual(estado["bot"]["fila_apoio_min"], 6)
+        self.assertEqual(estado["bot"]["fila_atencao_min"], 2)
+        self.assertEqual(estado["esperando"]["alerta_vila"], 2)
+        self.assertEqual(estado["esperando"]["alerta_centro"], 1)
+
+    def test_tempos_invalidos_nao_salvam_nem_mudam_o_robo(self):
+        from produtos import atendimento_whatsapp_bot_config as config
+        from produtos import views_atendimento_whatsapp as views
+
+        self.addCleanup(setattr, config.carregar_bot_leve, "_cache", {})
+        config.salvar_bot({"bot_ligado": False})
+        antes = config.carregar_bot()
+        for a, b in [(0, 6), (2.5, 6), (True, 6), (3, 3), (10, 4), (1, 1441), (1, None)]:
+            with self.subTest(a=a, b=b):
+                tempos = {"fila_atencao_min": a, "fila_apoio_min": b}
+                req = RequestFactory().post("/", {"tempos_fila": tempos}, content_type="application/json")
+                req.user = SimpleNamespace(is_authenticated=True)
+                req.session = {}
+                with patch.object(views, "_autor_wa", return_value="Ana"):
+                    self.assertEqual(views.api_atendimento_whatsapp_bot_salvar(req).status_code, 400)
+                with self.assertRaises(ValueError):
+                    config.salvar_bot({**tempos, "bot_ligado": True})
+        self.assertEqual(config.carregar_bot(), antes)
+
+    def test_outra_aba_preserva_tempos_e_padrao_restaura(self):
+        from produtos import atendimento_whatsapp_bot_config as config
+
+        self.addCleanup(setattr, config.carregar_bot_leve, "_cache", {})
+        config.salvar_bot({"fila_atencao_min": 4, "fila_apoio_min": 8, "separar_lojas": False})
+        config.salvar_bot({"bot_ligado": False, "poll_saida_seg": 25})
+        self.assertEqual([config.carregar_bot()[k] for k in config.CAMPOS_FILA], [4, 8])
+        config.resetar_bot()
+        self.assertEqual([config.carregar_bot()[k] for k in config.CAMPOS_FILA], [5, 10])
+
+    def test_responder_sem_loja_escolhe_vila_sem_aviso_de_transferencia(self):
+        from produtos.atendimento_whatsapp_bot_config import salvar_bot
+
+        salvar_bot({"bot_ligado": False, "separar_lojas": True, "xfer_avisar_cliente": True})
+        c = self.criar("pendente", 900)
+        m, erro = wa.enviar_loja(conversa_id=c.pk, texto="Bom dia", loja_painel="vila")
+        self.assertFalse(erro)
+        c.refresh_from_db()
+        self.assertEqual(c.loja, "vila")
+        self.assertEqual(m.conversa.loja, "vila")
+        self.assertFalse(c.aguardando_loja)
+        self.assertEqual(list(Mensagem.objects.filter(conversa=c).values_list("texto", flat=True)), ["Bom dia"])
+
+    def test_resolvida_sem_loja_reabre_apos_escolha_explicita(self):
+        from produtos.atendimento_whatsapp_bot_config import salvar_bot
+
+        salvar_bot({"bot_ligado": False, "separar_lojas": True})
+        c = self.criar("pendente", 300)
+        wa.arquivar_conversa(c.pk, sync_zap=False)
+        with patch.object(wa, "pedir_arquivar_zap") as pedido:
+            _, erro = wa.enviar_loja(conversa_id=c.pk, texto="Bom dia", loja_painel="centro")
+            self.assertFalse(erro)
+            pedido.assert_called_once_with(c.pk, arquivar=False)
+        c.refresh_from_db()
+        self.assertFalse(c.arquivada)
+        self.assertEqual(c.loja, "centro")
+        self.assertFalse(c.aguardando_loja)
+
+    def test_dois_atendentes_sinal_visivel_so_na_conversa_certa(self):
+        from produtos import views_atendimento_whatsapp as views
+
+        c, outra = self.criar("vila", 40), self.criar("centro", 30)
+        self.addCleanup(cache.delete, chave_digitacao(c.pk))
+        req = RequestFactory().post("/", {"conversa_id": c.pk, "aba": "janelaA1"}, content_type="application/json")
+        req.user = SimpleNamespace(is_authenticated=True)
+        req.session = {}
+        with patch("produtos.pdv_transf_loja_util.peek_operador_pdv", return_value=(True, "Ana")):
+            self.assertEqual(views.api_atendimento_whatsapp_digitacao(req).status_code, 200)
+        for conversa, nome in ((c, "Ana"), (outra, None)):
+            req = RequestFactory().get("/", {"conversa_id": conversa.pk})
+            req.user = SimpleNamespace(is_authenticated=True)
+            req.session = {}
+            with patch.object(views, "_id_audio_texto", return_value=0):
+                dados = json.loads(views.api_atendimento_whatsapp_mensagens(req).content)
+            self.assertEqual((dados["equipe"] or {}).get("nome"), nome)

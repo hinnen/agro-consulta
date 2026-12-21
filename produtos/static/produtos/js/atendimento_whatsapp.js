@@ -43,6 +43,7 @@
     })();
   var lastEsperando = -1;
   var servidorFila = false;
+  var atencaoMin = 5, apoioMin = 10;
   var esperaBipTimer = 0;
   var esperaPiscaTimer = 0;
   var tituloBaseWa = '';
@@ -466,7 +467,7 @@
 
   function totEsperandoArea(esp) {
     esp = esp || {};
-    var area = lerAreaPc();
+    var area = separarLojas ? lerAreaPc() : 'todas';
     if (area === 'centro') return Number(esp.alerta_centro ?? esp.centro) || 0;
     if (area === 'vila') return Number(esp.alerta_vila ?? esp.vila) || 0;
     return parseInt(esp.todas || 0, 10) || 0;
@@ -611,7 +612,10 @@
   function pintarCtrlEspera() {
     if (ehCel) return;
     var areaEl = $('wa-area-pc');
-    if (areaEl) areaEl.value = lerAreaPc();
+    if (areaEl) {
+      areaEl.value = separarLojas ? lerAreaPc() : 'todas';
+      areaEl.disabled = !separarLojas;
+    }
     var prefs = lerEsperaAviso();
     var mudo = !!prefs.mudo;
     var vol = typeof prefs.vol === 'number' ? prefs.vol : ESPERA_SOM_VOL_PADRAO;
@@ -669,7 +673,7 @@
   }
 
   function grupoFila(c, area) {
-    if (c.espera_seg >= 600) return 0;
+    if (c.espera_seg >= apoioMin * 60) return 0;
     if (area === 'todas') return 1;
     // O Centro continua responsável por quem ainda não escolheu loja.
     return (c.loja === 'vila' ? 'vila' : 'centro') === area ? 1 : 2;
@@ -685,7 +689,7 @@
   }
 
   function tituloFila(grupo, area) {
-    if (!grupo) return 'Precisa de apoio · 10 min ou mais';
+    if (!grupo) return 'Precisa de apoio · ' + apoioMin + ' min ou mais';
     if (area === 'todas') return 'Centro e Vila';
     if (grupo === 1) return area === 'vila' ? 'Minha loja · Vila' : 'Minha loja · Centro';
     return area === 'vila' ? 'Outra loja · Centro' : 'Outra loja · Vila';
@@ -958,6 +962,12 @@
     var inp = $('wa-dlg-inp');
     var btnOk = $('wa-dlg-ok');
     var btnCancel = $('wa-dlg-cancel');
+    var btnVila = $('wa-dlg-vila');
+    var escolherLoja = opts.mode === 'loja';
+    if (escolherLoja && !btnVila) {
+      avisarEnvio('Atualize a página para escolher a loja.');
+      return Promise.resolve(false);
+    }
     if (!root || !tit || !txt || !btnOk || !btnCancel) {
       if (opts.mode === 'prompt') return Promise.resolve(window.prompt(opts.text || '', opts.value || '') || '');
       if (opts.mode === 'confirm') return Promise.resolve(window.confirm(opts.text || ''));
@@ -984,13 +994,17 @@
         }
       }
       btnCancel.classList.toggle('hidden', !!isAlert);
-      btnOk.textContent = opts.okLabel || 'OK';
+      if (btnVila) {
+        btnVila.classList.toggle('hidden', !escolherLoja);
+        btnVila.onclick = escolherLoja ? function () { fecharDlg('vila'); } : null;
+      }
+      btnOk.textContent = escolherLoja ? 'Centro' : opts.okLabel || 'OK';
       btnCancel.textContent = opts.cancelLabel || 'Cancelar';
       root.classList.add('is-on');
       root.setAttribute('aria-hidden', 'false');
       btnOk.onclick = function () {
         if (isPrompt) fecharDlg(inp ? String(inp.value || '') : '');
-        else fecharDlg(true);
+        else fecharDlg(escolherLoja ? 'centro' : true);
       };
       btnCancel.onclick = function () {
         fecharDlg(isPrompt ? null : false);
@@ -1022,6 +1036,11 @@
       var isPrompt = inp && !inp.classList.contains('hidden');
       fecharDlg(isPrompt ? null : false);
     } else if (ev.key === 'Enter') {
+      var vila = $('wa-dlg-vila');
+      if (vila && !vila.classList.contains('hidden')) {
+        if (!root.contains(ev.target)) ev.preventDefault();
+        return;
+      }
       var ok = $('wa-dlg-ok');
       if (ok) {
         ev.preventDefault();
@@ -1465,7 +1484,7 @@
         tEl.textContent = crono ? (c.estimativa ? '≈ ' : '') + tempoFila(c.espera_seg) : c.hora || '';
         tEl.title = crono ? 'Tempo sem resposta · Última atividade ' + (c.hora || '') : '';
         if (crono && c.estimativa) tEl.title = 'Estimativa pela última atividade · ' + (c.hora || '');
-        if (crono) tEl.dataset.fila = c.espera_seg >= 600 ? 'apoio' : c.espera_seg >= 300 ? 'atencao' : 'nova';
+        if (crono) tEl.dataset.fila = c.espera_seg >= apoioMin * 60 ? 'apoio' : c.espera_seg >= atencaoMin * 60 ? 'atencao' : 'nova';
         else delete tEl.dataset.fila;
       }
       if (pEl) {
@@ -1931,6 +1950,8 @@
     } else if (loja === 'todas' || loja === 'pendente') {
       loja = 'espera';
     }
+    pintarLojaTag();
+    pintarXfer();
     setTab();
   }
 
@@ -1950,7 +1971,13 @@
       pintarQuick();
       pintarAcoesRecurso();
       if (j.bot && typeof j.bot.separar_lojas === 'boolean') {
-        var mudou = j.bot.separar_lojas !== separarLojas || (!j.bot.separar_lojas && loja !== 'todas');
+        var novaAtencao = j.bot.fila_atencao_min || 5;
+        var novoApoio = j.bot.fila_apoio_min || 10;
+        var mudou = j.bot.separar_lojas !== separarLojas ||
+          (loja === 'espera' && (novaAtencao !== atencaoMin || novoApoio !== apoioMin));
+        atencaoMin = novaAtencao;
+        apoioMin = novoApoio;
+        servidorFila = !!j.esperando && Number.isFinite(j.esperando.alerta_centro);
         aplicarSeparacao(j.bot.separar_lojas);
         if (mudou) carregarLista();
       }
@@ -1967,6 +1994,8 @@
       aplicarEsperandoUi(j.esperando || {});
     });
   }
+
+  window.addEventListener('wa-ajustes-salvos', carregarEstado);
 
   function corpoRecursoWa(body) {
     var b = Object.assign({}, body || {});
@@ -2540,6 +2569,11 @@
       }
     }
     if (!aberta) return;
+    if (aberta.loja && aberta.loja !== convLoja) {
+      convLoja = aberta.loja;
+      pintarLojaTag();
+      pintarXfer();
+    }
     var fotoAberta = fotoLocal(aberta.foto_url);
     if (fotoAberta && fotoAberta !== convFoto) {
       convFoto = fotoAberta;
@@ -2789,7 +2823,7 @@
     var n = 1;
     document.querySelectorAll('[data-xfer]').forEach(function (b) {
       var dest = b.getAttribute('data-xfer') || '';
-      var esconde = dest === lojaAtual;
+      var esconde = !separarLojas || dest === lojaAtual;
       b.classList.toggle('hidden', esconde);
       if (!esconde) n += 1;
     });
@@ -2846,7 +2880,7 @@
     btn.classList.remove('has-new');
   }
 
-  function abrirConversa(id) {
+  function abrirConversa(id, lojaInicial) {
     fecharGavetaFig();
     var proximo = Number(id) || 0;
     if (proximo !== convId) limparGirosAudio();
@@ -2859,7 +2893,7 @@
       if (el !== item) el.classList.remove('is-on');
     });
     if (item) item.classList.add('is-on');
-    convLoja = (item && item.getAttribute('data-loja')) || loja || '';
+    convLoja = lojaInicial || (item && item.getAttribute('data-loja')) || loja || '';
     pintarLojaTag();
     convArquivada = !!(item && item.getAttribute('data-arquivada') === '1') || loja === 'arquivadas';
     convNome = (item && item.getAttribute('data-nome')) || 'Conversa #' + convId;
@@ -2898,7 +2932,7 @@
       var pTxt = item.querySelector('.wa-p-txt');
       var pHora = item.querySelector('.wa-t');
       prevTxt = pTxt ? String(pTxt.textContent || '').trim() : '';
-      prevHora = pHora ? String(pHora.textContent || '').trim() : '';
+      prevHora = pHora && !pHora.hasAttribute('data-fila') ? String(pHora.textContent || '').trim() : '';
       if (prevTxt) {
         pintarMsgs([{ id: 'previa-' + convId, direcao: 'in', texto: prevTxt, hora: prevHora, autor: '' }], false);
       } else {
@@ -2946,6 +2980,7 @@
           if (f.telefone) convTel = f.telefone;
           if (f.loja) {
             convLoja = f.loja;
+            pintarLojaTag();
             pintarXfer();
           }
         });
@@ -3813,6 +3848,18 @@
       avisarEnvio(aguardandoPinEnvio ? 'Digite o PIN para atender.' : 'Ainda enviando… aguarde 1 instante.');
       return;
     }
+    var cid = convId;
+    if (payload.conversa_id && Number(payload.conversa_id) !== cid) return;
+    if (separarLojas && convLoja === 'pendente' && (loja === 'espera' || loja === 'arquivadas') && !payload.loja_painel) {
+      waDlg({ mode: 'loja', title: 'Qual loja vai atender?',
+        text: 'Este cliente ainda está sem loja. Escolha a loja para enviar sua resposta.'
+      }).then(function (destino) {
+        if (cid !== convId || (destino !== 'centro' && destino !== 'vila')) return;
+        payload.loja_painel = destino;
+        enviarPayload(payload, textoVolta, optsEnvio);
+      });
+      return;
+    }
     // Ensaio: TTL curto no servidor — passa pelo garantir (se fresco, segue na hora).
     // posPin: evita loop depois que o PIN/garantir já liberou.
     var ensaioPinCurto =
@@ -3927,6 +3974,16 @@
             atualizarBarra();
           }
           return;
+        }
+        if (cid !== convId) {
+          carregarEstado();
+          carregarLista();
+          return;
+        }
+        if (j.loja && convLoja !== j.loja) {
+          convLoja = j.loja;
+          pintarLojaTag();
+          pintarXfer();
         }
         if (typeof aoEnviar === 'function') aoEnviar();
         if (loja === 'espera') carregarEstado();
@@ -4382,43 +4439,59 @@
       if (pop) pop.classList.toggle('hidden');
     });
   }
-  document.querySelectorAll('[data-loja-op]').forEach(function (b) {
-    b.addEventListener('click', function (ev) {
-      ev.stopPropagation();
-      if (!convId || b.disabled) return;
-      var pop = $('wa-loja-pop');
-      if (pop) pop.classList.add('hidden');
-      var op = b.getAttribute('data-loja-op') || '';
-      var reset = op === 'reset';
-      var nome = op === 'vila' ? 'Vila' : 'Centro';
-      var txt = reset
-        ? 'Tirar a loja e mandar o menu de novo para o cliente escolher?'
-        : 'Passar este atendimento para a ' +
-          nome +
-          '? ' +
-          (xferAvisarCliente
-            ? 'O cliente é avisado no Zap.'
-            : 'O cliente NÃO recebe aviso no Zap.');
-      waConfirm(txt, reset ? 'Escolher de novo' : 'Passar atendimento').then(function (ok) {
-        if (!ok) return;
+  // A etiqueta e os botões do rodapé respeitam os mesmos ajustes de repasse.
+  function passarAtendimento(dest, fecharAoPassar) {
+    var cid = convId;
+    if (!cid || !separarLojas) return;
+    var reset = dest === 'reset';
+    var nome = dest === 'vila' ? 'Vila' : 'Centro';
+    var txt = reset
+      ? 'Tirar a loja e mandar o menu de novo para o cliente escolher?'
+      : 'Passar este atendimento para a ' + nome + '? ' +
+        (xferAvisarCliente ? 'O cliente é avisado no Zap.' : 'O cliente NÃO recebe aviso no Zap.');
+    waConfirm(txt, reset ? 'Escolher de novo' : 'Passar atendimento').then(function (ok) {
+      if (!ok || cid !== convId) return;
+      var pNota = !reset && recursosWa.feat_xfer_nota
+        ? waPrompt('Nota interna para a outra loja (opcional):', '', 'Nota interna')
+        : Promise.resolve('');
+      pNota.then(function (nota) {
+        if (nota === null || cid !== convId || !separarLojas) return;
         fetchJson('/api/atendimento-whatsapp/transferir/', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf() },
-          body: JSON.stringify({ conversa_id: convId, loja: reset ? 'reset' : op }),
+          body: JSON.stringify({ conversa_id: cid, loja: dest, nota: String(nota || '') }),
         }).then(function (j) {
           if (!j || !j.ok) {
-            waAlert((j && j.erro) || 'Não fez.', 'Não fez');
+            waAlert((j && j.erro) || 'Não passou.', 'Não passou');
             return;
           }
-          convLoja = reset ? 'pendente' : op;
-          var item = document.querySelector('#wa-lista .wa-item[data-id="' + convId + '"]');
-          if (item) item.setAttribute('data-loja', convLoja);
-          pintarLojaTag();
+          if (cid === convId) {
+            if (fecharAoPassar) {
+              limparChatAberto();
+              telaCel(false);
+            } else {
+              convLoja = reset ? 'pendente' : dest;
+              var item = document.querySelector('#wa-lista .wa-item[data-id="' + cid + '"]');
+              if (item) item.setAttribute('data-loja', convLoja);
+              pintarLojaTag();
+              pintarXfer();
+            }
+            waToast(reset ? 'Menu enviado de novo.' : 'Passou para a ' + nome + '.', true);
+          }
           carregarEstado();
           carregarLista();
-          waToast(reset ? 'Menu enviado de novo.' : 'Passou para a ' + nome + '.', true);
         });
       });
+    });
+  }
+
+  document.querySelectorAll('[data-loja-op], [data-xfer]').forEach(function (b) {
+    b.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      if (b.disabled) return;
+      var pop = $('wa-loja-pop');
+      if (pop) pop.classList.add('hidden');
+      passarAtendimento(b.getAttribute('data-loja-op') || b.getAttribute('data-xfer'), b.hasAttribute('data-xfer'));
     });
   });
   document.addEventListener('click', function () {
@@ -4482,49 +4555,6 @@
     });
   }
 
-  document.querySelectorAll('[data-xfer]').forEach(function (b) {
-    b.addEventListener('click', function () {
-      if (!convId) return;
-      var dest = b.getAttribute('data-xfer') || '';
-      var nome = dest === 'vila' ? 'Vila' : 'Centro';
-      var txt =
-        'Passar este atendimento para a ' +
-        nome +
-        '? ' +
-        (xferAvisarCliente
-          ? 'O cliente é avisado no Zap.'
-          : 'O cliente NÃO recebe aviso no Zap.');
-      waConfirm(txt, 'Passar atendimento').then(function (ok) {
-        if (!ok) return;
-        var pNota = recursosWa.feat_xfer_nota
-          ? waPrompt('Nota interna para a outra loja (opcional):', '', 'Nota interna')
-          : Promise.resolve('');
-        pNota.then(function (nota) {
-          if (nota === null) return;
-          fetchJson('/api/atendimento-whatsapp/transferir/', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf() },
-            body: JSON.stringify({
-              conversa_id: convId,
-              loja: dest,
-              nota: String(nota || ''),
-            }),
-          }).then(function (j) {
-            if (!j || !j.ok) {
-              waAlert((j && j.erro) || 'Não passou.', 'Não passou');
-              return;
-            }
-            limparChatAberto();
-            telaCel(false);
-            carregarEstado();
-            carregarLista();
-            waToast('Passou para a ' + nome + '.', true);
-          });
-        });
-      });
-    });
-  });
-
   var pixBtn = $('wa-send-pix');
   if (pixBtn) {
     pixBtn.addEventListener('click', function () {
@@ -4577,7 +4607,7 @@
 
   function irParaConversa(conv) {
     if (!conv || !conv.id) return;
-    loja = conv.loja || 'pendente';
+    loja = !separarLojas ? 'todas' : conv.loja === 'pendente' ? 'espera' : conv.loja === 'vila' ? 'vila' : 'centro';
     try {
       localStorage.setItem(TAB_KEY, loja);
     } catch (e) {}
@@ -4585,7 +4615,7 @@
     if ($('wa-busca')) $('wa-busca').value = '';
     mostrarBusca(false);
     carregarLista();
-    abrirConversa(conv.id);
+    abrirConversa(conv.id, conv.loja);
   }
 
   function abrirHit(c) {

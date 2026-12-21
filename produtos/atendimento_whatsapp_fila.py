@@ -45,9 +45,13 @@ def fila_aberta():
     return com_inicio(Conversa.objects.filter(arquivada=False, aguardando_loja=True))
 
 
-def contar_fila():
+def contar_fila(cfg=None):
+    from produtos.atendimento_whatsapp_bot_config import carregar_bot_leve
+
+    if cfg is None:
+        cfg = carregar_bot_leve()
     vila = Q(loja=Conversa.LOJA_VILA)
-    corte = Cast(Value(timezone.now() - timedelta(minutes=10)), DateTimeField())
+    corte = Cast(Value(timezone.now() - timedelta(minutes=cfg["fila_apoio_min"])), DateTimeField())
     apoio = Q(inicio_fila__lte=corte)
     return fila_aberta().aggregate(
         todas=Count("pk"), centro=Count("pk", filter=~vila), vila=Count("pk", filter=vila),
