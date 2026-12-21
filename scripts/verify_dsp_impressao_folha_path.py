@@ -56,6 +56,7 @@ def main():
     ok("function applyPetPhoto" in html and "DspCloud.getMidia" in html, "foto do bicho busca o ID na biblioteca")
     ok("function applyIngPhoto" in html and 'getMidia("ing"' in html, "foto do ingrediente busca o ID na biblioteca")
     ok('compressDataUrl(pet.dataUrl, 720, 0.72, "image/png")' in html, "save do pet guarda PNG (fundo transparente)")
+    ok('compressDataUrl(logo.dataUrl, 480, 0.8, "image/png")' in html, "save da logo guarda PNG (sem quadrado branco)")
     ok("if (sheet) applyIngPhoto(sheet)" in html, "clique da pronta reaplica o ingrediente depois do layout")
 
     # 2× A6 = largura A4; 2× A6 altura cabe na A4 em pé (297)

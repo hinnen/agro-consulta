@@ -746,7 +746,8 @@ html, body {
   pointer-events: none;
   transform: translate(-50%, -50%) scale(1);
   transform-origin: center center;
-  filter: drop-shadow(0 0.6mm 1mm rgba(0, 0, 0, 0.08));
+  /* Sombra no PNG transparente faz o Chrome pintar a logo de preto. */
+  filter: none;
 }
 
 .dsp-brand-handle {

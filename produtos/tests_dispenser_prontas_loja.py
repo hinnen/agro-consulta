@@ -81,6 +81,7 @@ class DispenserProntasLojaFormatTest(TestCase):
         self.assertIn("applyFolhaModel(n, folhaByName(n))", html)
         self.assertIn("function applyIngPhoto", html)
         self.assertIn('compressDataUrl(pet.dataUrl, 720, 0.72, "image/png")', html)
+        self.assertIn('compressDataUrl(logo.dataUrl, 480, 0.8, "image/png")', html)
         self.assertIn("restoreActiveFolhaChrome", html)
         self.assertIn("function paintSheetBrand", html)
         self.assertIn("function patchActiveFolhaBrandRam", html)
