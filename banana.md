@@ -414,7 +414,7 @@ Cada bloco: **o que Ã© Â· rotas Â· arquivos-chave Â· armadilhas**.
 - Gastos por plano de conta: oculto por padrÃ£o (`AGRO_DASHBOARD_GASTOS_PLANO=true` no `.env`).
 - Template: `produtos/templates/produtos/dashboard_gerencial.html`.
 - **Central de Relatórios** (`/relatorios/`): **hora a hora** (`/relatorios/hora/`) · mais vendidos · por grupo · ABC · margem · validade · **quem já comprou** (produto/categoria → clientes + Zap) · etc. Filtros cat/sub 1–4 (OR no campo, AND entre campos) · agrupar · Excel. Contrato: `vendas_por_grupo_relatorio()` (Central) vs `vendas_por_grupo()` lista (DRE/BI). **500 cat/sub (ago/26) → Live v18.26.1** — Renan OK 28/08 · CHECKPOINT `relatórios` · `REL-QUEM-COMPROU` (08/09).
-- **Composição nos relatórios (21/12 · `REL-FAMILIA-VENDA` · pronto para envio):** mais vendidos, ABC, grupo, fornecedor e marca somam granel/pacote no saco pelo peso. **Qtd saco** = só o saco. **Qtd** = soma arredondada (até ,4 desce; de ,5 sobe). Vale o vínculo atual, inclusive venda antiga. Margem, comissão e etiquetas não mudam.
+- **Composição nos relatórios (21/12i · `REL-FAMILIA-VENDA` · no ar / Live v27.26.312):** mais vendidos, ABC, grupo, fornecedor e marca somam granel/pacote no saco pelo peso. **Qtd saco** = só o saco. **Qtd** = soma arredondada (até ,4 desce; de ,5 sobe). Vale o vínculo atual, inclusive venda antiga. Margem, comissão e etiquetas não mudam.
 
 ### 4.2 PDV â€” ponto de venda
 
@@ -1744,18 +1744,24 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 🟢 CHECKLIST ÚNICO — **21/12i** · fundo/moldura do dispenser + relatórios no saco · pronto para produção · alvo **v27.26.312**
+### ✅ PACOTE — **DSP-BRAND-CHROME-FOLHA + REL-FAMILIA-VENDA** · **v27.26.312** · 21/12i · no ar / Live
+
+Fundo e moldura da marca ficam na folha (não vazam). Relatórios somam granel e pacote no saco, pelo peso, arredondado. Sobre a loja **v27.26.307**. Sem merge da `teste`. Sem Zap. Sem catálogo do PDV. Sem migrate. Folhas **não** apagadas. Banco **não** mexido.
+
+### ✅ CHECKLIST ÚNICO — **21/12i** · no ar / Live · **v27.26.312** @ `5d22e2cc`
 
 | # | Pacote | Status | Migrate | Prova |
 | - | ------ | ------ | ------- | ----- |
-| 1 | **DSP-BRAND-CHROME-FOLHA** | 🟢 **pronto para produção** | **NÃO** | verify folha **41/41** · clique **OK** · Django SQLite 8010 (não o Postgres da loja) |
-| 2 | **REL-FAMILIA-VENDA** | 🟢 **pronto para produção** | **NÃO** | 60 pais · 59 filhos com venda · dinheiro igual · milho 390 / 434 · telas e Excel com Qtd saco e Qtd |
+| 1 | **DSP-BRAND-CHROME-FOLHA** | ✅ **no ar / Live** | **NÃO** | verify folha **41/41** · clique **OK** · `/healthz` 200 · `/pdv/` **v27.26.312** |
+| 2 | **REL-FAMILIA-VENDA** | ✅ **no ar / Live** | **NÃO** | 60 pais · 59 filhos · telas/Excel Qtd saco e Qtd · `/healthz` 200 |
 
-**O quê (loja):** (1) fundo e moldura da marca ficam na folha; não vazam para as outras. (2) Mais vendidos, curva ABC, grupo, fornecedor e marca somam granel e pacote no saco, pelo peso, arredondado. Vínculo de agora vale para venda antiga. Margem, comissão e etiquetas iguais.
+**Live** `5d22e2cc` sobre `8ca41f84` (**v27.26.307**) · VERSION **27.26.312** · Render `dep-dckmck0473hc73e0lrag` **14:49 (São Paulo)**. Sem migrate. Sem merge `teste`. `/healthz` 200 `ok` em `www.sistvale.com.br` e `agro-consulta.onrender.com`. `/pdv/` e `/consulta/` **v27.26.312**.
 
-**Corte:** `5d22e2cc1246d68657810d67bfe2daed72c05b90` (parent `8ca41f84`, loja **v27.26.307**). Alvo **v27.26.312**. Sem migrate. Sem merge da `teste`. Sem Zap. Sem otimização do catálogo do PDV. Script `./scripts/prep_dsp_rel_familia_2112.sh`. **Não** sobe sem frase + senha. Loja **não** mudou.
+**Checkpoint de volta:** `8ca41f84` (v27.26.307). Volta: `git push origin 8ca41f84:producao`.
 
-Volta, se subir: `git push origin 8ca41f84:producao`.
+**Corte:** `5d22e2cc1246d68657810d67bfe2daed72c05b90` (parent `8ca41f84`). Só as duas melhorias. Diff vs loja: VERSION, `dispenser_a6_studio.html`, relatórios de família/vendas/grupo, testes e verify do dispenser.
+
+**Não vi:** PC da loja / Ctrl+F5 · impressora da folha · números dos relatórios na tela da loja.
 
 ### ✅ PACOTE — **DSP-PET-PNG-ING-CLIQUE** · **v27.26.307** · 21/12f · no ar / Live
 
