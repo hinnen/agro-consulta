@@ -1,6 +1,6 @@
 # BANANA ROTEIRO — ler isto **antes** do `banana.md`
 
-**Pronto p/ produção (21/12):** fidelidade sem QR + dispenser (borda e linha). Um corte só `ec2ad155` · **v27.26.296** sobre `4c7cd32d`. Sem migrate. Sobe os dois juntos. Loja continua **v27.26.282**. Ver CHECKPOINT.
+**No ar (21/12 · v27.26.296):** fidelidade sem QR + borda e linha do dispenser. Corte `ec2ad155` sobre `4c7cd32d`. Render `dep-dckhq7ss728c73cv6v10` Live **09:36 (São Paulo)**. Sem migrate. `/healthz` 200. PDV **v27.26.296**. Volta `4c7cd32d`. Ver CHECKPOINT.
 
 **No ar (20/12 · v27.26.282):** lista de clientes do PDV em lote. Corte `4c7cd32d` sobre `84577002`. Render Live **16:13 (São Paulo)**. Sem migrate. Volta `84577002`. Ver CHECKPOINT.
 

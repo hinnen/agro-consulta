@@ -562,7 +562,7 @@ Mesma raiz `48900774` → **mesmo certificado A1 + mesmo CSC**. Cupom segue o **
 - `**editado_local=True` nÃ£o Ã© sobrescrito** na sync.
 - PDV lista/busca clientes **sÃ³ no Agro** (`api/listar-clientes/`, `api/buscar-clientes/`).
 - **Cartão do cliente (16/11, `teste`):** folha no menu do caixa. Código `981` no leitor. QR abre `/cartao/<token>/`. Um cartão novo cancela o anterior.
-- **Fidelidade sem QR (21/12, pronto para envio, junto com o dispenser):** o cliente abre `https://www.sistvale.com.br/fidelidade/`, digita o número do cartão e o WhatsApp do cadastro. O QR antigo continua abrindo. Corte `ec2ad155` · v27.26.296. Ainda não está na loja.
+- **Fidelidade sem QR (21/12, no ar / Live, junto com o dispenser):** o cliente abre `https://www.sistvale.com.br/fidelidade/`, digita o número do cartão e o WhatsApp do cadastro. O QR antigo continua abrindo. Corte `ec2ad155` · loja **v27.26.296**.
 - **Editar cadastro (PDV):** modal sem scroll; telefone duplicado = popup no meio (abrir o outro ou **limpar o número** dali, com PIN) — overlay acao **z 250** acima do EDITAR **240** (`CLI-DUP-TEL-Z` · 10/09). **Excluir** (bloqueia fiado em aberto e vínculo RH) + transferir cashback/vale. **Vale crédito:** clicar no saldo ou no cadastro — pagar (entra no caixa) ou manual (sem caixa). Log em `ClienteAgroEventoAgro`. Mesmas ações em `/clientes/…/editar/` — layout largo alinhado ao PDV (`CLI-FORM-PDV-LAYOUT`).
 - IDs Mongo no JSON viram `local:{pk}` para nÃ£o mandar ObjectId ao ERP.
 - Contexto antigo detalhado: `docs/CONTEXTO_SESSAO_CLIENTES_PDV.md`.
@@ -1741,13 +1741,13 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 🟢 CHECKLIST ÚNICO — **21/12** · PACOTE fidelidade + dispenser · pronto para envio à produção
+### ✅ CHECKLIST ÚNICO — **21/12** · PACOTE fidelidade + dispenser · no ar / Live · **v27.26.296** @ `ec2ad155`
 
 | # | Pacote | Status | Migrate | Prova |
 | - | ------ | ------ | ------- | ----- |
-| 1 | **FIDELIDADE-SEM-QR + DSP-FOLHA-MARCAS** | 🟢 Pronto · **sobe junto** | **NÃO** | VERIFY_OK 9 · conferência 24/24 · Django desta máquina não rodou (migration antiga 0065) |
+| 1 | **FIDELIDADE-SEM-QR + DSP-FOLHA-MARCAS** | ✅ **no ar / Live** | **NÃO** | VERIFY_OK 9 · conferência 24/24 · Django desta máquina não rodou (migration antiga 0065) |
 
-Um corte só sobre a loja `4c7cd32d` · **v27.26.296** @ `ec2ad155`. Sobe os dois juntos. Sem merge da `teste`. **Não** sobe sem frase + senha.
+**Live** `ec2ad155` sobre `4c7cd32d` (**v27.26.282**) · VERSION **27.26.296** · Render `dep-dckhq7ss728c73cv6v10` **09:36 (São Paulo)**. Sem migrate. Sem merge `teste`. `/healthz` 200 `ok` em `www.sistvale.com.br` e `agro-consulta.onrender.com`. `/pdv/` e `/consulta/` **v27.26.296**.
 
 **Corte:** `ec2ad155258b12931f1d0255a6d3676141e7369c` (parent `4c7cd32d`). Script `./scripts/prep_fidelidade_dsp_2112.sh`. Volta: `git push origin 4c7cd32d:producao` · `docs/ROLLBACK-FIDELIDADE-DSP-2112.md`.
 
@@ -1757,7 +1757,7 @@ Os hashes antigos `8be0b672` e `42dd9ad5` **não existem** — não usar.
 
 **DSP-FOLHA-MARCAS** · na A4 do dispenser, borda e linha para cortar ligam e desligam. A linha vai de fora a fora, com ou sem borda. 1 A6 igual. Sem folha A4 inteira.
 
-Prova do dispenser (já no PC, não refeita agora): sem login pede entrada · PIN errado recusa · 9999 libera · 4 artes diferentes · PDF A4 em pé e deitado · linha na beira · borda só quando marcada · folha repetida trava · 1 A6 no tamanho do cartão. Impressora da loja ainda não viu. Tela `/fidelidade/` no PC desta máquina não foi aberta.
+**Não comprovado:** impressora da loja · PC do Renan / Ctrl+F5 na loja. Tela `/fidelidade/` no PC desta máquina não foi aberta.
 
 **Fora deste corte:** otimização suspensa do catálogo do PDV (`pdv_wizard.js` e o que for só disso) · leitura econômica · resto da `teste`.
 
