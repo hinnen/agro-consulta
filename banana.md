@@ -1744,9 +1744,23 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 🟡 SÓ NO TESTE — **DSP-FUNDO-MOLDURA-FOLHA** · 21/12
+### ✅ PACOTE — **DSP-FUNDO-MOLDURA-FOLHA** · **v27.26.313** · 21/12j · no ar / Live
 
-Mudar fundo ou moldura pinta **só** a folha aberta. Ao reabrir, cada Pronta volta com a cor gravada. Conferido na tela (SQLite local, duas folhas). Loja **não** mudou (v27.26.312). Sem migrate.
+Mudar fundo ou moldura pinta **só** a folha aberta. Ao reabrir, cada Pronta volta com a cor gravada. Sobre a loja **v27.26.312**. Sem merge da `teste`. Sem migrate. Folhas **não** apagadas. Banco **não** mexido.
+
+### ✅ CHECKLIST ÚNICO — **21/12j** · no ar / Live · **v27.26.313** @ `41dcbd09`
+
+| # | Pacote | Status | Migrate | Prova |
+| - | ------ | ------ | ------- | ----- |
+| 1 | **DSP-FUNDO-MOLDURA-FOLHA** | ✅ **no ar / Live** | **NÃO** | `/healthz` 200 · `/pdv/` **v27.26.313** · corte só HTML/testes/verify |
+
+**Live** `41dcbd09` sobre `5d22e2cc` (**v27.26.312**) · VERSION **27.26.313** · Render `dep-dckmo9p42hec73dafdn0` **15:13 (São Paulo)**. Sem migrate. Sem merge `teste`. `/healthz` 200 `ok` em `www.sistvale.com.br` e `agro-consulta.onrender.com`. `/pdv/` e `/consulta/` **v27.26.313**.
+
+**Checkpoint de volta:** `5d22e2cc` (v27.26.312). Volta: `git push origin 5d22e2cc:producao`.
+
+**Corte:** `41dcbd09d45efe1b30d512c4120891c1944c113d` (parent `5d22e2cc`). `a76d00c6` na `teste` não subiu inteiro (resto da `teste` no meio). Diff vs loja: VERSION, `dispenser_a6_studio.html`, testes e scripts de prova do dispenser.
+
+**Não vi:** PC da loja / Ctrl+F5 · fundo e moldura na tela do dispenser da loja · impressora.
 
 ### ✅ PACOTE — **DSP-BRAND-CHROME-FOLHA + REL-FAMILIA-VENDA** · **v27.26.312** · 21/12i · no ar / Live
 
