@@ -1744,6 +1744,18 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### 🟡 Só no teste — **DSP-PRINT-ASSA-FOLHA** · 21/12 · v27.26.318
+
+Causa: a folha 4 A6 ficava `display:none` na tela; o Chrome não pintava as artes de baixo na 1ª vez. Agora a grade pinta no tamanho real, as fotos/logo/sabor são assadas em PNG e o Windows **só** abre se as 4 estiverem completas. Prova local: 3 impressões seguidas, a 1ª já com 4 artes. Sem migrate. Sem loja.
+
+### ✅ CHECKLIST ÚNICO — **21/12** · 🟡 só no teste · **DSP-PRINT-ASSA-FOLHA**
+
+| # | Pacote | Status | Migrate | Prova |
+| - | ------ | ------ | ------- | ----- |
+| 1 | **DSP-PRINT-ASSA-FOLHA** | 🟡 **só no teste** | **NÃO** | verify **50/50** · 3× 4 A6 completas na 1ª |
+| 2 | **DSP-PRINT-ESPERA-FOTO** | 🟡 **só no teste** · v27.26.317 | **NÃO** | load() não bastou |
+| 3 | **DSP-PRINT-JANELA** | 🟡 **só no teste** · v27.26.316 | **NÃO** | janela chama o Windows |
+
 ### 🟡 Só no teste — **DSP-PRINT-ESPERA-FOTO** · 21/12 · v27.26.317
 
 Na janela **4 A6** / **2 A5**, o Windows só abre depois de logo, animal e fotos da folha carregarem. Ensaio: 1ª impressão cortava e faltava bicho/logo. Sem migrate. Sem loja.

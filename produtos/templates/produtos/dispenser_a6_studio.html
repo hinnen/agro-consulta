@@ -5,10 +5,10 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Dispenser A6 · GM Agro Mais</title>
-  <link rel="stylesheet" href="{% static 'produtos/dispenser-a6/dispenser.css' %}?v=13.72" />
-  <script src="{% static 'produtos/dispenser-a6/js/flavor_lib.js' %}?v=13.72"></script>
-  <script src="{% static 'produtos/dispenser-a6/js/layout_edit.js' %}?v=13.72"></script>
-  <script src="{% static 'produtos/dispenser-a6/js/dispenser_cloud.js' %}?v=13.72"></script>
+  <link rel="stylesheet" href="{% static 'produtos/dispenser-a6/dispenser.css' %}?v=13.73" />
+  <script src="{% static 'produtos/dispenser-a6/js/flavor_lib.js' %}?v=13.73"></script>
+  <script src="{% static 'produtos/dispenser-a6/js/layout_edit.js' %}?v=13.73"></script>
+  <script src="{% static 'produtos/dispenser-a6/js/dispenser_cloud.js' %}?v=13.73"></script>
 </head>
 <body>
   {% csrf_token %}
@@ -294,6 +294,7 @@ Batata-Doce</textarea>
         </section>
       </article>
       <div id="dspPrintSheet" class="dsp-print-sheet" aria-hidden="true"></div>
+      <div id="dspPrintBusy" class="dsp-print-busy no-print" hidden>Montando a folha…</div>
       <div class="dsp-fit-tools no-print">
         <div class="dsp-fit-group">
           <span>Logo</span>
@@ -3640,6 +3641,171 @@ Batata-Doce</textarea>
       });
     }
 
+    function fillSheetMedia(sheet, done) {
+      sheet = hydrateFolhaSheet(sheet || {}) || {};
+      var pending = 1;
+      function one() {
+        pending -= 1;
+        if (pending <= 0) done(sheet);
+      }
+      function pull(tipo, id, apply) {
+        if (!id || !window.DspCloud || !window.DspCloud.getMidia) return;
+        pending += 1;
+        window.DspCloud.getMidia(tipo, String(id)).then(function (item) {
+          if (item && item.dataUrl) apply(item);
+        }).catch(function () {}).then(one);
+      }
+      if (!sheet.logoDataUrl && sheet.logoId) {
+        pull("logo", sheet.logoId, function (item) {
+          sheet.logoDataUrl = item.dataUrl;
+          ensureCustomInList(
+            loadCustomLogos,
+            saveCustomLogos,
+            { id: item.id, label: item.label || sheet.brand || "Logo", dataUrl: item.dataUrl },
+            LOGO_MAX_CUSTOM
+          );
+        });
+      }
+      if (!sheet.petDataUrl && sheet.petId) {
+        pull("pet", sheet.petId, function (item) {
+          sheet.petDataUrl = item.dataUrl;
+          rememberPetInList(item);
+        });
+      }
+      if (!sheet.ingDataUrl && sheet.ingId) {
+        pull("ing", sheet.ingId, function (item) {
+          sheet.ingDataUrl = item.dataUrl;
+          rememberIngInList(item);
+        });
+      }
+      one();
+    }
+
+    function sheetPrintReady(host) {
+      if (!host) return false;
+      var slots = host.querySelectorAll(".dsp-slot");
+      if (slots.length < 2) return false;
+      for (var s = 0; s < slots.length; s++) {
+        var slot = slots[s];
+        var pet = slot.querySelector(".dsp-pet-img");
+        if (!pet || !pet.complete || pet.naturalWidth < 8) return false;
+        var ing = slot.querySelector(".dsp-ing-img");
+        if (!ing || !ing.complete || ing.naturalWidth < 8) return false;
+        if (slot.querySelector(".dsp-brand.is-logo")) {
+          var logo = slot.querySelector(".dsp-brand-logo");
+          if (!logo || !logo.complete || logo.naturalWidth < 8) return false;
+        }
+      }
+      return true;
+    }
+
+    function waitSheetReady(host, done) {
+      var t0 = Date.now();
+      function tick() {
+        if (sheetPrintReady(host)) {
+          done();
+          return;
+        }
+        if (Date.now() - t0 > 25000) {
+          done();
+          return;
+        }
+        requestAnimationFrame(tick);
+      }
+      tick();
+    }
+
+    function stampCloneMedia(clone, sheet) {
+      if (!clone || !sheet) return;
+      var lu = sheet.logoDataUrl || "";
+      if (!lu) {
+        var lg = findById(loadCustomLogos(), sheet.logoId);
+        if (lg && lg.dataUrl) lu = lg.dataUrl;
+      }
+      var logo = clone.querySelector(".dsp-brand-logo");
+      var frame = clone.querySelector(".dsp-brand-frame");
+      var box = clone.querySelector(".dsp-brand");
+      if (logo && lu) {
+        logo.src = lu;
+        if (frame) frame.hidden = false;
+        if (box) box.classList.add("is-logo");
+      }
+      var pu = sheet.petDataUrl || petSrc(findById(allPets(), sheet.petId) || findByLabel(allPets(), sheet.petLabel));
+      if (!pu && sheet.petFile) pu = STATIC + sheet.petFile;
+      var pet = clone.querySelector(".dsp-pet-img");
+      if (pet && pu) pet.src = pu;
+      var iu = sheet.ingDataUrl || "";
+      if (!iu) {
+        var ig = findById(allIngs(), sheet.ingId) || findByLabel(allIngs(), sheet.ingLabel);
+        if (ig) iu = ig.dataUrl || (ig.file ? ingAssetUrl(ig.file) : "");
+      }
+      if (!iu && sheet.ingFile) iu = ingAssetUrl(sheet.ingFile);
+      var ing = clone.querySelector(".dsp-ing-img");
+      if (ing && iu) ing.src = iu;
+    }
+
+    function bakePrintImgs(root, done) {
+      var imgs = printImgList(root);
+      var left = imgs.length;
+      var doneOnce = false;
+      function finish() {
+        if (doneOnce) return;
+        doneOnce = true;
+        if (timer) clearTimeout(timer);
+        done();
+      }
+      var timer = setTimeout(finish, 20000);
+      if (!left) {
+        finish();
+        return;
+      }
+      function one() {
+        left -= 1;
+        if (left <= 0) finish();
+      }
+      imgs.forEach(function (img) {
+        var src = (img.getAttribute("src") || img.src || "").trim();
+        if (!src) {
+          one();
+          return;
+        }
+        var im = new Image();
+        var bakedOnce = false;
+        im.onload = function onIm() {
+          if (bakedOnce) return;
+          bakedOnce = true;
+          im.onload = null;
+          try {
+            var c = document.createElement("canvas");
+            c.width = Math.max(1, im.naturalWidth);
+            c.height = Math.max(1, im.naturalHeight);
+            var ctx = c.getContext("2d");
+            ctx.fillStyle = corAtras(img);
+            ctx.fillRect(0, 0, c.width, c.height);
+            ctx.drawImage(im, 0, 0);
+            var baked = c.toDataURL("image/png");
+            var hit = false;
+            function armed() {
+              if (hit) return;
+              hit = true;
+              one();
+            }
+            img.onload = armed;
+            img.onerror = armed;
+            img.src = baked;
+            if (img.complete && img.naturalWidth) armed();
+          } catch (eBake) {
+            one();
+          }
+        };
+        im.onerror = one;
+        im.src = src;
+        if (im.complete && im.naturalWidth) {
+          onIm();
+        }
+      });
+    }
+
     function pintarFundoBrancoAgora(root) {
       var imgs = Array.prototype.filter.call(
         printImgList(root),
@@ -3687,25 +3853,34 @@ Batata-Doce</textarea>
       var backup = captureEditor();
       var previewClone = null;
       var out = [];
+      var busy = document.getElementById("dspPrintBusy");
+      if (busy) busy.hidden = false;
       var i = 0;
-      function finishSheet() {
+      function afterMounted() {
         try {
           restoreEditor(backup);
         } catch (eRest) {}
         mountPrintSheet(modo, out);
         var host = document.getElementById("dspPrintSheet");
-        waitPrintImgs(host, function () {
-          pintarFundoBrancoAgora(host);
-          requestAnimationFrame(function () {
-            requestAnimationFrame(function () {
-              window.print();
+        function openWindows() {
+          if (!sheetPrintReady(host)) return;
+          if (busy) busy.hidden = true;
+          window.print();
+        }
+        bakePrintImgs(host, function () {
+          waitSheetReady(host, function () {
+            var fonts = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
+            Promise.resolve(fonts).then(function () {
+              requestAnimationFrame(function () {
+                requestAnimationFrame(openWindows);
+              });
             });
           });
         });
       }
       function nextCard() {
         if (i >= choices.length) {
-          finishSheet();
+          afterMounted();
           return;
         }
         var key = choices[i];
@@ -3715,11 +3890,16 @@ Batata-Doce</textarea>
           nextCard();
           return;
         }
-        try {
-          applyModelOnCard(folhaByName(key));
-        } catch (eApply) {}
-        waitPrintImgs(document.getElementById("dspCard"), function () {
-          out.push(cloneLiveCard());
+        var model = folhaByName(key);
+        fillSheetMedia(folhaSheetFromModel(model) || {}, function (sheet) {
+          try {
+            applyModelOnCard(Object.assign({}, model || {}, { sheet: sheet }));
+          } catch (eApply) {}
+          var clone = cloneLiveCard();
+          try {
+            stampCloneMedia(clone, sheet);
+          } catch (eStamp) {}
+          out.push(clone);
           nextCard();
         });
       }
@@ -3905,13 +4085,11 @@ Batata-Doce</textarea>
       if (!keys.length || keys.some(function (k) { return !k; })) return;
       var modo = printModo || "a4v";
       closePrintModal();
-      try {
-        printChoicesNow(modo, keys);
-      } catch (eGo) {
-        try { window.print(); } catch (eP2) {}
-      }
+      printChoicesNow(modo, keys);
     });
     window.addEventListener("afterprint", function () {
+      var busy = document.getElementById("dspPrintBusy");
+      if (busy) busy.hidden = true;
       clearPrintMode();
       restaurarFotos();
     });

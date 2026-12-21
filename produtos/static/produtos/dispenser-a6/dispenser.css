@@ -1686,10 +1686,66 @@ html, body {
   padding: 1.2mm 1.5mm;
 }
 
-/* Folha montada (4× A6 na A4 em pé · 2× A5 em pé na A4 deitada) — só na impressão */
+/* Folha montada (4× A6 na A4 em pé · 2× A5 em pé na A4 deitada).
+   Na tela, com o modo ligado, a grade fica no tamanho real (não display:none):
+   senão o Chrome não pinta as artes de baixo na 1ª impressão. */
 .dsp-print-sheet {
   display: none;
   pointer-events: none;
+}
+
+html.dsp-modo-a4v .dsp-print-sheet--a4v,
+html.dsp-modo-a4h .dsp-print-sheet--a4h {
+  display: grid;
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 55;
+  pointer-events: none;
+  background: #fff;
+}
+
+html.dsp-modo-a4v .dsp-print-sheet--a4v {
+  width: 210mm;
+  height: 297mm;
+  grid-template-columns: 105mm 105mm;
+  grid-template-rows: 148mm 148mm;
+}
+
+html.dsp-modo-a4h .dsp-print-sheet--a4h {
+  width: 297mm;
+  height: 210mm;
+  grid-template-columns: 148mm 148mm;
+  grid-template-rows: 210mm;
+}
+
+html.dsp-modo-a4v .dsp-print-sheet--a4v .dsp-slot--a6 {
+  width: 105mm;
+  height: 148mm;
+  overflow: hidden;
+}
+
+html.dsp-modo-a4h .dsp-print-sheet--a4h .dsp-slot--a5 {
+  width: 148mm;
+  height: 210mm;
+  overflow: hidden;
+}
+
+.dsp-print-busy {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(15, 23, 42, 0.45);
+  color: #fff;
+  font: 700 1.1rem Nunito, system-ui, sans-serif;
+  pointer-events: none;
+}
+
+.dsp-print-busy[hidden] {
+  display: none !important;
 }
 
 .dsp-corte {

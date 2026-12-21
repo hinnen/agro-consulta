@@ -56,15 +56,21 @@ def main():
     ok("function applyPetPhoto" in html and "DspCloud.getMidia" in html, "foto do bicho busca o ID na biblioteca")
     ok("function applyIngPhoto" in html and 'getMidia("ing"' in html, "foto do ingrediente busca o ID na biblioteca")
     ok("folhaByName(key)" in html and "finally" in html and "restoreEditor(backup)" in html, "4 A6 lê a folha pelo nome e devolve a prévia")
-    ok("function printChoicesNow" in html and "pintarFundoBrancoAgora(host)" in html and "window.print()" in html, "Imprimir da janela chama o Windows")
+    ok("function printChoicesNow" in html and "bakePrintImgs(host" in html and "window.print()" in html, "Imprimir da janela chama o Windows")
     ok('openPrintModal("a4v")' in html and 'openPrintModal("a4h")' in html, "4 A6 e 2 A5 usam a mesma janela")
     ok('printModo || "a4v"' in html and "keys.some" in html, "clique Imprimir da janela chama a folha")
     ok(
-        "function waitPrintImgs" in html
-        and "img.decode" in html
-        and "warmupPrintSrcs" in html
-        and 'waitPrintImgs(document.getElementById("dspCard")' in html,
-        "4 A6 espera logo e animal carregarem antes do Windows",
+        "function bakePrintImgs" in html
+        and "stampCloneMedia" in html
+        and "function fillSheetMedia" in html
+        and "function waitSheetReady" in html
+        and "function sheetPrintReady" in html,
+        "4 A6 assa logo/animal/sabor e só imprime folha completa",
+    )
+    ok(
+        "html.dsp-modo-a4v .dsp-print-sheet--a4v" in css
+        and "display: grid;" in css.split("html.dsp-modo-a4v .dsp-print-sheet--a4v")[1][:400],
+        "grade 4 A6 pinta na tela (não some com display:none)",
     )
     ok('compressDataUrl(pet.dataUrl, 720, 0.72, "image/png")' in html, "save do pet guarda PNG (fundo transparente)")
     ok('compressDataUrl(logo.dataUrl, 480, 0.8, "image/png")' in html, "save da logo guarda PNG (sem quadrado branco)")
