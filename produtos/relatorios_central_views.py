@@ -141,12 +141,13 @@ def _relatorios_mais_vendidos_impl(request):
         sentido=sentido,
         deposito=deposito,
         fornecedor=ru.filtros_fornecedor_request(request),
+        somar_familia=True,
         **ru.filtros_catalogo_request(request),
     )
     rows = ru.limitar_ranking(rows_all, 100)
     headers = [
         "#", "Código GM", "Produto", "Fornecedor", "Categoria", "Sub", "Sub 2", "Sub 3", "Sub 4",
-        "Qtd", "Ticket médio", "Total R$",
+        "Qtd saco", "Qtd", "Ticket médio", "Total R$",
     ]
     sub_periodo = _subtitulo_catalogo(
         f"{f['label']} · {ru.rotulo_deposito_relatorio(deposito)}", facetas
@@ -160,7 +161,7 @@ def _relatorios_mais_vendidos_impl(request):
                 r.get("categoria") or "", r.get("subcategoria") or "",
                 r.get("subcategoria_2") or "", r.get("subcategoria_3") or "",
                 r.get("subcategoria_4") or "",
-                r["qtd"], r["ticket_medio"], r["valor"],
+                r.get("qtd_saco", r["qtd"]), r["qtd"], r["ticket_medio"], r["valor"],
             ]
             for r in export_rows
         ]
@@ -197,6 +198,7 @@ def _relatorios_mais_vendidos_impl(request):
                     r.get("subcategoria_2") or "—",
                     r.get("subcategoria_3") or "—",
                     r.get("subcategoria_4") or "—",
+                    f'{float(r.get("qtd_saco", r["qtd"])):.3f}'.rstrip("0").rstrip("."),
                     f'{r["qtd"]:.3f}'.rstrip("0").rstrip("."),
                     ru.fmt_brl(r["ticket_medio"]),
                     ru.fmt_brl(r["valor"]),
@@ -341,6 +343,7 @@ def _relatorio_vendas_grupo(request, *, por_fornecedor: bool = False):
                 r["pos"],
                 r["grupo"],
                 r["skus"],
+                r.get("qtd_saco", r["qtd"]),
                 r["qtd"],
                 r["ticket"],
                 r["valor"],
@@ -472,10 +475,10 @@ def relatorios_vendas_marca(request):
     if ordenar not in ("valor", "qtd"):
         ordenar = "valor"
     rows = ru.vendas_por_marca(f["desde"], f["ate_dt"], ordenar=ordenar)
-    headers = ["#", "Marca", "SKUs", "Qtd", "Total R$", "%"]
+    headers = ["#", "Marca", "SKUs", "Qtd saco", "Qtd", "Total R$", "%"]
     if request.GET.get("export") == "xlsx":
         data = [
-            [r["pos"], r["marca"], r["skus"], r["qtd"], r["valor"], r["pct"]]
+            [r["pos"], r["marca"], r["skus"], r.get("qtd_saco", r["qtd"]), r["qtd"], r["valor"], r["pct"]]
             for r in rows
         ]
         return ru.xlsx_http_response(
@@ -501,6 +504,7 @@ def relatorios_vendas_marca(request):
                     r["pos"],
                     r["marca"],
                     r["skus"],
+                    f'{float(r.get("qtd_saco", r["qtd"])):.3f}'.rstrip("0").rstrip("."),
                     f'{r["qtd"]:.3f}'.rstrip("0").rstrip("."),
                     ru.fmt_brl(r["valor"]),
                     f'{r["pct"]}%',
@@ -523,6 +527,7 @@ def relatorios_curva_abc(request):
     headers = [
         "#", "Classe", "Código GM", "Produto",
         "Categoria", "Sub", "Sub 2", "Sub 3", "Sub 4",
+        "Qtd saco", "Qtd",
         "Total R$", "%", "% acum.",
     ]
     sub_periodo = _subtitulo_catalogo(f["label"], meta)
@@ -538,6 +543,7 @@ def relatorios_curva_abc(request):
                 r.get("subcategoria_2") or "",
                 r.get("subcategoria_3") or "",
                 r.get("subcategoria_4") or "",
+                r.get("qtd_saco", r.get("qtd") or 0), r.get("qtd") or 0,
                 r["valor"], r["pct"], r["pct_acum"],
             ]
             for r in rows
@@ -589,6 +595,8 @@ def relatorios_curva_abc(request):
                     r.get("subcategoria_2") or "—",
                     r.get("subcategoria_3") or "—",
                     r.get("subcategoria_4") or "—",
+                    f'{float(r.get("qtd_saco", r.get("qtd") or 0)):.3f}'.rstrip("0").rstrip("."),
+                    f'{float(r.get("qtd") or 0):.3f}'.rstrip("0").rstrip("."),
                     ru.fmt_brl(r["valor"]),
                     f'{r["pct"]}%',
                     f'{r["pct_acum"]}%',

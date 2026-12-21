@@ -47,6 +47,8 @@ def main():
     ok("if (sheet.flavors != null) flavorsEl.value" in html, "sabor da folha entra antes da foto")
     ok(".dsp-print-sheet" in css and "pointer-events: none" in css, "folha A4 na tela não come o clique")
     ok("hydrateFolhaSheet" in html and "folhaSheetFromModel" in html, "folha da loja reconstitui foto pelo id da biblioteca")
+    ok("restoreActiveFolhaChrome" in html and "setBrandBg(sheet.brandBg)" in html, "fundo e moldura vêm da folha, não do Chrome")
+    ok("localStorage.setItem(BRAND_BG_KEY" not in html, "fundo da marca não vaza no Chrome")
     ok("delete sh.petDataUrl" not in html and "delete sh.logoDataUrl" not in html, "gravação no sistema não tira a foto de dentro da folha")
     ok('String(list[i].id || "") === want' in html, "id da folha da loja casa mesmo se o tipo for diferente")
     ok("function applyPetPhoto" in html and "DspCloud.getMidia" in html, "foto do bicho busca o ID na biblioteca")

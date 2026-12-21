@@ -36,9 +36,10 @@ def indice_filhos_custo_familia() -> dict[str, dict[str, Any]]:
         return out
 
     try:
-        qs = ProdutoGestaoOverlayAgro.objects.exclude(cadastro_extras={}).only(
-            "produto_externo_id", "nome", "cadastro_extras"
-        )
+        # Só quem tem a chave do vínculo. Não lê o cadastro inteiro a cada relatório.
+        qs = ProdutoGestaoOverlayAgro.objects.filter(
+            cadastro_extras__has_key="custo_familia"
+        ).only("produto_externo_id", "nome", "cadastro_extras")
         for ov in qs.iterator(chunk_size=250):
             cf = extrair_custo_familia(ov.cadastro_extras)
             if not cf:

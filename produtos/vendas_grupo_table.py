@@ -17,6 +17,7 @@ def _period_col_defs(col_grupo: str) -> list[dict[str, Any]]:
             "group": None,
         },
         {"id": "skus", "label": "SKUs", "sort_key": "skus", "group": "detalhe"},
+        {"id": "qtd_saco", "label": "Qtd saco", "sort_key": "qtd_saco", "group": "detalhe"},
         {"id": "qtd", "label": "Qtd", "sort_key": "qtd", "group": "detalhe"},
         {"id": "ticket", "label": "Ticket méd.", "sort_key": "ticket", "group": "detalhe"},
         {"id": "valor", "label": "Venda R$", "sort_key": "valor", "group": "venda", "picker_hint": "vendas"},
@@ -47,10 +48,13 @@ def period_table_from_rows(
     out_rows: list[dict[str, Any]] = []
     for r in rows:
         qtd_txt = f'{r["qtd"]:.3f}'.rstrip("0").rstrip(".")
+        qtd_saco = float(r.get("qtd_saco") if r.get("qtd_saco") is not None else r["qtd"])
+        qtd_saco_txt = f"{qtd_saco:.3f}".rstrip("0").rstrip(".")
         cells = {
             "pos": {"text": str(r["pos"]), "sort": r["pos"]},
             "grupo": {"text": r["grupo"], "sort": (r["grupo"] or "").casefold()},
             "skus": {"text": str(r["skus"]), "sort": r["skus"]},
+            "qtd_saco": {"text": qtd_saco_txt, "sort": qtd_saco},
             "qtd": {"text": qtd_txt, "sort": r["qtd"]},
             "ticket": {"text": ru.fmt_brl(r["ticket"]), "sort": r["ticket"]},
             "valor": {"text": ru.fmt_brl(r["valor"]), "sort": r["valor"]},

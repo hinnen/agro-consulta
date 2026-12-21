@@ -81,6 +81,11 @@ class DispenserProntasLojaFormatTest(TestCase):
         self.assertIn("applyFolhaModel(n, folhaByName(n))", html)
         self.assertIn("function applyIngPhoto", html)
         self.assertIn('compressDataUrl(pet.dataUrl, 720, 0.72, "image/png")', html)
+        self.assertIn("restoreActiveFolhaChrome", html)
+        self.assertIn("setBrandBg(sheet.brandBg)", html)
+        self.assertIn("setBrandBorder(sheet.brandBorder)", html)
+        self.assertNotIn("localStorage.setItem(BRAND_BG_KEY", html)
+        self.assertNotIn("localStorage.setItem(BRAND_BORDER_KEY", html)
 
     def test_biblioteca_api_login(self):
         self.client.login(username="loja", password="x")
