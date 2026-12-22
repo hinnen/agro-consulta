@@ -30,8 +30,80 @@
 
 O XMLSec corrige o bloqueio de assinatura do SignXML, não as falhas de montagem da NF-e 55. Em um trabalho separado, o menor reparo de emissão 55 a validar é restaurar a dependência do motor RT-SN já importada em `6c9bc7c3`, mantendo a geração dos novos grupos desligada enquanto o XSD da base for PL_010f. Para fechar também as outras falhas, alinhar os trechos correspondentes de emitente/CFOP, quantidade decimal e JS com os contratos já testados na base; não presumir que só recuperar o módulo limpa os 21 casos. A 65 pode ser priorizada independentemente: suas duas provas completas funcionam na própria base do corte sem o módulo faltante. O assinador é compartilhado: a unidade de assinatura da 55 e do DF-e passou; a emissão completa da 55 não foi comprovada e não é liberada por este corte.
 
-## Corte candidato e volta
+## Handoff de publicação — `NFCE-XMLSEC-2212`
 
-- Correção inicial `928210e16c99c6548235753354c8e7f560c86624`, pai `d9ae254a5f27d626128cf1b1ffd1cdb14ba863a7`. Corte destacado sobre `origin/producao` **`a9943604998d5204d2339222701e58e3c9367de4` (v27.26.315)**, também o ponto de volta; sem nova migração ou troca de base. Não houve deploy nem rollback.
-- Arquivos do corte: `VERSION`, `requirements.txt`, este documento, `produtos/{sefaz_signxml_util,nfce_sp_emissao_util,sefaz_dfe_client,sefaz_xml_fiscal_util,tests_sefaz_signxml,tests_nfce_loja,tests_dfe_manifestacao}.py`. Não mesclar a `teste`. Para reconstruir localmente, confira se `origin/producao` continua na base acima, use worktree destacado nessa base e aplique, com `git apply --index --check --binary` seguido de `git apply --index --binary`, o diff binário entre o pai `d9ae254a` e a entrega `teste` v27.26.320 restrito a esses dez caminhos.
-- Na próxima etapa, conferir novamente a base antes de qualquer publicação. Se houver ambiente autorizado e isolado, a homologação pode confirmar a autorização/cancelamento reais. A autorização da loja é uma etapa separada; não foi dada neste trabalho.
+| Checkpoint | Identificador |
+| --- | --- |
+| Loja — `origin/producao` conferida no Git; também a volta | **v27.26.315** · `a9943604998d5204d2339222701e58e3c9367de4` · Render Live registrado no CHECKPOINT: `dep-dcknuo68bjmc73f3da10` |
+| Fonte fiscal publicada em `origin/teste` | **v27.26.320** · `1dc740ede6457558f38d730b036c048a58273a20` |
+| Árvore fiscal já testada | `b677d689f0c20ba260a8ef9f0011b28079c68288` · commit local original `003a7643053a6355fd7825f6e434082106952f18`, **não necessário** para reconstruir |
+| Commit apenas documental deste handoff em `teste` | **v27.26.321** · não entra no corte |
+
+### 1. Conferência local — sem autorização de loja
+
+Em Bash, num clone novo de `hinnen/agro-consulta` e sem mudanças locais. Só há leitura do GitHub (`fetch`/`ls-remote`); não há push de teste, chamada ao Render ou execução de migrações. Interromper ao primeiro erro; base diferente exige refazer e revalidar o corte, não trocar o hash no comando.
+
+```bash
+set -euo pipefail
+base=a9943604998d5204d2339222701e58e3c9367de4
+anterior=d9ae254a5f27d626128cf1b1ffd1cdb14ba863a7
+fonte=1dc740ede6457558f38d730b036c048a58273a20
+arvore=b677d689f0c20ba260a8ef9f0011b28079c68288
+rotas=(
+  VERSION docs/HOTFIX-NFCE-XMLSEC-2212.md
+  produtos/nfce_sp_emissao_util.py produtos/sefaz_dfe_client.py
+  produtos/sefaz_signxml_util.py produtos/sefaz_xml_fiscal_util.py
+  produtos/tests_dfe_manifestacao.py produtos/tests_nfce_loja.py
+  produtos/tests_sefaz_signxml.py requirements.txt
+)
+
+test -z "$(git status --porcelain)"
+git fetch --no-tags origin \
+  refs/heads/teste:refs/remotes/origin/teste \
+  refs/heads/producao:refs/remotes/origin/producao
+test "$(git rev-parse origin/producao)" = "$base"
+git merge-base --is-ancestor "$fonte" origin/teste
+test "$(git rev-parse "$fonte^^")" = "$anterior"
+test "$(git show "$base:VERSION")" = 27.26.315
+test "$(git show "$fonte:VERSION")" = 27.26.320
+git switch --detach "$base"
+
+patch=$(mktemp)
+trap 'rm -f -- "$patch"' EXIT
+# O patch fiscal vem da teste .318 → .320, mas a loja parte da .315.
+# Aplique o patch sem VERSION e copie somente o blob fiscal testado de VERSION.
+git diff --binary "$anterior" "$fonte" -- "${rotas[@]}" ':(exclude)VERSION' > "$patch"
+test -s "$patch"
+git apply --index --check --binary "$patch"
+git apply --index --binary "$patch"
+git restore --source="$fonte" --staged --worktree -- VERSION
+git diff --cached --check
+diff -u <(printf '%s\n' "${rotas[@]}" | LC_ALL=C sort) \
+  <(git diff --cached --name-only "$base" | LC_ALL=C sort)
+test -z "$(git diff --cached --name-only "$base" -- ':(glob)**/migrations/**')"
+test "$(git show :VERSION)" = 27.26.320
+test "$(git write-tree)" = "$arvore"
+test "$(git ls-remote --exit-code origin refs/heads/producao | cut -f1)" = "$base"
+printf 'DRY_OK base=%s arvore=%s VERSION=27.26.320\n' "$base" "$arvore"
+```
+
+O documento que vai na árvore da loja é o da **fonte fiscal fixada**, não esta revisão de handoff. Não usar `HEAD` da `teste`, merge, cherry-pick do commit de documentação nem branch ou tag de preparação.
+
+Conferido em 22/12/2026 em clone novo, sem o commit local original: `DRY_OK` com os dez arquivos, árvore fiscal acima e sem migrações; `VOLTA_DRY_OK` com árvore `9c338110fe881b1df3b1d3f7201dac3ac3bc8290` idêntica à da base. Sem push nem chamada à loja.
+
+### 2. Envio — só após frase explícita e senha na mesma mensagem
+
+1. Refazer a conferência acima. Confirmar no Render, sem alterações, se `Sistvale - Produção` está saudável na base, se não há outro deploy ativo e se o deploy anterior está disponível para volta. Se Git, Render ou versão divergirem, parar. Conferir se o build vigente espera executar `migrate`/bootstrap; o corte não traz migração nova, mas o Blueprint chama esses passos. Não rodá-los manualmente e não prosseguir se houver migração pendente fora do pacote.
+2. Em janela calma, **antes do push**, combinar pausa com os operadores das duas lojas: não finalizar vendas, reemitir nem cancelar cupom. Aguardar as operações em andamento concluírem e conferir na lista qualquer venda que tenha ficado com resposta incerta; não refazer venda para sanar cupom pendente. A etapa de apenas conferir o corte não exige pausa.
+3. Na mesma sessão da etapa 1, criar um commit destacado com **um único pai** e a árvore aprovada: `corte=$(git commit-tree "$arvore" -p "$base" -m 'fix(fiscal): NFC-e XMLSec v27.26.320')`. Confirmar `git rev-parse "$corte^" "$corte^{tree}"` contra base e árvore; o hash desse commit pode diferir do commit local original. Consultar novamente `git ls-remote --exit-code origin refs/heads/producao`; se ainda for a base, enviar **uma vez, sem force**: `git push origin "$corte:refs/heads/producao"`. Não disparar build manual se já houver auto-deploy para o mesmo commit.
+4. No Render, guardar ID do deploy e conferir que ele aponta para o **hash enviado**. Se não houver deploy automático, confirmar a configuração e só iniciar manualmente o deploy desse commit após a autorização da loja. Acompanhar build, instalação dos wheels e logs de inicialização até `Live`; build concluído sozinho não é prova de que a loja virou. Se ficar `build_failed`, `update_failed`, entrar outro commit ou aparecer erro inesperado, não liberar o caixa nem repetir o envio às cegas.
+5. **Smokes sem gravar:** `GET /healthz` retorna 200 `ok`; com login da loja, atualizar o `/pdv/` sem descartar carrinho e conferir **v27.26.320**, abrir Consultar vendas sem editar e conferir somente a situação de um cupom existente (`GET /venda/<id>/nfce/`, sem CPF/documentos no relato). Conferir nos logs do deploy ausência de erro novo de importação/libxml2/XMLSec. Esses smokes não comprovam autorização SEFAZ. **Não** finalizar venda de teste, clicar Reemitir/Cancelar ou acertar fila antiga nesta operação sem autorização separada.
+6. Só liberar as vendas após versão e smokes confirmados. Registrar o hash publicado, ID/estado do Render, resultado dos smokes e horário São Paulo no CHECKPOINT; manter NF-e 55 como pendência separada.
+
+### 3. Volta — somente com autorização para voltar a loja
+
+Se a correção causar falha material, manter a pausa e confirmar no Render qual versão continua servindo. Não mexer em notas ou base de dados. Se `origin/producao` ainda é **exatamente** o corte enviado, montar **um novo commit de volta** (sem force) com a árvore do checkpoint e pai no corte:
+
+1. Reconsultar `git ls-remote --exit-code origin refs/heads/producao` e comparar com o hash publicado; se já houver outro commit, parar para não desfazer entrega alheia.
+2. Obter a árvore anterior com `arvore_volta=$(git rev-parse "$base^{tree}")`; criar `volta=$(git commit-tree "$arvore_volta" -p "$corte" -m 'revert(fiscal): restaura v27.26.315')`. Confirmar `git rev-parse "$volta^" "$volta^{tree}"`, `git diff --exit-code "$base" "$volta"` e `git show "$volta:VERSION"` = **27.26.315**. Só então `git push origin "$volta:refs/heads/producao"`.
+3. Acompanhar o novo deploy pelo hash de volta. Se for necessária a restauração do artefato anterior pelo painel Render, usar a autorização da volta e confirmar o deploy anterior pelo hash/ID do quadro; não disparar duas voltas concorrentes. Repetir os smokes para **v27.26.315** antes de liberar. A volta restaura o código, não desfaz vendas ou documentos já gravados e **reintroduz o problema antigo de assinatura do cupom**.
