@@ -1,8 +1,16 @@
 # NFC-e 65 — recuperação administrativa do erro SHA1 (21–22/12/2026)
 
-**Só em `teste`.** Nenhuma consulta ou emissão real, homologação, migração na loja ou deploy. O corte da assinatura, **v27.26.320**, continua sendo uma entrega distinta. Este candidato é **v27.26.324**, com **uma migração aditiva** (`produtos.0171_nfce_reemissao_auditoria`).
+**Histórico do corte v27.26.324:** não republicar. O Render rejeitou esse corte por conflito no grafo de migrações. A versão da assinatura **v27.26.320** continuou atendendo a loja durante a falha. Veja a correção v27.26.325 abaixo. Nenhuma transmissão fiscal foi feita.
 
-## Reproduzir o candidato sem publicar
+## Retry v27.26.325 após a falha de build
+
+- Corte falho `2f7c53721afc1388f5ae6aa292b09fdecd0e1bdf`; Render `dep-dclc3se7bikc73e6jpo0`, `build_failed` às 15:31:45 (São Paulo). Django viu duas pontas (`0165_catalogo_frete_bairro` e `0171_nfce_reemissao_auditoria`). A ponte `0168` presente na `teste` não fazia parte do corte. Não foi aplicada migração.
+- Corrigir **apenas** a dependência da `0171`, esperando pelas duas pontas existentes (`0165` e `0170`); sem trazer outro arquivo de migração ou código de catálogo. Corte fast-forward `7d9c238d2d221f8b23243550b78655119dad5bb0`, árvore `246ce426594d9f2ce64d8e87fa42ee8f7552d3d4`, pai no corte falho. Os únicos dois caminhos do retry são `0171` e `VERSION`; o diff total contra `003a7643` continua com os mesmos 13 caminhos.
+- No Postgres descartável foram reproduzidos os **234 nomes** aplicados na loja, sem copiar vendas: plano antigo falhou com o mesmo conflito; novo plano mostrou só a `0171`, aplicada com sucesso. Depois, nenhum passo restante; permanecem a venda fictícia e a tabela de auditoria vazia. A árvore de volta **v27.26.320** também ficou sem passos pendentes sobre esse estado. Regressões: 54 passaram e 1 skip em cada checkout.
+- Para reproduzir o retry, obtenha o corte falho e o commit da `teste` identificado pela mensagem `fix(fiscal): encadeia migração da recuperação NFC-e v27.26.325 [skip render]`. Em worktree destacada no SHA falho, aplique `git diff --binary 618a4b4e290e26aefe0e38f20f6738b5d2ae9b2d <commit-teste> -- VERSION produtos/migrations/0171_nfce_reemissao_auditoria.py` com `git apply --index`. Compare a árvore acima. Para recriar o SHA (se ainda não publicado), use exatamente o autor e committer do bloco histórico, datas `2026-12-22T15:32:00-03:00`, pai no corte falho e mensagem `fix(fiscal): encadeia a migracao 0171 no corte v27.26.325`.
+- Volta continua sendo a árvore `003a7643053a6355fd7825f6e434082106952f18`, artefato Render `dep-dclbph59fdbs73f3qp90`, sujeita a autorização específica. Não desfaça a migração de auditoria; após piloto, preserve também o bloqueio até conciliar.
+
+## Reproduzir o candidato histórico sem publicar
 
 Em checkout limpo, com a origem oficial e Git capaz de ler `teste` e `producao`. O bloco só lê os remotos e grava objetos/checkout locais. Se mudar a ponta de produção ou qualquer verificação falhar, pare e revalide o recorte. Não use `--exec` nem um script de deploy.
 

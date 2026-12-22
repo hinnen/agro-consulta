@@ -1,6 +1,6 @@
 # BANANA ROTEIRO — ler isto **antes** do `banana.md`
 
-**Só no teste (22/12 · v27.26.324 · cupom 65):** recuperação administrativa dos pendentes SHA1 com prévia, piloto por loja e trava contra duplicação. Uma migração de auditoria. Nada publicado; falta autorização fiscal e piloto. Ver CHECKPOINT e `docs/NFCE-RECUPERACAO-PENDENTES-2212.md`.
+**Retry fiscal (22/12 · v27.26.325 · cupom 65):** primeiro build falhou antes da migração; encadeamento da auditoria corrigido e validado em PostgreSQL isolado. Sem piloto/lote. Ver CHECKPOINT e `docs/NFCE-RECUPERACAO-PENDENTES-2212.md`.
 
 **No ar (22/12 · v27.26.320 · cupom 65):** corte `003a7643` sobre `a9943604` (volta), Render `dep-dclbph59fdbs73f3qp90` Live 15:09:58 (São Paulo). Sem migração aplicada. Renan confirmou às **15:16 (São Paulo)** que a emissão real voltou; reemissão só simulada. Sem homologação; NF-e 55 e dispenser fora do corte. Ver CHECKPOINT.
 
