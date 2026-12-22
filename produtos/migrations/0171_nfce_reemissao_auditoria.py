@@ -3,7 +3,11 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-    dependencies = [("produtos", "0170_cofrinhos_calc_job")]
+    dependencies = [
+        ("produtos", "0170_cofrinhos_calc_job"),
+        # No corte isolado, a ponte 0168 da teste não está presente.
+        ("produtos", "0165_catalogo_frete_bairro"),
+    ]
 
     operations = [
         migrations.CreateModel(
