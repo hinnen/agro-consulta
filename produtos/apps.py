@@ -1,3 +1,5 @@
+import sys
+
 from django.apps import AppConfig
 
 
@@ -6,6 +8,9 @@ class ProdutosConfig(AppConfig):
 
     def ready(self):
         import produtos.signals  # noqa: F401
+        # Este comando tem contrato fiscal de não iniciar importações paralelas.
+        if sys.argv[1:2] == ["reemitir_nfce_pendentes"]:
+            return
         self._agendar_bootstrap_financeiro_pg_staging()
         self._agendar_bootstrap_financeiro_pg_producao()
         self._agendar_bootstrap_entrada_nota_rascunho_pg()

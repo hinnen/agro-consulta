@@ -504,15 +504,22 @@ def api_venda_agro_nfce_emitir(request, pk):
         )
 
     # Carimbo ANTES do lock Redis — se Redis travar, no F5 ainda aparece «Tentativa».
+    from produtos.models import NfceReemissaoAuditoriaAgro
+    from produtos.nfce_emissao_lock import trava_emissao_nfce
+
     agora = timezone.localtime(timezone.now()).strftime("%H:%M:%S")
-    v.nfce_solicitada = True
-    v.save(update_fields=["nfce_solicitada"])
-    NfceDocumentoAgro.objects.filter(venda=v).exclude(
-        status=NfceDocumentoAgro.Status.AUTORIZADA
-    ).update(
-        mensagem_sefaz=f"Tentativa {agora} — enviando à SEFAZ…",
-        status=NfceDocumentoAgro.Status.ERRO,
-    )
+    with trava_emissao_nfce(v.pk) as adquirido:
+        if not adquirido:
+            return JsonResponse({"ok": False, "processando": True, "erro": "Em emissão NFC-e."}, status=409)
+        if not NfceReemissaoAuditoriaAgro.objects.filter(venda=v).exists():
+            v.nfce_solicitada = True
+            v.save(update_fields=["nfce_solicitada"])
+            NfceDocumentoAgro.objects.filter(venda=v).exclude(
+                status__in=[NfceDocumentoAgro.Status.AUTORIZADA, NfceDocumentoAgro.Status.CANCELADA]
+            ).update(
+                mensagem_sefaz=f"Tentativa {agora} — enviando à SEFAZ…",
+                status=NfceDocumentoAgro.Status.ERRO,
+            )
 
     lock_key = f"nfce_emit_lock_{int(pk)}"
     try:

@@ -7,8 +7,9 @@ from typing import Any
 
 from django.utils import timezone
 
-from produtos.models import NfceDocumentoAgro, VendaAgro
+from produtos.models import NfceDocumentoAgro, NfceReemissaoAuditoriaAgro, VendaAgro
 from produtos.nfce_config_util import nfce_cfg, nfce_config_resumo, nfce_configurada, nfce_loja_de_venda
+from produtos.nfce_emissao_lock import trava_emissao_nfce
 from produtos.sefaz_soap_util import sanitizar_erro_sefaz_exibicao
 
 _NFCE_PROCESSANDO_JANELA = timedelta(seconds=120)
@@ -232,6 +233,16 @@ def registrar_nfce_erro_venda(
     sem_identificacao: bool = False,
     tp_amb: int = 2,
 ) -> NfceDocumentoAgro:
+    with trava_emissao_nfce(venda.pk) as adquirido:
+        atual = NfceDocumentoAgro.objects.filter(venda=venda).first()
+        if not adquirido or NfceReemissaoAuditoriaAgro.objects.filter(venda=venda).exists():
+            return atual or NfceDocumentoAgro(venda=venda)
+        if atual and atual.status == NfceDocumentoAgro.Status.AUTORIZADA:
+            return atual
+        return _registrar_nfce_erro_venda(venda, mensagem, cpf_dest, sem_identificacao, tp_amb)
+
+
+def _registrar_nfce_erro_venda(venda, mensagem, cpf_dest, sem_identificacao, tp_amb):
     NfceDocumentoAgro.objects.filter(venda=venda).exclude(
         status=NfceDocumentoAgro.Status.AUTORIZADA
     ).delete()

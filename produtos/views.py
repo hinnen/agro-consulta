@@ -14256,6 +14256,15 @@ def venda_agro_detalhe(request, pk):
 @login_required(login_url="/entrar/")
 @require_POST
 def api_venda_agro_devolver(request, pk):
+    from produtos.nfce_emissao_lock import trava_emissao_nfce
+
+    with trava_emissao_nfce(pk) as adquirido:
+        if not adquirido:
+            return JsonResponse({"ok": False, "erro": "Emissão NFC-e em andamento. Aguarde."}, status=409)
+        return _venda_agro_devolver(request, pk)
+
+
+def _venda_agro_devolver(request, pk):
     """Devolução total ou parcial (itens + frete opcional)."""
     from decimal import Decimal as Dec
 

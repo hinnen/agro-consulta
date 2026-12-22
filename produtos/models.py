@@ -725,6 +725,32 @@ class NfceDocumentoAgro(models.Model):
         return f"NFC-e {self.chave or self.pk} — venda #{self.venda_id}"
 
 
+class NfceReemissaoAuditoriaAgro(models.Model):
+    """Reserva durável da recuperação administrativa; nunca apagar para repetir."""
+
+    venda = models.OneToOneField(VendaAgro, on_delete=models.PROTECT, related_name="nfce_recuperacao")
+    documento_anterior_id = models.PositiveBigIntegerField()
+    manifesto = models.CharField(max_length=64, db_index=True)
+    lote = models.PositiveSmallIntegerField()
+    loja = models.CharField(max_length=8)
+    piloto = models.BooleanField(default=False)
+    estado = models.CharField(max_length=24)
+    chave_anterior = models.CharField(max_length=44)
+    chave_nova = models.CharField(max_length=44, blank=True, default="")
+    evidencia = models.CharField(max_length=64)
+    referencia_aprovacao = models.CharField(max_length=64)
+    consulta_anterior = models.CharField(max_length=32, blank=True, default="")
+    resultado = models.CharField(max_length=32, blank=True, default="")
+    criado_em = models.DateTimeField(auto_now_add=True)
+    atualizado_em = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["manifesto", "loja"], condition=models.Q(piloto=True),
+                                    name="nfce_recuperacao_um_piloto_loja"),
+        ]
+
+
 class FiadoTituloAgro(models.Model):
     """Título de crédito loja (fiado) — parcela ou venda PDV / importação ERP."""
 
