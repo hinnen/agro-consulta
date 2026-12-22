@@ -8,8 +8,8 @@ Requer no .env (ou ambiente) — **mesmo A1 da NFC-e**:
 
   NFE_DIST_DFE_TP_AMB / NFC_E_TP_AMB — 1 produção, 2 homologação
 
-Dependências opcionais: cryptography, lxml, signxml
-  pip install cryptography lxml signxml
+Dependências opcionais: cryptography, lxml, xmlsec
+  pip install cryptography lxml xmlsec
 """
 from __future__ import annotations
 
@@ -302,7 +302,7 @@ def _assinar_dist_dfe_xml(xml_unsigned: str, cert_path: str, cert_password: str)
         from produtos.sefaz_signxml_util import criar_sefaz_xml_signer
         from produtos.sefaz_xml_fiscal_util import tostring_sem_prefixos
     except ImportError:
-        return None, "Instale: pip install cryptography lxml signxml"
+        return None, "Instale: pip install cryptography lxml xmlsec"
 
     try:
         with open(cert_path, "rb") as f:

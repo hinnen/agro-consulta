@@ -1,7 +1,7 @@
 """
 Serialização XML fiscal SEFAZ — sem prefixos de namespace (rejeição 404/587).
 
-ElementTree e signxml costumam emitir ns0:, ds: etc.; a SEFAZ exige xmlns padrão.
+ElementTree e assinadores XML costumam emitir ns0:, ds: etc.; a SEFAZ exige xmlns padrão.
 """
 
 from __future__ import annotations
