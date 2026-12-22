@@ -1744,6 +1744,16 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### ✅ CHECKLIST ÚNICO — **22/12** · **NFCE-XMLSEC-2212**
+
+| Pacote | Status | Migrate | Prova |
+| ------ | ------ | ------- | ----- |
+| Cupom NFC-e 65: emitir e reemitir sem CPF após erro SHA1 | 🟢 **pronto para produção no escopo 65**, ainda **só na `teste`** · **v27.26.320** | **NÃO** | Dois fluxos reais com HTTP simulado passaram na `teste` e no corte (ambos falham com SHA1 no assinador anterior); segunda tentativa reaproveita o mesmo cupom, sem duplicar venda. |
+
+**Corte destacado:** `003a7643053a6355fd7825f6e434082106952f18`; base/volta `a9943604998d5204d2339222701e58e3c9367de4` (**v27.26.315**). Patch reaplicado com árvore idêntica, 10 arquivos fiscais, sem migração ou alteração de XSD. Validação: Python 3.13.7 / Postgres descartável; `pip check` e `manage.py check` OK.
+
+**Limite da prova:** `teste` 77 OK/1 skip; corte 68 OK/1 skip e 21 falhas **idênticas às da base** na montagem e suíte NF-e 55 (separadas deste hotfix). A assinatura 55, a de cancelamento e a de DF-e passaram isoladamente. Sem serviço de teste no Render; sem homologação SEFAZ (o TLS externo também ficou de fora). Loja não foi tocada. Ver `docs/HOTFIX-NFCE-XMLSEC-2212.md`.
+
 ### 🟢 PACOTE PRONTO — **DSP-PRINT** · 21/12 · v27.26.318 @ `1ad28a64`
 
 Impressão do dispenser: 1 A6; 4 A6 na A4 em pé (fotos/logo/sabor assados, Windows só com as 4 completas); 2 A5 na A4 deitada. Sem migrate. Loja continua **v27.26.315**. Sem Zap.

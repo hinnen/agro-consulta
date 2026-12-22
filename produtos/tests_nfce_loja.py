@@ -228,6 +228,7 @@ class NfcePodeEmitirManualTests(SimpleTestCase):
             devolvida_em = None
             cliente_documento = ""
             forma_pagamento = "PIX"
+            pagamentos_json = None
             deposito = "centro"
             criado_em = timezone.now() - timezone.timedelta(hours=1)
 
