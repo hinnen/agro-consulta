@@ -22,9 +22,11 @@ from django.db import connection, transaction
 from django.db.models import Max
 from django.db.utils import IntegrityError
 from django.utils import timezone
+from lxml import etree
 
 from produtos.caixa_util import normalizar_forma_pagamento_caixa, pagamentos_lista_de_venda
-from produtos.models import ItemVendaAgro, NfceDocumentoAgro, NfceNumeracaoAgro, VendaAgro
+from produtos.models import ItemVendaAgro, NfceDocumentoAgro, NfceNumeracaoAgro, NfceReemissaoAuditoriaAgro, VendaAgro
+from produtos.nfce_emissao_lock import trava_emissao_nfce
 from produtos.nfce_config_util import (
     nfce_cfg,
     nfce_configurada,
@@ -713,6 +715,7 @@ def _enviar_autorizacao(
     retry_delays: tuple[float, ...] | None = None,
     http_timeout: tuple[int, int] | None = None,
     url_autorizacao: str | None = None,
+    recuperacao_estrita: bool = False,
 ) -> tuple[dict[str, Any] | None, str | None]:
     tp_amb = int(cfg["tp_amb"])
     url = (url_autorizacao or "").strip() or URL_AUTORIZACAO.get(tp_amb, URL_AUTORIZACAO[2])
@@ -724,7 +727,9 @@ def _enviar_autorizacao(
     )
     soap, headers = montar_envelope_nfe_dados_msg(NS_WSDL, envi_nfe, "nfeAutorizacaoLote")
     cert_file, key_file, cleanup = _cert_pem_temporario(cfg["cert_path"], cfg["cert_password"])
-    delays = retry_delays if retry_delays is not None else SEFAZ_HTTP_RETRY_DELAYS_SYNC
+    delays = (0.0,) if recuperacao_estrita else (
+        retry_delays if retry_delays is not None else SEFAZ_HTTP_RETRY_DELAYS_SYNC
+    )
     timeout = http_timeout if http_timeout is not None else SEFAZ_HTTP_TIMEOUT_SYNC
     last_err = ""
     try:
@@ -739,8 +744,13 @@ def _enviar_autorizacao(
                     cert=(cert_file, key_file),
                     verify=sefaz_requests_verify(),
                     timeout=timeout,
+                    **({"allow_redirects": False} if recuperacao_estrita else {}),
                 )
                 text = r.text or ""
+                if recuperacao_estrita:
+                    if r.status_code != 200 or not _retorno_estrito_nfce(text, tp_amb, xml_assinado):
+                        return None, "Resposta não conclusiva da SEFAZ."
+                    return _parse_retorno_autorizacao(text, xml_nfe_assinado=xml_assinado, log_bruto=False), None
                 if r.status_code >= 400:
                     last_err = sanitizar_erro_http_sefaz(r.status_code, text)
                     if sefaz_http_status_retry(r.status_code) and attempt + 1 < len(delays):
@@ -754,6 +764,8 @@ def _enviar_autorizacao(
                     return None, last_err
                 return _parse_retorno_autorizacao(text, xml_nfe_assinado=xml_assinado), None
             except requests.RequestException as exc:
+                if recuperacao_estrita:
+                    return None, "Resposta não conclusiva da SEFAZ."
                 last_err = sanitizar_erro_sefaz_exibicao(str(exc))
                 if sefaz_erro_transiente(str(exc)) and attempt + 1 < len(delays):
                     logger.warning(
@@ -801,7 +813,43 @@ def _parse_xml_fiscal(raw: str) -> ET.Element:
     return ET.fromstring(raw)
 
 
-def _parse_retorno_autorizacao(soap_text: str, *, xml_nfe_assinado: str = "") -> dict[str, Any]:
+def _retorno_estrito_nfce(texto, ambiente, enviado):
+    parser = etree.XMLParser(resolve_entities=False, no_network=True)
+    try:
+        root = etree.fromstring(texto.encode(), parser)
+    except etree.XMLSyntaxError:
+        return False
+    retornos = root.xpath("descendant-or-self::n:retEnviNFe", namespaces={"n": NS})
+    if root.getroottree().docinfo.doctype or len(retornos) != 1:
+        return False
+    ret = retornos[0]
+    ns = {"n": NS}
+    if ret.xpath("n:tpAmb/text()", namespaces=ns) != [str(ambiente)]:
+        return False
+    protocolos = ret.xpath("n:protNFe/n:infProt", namespaces=ns)
+    if not protocolos:
+        return not ret.xpath(".//*[local-name()='protNFe']")  # Rejeição sem protocolo.
+    if len(protocolos) != 1 or len(ret.xpath(".//*[local-name()='infProt'] | .//*[local-name()='protNFe']")) != 2:
+        return False
+    prot = protocolos[0]
+    if prot.xpath("n:tpAmb/text()", namespaces=ns) != [str(ambiente)]:
+        return False
+    status = prot.xpath("n:cStat/text()", namespaces=ns)
+    if len(status) != 1:
+        return False
+    if status[0] not in ("100", "150"):
+        return True
+    digest = etree.fromstring(enviado.encode(), parser).xpath(
+        "ds:Signature/ds:SignedInfo/ds:Reference/ds:DigestValue/text()",
+        namespaces={"ds": "http://www.w3.org/2000/09/xmldsig#"},
+    )
+    return (
+        ret.xpath("n:cStat/text()", namespaces=ns) == ["104"]
+        and len(digest) == 1 and prot.xpath("n:digVal/text()", namespaces=ns) == digest
+    )
+
+
+def _parse_retorno_autorizacao(soap_text: str, *, xml_nfe_assinado: str = "", log_bruto=True) -> dict[str, Any]:
     out: dict[str, Any] = {
         "c_stat": "",
         "x_motivo": "",
@@ -815,7 +863,8 @@ def _parse_retorno_autorizacao(soap_text: str, *, xml_nfe_assinado: str = "") ->
     except ET.ParseError:
         snippet = re.sub(r"\s+", " ", (soap_text or ""))[:350]
         out["x_motivo"] = f"Resposta SOAP inválida. Trecho: {snippet}"
-        logger.warning("NFC-e SOAP inválido: %s", (soap_text or "")[:2000])
+        if log_bruto:
+            logger.warning("NFC-e SOAP inválido: %s", (soap_text or "")[:2000])
         return out
 
     for el in root.iter():
@@ -844,7 +893,8 @@ def _parse_retorno_autorizacao(soap_text: str, *, xml_nfe_assinado: str = "") ->
 
     if not payload:
         snippet = re.sub(r"\s+", " ", soap_text)[:350]
-        logger.warning("NFC-e SOAP sem retEnviNFe/nfeResultMsg: %s", soap_text[:2500])
+        if log_bruto:
+            logger.warning("NFC-e SOAP sem retEnviNFe/nfeResultMsg: %s", soap_text[:2500])
         out["x_motivo"] = f"Resposta SOAP sem retorno reconhecido. Trecho: {snippet}"
         return out
 
@@ -922,7 +972,8 @@ def _parse_retorno_autorizacao(soap_text: str, *, xml_nfe_assinado: str = "") ->
 
     if not out["autorizada"] and lote_cstat == "104" and not prot_cstat:
         out["x_motivo"] = lote_motivo or "Lote processado sem protocolo da NFC-e."
-        logger.warning("NFC-e 104 sem protNFe: %s", payload[:2500])
+        if log_bruto:
+            logger.warning("NFC-e 104 sem protNFe: %s", payload[:2500])
 
     return out
 
@@ -990,6 +1041,7 @@ def _validar_fiscal_itens_nfce(itens: list, fiscal_rows: list[dict[str, str]]) -
     return None
 
 
+@transaction.atomic
 def _gravar_doc_nfce_venda(venda: VendaAgro, **fields) -> NfceDocumentoAgro:
     """Substitui doc rejeitado/erro da venda (OneToOne) pelo resultado novo."""
     NfceDocumentoAgro.objects.filter(venda=venda).exclude(
@@ -1006,6 +1058,19 @@ def emitir_nfce_para_venda(
     db=None,
     col_p: str | None = None,
     sefaz_perfil: str = "sync",
+) -> dict[str, Any]:
+    with trava_emissao_nfce(venda.pk) as adquirido:
+        if not adquirido:
+            return {"ok": False, "erro": "Em emissão NFC-e — aguarde.", "processando": True}
+        return _emitir_nfce_para_venda(
+            venda, cpf_dest=cpf_dest, sem_identificacao=sem_identificacao,
+            db=db, col_p=col_p, sefaz_perfil=sefaz_perfil,
+        )
+
+
+def _emitir_nfce_para_venda(
+    venda: VendaAgro, *, cpf_dest="", sem_identificacao=False,
+    db=None, col_p=None, sefaz_perfil="sync", recuperacao=None,
 ) -> dict[str, Any]:
     """
     Emite NFC-e para venda já gravada. Retorna dict com ok, chave, erro, documento_id.
@@ -1026,6 +1091,8 @@ def emitir_nfce_para_venda(
             "documento_id": doc_existente.pk,
             "reutilizada": True,
         }
+    if recuperacao is None and NfceReemissaoAuditoriaAgro.objects.filter(venda=venda).exists():
+        return {"ok": False, "erro": "Recuperação fiscal registrada; confira antes de emitir novamente."}
     # Não apaga rejeitada/erro antes da SEFAZ — se a rede cair no meio, o motivo antigo
     # (ex. 537) continua na tela; só substitui ao gravar o resultado novo.
     loja = nfce_loja_de_venda(venda)
@@ -1036,6 +1103,8 @@ def emitir_nfce_para_venda(
             "erro": f"NFC-e {rotulo} não configurada (NFC_E_ENABLED e dados do emitente no .env).",
         }
     cfg = nfce_cfg(loja)
+    if recuperacao is not None:
+        recuperacao.conferir_config(cfg)
     tp_amb = int(cfg["tp_amb"])
     digits_dest = re.sub(r"\D", "", str(cpf_dest or ""))
     cpf = documento_dest_nfce(cpf_dest)
@@ -1097,7 +1166,7 @@ def emitir_nfce_para_venda(
 
     _garantir_numeracao_inicial(cfg)
 
-    fiscal_rows = [
+    fiscal_rows = recuperacao.fiscal_rows() if recuperacao is not None else [
         fiscal_por_produto_id(str(it.produto_id_externo or ""), db=db, col_p=col_p) for it in itens
     ]
     uf_emit = str(cfg.get("uf") or "SP").upper()[:2]
@@ -1119,7 +1188,7 @@ def emitir_nfce_para_venda(
         )
         return {"ok": False, "erro": err_fis, "documento_id": doc.pk}
 
-    if sefaz_perfil == "completo":
+    if sefaz_perfil == "completo" and recuperacao is None:
         sefaz_delays = SEFAZ_HTTP_RETRY_DELAYS_S
         sefaz_timeout = SEFAZ_HTTP_TIMEOUT
     else:
@@ -1134,7 +1203,7 @@ def emitir_nfce_para_venda(
     qr_url = ""
     signed = ""
 
-    for tentativa in range(5):
+    for tentativa in range(1 if recuperacao is not None else 5):
         serie, numero = _proximo_numero_serie(cfg)
         dh_emi = timezone.localtime(timezone.now())
         c_nf = _gerar_c_nf()
@@ -1154,6 +1223,8 @@ def emitir_nfce_para_venda(
                 col_p=col_p,
             )
         except Exception as exc:
+            if recuperacao is not None:
+                return {"ok": False, "erro": "Montagem fiscal interrompida."}
             logger.exception("montar_xml_nfce venda %s", venda.pk)
             doc = _gravar_doc_nfce_venda(
                 venda,
@@ -1170,6 +1241,8 @@ def emitir_nfce_para_venda(
 
         signed, err_sign = _assinar_nfe_xml(xml_body, cfg["cert_path"], cfg["cert_password"], chave)
         if err_sign or not signed:
+            if recuperacao is not None:
+                return {"ok": False, "erro": "Assinatura fiscal interrompida."}
             doc = _gravar_doc_nfce_venda(
                 venda,
                 status=NfceDocumentoAgro.Status.ERRO,
@@ -1188,6 +1261,8 @@ def emitir_nfce_para_venda(
         try:
             signed = tostring_sem_prefixos(signed)
         except Exception as exc:
+            if recuperacao is not None:
+                return {"ok": False, "erro": "XML fiscal inválido antes do envio."}
             logger.exception("XML NFC-e inválido após QR venda %s", venda.pk)
             doc = _gravar_doc_nfce_venda(
                 venda,
@@ -1202,12 +1277,27 @@ def emitir_nfce_para_venda(
                 consumidor_sem_identificacao=sem_identificacao,
             )
             return {"ok": False, "erro": str(exc)[:400], "documento_id": doc.pk}
+        if recuperacao is not None:
+            from produtos.nfe_saida_xml_validate_util import validar_xml_nfe_xsd
+
+            valido, _ = validar_xml_nfe_xsd(signed)
+            if not valido:
+                return {"ok": False, "erro": "XML fiscal não passou no schema local."}
+            recuperacao.antes_de_transmitir(chave, cfg)
         ret, err_http = _enviar_autorizacao(
             signed,
             cfg,
             retry_delays=sefaz_delays,
             http_timeout=sefaz_timeout,
+            **({"recuperacao_estrita": True} if recuperacao is not None else {}),
         )
+        if recuperacao is not None:
+            if ret and ret.get("autorizada") and (
+                ret.get("chave") != chave or not re.fullmatch(r"[0-9]{15}", ret.get("protocolo") or "")
+                or not ret.get("xml_nfeproc")
+            ):
+                ret, err_http = None, "Autorização sem prova compatível com a chave enviada."
+            break
         if err_http or not ret:
             break
         if ret.get("autorizada"):
@@ -1222,6 +1312,10 @@ def emitir_nfce_para_venda(
             tentativa + 1,
         )
 
+    if recuperacao is not None and (err_http or not ret or not ret.get("autorizada")):
+        # A trilha administrativa guarda o resultado; o documento anterior
+        # fica intacto até existir uma autorização inequívoca da nova chave.
+        return {"ok": False, "c_stat": (ret or {}).get("c_stat", "")}
     if err_http or not ret:
         doc = _gravar_doc_nfce_venda(
             venda,

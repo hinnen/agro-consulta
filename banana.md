@@ -470,6 +470,8 @@ Cada bloco: **o que Ã© Â· rotas Â· arquivos-chave Â· armadilhas**.
 
 ### 4.3 NFC-e (cupom fiscal 65)
 
+**Pendentes SHA1 (22/12/2026):** recuperação administrativa só no teste. Plano sem envio e piloto por loja; não repetir transmissão incerta. Ver [handoff](docs/NFCE-RECUPERACAO-PENDENTES-2212.md) e CHECKPOINT.
+
 **EmissÃ£o pelo Agro**, nÃ£o pelo ERP. SÃ©rie **21** no Agro; ERP continua sÃ©rie **20**.
 
 #### Quando emite ou nÃ£o (resumo operacional)
@@ -1743,6 +1745,14 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 | 1 | **AJUSTE-QTD-BIP** | 🟢 Pronto | **NÃO** | alterar **6→5** depois soma **7** · −10/+10 só no item da vez |
 
 ## CHECKPOINT DE ATUALIZAÇÃO
+
+### 🟡 SÓ NO TESTE — **22/12** · **NFCE-RECUPERACAO-PENDENTES-2212**
+
+| Pacote | Status | Migrate | Prova |
+| ------ | ------ | ------- | ----- |
+| Recuperar cupons antigos com erro exato SHA1, sem duplicar venda | 🟡 **Só no teste · v27.26.324** | **SIM**, 1 tabela de auditoria (`0171`) | 54 OK/1 skip em cada árvore; 11 novos em Postgres e SEFAZ simulada, sem homologação ou dados reais. |
+
+Candidato isolado `2f7c53721afc1388f5ae6aa292b09fdecd0e1bdf` sobre `003a7643053a6355fd7825f6e434082106952f18`; loja permanece no corte anterior. Falta autorização de implantação/migração, confirmação contábil do histórico, autorização de piloto por loja/lote e prova no caixa. [Handoff reproduzível e volta](docs/NFCE-RECUPERACAO-PENDENTES-2212.md).
 
 ### ✅ CHECKLIST ÚNICO — **22/12** · **NFCE-XMLSEC-2212**
 

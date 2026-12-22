@@ -234,11 +234,11 @@ def nfce_cnpj_da_chave(chave: str | None) -> str:
     return ch[6:20]
 
 
-def nfce_cfg(loja: str | None = "centro") -> dict[str, Any]:
+def nfce_cfg(loja: str | None = "centro", *, carregar_certificado: bool = True) -> dict[str, Any]:
     """Config NFC-e. ``loja`` = centro|vila — mesmo cert/CSC; emitente muda."""
     loja_n = nfce_normalizar_loja(loja)
-    cert_path = nfce_resolve_cert_path()
-    cert_password = _cfg("NFC_E_CERT_PASSWORD") or _cfg("NFE_DIST_DFE_CERT_PASSWORD")
+    cert_path = nfce_resolve_cert_path() if carregar_certificado else ""
+    cert_password = (_cfg("NFC_E_CERT_PASSWORD") or _cfg("NFE_DIST_DFE_CERT_PASSWORD")) if carregar_certificado else ""
     try:
         tp_amb = int(_cfg("NFC_E_TP_AMB", "2") or 2)
     except (TypeError, ValueError):
