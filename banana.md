@@ -470,7 +470,7 @@ Cada bloco: **o que Ã© Â· rotas Â· arquivos-chave Â· armadilhas**.
 
 ### 4.3 NFC-e (cupom fiscal 65)
 
-**Pendentes SHA1 (22/12/2026):** comando disponível na loja desde v27.26.325; sem manifesto oficial e sem piloto/lotes. Não repetir transmissão incerta. Ver [handoff](docs/NFCE-RECUPERACAO-PENDENTES-2212.md) e CHECKPOINT.
+**Pendentes SHA1 (22/12/2026):** recuperação em lote interrompida a pedido de Renan; ele vai terminar manualmente. Sem manifesto, piloto ou lote. Ver [handoff](docs/NFCE-RECUPERACAO-PENDENTES-2212.md) e CHECKPOINT.
 
 **EmissÃ£o pelo Agro**, nÃ£o pelo ERP. SÃ©rie **21** no Agro; ERP continua sÃ©rie **20**.
 
@@ -1746,13 +1746,13 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### ✅ NO AR — **22/12** · **NFCE-RECUPERACAO-PENDENTES-2212**
+### **22/12** · **NFCE-RECUPERACAO-PENDENTES-2212** — lote interrompido
 
 | Pacote | Status | Migrate | Prova |
 | ------ | ------ | ------- | ----- |
-| Comando para recuperar cupons antigos com erro exato SHA1 | ✅ **Live · v27.26.325** | **Aplicada** só `0171` (tabela de auditoria) | 54 OK/1 skip em cada árvore; `/healthz`, `/pdv/` e `/consulta/` 200. Sem piloto/lote. |
+| Comando de recuperação NFC-e | **Instalado · v27.26.325** (`7d9c238d`) | **Aplicada** só `0171` | Zero tentativas administrativas. |
 
-Primeiro build `dep-dclc3se7bikc73e6jpo0` (`2f7c5372`) falhou às **15:31:45 (São Paulo)** antes da migração por conflito de dependência. Retry `7d9c238d2d221f8b23243550b78655119dad5bb0` · Render `dep-dclc5tff3r2c73duv4e0` Live às **15:36:28 (São Paulo)**; volta `003a7643053a6355fd7825f6e434082106952f18`. Triagem SQL somente leitura às **15:33:09 (São Paulo)**: 87 SHA1 para validar (Centro 45+8; Vila 25+9), 54 já autorizadas, 8 não solicitadas, 1 devolvida. Não é manifesto aprovado. Shell do Render exige autenticação do titular; piloto segue suspenso até manifesto revisado e pausa da reemissão manual confirmada. [Handoff reproduzível e volta](docs/NFCE-RECUPERACAO-PENDENTES-2212.md).
+Renan interrompeu a recuperação em lote para terminar manualmente. Sem manifesto, piloto ou lote; a operação não foi concluída. [Registro técnico](docs/NFCE-RECUPERACAO-PENDENTES-2212.md).
 
 ### ✅ CHECKLIST ÚNICO — **22/12** · **NFCE-XMLSEC-2212**
 
