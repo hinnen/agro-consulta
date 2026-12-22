@@ -1,6 +1,6 @@
 # BANANA ROTEIRO — ler isto **antes** do `banana.md`
 
-**No ar (22/12 · v27.26.320 · cupom 65):** corte `003a7643` sobre `a9943604` (volta), Render `dep-dclbph59fdbs73f3qp90` Live 15:09:58 (São Paulo). Sem migração aplicada. `/healthz`, `/pdv/` e `/consulta/` confirmados; Consultar vendas exige conferência no PC logado. Sem cupom real nem homologação; NF-e 55 e dispenser fora do corte. Ver CHECKPOINT e `docs/HOTFIX-NFCE-XMLSEC-2212.md`.
+**No ar (22/12 · v27.26.320 · cupom 65):** corte `003a7643` sobre `a9943604` (volta), Render `dep-dclbph59fdbs73f3qp90` Live 15:09:58 (São Paulo). Sem migração aplicada. Renan confirmou às **15:16 (São Paulo)** que a emissão real voltou; reemissão só simulada. Sem homologação; NF-e 55 e dispenser fora do corte. Ver CHECKPOINT.
 
 **Pronto p/ produção (21/12 · v27.26.318):** dispenser — 1 A6 + 4 A6 (1ª já completa) + 2 A5. Sem migrate. Loja continua **v27.26.315**. Ver CHECKLIST ÚNICO.
 
