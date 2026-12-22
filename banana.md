@@ -1748,15 +1748,15 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 | Pacote | Status | Migrate | Prova |
 | ------ | ------ | ------- | ----- |
-| Cupom NFC-e 65: emitir e reemitir sem CPF após erro SHA1 | 🟢 **pronto para produção no escopo 65**, ainda **só na `teste`** · **v27.26.320** | **NÃO** | Dois fluxos reais com HTTP simulado passaram na `teste` e no corte (ambos falham com SHA1 no assinador anterior); segunda tentativa reaproveita o mesmo cupom, sem duplicar venda. |
+| Cupom NFC-e 65: emitir e reemitir sem CPF após erro SHA1 | ✅ **no ar / Live** · **v27.26.320** · 15:09:58 (São Paulo) | **NÃO** | Render, `/healthz`, `/pdv/` e `/consulta/` confirmados. Os dois fluxos reais passaram com HTTP simulado; repetir a emissão reaproveita o mesmo cupom sem duplicar a venda. |
 
-**Corte destacado:** `003a7643053a6355fd7825f6e434082106952f18`; base/volta `a9943604998d5204d2339222701e58e3c9367de4` (**v27.26.315**). Patch reaplicado com árvore idêntica, 10 arquivos fiscais, sem migração ou alteração de XSD. Validação: Python 3.13.7 / Postgres descartável; `pip check` e `manage.py check` OK.
+**Corte publicado:** `003a7643053a6355fd7825f6e434082106952f18`; Render `dep-dclbph59fdbs73f3qp90`; base/volta `a9943604998d5204d2339222701e58e3c9367de4` (**v27.26.315**, Render `dep-dcknuo68bjmc73f3da10`). Só os 10 arquivos fiscais, sem XSD novo. Build da loja instalou `xmlsec 1.3.18` e `lxml 6.1.1` em Python 3.14.3 e informou `No migrations to apply`. Nova prova isolada no Python 3.14.3: libxml2 2.14.6 em ambos, `pip check` OK, 41/41 testes fiscais prioritários. Sem alteração de configuração ou reversão.
 
-**Limite da prova:** `teste` 77 OK/1 skip; corte 68 OK/1 skip e 21 falhas **idênticas às da base** na montagem e suíte NF-e 55 (separadas deste hotfix). A assinatura 55, a de cancelamento e a de DF-e passaram isoladamente. Sem serviço de teste no Render; sem homologação SEFAZ (o TLS externo também ficou de fora). Loja não foi tocada. Ver `docs/HOTFIX-NFCE-XMLSEC-2212.md`.
+**Limite da prova:** `teste` 77 OK/1 skip; corte 68 OK/1 skip e 21 falhas **idênticas às da base** na montagem e suíte NF-e 55 (separadas deste hotfix). A assinatura 55, a de cancelamento e a de DF-e passaram isoladamente. `/vendas/` sem sessão exige login: conferência visual de um cupom existente ainda depende do PC logado. Sem emissão, reemissão, cancelamento real ou homologação SEFAZ; não mexeu em vendas existentes. Ver `docs/HOTFIX-NFCE-XMLSEC-2212.md`.
 
 ### 🟢 PACOTE PRONTO — **DSP-PRINT** · 21/12 · v27.26.318 @ `1ad28a64`
 
-Impressão do dispenser: 1 A6; 4 A6 na A4 em pé (fotos/logo/sabor assados, Windows só com as 4 completas); 2 A5 na A4 deitada. Sem migrate. Loja continua **v27.26.315**. Sem Zap.
+Impressão do dispenser: 1 A6; 4 A6 na A4 em pé (fotos/logo/sabor assados, Windows só com as 4 completas); 2 A5 na A4 deitada. Sem migrate. **Fora do corte fiscal**; revalidar a base antes de qualquer envio deste pacote. Sem Zap.
 
 **Prova visual (ensaio PC Renan, PIN 9999):** 1 A6 da Pronta **GM01** (Luck Cat) · 4 A6 ×3 (GM01/gm02/gm05/GM10 MIXCATS) 1ª já completa · 2 A5 1ª completa. Capturas `D:\projetos\agro-consulta\var\dsp-print-prova\`.
 

@@ -1,6 +1,6 @@
 # NFC-e — candidato de hotfix definitivo (22/12/2026)
 
-**Pronto para o cupom NFC-e 65 no critério de prova simulada (v27.26.320, `NFCE-XMLSEC-2212`). Só na branch `teste`, sem deploy. NF-e 55 não liberada; homologação SEFAZ não executada.**
+**Publicado: cupom NFC-e 65 (v27.26.320, `NFCE-XMLSEC-2212`).** SHA `003a7643053a6355fd7825f6e434082106952f18`; Render `dep-dclbph59fdbs73f3qp90`, Live em 22/12/2026 às **15:09:58 (São Paulo)**. `/healthz`, `/pdv/` e `/consulta/` confirmados; Consultar vendas exige conferência na sessão do operador. Nenhum cupom real emitido, reemitido ou cancelado. NF-e 55 não faz parte da liberação; homologação SEFAZ não executada.
 
 - Causa: SignXML 5.5.1+ bloqueia RSA-SHA1 durante sign(), mesmo com override de check_deprecated_methods(). O erro exato foi reproduzido com 5.6.1.
 - PL_010f e PL_010h fixam RSA-SHA1 e digest SHA-1; SHA256 foi rejeitado pelos dois schemas locais. Não alterar o algoritmo.
@@ -12,7 +12,8 @@
 
 ## Prova integrada — 22/12/2026
 
-- Python 3.13.7 (mesmo pin do Render), Linux x86_64: `requirements.txt` completo em venv limpa. Wheels `manylinux` de `lxml==6.1.1` e `xmlsec==1.3.18`; `pip check` sem conflitos. Paridade libxml2 **2.14.6** compilada e carregada nos dois módulos; libxmlsec **1.3.13**. Wheels Windows x64 CPython 3.13 baixados, sem execução no Windows.
+- Ensaio inicial em Python 3.13.7 (versão de `runtime.txt`), Linux x86_64: `requirements.txt` completo em venv limpa. Wheels `manylinux` de `lxml==6.1.1` e `xmlsec==1.3.18`; `pip check` sem conflitos. Paridade libxml2 **2.14.6** compilada e carregada nos dois módulos; libxmlsec **1.3.13**. Wheels Windows x64 CPython 3.13 baixados, sem execução no Windows. O log do Render de produção registrou o Python **3.14.3 padrão**, com ambos os wheels CPython 3.14 instalados; nenhuma migração foi aplicada.
+- Revalidação do corte em Python **3.14.3** isolado, sem conexão com a loja: `pip check` OK, libxml2 **2.14.6** compilada e carregada em lxml/XMLSec, **41/41** testes de assinatura, emissão/reemissão NFC-e 65 e manifestação DF-e. Sem alteração de configuração do Render.
 - `manage.py check`: 0 problemas na `teste` e no corte. As duas árvores rodaram em Postgres 16 descartável via socket Unix, sem rede externa, sem `.env` nem credenciais reais. Uma instalação limpa por migrações parou em `0065_plano_conta_agro_cadastro` nas duas árvores (seed consulta `exibir_pdv` antes da migration `0085`). No SQLite, a criação já parava em `0039` (`NfceNumeracaoAgro` ausente no estado histórico). Nenhuma migração foi alterada. Para provar os fluxos fiscais, repetimos as suítes em Postgres com o esquema gerado pelos modelos atuais, `TEST.MIGRATE=False` somente em configuração descartável externa ao repo.
 - Suítes abaixo. **Teste: 78 casos, 77 OK, 1 skip. Corte: 90 casos, 68 OK, 6 falhas de asserção, 15 erros e 1 skip.** O skip é o TLS ao Ambiente Nacional (rede isolada). O bloco `Signature` e o XML completo das duas provas de emissão/reemissão passaram no PL_010f em ambas, e também no PL_010h onde existe (`teste`); nenhum XSD foi alterado.
 - Os **2/2** novos testes executam o código real pós-venda e o endpoint autenticado **Reemitir sem identificação**, com Postgres, certificado fictício e `tpAmb=2`. A resposta HTTP da SEFAZ foi simulada; o XML presente no SOAP é assinado, tem QR, não inclui destinatário e passa no XSD. A autorização simulada grava protocolo e substitui o erro SHA1; repetir a ação reutiliza o documento, sem outra venda, outro cupom ou outra chamada HTTP. No mesmo ensaio, a base `a9943604` com SignXML 5.6.1 falhou nos dois fluxos com `SHA1-based algorithms are not supported for signing`, antes do transporte.
@@ -32,9 +33,11 @@ O XMLSec corrige o bloqueio de assinatura do SignXML, não as falhas de montagem
 
 ## Handoff de publicação — `NFCE-XMLSEC-2212`
 
+Registro do preparo e da volta. O envio abaixo já ocorreu para `003a7643053a6355fd7825f6e434082106952f18`; **não repetir o push**.
+
 | Checkpoint | Identificador |
 | --- | --- |
-| Loja — `origin/producao` conferida no Git; também a volta | **v27.26.315** · `a9943604998d5204d2339222701e58e3c9367de4` · Render Live registrado no CHECKPOINT: `dep-dcknuo68bjmc73f3da10` |
+| Loja antes do hotfix — base e volta | **v27.26.315** · `a9943604998d5204d2339222701e58e3c9367de4` · Render: `dep-dcknuo68bjmc73f3da10` |
 | Fonte fiscal publicada em `origin/teste` | **v27.26.320** · `1dc740ede6457558f38d730b036c048a58273a20` |
 | Árvore fiscal já testada | `b677d689f0c20ba260a8ef9f0011b28079c68288` · commit local original `003a7643053a6355fd7825f6e434082106952f18`, **não necessário** para reconstruir |
 | Commit apenas documental deste handoff em `teste` | **v27.26.321** · não entra no corte |
