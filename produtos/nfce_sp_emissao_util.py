@@ -1,7 +1,7 @@
 """
 Emissão NFC-e modelo 65 — SEFAZ São Paulo (Simples Nacional, PDV).
 
-Dependências: cryptography, lxml, signxml (já no requirements.txt).
+Dependências: cryptography, lxml, xmlsec (já no requirements.txt).
 """
 from __future__ import annotations
 
@@ -461,7 +461,7 @@ def _assinar_nfe_xml(xml_nfe: str, cert_path: str, cert_password: str, chave: st
         from lxml import etree
         from produtos.sefaz_signxml_util import criar_sefaz_xml_signer
     except ImportError:
-        return None, "Instale: pip install cryptography lxml signxml"
+        return None, "Instale: pip install cryptography lxml xmlsec"
 
     try:
         with open(cert_path, "rb") as f:
@@ -1287,7 +1287,7 @@ def _assinar_evento_xml(
         from lxml import etree
         from produtos.sefaz_signxml_util import criar_sefaz_xml_signer
     except ImportError:
-        return None, "Instale: pip install cryptography lxml signxml"
+        return None, "Instale: pip install cryptography lxml xmlsec"
 
     try:
         with open(cert_path, "rb") as f:

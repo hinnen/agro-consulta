@@ -1,5 +1,7 @@
 # BANANA ROTEIRO — ler isto **antes** do `banana.md`
 
+**Só no teste (22/12 · v27.26.319, candidato):** NFC-e assinatura XMLSec, preserva SHA1 fiscal obrigatório; prova isolada 7/7. Sem migrate. Loja continua sem edição neste hotfix; validação Django/Render teste e homologação pendentes. Ver `docs/HOTFIX-NFCE-XMLSEC-2212.md`.
+
 **Pronto p/ produção (21/12 · v27.26.318):** dispenser — 1 A6 + 4 A6 (1ª já completa) + 2 A5. Sem migrate. Loja continua **v27.26.315**. Ver CHECKLIST ÚNICO.
 
 **Só no teste (21/12 · v27.26.317):** dispenser — 4 A6 espera fotos e logos antes do Windows. Sem migrate. Loja continua **v27.26.315**. Ver CHECKPOINT.
