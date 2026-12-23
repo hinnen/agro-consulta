@@ -1,6 +1,6 @@
 # BANANA ROTEIRO — ler isto **antes** do `banana.md`
 
-**🟢 Pronto para envio à produção (23/12 · v27.26.329 · FOTO-CAD-CONFIRMA + DELIVERY-PESO-ORDEM):** corte local `e873ff13b4e9d932eb89d8f35f7c915a84f41c1c`, só foto do cadastro e peso/ordem/card principal na vitrine, sem migração nova. Loja segue v27.26.325 (`7d9c238d`), sem envio. Comando e volta no CHECKPOINT.
+**✅ Live (23/12 às 11:21:41, São Paulo · v27.26.329 · FOTO-CAD-CONFIRMA + DELIVERY-PESO-ORDEM):** `e873ff13b4e9d932eb89d8f35f7c915a84f41c1c` · Render `dep-dclthgjncjis73bhdcsg`. `/healthz` 200, PDV v27.26.329 e API da vitrine com um card Luckcat: Granel antes de 10kg. Sem migração nova. Smokes e volta no CHECKPOINT.
 
 **Só no teste (23/12 · ETQ-VIEWS-SPLIT):** etiquetas separadas de `produtos/views.py` para `produtos/views_etiquetas.py`, sem mudar comportamento nem URL. Sem migrate, sem tabela nova. Loja não foi tocada. Ver CHECKPOINT.
 

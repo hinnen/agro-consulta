@@ -582,9 +582,9 @@ Mesma raiz `48900774` → **mesmo certificado A1 + mesmo CSC**. Cupom segue o **
 
 **Foto não some ao salvar (`FOTO-SALVAR-MANTER` · 19/12 · ✅ Live v27.26.281):** primeira foto grava; salvar cadastro/código da nota **não apaga** foto recém-colada. Sem migrate.
 
-**Foto do cadastro com confirmação (`FOTO-CAD-CONFIRMA` · 23/12 · 🟢 pronto para envio à produção):** a primeira foto grava mesmo sem cadastro auxiliar prévio. O modal atualiza a prévia com a foto do servidor; se outro PC mudou a galeria, avisa em vez de dizer que salvou. Sem migração nova.
+**Foto do cadastro com confirmação (`FOTO-CAD-CONFIRMA` · 23/12 · ✅ Live v27.26.329):** a primeira foto grava mesmo sem cadastro auxiliar prévio. O modal atualiza a prévia com a foto do servidor; se outro PC mudou a galeria, avisa em vez de dizer que salvou. Sem migração nova.
 
-**Lista do Delivery (`DELIVERY-PESO-ORDEM` · 23/12 · 🟢 pronto para envio à produção):** o peso digitado e a ordem dos tamanhos valem na vitrine do celular. Ordem `0` é automática, depois das posições numeradas. A busca distingue o card principal de cada tamanho vinculado e abre a configuração do principal. A aba 11 continua no mesmo cadastro Postgres e preserva a ordem dos tamanhos.
+**Lista do Delivery (`DELIVERY-PESO-ORDEM` · 23/12 · ✅ Live v27.26.329):** o peso digitado e a ordem dos tamanhos valem na vitrine do celular. Ordem `0` é automática, depois das posições numeradas. A busca distingue o card principal de cada tamanho vinculado e abre a configuração do principal. A aba 11 continua no mesmo cadastro Postgres e preserva a ordem dos tamanhos.
 
 **Duas telas â€” nÃ£o confundir:**
 
@@ -1750,18 +1750,20 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 🟢 CHECKLIST ÚNICO — **23/12** · **Foto do cadastro + Lista do Delivery** · pronto para envio à produção
+### ✅ CHECKLIST ÚNICO — **23/12** · **Foto do cadastro + Lista do Delivery** · Live v27.26.329
 
 | Pacote | Status | Fonte na `teste` |
 | ------ | ------ | ---------------- |
-| Foto do cadastro | 🟢 **pronto para envio à produção** | `bd26e92` |
-| Peso, ordem e card principal no Delivery | 🟢 **pronto para envio à produção** | `4d406b44` |
+| Foto do cadastro | ✅ **Live** | `bd26e92` |
+| Peso, ordem e card principal no Delivery | ✅ **Live** | `4d406b44` |
 
-**Corte local e não publicado:** **v27.26.329** · `e873ff13b4e9d932eb89d8f35f7c915a84f41c1c`, worktree `D:\projetos\agro-consulta-corte-foto-delivery-2312`. Único pai/base/volta `7d9c238d2d221f8b23243550b78655119dad5bb0` (**v27.26.325**). Diff: 13 arquivos de código/testes das duas correções + `VERSION`, sem merge, sem copiar banana da `teste`, sem migração ou tabela nova. O Render continua com deploy automático da `producao`; o build roda o `migrate` padrão. No preparo: Render Live na base, `/healthz` 200 e PDV v27.26.325 por GET.
+**Publicado:** **v27.26.329** · `e873ff13b4e9d932eb89d8f35f7c915a84f41c1c` · Render [`dep-dclthgjncjis73bhdcsg`](https://dashboard.render.com/web/srv-d6rhp8ua2pns73aht0eg/deploys/dep-dclthgjncjis73bhdcsg) **Live em 23/12 às 11:21:41 (São Paulo)**. Único pai/base/volta `7d9c238d2d221f8b23243550b78655119dad5bb0` (**v27.26.325**). Diff: 13 arquivos de código/testes das duas correções + `VERSION`, sem merge, sem migração ou tabela nova.
 
-**Prova no corte exato:** 106/107 em Postgres descartável, incluindo as regressões do modal de foto, Lista do Delivery, API e página da vitrine. `verify_foto_pdv.py` (14 verificações) e `verify_catalogo_5n_peso.py`: OK. A única falha executada foi foto em lote manual (`test_gravar_manual_so_sem_foto`), reproduzida isoladamente com o mesmo resultado na base intacta. A suíte auxiliar `tests_fotos_lote_regressao.py` não iniciou por marcadores de conflito já presentes na base; arquivo mantido fora do corte. Sem prova no navegador/celular da loja nem deploy.
+**Smokes em leitura, às 11:22:03 (São Paulo):** `/healthz` 200 `ok`; `/pdv/` 200 v27.26.329; API da vitrine 200 com um único card Luckcat (GM0001-10), opções **Granel** (ordem 1) e **10kg** (ordem 0), nessa sequência. Não foi feita venda, gravação de foto, alteração de catálogo nem teste no navegador/celular da loja.
 
-No PowerShell da `teste`, **só após autorização de loja**: `.\scripts\cutover_loja_2312_foto_delivery.ps1 -Acao Enviar`. Acompanha `/healthz` e versão no PDV; confirmar o hash Live no Render e usar Ctrl+F5 no PDV após concluir vendas em andamento. **Volta só autorizada:** `.\scripts\cutover_loja_2312_foto_delivery.ps1 -Acao Voltar`, recria a árvore de `7d9c238d` num commit em cima do corte, sem force e sem desfazer dados. `-Acao Conferir` não publica.
+**Prova local no corte exato:** 106/107 em Postgres descartável, incluindo as regressões do modal de foto, Lista do Delivery, API e página da vitrine. `verify_foto_pdv.py` (14 verificações) e `verify_catalogo_5n_peso.py`: OK. A única falha executada foi foto em lote manual (`test_gravar_manual_so_sem_foto`), reproduzida isoladamente com o mesmo resultado na base intacta. A suíte auxiliar `tests_fotos_lote_regressao.py` não iniciou por marcadores de conflito já presentes na base; arquivo mantido fora do corte.
+
+O envio já foi executado; não repetir. No PDV, usar Ctrl+F5 após concluir vendas em andamento. **Volta só autorizada:** `.\scripts\cutover_loja_2312_foto_delivery.ps1 -Acao Voltar`, recria a árvore de `7d9c238d` num commit em cima do corte, sem force e sem desfazer dados. `-Acao Verificar` confere a versão no ar sem publicar.
 
 #### Histórico da prova na `teste` — `DELIVERY-PESO-ORDEM`
 
