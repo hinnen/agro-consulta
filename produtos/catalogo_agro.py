@@ -142,6 +142,35 @@ def _aplicar_overlay_em_row(row: dict, ov: ProdutoGestaoOverlayAgro | None) -> d
     return row
 
 
+def overlays_foto_por_ids_erp(ids: list[str]) -> dict[str, ProdutoGestaoOverlayAgro]:
+    """Resolve em lote o ID ERP de exibição para o overlay usado pelo salvar cadastro.
+
+    Não usa nome, GM ou PK como aproximação. Um ID ERP ambíguo não empresta foto
+    de outro cadastro, e a chave de venda continua a mesma.
+    """
+    ids = list(dict.fromkeys(pid for pid in ids if pid))
+    out = {}
+    for inicio in range(0, len(ids), 400):
+        chaves = ids[inicio:inicio + 400]
+        candidatos: dict[str, set[str]] = {}
+        for externo, erp in Produto.objects.filter(
+            Q(erp_produto_id__in=chaves) | Q(produto_externo_id__in=chaves)
+        ).values_list("produto_externo_id", "erp_produto_id"):
+            for alias in {externo, erp}.intersection(chaves):
+                candidatos.setdefault(alias, set()).add(externo or erp)
+        canonicos = {
+            alias: next(iter(pids)) for alias, pids in candidatos.items()
+            if len(pids) == 1 and alias not in pids
+        }
+        por_id = {
+            ov.produto_externo_id: ov for ov in ProdutoGestaoOverlayAgro.objects.filter(
+                produto_externo_id__in=set(canonicos.values())
+            ).only("produto_externo_id", "cadastro_extras", "atualizado_em")
+        }
+        out.update({alias: por_id[pid] for alias, pid in canonicos.items() if pid in por_id})
+    return out
+
+
 def produto_agro_para_row(
     p: Produto,
     ov: ProdutoGestaoOverlayAgro | None = None,
@@ -199,7 +228,8 @@ def produto_agro_para_row(
     # Batch (_rows_de_produtos) já monta ov_map: NÃO reconsultar overlay por produto
     # (N+1 derruba /api/todos-produtos/delta/ e trava o PDV).
     if resolver_overlay_faltante and ov is None and pid:
-        ov = ProdutoGestaoOverlayAgro.objects.filter(produto_externo_id=pid[:64]).first()
+        chave_overlay = str(p.produto_externo_id or p.erp_produto_id or pid).strip()[:64]
+        ov = ProdutoGestaoOverlayAgro.objects.filter(produto_externo_id=chave_overlay).first()
     row = _aplicar_overlay_em_row(row, ov)
     # index/busca_texto depois do overlay — GM da loja costuma estar só no overlay;
     # inclui 2º código (EAN/cProd da NF) gravado em cadastro_extras.
@@ -698,15 +728,17 @@ def produto_por_externo_id(produto_id: str) -> dict | None:
 
 
 def produto_model_para_detalhe(p: Produto) -> dict:
-    row = produto_agro_para_row(p)
+    chave_overlay = str(p.produto_externo_id or p.erp_produto_id or p.pk or "").strip()[:64]
+    ov = (
+        ProdutoGestaoOverlayAgro.objects.filter(produto_externo_id=chave_overlay).first()
+        if chave_overlay else None
+    )
+    row = produto_agro_para_row(p, ov=ov, resolver_overlay_faltante=False)
     pv = float(row.get("preco_venda") or 0)
     pc = float(row.get("preco_custo") or 0)
     mva_rs = round(pv - pc, 2) if pv and pc else 0.0
     mva_pct = round((mva_rs / pc) * 100, 2) if pc > 0 else 0.0
     pid = str(row.get("id") or "").strip()[:64]
-    ov = None
-    if pid:
-        ov = ProdutoGestaoOverlayAgro.objects.filter(produto_externo_id=pid).first()
     # Coluna Produto.modelo + overlay — nunca sumir ao reabrir o modal
     if not str(row.get("modelo") or "").strip():
         if ov and isinstance(ov.cadastro_extras, dict):
