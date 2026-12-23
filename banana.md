@@ -584,7 +584,7 @@ Mesma raiz `48900774` → **mesmo certificado A1 + mesmo CSC**. Cupom segue o **
 
 **Foto do cadastro com confirmação (`FOTO-CAD-CONFIRMA` · 23/12 · ✅ Live v27.26.329):** a primeira foto grava mesmo sem cadastro auxiliar prévio. O modal atualiza a prévia com a foto do servidor; se outro PC mudou a galeria, avisa em vez de dizer que salvou. Sem migração nova.
 
-**Foto do cadastro em produtos antigos (`FOTO-ID-ERP` · 23/12 · 🟡 só no teste):** cadastro e PDV usam a galeria do mesmo overlay Postgres que recebe o salvamento, inclusive quando a busca exibe o ID ERP em vez da chave antiga. Não troca os IDs de venda nem desativa a proteção contra foto realmente desatualizada.
+**Foto do cadastro em produtos antigos (`FOTO-ID-ERP` · 23/12 · ✅ Live v27.26.332):** cadastro e PDV usam a galeria do mesmo overlay Postgres que recebe o salvamento, inclusive quando a busca exibe o ID ERP em vez da chave antiga. Não troca os IDs de venda nem desativa a proteção contra foto realmente desatualizada.
 
 **Lista do Delivery (`DELIVERY-PESO-ORDEM` · 23/12 · ✅ Live v27.26.329):** o peso digitado e a ordem dos tamanhos valem na vitrine do celular. Ordem `0` é automática, depois das posições numeradas. A busca distingue o card principal de cada tamanho vinculado e abre a configuração do principal. A aba 11 continua no mesmo cadastro Postgres e preserva a ordem dos tamanhos.
 
@@ -1752,17 +1752,19 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 🟡 CHECKLIST ÚNICO — **23/12** · **FOTO-ID-ERP** · só no teste
+### ✅ CHECKLIST ÚNICO — **23/12** · **FOTO-ID-ERP** · Live v27.26.332
 
 | Pacote | Status | Migração |
 | ------ | ------ | -------- |
-| Foto de cadastro antigo aparece ao reabrir e fica na busca do PDV | 🟡 **só no teste** · v27.26.332 | **Não**, sem alteração de dados reais |
+| Foto de cadastro antigo aparece ao reabrir e fica na busca do PDV | ✅ **Live** · v27.26.332 | **Não**, sem alteração de dados reais no smoke |
 
 **Evidência da loja v27.26.329:** cinco POSTs com HTTP 409 entre 11:27:02 e 11:28:44 (São Paulo). No GM0110-10, o GET abriu o ID ERP `6069` e devolveu o token de galeria vazia `555562867d`. O POST resolveu o mesmo produto para a chave antiga no Postgres, que já guardava a foto e tinha token `39f8a231a6` na consulta após as tentativas. O GM0110-1 (`6070`) apresentava a mesma divergência. O GET da busca do PDV devolvia os dois sem foto, apesar das fotos gravadas, e só o GM0110-P com foto. Não eram fotos perdidas, nem limite de espaço. Não foi capturado o corpo dos POSTs nem a tela do navegador.
 
 **Correção:** detalhe e busca exibem a galeria do overlay canônico, sem remapear estoque, códigos de venda ou vincular pela semelhança do nome. O salvamento troca a versão e invalida a busca; conflito real continua retornando 409. Resposta textual do ERP não é aceita como ID nativo. O teste reproduziu o 409 no código Live. No corte, **56 testes passaram no Postgres descartável**, incluindo substituição, reabertura, segundo salvamento pela versão da lista, imagens do PDV e rejeição de edição desatualizada; verificadores Foto/PDV e Catálogo OK.
 
-**Corte local não publicado:** `feaabd7d523a6b942d4087e33c14cd8fbf4af241` sobre `e873ff13b4e9d932eb89d8f35f7c915a84f41c1c`, worktree `D:\projetos\agro-consulta-corte-foto-id-2312`. Só cinco arquivos de código/testes + `VERSION` no corte, sem merge ou migração. PowerShell: `.\scripts\cutover_loja_2312_foto_id.ps1 -Acao Conferir` apenas confere; `-Acao Enviar` só após nova autorização explícita com senha. Produção segue v27.26.329.
+**Publicado:** `feaabd7d523a6b942d4087e33c14cd8fbf4af241` sobre `e873ff13b4e9d932eb89d8f35f7c915a84f41c1c`, Render [`dep-dcltpg2jnfac73et280g`](https://dashboard.render.com/web/srv-d6rhp8ua2pns73aht0eg/deploys/dep-dcltpg2jnfac73et280g) **Live em 23/12 às 11:38:48 (São Paulo)**. Só cinco arquivos de código/testes + `VERSION`, sem merge nem migração nova. Envio já executado; não repetir.
+
+**Smokes em leitura às 11:39:18 (São Paulo):** `/healthz` 200; `/pdv/` 200 v27.26.332; detalhe e busca do cadastro do GM0110-10 retornaram HTTP 200, mesma versão da galeria (`39f8a231a6`) e miniatura JPEG 200. Busca do PDV retornou HTTP 200 e miniaturas JPEG 200 para GM0110-10, GM0110-1 e GM0110-P. Sem gravação de foto, venda ou catálogo, sem teste no navegador do operador e sem necessidade de volta.
 
 ### ✅ CHECKLIST ÚNICO — **23/12** · **Foto do cadastro + Lista do Delivery** · Live v27.26.329
 

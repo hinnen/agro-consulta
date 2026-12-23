@@ -1,6 +1,6 @@
 # BANANA ROTEIRO — ler isto **antes** do `banana.md`
 
-**🟡 Só no teste (23/12 · v27.26.332 · FOTO-ID-ERP):** falso conflito de foto no cadastro antigo e miniaturas ausentes no PDV: as duas telas passam a ler a galeria do mesmo overlay usado no salvamento. Corte local `feaabd7d`, não publicado; loja segue v27.26.329. Evidência e comando no CHECKPOINT.
+**✅ Live (23/12 às 11:38:48, São Paulo · v27.26.332 · FOTO-ID-ERP):** `feaabd7d523a6b942d4087e33c14cd8fbf4af241` · Render `dep-dcltpg2jnfac73et280g`. `/healthz` 200, PDV v27.26.332; detalhe, busca e miniatura do GM0110-10 confirmados por GET. Sem gravar foto na loja; sem migração nova. Ver CHECKPOINT.
 
 **✅ Live (23/12 às 11:21:41, São Paulo · v27.26.329 · FOTO-CAD-CONFIRMA + DELIVERY-PESO-ORDEM):** `e873ff13b4e9d932eb89d8f35f7c915a84f41c1c` · Render `dep-dclthgjncjis73bhdcsg`. `/healthz` 200, PDV v27.26.329 e API da vitrine com um card Luckcat: Granel antes de 10kg. Sem migração nova. Smokes e volta no CHECKPOINT.
 
