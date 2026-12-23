@@ -1,8 +1,6 @@
 # BANANA ROTEIRO — ler isto **antes** do `banana.md`
 
-**Só no teste (23/12 · v27.26.329 · DELIVERY-PESO-ORDEM):** peso e ordem digitados na Lista do Delivery valem na vitrine do celular; a busca mostra qual é o card principal e quais são só tamanhos. Sem migrate. Loja v27.26.325 não foi alterada. Ver CHECKPOINT.
-
-**Só no teste (23/12 · v27.26.328 · FOTO-CAD-CONFIRMA):** foto do produto grava na primeira vez e o modal avisa se a foto não foi gravada. Sem migrate. Loja v27.26.325 não foi alterada. Ver CHECKPOINT.
+**🟢 Pronto para envio à produção (23/12 · v27.26.329 · FOTO-CAD-CONFIRMA + DELIVERY-PESO-ORDEM):** corte local `e873ff13b4e9d932eb89d8f35f7c915a84f41c1c`, só foto do cadastro e peso/ordem/card principal na vitrine, sem migração nova. Loja segue v27.26.325 (`7d9c238d`), sem envio. Comando e volta no CHECKPOINT.
 
 **Só no teste (23/12 · ETQ-VIEWS-SPLIT):** etiquetas separadas de `produtos/views.py` para `produtos/views_etiquetas.py`, sem mudar comportamento nem URL. Sem migrate, sem tabela nova. Loja não foi tocada. Ver CHECKPOINT.
 
