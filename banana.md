@@ -1746,6 +1746,14 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### 🟡 CHECKLIST ÚNICO — **23/12** · **ETQ-VIEWS-SPLIT** · só no teste
+
+| Pacote | Status | Migrate | Prova |
+| ------ | ------ | ------- | ----- |
+| Etiquetas separadas de `produtos/views.py` para `produtos/views_etiquetas.py` (34 funções + 2 constantes, reexportadas em `views.py`; `urls.py` inalterado) | 🟡 **só no teste** · base `5898ea0` · sem bump de versão (loja segue como está) | **NÃO** · sem tabela nova · presets e fila do lote continuam no Postgres | `py_compile` OK · código movido idêntico ao original (única diferença: import local de `api_produtos_cadastro` para evitar import circular) · nomes acessíveis via `produtos.views` e rotas de etiquetas resolvendo · `tests_etiquetas_presets` **3/3 OK** em ambiente isolado SQLite. Não comprovado: tela de etiquetas no PC da loja/impressora; `tests_etiquetas_solicitacao` não roda em SQLite novo por migração antiga `0039` (falha igual na base `5898ea0`, sem relação com esta mudança). |
+
+Movimentação mecânica, sem mudar comportamento, tela, URL nem formato de dados. Também ajustados os patches de `tests_etiquetas_presets.py` para o novo módulo. **Não** é pronto para produção e **não** foi para a loja. Volta: reverter o commit desta entrega na `teste`. Conferência pendente: Cursor/Grok + checklist manual da tela de etiquetas na `teste`.
+
 ### **22/12** · **NFCE-RECUPERACAO-PENDENTES-2212** — lote interrompido
 
 | Pacote | Status | Migrate | Prova |

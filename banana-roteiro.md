@@ -1,5 +1,7 @@
 # BANANA ROTEIRO — ler isto **antes** do `banana.md`
 
+**Só no teste (23/12 · ETQ-VIEWS-SPLIT):** etiquetas separadas de `produtos/views.py` para `produtos/views_etiquetas.py`, sem mudar comportamento nem URL. Sem migrate, sem tabela nova. Loja não foi tocada. Ver CHECKPOINT.
+
 **Lote interrompido (22/12 · NFC-e 65):** Renan vai terminar manualmente. Loja **v27.26.325** (`7d9c238d`), `0171` aplicada. Zero tentativas administrativas; sem manifesto, piloto ou lote. Ver CHECKPOINT.
 
 **No ar (22/12 · v27.26.320 · cupom 65):** corte `003a7643` sobre `a9943604` (volta), Render `dep-dclbph59fdbs73f3qp90` Live 15:09:58 (São Paulo). Sem migração aplicada. Renan confirmou às **15:16 (São Paulo)** que a emissão real voltou; reemissão só simulada. Sem homologação; NF-e 55 e dispenser fora do corte. Ver CHECKPOINT.
