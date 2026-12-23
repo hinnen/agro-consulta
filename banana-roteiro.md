@@ -1,5 +1,7 @@
 # BANANA ROTEIRO — ler isto **antes** do `banana.md`
 
+**Só no teste (23/12 · v27.26.328 · FOTO-CAD-CONFIRMA):** foto do produto grava na primeira vez e o modal avisa se a foto não foi gravada. Sem migrate. Loja v27.26.325 não foi alterada. Ver CHECKPOINT.
+
 **Só no teste (23/12 · ETQ-VIEWS-SPLIT):** etiquetas separadas de `produtos/views.py` para `produtos/views_etiquetas.py`, sem mudar comportamento nem URL. Sem migrate, sem tabela nova. Loja não foi tocada. Ver CHECKPOINT.
 
 **Lote interrompido (22/12 · NFC-e 65):** Renan vai terminar manualmente. Loja **v27.26.325** (`7d9c238d`), `0171` aplicada. Zero tentativas administrativas; sem manifesto, piloto ou lote. Ver CHECKPOINT.

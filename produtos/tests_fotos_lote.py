@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import base64
 import io
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
 from pathlib import Path
 from threading import Barrier
 from unittest.mock import patch
@@ -12,6 +14,7 @@ from unittest.mock import patch
 from django.contrib.auth.models import User
 from django.db import connection, connections
 from django.test import Client, TestCase, TransactionTestCase, override_settings
+from django.urls import reverse
 from openpyxl import Workbook, load_workbook
 
 from produtos.fotos_lote_util import (
@@ -612,7 +615,7 @@ class GravacaoTests(TestCase):
             self.assertIn(produto_meio.produto_externo_id, ids_tes)
             PerfilUsuario.objects.get_or_create(
                 user=self.user,
-                defaults={"codigo_vendedor": "fl-billy", "senha_rapida": "x", "ativo": True},
+                defaults={"codigo_vendedor": "FLBY", "senha_rapida": "x", "ativo": True},
             )
             session = self.client.session
             session["gestao_pin_liberado"] = True
@@ -798,7 +801,7 @@ class GravacaoTests(TestCase):
             },
         )
         ov.refresh_from_db()
-        atual = versao_galeria(ov.cadastro_extras["delivery"], ov.atualizado_em)
+        atual = versao_galeria(ov.cadastro_extras["delivery"])
         corpo = {
             "produto_id": "u4",
             "delivery": {
@@ -886,6 +889,83 @@ class GravacaoTests(TestCase):
         self.assertEqual(r.status_code, 200, r.content[:500])
         ov = ProdutoGestaoOverlayAgro.objects.get(produto_externo_id="cad-foto-nova")
         self.assertTrue(str(ov.cadastro_extras["delivery"].get("imagem_base64") or "").strip())
+
+    def test_modal_grava_primeira_foto_sem_overlay_e_reabre_apos_segunda_troca(self):
+        pid = "cad-foto-sem-overlay"
+        _produto(pid, "Areia Pipicat 4kg", marca="Pipicat")
+        detalhe = reverse("api_produtos_cadastro_detalhe", args=[pid])
+        produto = self.client.get(detalhe).json()["produto"]
+        self.assertFalse(ProdutoGestaoOverlayAgro.objects.filter(produto_externo_id=pid).exists())
+        payload = {
+            "produto_id": pid,
+            "delivery": {
+                "foto_acao": "SUBSTITUIR",
+                "galeria_versao": produto["galeria_versao"],
+                "imagem_base64": base64.b64encode(_jpeg()).decode("ascii"),
+            },
+        }
+
+        def salvar():
+            return self.client.post("/api/produtos/gestao/overlay/", payload, content_type="application/json")
+
+        primeira = salvar()
+        self.assertEqual(primeira.status_code, 200, primeira.content[:500])
+        ov = ProdutoGestaoOverlayAgro.objects.get(produto_externo_id=pid)
+        self.assertTrue(ov.cadastro_extras["delivery"].get("imagem_base64"))
+        foto = primeira.json()["foto_galeria"]
+        primeira_imagem = self.client.get(foto["url"])
+        self.assertEqual(primeira_imagem.status_code, 200)
+        payload["delivery"]["galeria_versao"] = foto["versao"]
+        payload["delivery"]["imagem_base64"] = base64.b64encode(_jpeg((210, 80, 20))).decode("ascii")
+        # Outra tela mexeu no cadastro, sem alterar a galeria.
+        ProdutoGestaoOverlayAgro.objects.filter(produto_externo_id=pid).update(
+            atualizado_em=datetime(2026, 12, 1, tzinfo=timezone.utc),
+        )
+        segunda = salvar()
+        self.assertEqual(segunda.status_code, 200, segunda.content[:500])
+        nova = segunda.json()["foto_galeria"]
+        self.assertNotEqual(nova["versao"], foto["versao"])
+        reaberto = self.client.get(detalhe).json()["produto"]
+        self.assertEqual(reaberto["galeria_versao"], nova["versao"])
+        self.assertEqual(self.client.get(reaberto["imagem_thumb"]).status_code, 200)
+        thumbnail = self.client.get(nova["url"] + "&w=128")
+        self.assertEqual(thumbnail.status_code, 200)
+        imagem = self.client.get(nova["url"])
+        self.assertEqual(imagem.status_code, 200)
+        self.assertNotEqual(imagem.content, primeira_imagem.content)
+
+    def test_modal_avisa_conflito_ou_imagem_invalida_sem_apagar_foto(self):
+        pid = "cad-foto-conflito"
+        _produto(pid, "Areia Pipicat 4kg", marca="Pipicat")
+        existente = base64.b64encode(_jpeg()).decode("ascii")
+        ov = ProdutoGestaoOverlayAgro.objects.create(
+            produto_externo_id=pid, cadastro_extras={"delivery": {"imagem_base64": existente}},
+        )
+        for acao in ("SUBSTITUIR", "REMOVER"):
+            with self.subTest(acao=acao):
+                resposta = self.client.post(
+                    "/api/produtos/gestao/overlay/",
+                    {"produto_id": pid, "delivery": {
+                        "foto_acao": acao,
+                        "galeria_versao": versao_galeria({}),
+                        "imagem_base64": base64.b64encode(_jpeg((210, 80, 20))).decode("ascii"),
+                    }},
+                    content_type="application/json",
+                )
+                self.assertEqual(resposta.status_code, 409, resposta.content[:500])
+                self.assertFalse(resposta.json()["ok"])
+        resposta = self.client.post(
+            "/api/produtos/gestao/overlay/",
+            {"produto_id": pid, "delivery": {
+                "foto_acao": "SUBSTITUIR",
+                "galeria_versao": versao_galeria(ov.cadastro_extras["delivery"]),
+                "imagem_base64": "!",
+            }},
+            content_type="application/json",
+        )
+        self.assertEqual(resposta.status_code, 400, resposta.content[:500])
+        ov.refresh_from_db()
+        self.assertEqual(ov.cadastro_extras["delivery"]["imagem_base64"], existente)
 
 
 @FONTE

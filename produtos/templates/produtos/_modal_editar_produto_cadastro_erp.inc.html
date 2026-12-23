@@ -4150,6 +4150,24 @@
         }
         throw new Error(base);
       }
+      var foto = j.foto_galeria;
+      if (body.delivery.foto_acao === 'SUBSTITUIR' && !(foto && foto.url)) {
+        throw new Error('O cadastro foi salvo, mas a foto não foi confirmada. Reabra o produto e tente novamente.');
+      }
+      if (foto && modalEdit.getAttribute('data-produto-id') === pid &&
+          modalEdit._galeriaVersao === body.delivery.galeria_versao &&
+          modalEdit._fotoAcao === body.delivery.foto_acao &&
+          gv('edit-delivery-imagem-b64') === body.delivery.imagem_base64) {
+        modalEdit._galeriaVersao = foto.versao;
+        modalEdit._fotoHttp = foto.url;
+        modalEdit._fotoAcao = 'MANTER';
+        setVal('edit-delivery-imagem-b64', '');
+        ['edit-delivery-foto', 'edit-produto-foto'].forEach(function (id) {
+          var inp = document.getElementById(id);
+          if (inp) inp.value = '';
+        });
+        syncProdutoFotoUI();
+      }
       if (typeof window.agroCadastroErpRecarregarLista === 'function') {
         try { window.agroCadastroErpRecarregarLista(); } catch (e0) { /* ignore */ }
       }
@@ -4280,7 +4298,7 @@
     ['edit-delivery-foto-limpar', 'edit-produto-foto-limpar'].forEach(function (id) {
       var limpar = document.getElementById(id);
       if (!limpar) return;
-      limpar.classList.toggle('hidden', !has);
+      limpar.classList.toggle('hidden', !src);
     });
   }
 

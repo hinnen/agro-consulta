@@ -582,6 +582,8 @@ Mesma raiz `48900774` → **mesmo certificado A1 + mesmo CSC**. Cupom segue o **
 
 **Foto não some ao salvar (`FOTO-SALVAR-MANTER` · 19/12 · ✅ Live v27.26.281):** primeira foto grava; salvar cadastro/código da nota **não apaga** foto recém-colada. Sem migrate.
 
+**Foto do cadastro com confirmação (`FOTO-CAD-CONFIRMA` · 23/12 · 🟡 só no teste):** a primeira foto grava mesmo sem cadastro auxiliar prévio. O modal atualiza a prévia com a foto do servidor; se outro PC mudou a galeria, avisa em vez de dizer que salvou. Sem migrate.
+
 **Duas telas â€” nÃ£o confundir:**
 
 
@@ -1745,6 +1747,14 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 | 1 | **AJUSTE-QTD-BIP** | 🟢 Pronto | **NÃO** | alterar **6→5** depois soma **7** · −10/+10 só no item da vez |
 
 ## CHECKPOINT DE ATUALIZAÇÃO
+
+### 🟡 CHECKLIST ÚNICO — **23/12** · **FOTO-CAD-CONFIRMA** · só no teste
+
+| Pacote | Status | Migrate | Prova |
+| ------ | ------ | ------- | ----- |
+| Foto em «Editar produto · SisVale»: grava a primeira foto, mantém após reabrir e avisa quando não gravou | 🟡 **só no teste** · v27.26.328 | **NÃO** · sem tabela nova | Código da loja reproduziu HTTP 200 sem foto gravada. Correção: 32 testes no Postgres local descartável + 14 verificações do fluxo Foto/PDV. Navegador da loja não testado. |
+
+Na loja v27.26.325, o cadastro **GM0110-10** estava sem foto; sua edição às **17:06:45 de 22/12 (São Paulo)** coincidiu com HTTP 200 de salvar cadastro. Consulta SQL somente leitura: banco com ~363 MB (disco contratado de 1 GB); este caminho guarda a foto no Postgres. O código confundia criar o cadastro auxiliar ou mudar sua data com trocar a galeria, e descartava silenciosamente a foto. Não foi possível ver o corpo do POST histórico nem confirmar o motivo de cada tentativa da loja. Nenhuma escrita ou deploy na loja.
 
 ### 🟡 CHECKLIST ÚNICO — **23/12** · **ETQ-VIEWS-SPLIT** · só no teste
 
