@@ -17,6 +17,12 @@
     return String(s || "").replace(/\D/g, "");
   }
 
+  function textoHtml(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c];
+    });
+  }
+
   function initCatalogoDelivery(opts) {
     opts = opts || {};
     var catalogo = Array.isArray(opts.catalogo) ? opts.catalogo : [];
@@ -320,8 +326,8 @@
         var q = carrinho[k];
         html +=
           '<div class="flex items-center justify-between gap-2 border-b pb-2">' +
-          '<div class="min-w-0"><p class="font-bold leading-snug">' + (p.nome || "") + '</p>' +
-          '<p class="text-sm text-slate-500">' + (p.peso_texto || p.unidade || "") + " · " + fmt(p.preco) + "</p></div>" +
+          '<div class="min-w-0"><p class="font-bold leading-snug">' + textoHtml(p.nome) + '</p>' +
+          '<p class="text-sm text-slate-500">' + textoHtml(p.peso_texto || p.unidade) + " · " + fmt(p.preco) + "</p></div>" +
           '<div class="flex items-center gap-2 shrink-0">' +
           '<button type="button" class="qtd-menos min-h-[2.75rem] min-w-[2.75rem] rounded-xl border-2 font-black" data-id="' + k + '">−</button>' +
           '<span class="font-black w-6 text-center">' + q + "</span>" +
@@ -427,8 +433,8 @@
         var on = eid === painelSku;
         return '<button type="button" class="emb-op w-full flex items-center justify-between gap-3 rounded-xl border-2 px-4 py-3.5 text-left ' +
           (e.esgotado ? "border-slate-200 bg-slate-50 opacity-70" : on ? "border-emerald-600 bg-emerald-50" : "border-slate-200 bg-white") +
-          '" data-id="' + eid + '" data-esgotado="' + (e.esgotado ? "1" : "0") + '"><span class="font-black text-slate-900">' +
-          (e.rotulo || e.peso_texto || e.nome || "Opção") +
+          '" data-id="' + textoHtml(eid) + '" data-esgotado="' + (e.esgotado ? "1" : "0") + '"><span class="font-black text-slate-900">' +
+          textoHtml(e.rotulo || e.peso_texto || e.nome || "Opção") +
           (e.esgotado ? " · Esgotado" : "") +
           '</span><span class="font-black text-emerald-700">' + (e.esgotado ? "" : fmt(Number(e.preco || 0))) + "</span></button>";
       }).join("");
@@ -488,7 +494,7 @@
       if (Object.keys(quer).length) {
         lista.forEach(function (e) {
           if (preferidoBusca) return;
-          var k = chavePesoTexto(e.peso_texto || "") || chavePesoTexto(e.rotulo || "") || chavePesoTexto(e.nome || "");
+          var k = e.peso_key || chavePesoTexto(e.peso_texto || "") || chavePesoTexto(e.rotulo || "") || chavePesoTexto(e.nome || "");
           if (k && quer[k]) preferidoBusca = String(e.id || e.produto_id || "");
         });
       }
@@ -497,7 +503,7 @@
       var tocadoNaLista = lista.some(function (e) {
         return String(e.id || e.produto_id || "") === tocado;
       });
-      if (tocadoNaLista) return tocado;
+      if (tocadoNaLista && !lista.some(function (e) { return Number(e.ordem) > 0; })) return tocado;
       var disp = null;
       lista.forEach(function (e) {
         if (disp || e.esgotado) return;
@@ -547,6 +553,7 @@
       var embs = Array.isArray(p.embalagens) ? p.embalagens.slice() : [];
       if (pesoAtual) {
         embs = embs.filter(function (e) {
+          if (e.peso_key) return e.peso_key === pesoAtual;
           var keys = [];
           var raws = [e.peso_texto || "", e.rotulo || ""];
           raws.forEach(function (raw) {
@@ -598,10 +605,10 @@
           var eid = String(e.id || e.produto_id || "");
           return (
             '<button type="button" class="emb-opt w-full flex items-center justify-between gap-3 px-4 py-3.5 rounded-xl border-2 border-emerald-200 bg-white hover:bg-emerald-50 text-left" data-id="' +
-            eid +
+            textoHtml(eid) +
             '">' +
             '<span class="font-black text-slate-900">' +
-            (e.rotulo || e.peso_texto || "Opção") +
+            textoHtml(e.rotulo || e.peso_texto || "Opção") +
             "</span>" +
             '<span class="font-black text-emerald-700 tabular-nums">' +
             fmt(Number(e.preco || 0)) +

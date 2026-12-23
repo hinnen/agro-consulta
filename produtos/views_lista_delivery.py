@@ -4,12 +4,18 @@ from __future__ import annotations
 import json
 
 from django.contrib.auth.decorators import login_required
+from django.db import transaction
 from django.http import JsonResponse
 from django.shortcuts import render
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from produtos.lista_delivery_util import gravar_delivery_patch, listar_lista_delivery
+from produtos.lista_delivery_util import (
+    gravar_delivery_patch,
+    listar_lista_delivery,
+    mapa_pais_card_global,
+    obter_card_delivery,
+)
 
 
 @ensure_csrf_cookie
@@ -59,6 +65,8 @@ def api_lista_delivery_patch(request):
         body = json.loads(request.body.decode("utf-8") or "{}")
     except (json.JSONDecodeError, UnicodeDecodeError):
         body = {}
+    if not isinstance(body, dict):
+        body = {}
     pid = str(body.get("produto_id") or body.get("id") or "").strip()[:64]
     if not pid:
         return JsonResponse({"ok": False, "erro": "Produto vazio."}, status=400)
@@ -97,17 +105,37 @@ def api_lista_delivery_patch(request):
             if k in inner and k not in config:
                 config[k] = inner[k]
     try:
-        linha = gravar_delivery_patch(
-            pid,
-            ativo=ativo,
-            titulo=titulo,
-            embalagens=embalagens,
-            config=config or None,
-            propagar_vinculados=bool(body.get("propagar_vinculados")),
-            pesos_tamanhos=body.get("pesos_tamanhos")
-            if isinstance(body.get("pesos_tamanhos"), list)
-            else None,
-        )
+        with transaction.atomic():
+            pais = mapa_pais_card_global()
+            if pid in pais:
+                return JsonResponse(
+                    {"ok": False, "erro": "Este produto é um tamanho de outro card. Abra o card principal."},
+                    status=409,
+                )
+            if embalagens is not None:
+                ids = {
+                    str(e.get("produto_id") or e.get("id") or "").strip()[:64]
+                    for e in embalagens if isinstance(e, dict)
+                } - {"", pid}
+                if len(ids) > 5:
+                    raise ValueError("O card pode ter até 6 tamanhos, incluindo o principal.")
+                if any(pais.get(e, pid) != pid or e in pais.values() for e in ids):
+                    raise ValueError("Um tamanho já faz parte de outro card. Desvincule-o lá primeiro.")
+            if obter_card_delivery(pid, pais) is None:
+                return JsonResponse({"ok": False, "erro": "Não achei este cadastro."}, status=404)
+            gravar_delivery_patch(
+                pid,
+                ativo=ativo,
+                titulo=titulo,
+                embalagens=embalagens,
+                config=config or None,
+                propagar_vinculados=bool(body.get("propagar_vinculados")),
+                pesos_tamanhos=body.get("pesos_tamanhos")
+                if isinstance(body.get("pesos_tamanhos"), list)
+                else None,
+                pais=pais,
+            )
+            linha = obter_card_delivery(pid)
     except Exception as exc:
         return JsonResponse({"ok": False, "erro": str(exc)[:200]}, status=400)
     return JsonResponse({"ok": True, "item": linha})
@@ -119,11 +147,7 @@ def api_lista_delivery_grupo(request):
     pid = str(request.GET.get("produto_id") or request.GET.get("id") or "").strip()[:64]
     if not pid:
         return JsonResponse({"ok": False, "erro": "Produto vazio."}, status=400)
-    data = listar_lista_delivery(q=pid, pagina=1, por_pagina=20)
-    itens = data.get("itens") or []
-    item = next((i for i in itens if str(i.get("id") or "") == pid), None)
-    if item is None and itens:
-        item = itens[0]
+    item = obter_card_delivery(pid)
     if item is None:
         return JsonResponse({"ok": False, "erro": "Não achei este cadastro."}, status=404)
     return JsonResponse({"ok": True, "item": item, "tamanhos": item.get("tamanhos") or []})

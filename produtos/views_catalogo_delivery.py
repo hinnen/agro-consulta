@@ -82,6 +82,8 @@ def _item_publico(i: dict) -> dict:
                 "nome": e.get("nome") or "",
                 "unidade": e.get("unidade") or "",
                 "peso_texto": e.get("peso_texto") or "",
+                "peso_key": e.get("peso_key") or "",
+                "ordem": e.get("ordem") or 0,
                 "esgotado": bool(e.get("esgotado")),
             }
         )

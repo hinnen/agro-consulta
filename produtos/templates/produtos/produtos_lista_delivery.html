@@ -172,6 +172,7 @@
           </div>
           <div class="min-w-0">
             <p class="text-xs font-bold uppercase text-slate-500 mb-1">Tamanhos deste card</p>
+            <p class="text-xs text-slate-600 mb-2">Peso vazio usa o padrão do cadastro. Ordem: 1 primeiro; 0 deixa a ordem automática.</p>
             <table class="w-full text-sm">
               <thead>
                 <tr>
@@ -230,6 +231,12 @@
     var cfgFotoMime = "image/jpeg";
     var cfgFotoAcao = "MANTER";
     var catsTree = [];
+    var cargaCats;
+    var cfgSeq = 0;
+    var fotoSeq = 0;
+    var fotoPendente = false;
+    var carregamentoLista = 0;
+    var salvandoVinculo = false;
     var msSel = { marca: [], categoria: [], subcategoria: [], fornecedor: [], unidade: [], modelo: [] };
     var facetas = {};
     var focoId = (new URLSearchParams(location.search).get("foco") || "").trim();
@@ -242,6 +249,7 @@
 
     function tabelaTamanhos(it) {
       var rows = (it.tamanhos || []).filter(function (t) { return t && (t.nome || t.rotulo || t.codigo); });
+      if (it.some_da_lista) return '<p class="mt-2 text-sm text-slate-600">Card principal: <b>' + esc(it.card_pai_nome || it.card_pai_id) + '</b></p>';
       if (!rows.length) {
         return '<p class="text-sm text-slate-500 mt-2">Sem outros tamanhos neste card — use Vincular tamanhos.</p>';
       }
@@ -252,7 +260,8 @@
         '</tr></thead><tbody>' +
         rows.map(function (t) {
           return '<tr class="border-t border-slate-100"><td class="py-1 pr-2 min-w-0">' + esc(t.nome || t.rotulo || "") +
-            '</td><td class="py-1 font-mono text-xs text-right whitespace-nowrap w-28">' + esc(t.codigo || "") + "</td></tr>";
+            ' <span class="text-xs font-semibold text-slate-600">· ' + esc(t.rotulo || "") +
+            '</span></td><td class="py-1 font-mono text-xs text-right whitespace-nowrap w-28">' + esc(t.codigo || "") + "</td></tr>";
         }).join("") +
         "</tbody></table></div>";
     }
@@ -265,11 +274,11 @@
         ? '<p class="text-xs text-slate-500 mt-0.5">Cadastro: ' + esc(it.nome_cadastro) + "</p>"
         : "";
       var badges = "";
-      if (it.ligado) badges += '<span class="inline-flex min-h-[28px] items-center px-2 rounded bg-emerald-100 text-emerald-900 text-xs font-bold">No celular</span>';
+      if (it.some_da_lista) badges += '<span class="inline-flex min-h-[28px] items-center px-2 rounded bg-slate-100 text-slate-700 text-xs font-bold">Tamanho vinculado · não é card separado</span>';
+      else if (it.ligado && !it.cadastro_inativo) badges += '<span class="inline-flex min-h-[28px] items-center px-2 rounded bg-emerald-100 text-emerald-900 text-xs font-bold">Card no celular</span>';
       else badges += '<span class="inline-flex min-h-[28px] items-center px-2 rounded bg-slate-200 text-slate-700 text-xs font-bold">Desligado</span>';
       if (it.esgotado) badges += '<span class="inline-flex min-h-[28px] items-center px-2 rounded bg-orange-100 text-orange-900 text-xs font-bold">Esgotado</span>';
       if (it.cadastro_inativo) badges += '<span class="inline-flex min-h-[28px] items-center px-2 rounded bg-red-100 text-red-800 text-xs font-bold">Cadastro inativo</span>';
-      if (it.some_da_lista) badges += '<span class="inline-flex min-h-[28px] items-center px-2 rounded bg-slate-100 text-slate-600 text-xs font-bold">Some da lista (tamanho de outro card)</span>';
       var btn = "inline-flex items-center justify-center min-h-[44px] w-full px-3 rounded-lg text-sm font-bold";
       return (
         '<article class="rounded-xl border border-slate-200 bg-white p-3 shadow-sm grid grid-cols-1 md:grid-cols-2 gap-4 items-start" data-id="' + esc(it.id) + '">' +
@@ -281,16 +290,17 @@
         tabelaTamanhos(it) +
         "</div></div>" +
         '<div class="min-w-0 flex flex-col gap-2">' +
-        '<p class="text-lg font-bold text-slate-900 leading-snug">' + esc(it.nome_vitrine) + "</p>" +
-        nomeCad +
+        '<p class="text-lg font-bold text-slate-900 leading-snug">' + esc(it.some_da_lista ? it.nome_cadastro : it.nome_vitrine) + "</p>" +
+        (it.some_da_lista ? "" : nomeCad) +
         '<div class="flex flex-wrap gap-1">' + badges + "</div>" +
         '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-auto">' +
-        (it.ligado
+        (!it.some_da_lista && !it.cadastro_inativo ? (it.ligado
           ? '<button type="button" data-act="off" class="' + btn + ' border border-slate-300 bg-white text-slate-800">Desligar</button>'
-          : '<button type="button" data-act="on" class="' + btn + ' border border-emerald-800 bg-emerald-600 text-white">Ligar no Delivery</button>') +
-        '<button type="button" data-act="cfg" class="' + btn + ' border border-orange-400 bg-orange-50 text-orange-900">Configurar Delivery</button>' +
+          : '<button type="button" data-act="on" class="' + btn + ' border border-emerald-800 bg-emerald-600 text-white">Ligar no Delivery</button>') : "") +
+        '<button type="button" data-act="cfg" class="' + btn + ' border border-orange-400 bg-orange-50 text-orange-900">' +
+        (it.some_da_lista ? "Configurar card principal" : "Configurar Delivery") + '</button>' +
         '<a href="' + esc(it.url_cadastro) + '" class="' + btn + ' border border-blue-300 bg-blue-50 text-blue-800">Abrir cadastro</a>' +
-        '<button type="button" data-act="grupo" class="' + btn + ' border border-emerald-800 bg-emerald-600 text-white">Vincular tamanhos</button>' +
+        (it.some_da_lista ? "" : '<button type="button" data-act="grupo" class="' + btn + ' border border-emerald-800 bg-emerald-600 text-white">Vincular tamanhos</button>') +
         "</div></div></article>"
       );
     }
@@ -308,14 +318,16 @@
     }
 
     function load() {
+      var seq = ++carregamentoLista;
       var q = (qEl.value || "").trim();
       var u = "/api/produtos/gestao/delivery/lista/?pagina=" + pagina + "&por_pagina=40";
       if (q) u += "&q=" + encodeURIComponent(q);
       var extra = qsFiltros().toString();
       if (extra) u += "&" + extra;
       fetch(u, { credentials: "same-origin" })
-        .then(function (r) { return r.json(); })
+        .then(respostaApi)
         .then(function (d) {
+          if (seq !== carregamentoLista) return;
           var itens = (d && d.itens) || [];
           hasMore = !!(d && d.has_more);
           listEl.innerHTML = itens.length ? itens.map(cardHtml).join("") : '<p class="text-sm font-semibold text-slate-500">Nenhum produto nesta lista.</p>';
@@ -325,9 +337,16 @@
           nextEl.disabled = !hasMore;
           focarProduto(itens);
         })
-        .catch(function () {
-          metaEl.textContent = "Não deu para carregar.";
+        .catch(function (e) {
+          if (seq === carregamentoLista) metaEl.textContent = e.message || "Não deu para carregar.";
         });
+    }
+
+    function respostaApi(r) {
+      return r.json().then(function (d) {
+        if (!r.ok || !d || d.ok === false) throw new Error(d && d.erro || "Não deu para concluir. Tente de novo.");
+        return d;
+      }, function () { throw new Error("Não deu para concluir. Reabra a tela e tente de novo."); });
     }
 
     function patch(id, body) {
@@ -336,7 +355,7 @@
         credentials: "same-origin",
         headers: { "Content-Type": "application/json", "X-CSRFToken": csrf() },
         body: JSON.stringify(Object.assign({ produto_id: id }, body)),
-      }).then(function (r) { return r.json(); });
+      }).then(respostaApi);
     }
 
     function mostrarAc(itens) {
@@ -474,7 +493,9 @@
       var id = art.getAttribute("data-id");
       var act = btn.getAttribute("data-act");
       if (act === "on" || act === "off") {
-        patch(id, { ativo: act === "on", propagar_vinculados: true }).then(function () { load(); });
+        btn.disabled = true;
+        patch(id, { ativo: act === "on", propagar_vinculados: true }).then(load)
+          .catch(function (e) { alert(e.message); }).finally(function () { btn.disabled = false; });
         return;
       }
       if (act === "grupo") abrirEditorTamanhos(id);
@@ -487,7 +508,7 @@
       },
       tamanhos: {
         t: "Tamanhos deste card",
-        b: "<p>Já vinculados aparecem na hora, com <b>Desligar</b>. A busca serve só para achar outro GM e <b>Ligar</b>.</p>"
+        b: "<p>Já vinculados aparecem com <b>Desvincular</b>. Use a busca para achar outro GM e <b>Vincular</b>.</p>"
       },
       card: {
         t: "Configurar Delivery",
@@ -519,14 +540,14 @@
     });
     document.getElementById("dl-emb-busca").addEventListener("click", function (ev) {
       var b = ev.target.closest("[data-toggle-emb]");
-      if (!b || !cardEmbId) return;
+      if (!b || !cardEmbId || salvandoVinculo) return;
       var pid = b.getAttribute("data-toggle-emb");
       var rot = b.getAttribute("data-rotulo") || "";
       if (!pid || pid === cardEmbId) return;
       var ja = cardEmb.some(function (e) { return e.produto_id === pid; });
-      if (ja) cardEmb = cardEmb.filter(function (e) { return e.produto_id !== pid; });
-      else cardEmb.push({ produto_id: pid, rotulo: rot, nome: b.getAttribute("data-nome") || "" });
-      gravarEmbalagens();
+      var novos = ja ? cardEmb.filter(function (e) { return e.produto_id !== pid; })
+        : cardEmb.concat([{ produto_id: pid, rotulo_vinculo: rot }]);
+      gravarEmbalagens(novos, b);
     });
 
     function focarProduto(itens) {
@@ -564,7 +585,7 @@
       var btnCls = ja
         ? "min-h-[44px] min-w-[7.5rem] shrink-0 whitespace-nowrap px-3 rounded-lg border border-slate-300 bg-white text-sm font-bold text-slate-800"
         : "min-h-[44px] min-w-[7.5rem] shrink-0 whitespace-nowrap px-3 rounded-lg bg-emerald-600 text-white text-sm font-bold";
-      return "<button type='button' data-toggle-emb='" + esc(pid) + "' data-rotulo='" + esc(rot || "") + "' data-nome='" + esc(nome || "") + "' class='" + btnCls + "'>" + (ja ? "Desligar" : "Ligar") + "</button>";
+      return "<button type='button' data-toggle-emb='" + esc(pid) + "' data-rotulo='" + esc(rot || "") + "' data-nome='" + esc(nome || "") + "' class='" + btnCls + "'>" + (ja ? "Desvincular" : "Vincular") + "</button>";
     }
 
     function linhaEmbHtml(pid, titulo, codigo, rot, nome, ja) {
@@ -582,7 +603,7 @@
       }
       box.innerHTML = cardEmb.map(function (t) {
         var titulo = t.nome || t.rotulo || t.produto_id;
-        return linhaEmbHtml(t.produto_id, titulo, t.codigo, t.rotulo, t.nome, true);
+        return linhaEmbHtml(t.produto_id, titulo, t.codigo, t.rotulo_vinculo, t.nome, true);
       }).join("");
     }
 
@@ -591,52 +612,52 @@
       document.getElementById("dl-emb-q").value = "";
       document.getElementById("dl-emb-busca").innerHTML = "<p class='text-slate-500'>Carregando…</p>";
       fetch("/api/produtos/gestao/delivery/grupo/?produto_id=" + encodeURIComponent(id), { credentials: "same-origin" })
-        .then(function (r) { return r.json(); })
+        .then(respostaApi)
         .then(function (d) {
-          var tams = (d && d.tamanhos) || [];
-          cardEmb = tams.filter(function (t) { return String(t.id || t.produto_id) !== id; }).map(function (t) {
-            return {
-              produto_id: String(t.id || t.produto_id || ""),
-              rotulo: t.rotulo || "",
-              nome: t.nome || "",
-              codigo: t.codigo || ""
-            };
-          });
+          if (cardEmbId !== id) return;
+          cardEmbId = d.item.id;
+          cardEmb = tamanhosVinculados(d.item);
           renderVinculados();
           document.getElementById("dl-modal").classList.remove("hidden");
           document.getElementById("dl-modal").classList.add("flex");
-        });
+        }).catch(function (e) { if (cardEmbId === id) { fecharEditorTamanhos(); alert(e.message); } });
     }
 
-    function gravarEmbalagens() {
-      patch(cardEmbId, { embalagens: cardEmb.map(function (e) { return { produto_id: e.produto_id, rotulo: e.rotulo || "" }; }) })
+    function tamanhosVinculados(item) {
+      return (item.tamanhos || []).filter(function (t) { return t.id !== item.id; }).map(function (t) {
+        return { produto_id: t.id, rotulo: t.rotulo, rotulo_vinculo: t.rotulo_vinculo, nome: t.nome, codigo: t.codigo };
+      });
+    }
+
+    function gravarEmbalagens(novos, btn) {
+      var id = cardEmbId;
+      salvandoVinculo = true;
+      btn.disabled = true;
+      patch(id, { embalagens: novos.map(function (e) { return { produto_id: e.produto_id, rotulo: e.rotulo_vinculo || "" }; }) })
         .then(function (d) {
-          var tams = (d && d.item && d.item.tamanhos) || [];
-          cardEmb = tams.filter(function (t) { return String(t.id || t.produto_id) !== cardEmbId; }).map(function (t) {
-            return {
-              produto_id: String(t.id || t.produto_id || ""),
-              rotulo: t.rotulo || "",
-              nome: t.nome || "",
-              codigo: t.codigo || ""
-            };
-          });
-          buscarIrmao();
+          if (cardEmbId === id) {
+            cardEmb = tamanhosVinculados(d.item);
+            buscarIrmao();
+          }
           load();
-        });
+        }).catch(function (e) { alert(e.message); })
+        .finally(function () { salvandoVinculo = false; btn.disabled = false; });
     }
 
     function buscarIrmao() {
       var q = (document.getElementById("dl-emb-q").value || "").trim();
       var box = document.getElementById("dl-emb-busca");
+      var id = cardEmbId;
       if (q.length < 2) {
         renderVinculados();
         return;
       }
       fetch("/api/produtos/gestao/delivery/lista/?pagina=1&por_pagina=20&somente_ativos=1&q=" + encodeURIComponent(q), { credentials: "same-origin" })
-        .then(function (r) { return r.json(); })
+        .then(respostaApi)
         .then(function (d) {
+          if (cardEmbId !== id || document.getElementById("dl-emb-q").value.trim() !== q) return;
           var itens = ((d && d.itens) || []).filter(function (it) {
-            return String(it.id) !== cardEmbId && !it.cadastro_inativo;
+            return String(it.id) !== id && !it.cadastro_inativo && (!it.card_pai_id || it.card_pai_id === id);
           });
           if (!itens.length) {
             box.innerHTML = "<p class='text-slate-500'>Nada nesta busca.</p>";
@@ -644,11 +665,12 @@
           }
           box.innerHTML = itens.map(function (it) {
             var ja = cardEmb.some(function (e) { return e.produto_id === it.id; });
-            var rot = ((it.tamanhos || [])[0] || {}).rotulo || "";
+            var atual = cardEmb.find(function (e) { return e.produto_id === it.id; });
+            var rot = atual ? atual.rotulo_vinculo : "";
             var nomeProd = it.nome_cadastro || it.nome_vitrine || "";
             return linhaEmbHtml(it.id, it.nome_vitrine, it.codigo, rot, nomeProd, ja);
           }).join("");
-        });
+        }).catch(function (e) { if (cardEmbId === id) box.textContent = e.message; });
     }
 
     function fillSel(sel, nodes, ph, selected) {
@@ -698,11 +720,20 @@
     });
 
     function abrirCfg(id) {
-      fetch("/api/produtos/gestao/delivery/grupo/?produto_id=" + encodeURIComponent(id), { credentials: "same-origin" })
-        .then(function (r) { return r.json(); })
-        .then(function (d) {
-          cfgItem = (d && d.item) || {};
-          document.getElementById("dl-cfg-nome").textContent = (cfgItem.nome_cadastro || cfgItem.nome_vitrine || "") + " · " + (cfgItem.codigo || "");
+      var seq = ++cfgSeq;
+      if (!cargaCats) {
+        cargaCats = fetch("/catalogo/api/categorias/", { credentials: "same-origin" }).then(respostaApi)
+          .then(function (d) { catsTree = d.categorias || []; })
+          .catch(function (e) { cargaCats = null; throw e; });
+      }
+      Promise.all([
+        fetch("/api/produtos/gestao/delivery/grupo/?produto_id=" + encodeURIComponent(id), { credentials: "same-origin" }).then(respostaApi),
+        cargaCats
+      ]).then(function (res) {
+          if (seq !== cfgSeq) return;
+          var d = res[0];
+          cfgItem = d.item;
+          document.getElementById("dl-cfg-nome").textContent = "Card principal: " + (cfgItem.nome_vitrine || cfgItem.nome_cadastro || "") + " · " + (cfgItem.codigo || "");
           document.getElementById("cfg-ativo").checked = !!cfgItem.ligado;
           document.getElementById("cfg-titulo").value = cfgItem.titulo || "";
           document.getElementById("cfg-desc").value = cfgItem.descricao || "";
@@ -711,15 +742,19 @@
           tbody.innerHTML = tams.length ? tams.map(function (t) {
             var tid = t.id || t.produto_id || "";
             return "<tr data-tam-id='" + esc(tid) + "'>" +
-              "<td class='py-1 pr-2 min-w-0'>" + esc(t.nome || t.rotulo || tid) + "</td>" +
+              "<td class='py-1 pr-2 min-w-0'>" + esc(t.nome || t.rotulo || tid) +
+              (t.cadastro_inativo ? " <small class='font-bold text-red-800'>Fora da vitrine</small>" : "") + "</td>" +
               "<td class='py-1 font-mono text-xs text-right whitespace-nowrap'>" + esc(t.codigo || "") + "</td>" +
-              "<td class='py-1 px-2'><input data-tam-peso class='w-full min-h-[40px] px-2 rounded border' value='" + esc(t.peso_texto || t.rotulo || "") + "' placeholder='15 kg'></td>" +
-              "<td class='py-1'><input data-tam-ordem type='number' min='0' max='9999' class='w-full min-h-[40px] px-2 rounded border' value='" + esc(t.ordem || 0) + "'></td>" +
+              "<td class='py-1 px-2'><input data-tam-peso maxlength='40' class='w-full min-h-[40px] px-2 rounded border' value='" + esc(t.peso_manual || "") + "' placeholder='" + esc(t.rotulo || "15 kg") + "'></td>" +
+              "<td class='py-1'><input data-tam-ordem type='number' min='0' max='9999' class='w-full min-h-[40px] px-2 rounded border' value='" + esc(String(t.ordem || 0)) + "'></td>" +
               "</tr>";
           }).join("") : "<tr><td colspan='4' class='text-slate-500 py-2'>Nenhum tamanho. Use Vincular tamanhos.</td></tr>";
           document.getElementById("cfg-estoque").value = cfgItem.permitir_estoque_negativo ? "forcar" : "positivo";
           cfgFotoB64 = "";
           cfgFotoAcao = "MANTER";
+          fotoSeq++;
+          fotoPendente = false;
+          document.getElementById("cfg-foto").value = "";
           var prev = document.getElementById("cfg-foto-prev");
           if (cfgItem.foto) { prev.src = cfgItem.foto; prev.classList.remove("hidden"); }
           else { prev.removeAttribute("src"); prev.classList.add("hidden"); }
@@ -730,18 +765,15 @@
             subcategoria3_id: cfgItem.subcategoria3_id,
             subcategoria4_id: cfgItem.subcategoria4_id
           };
-          var apply = function () { syncCfgCats(keep); };
-          if (catsTree.length) apply();
-          else {
-            fetch("/catalogo/api/categorias/", { credentials: "same-origin" })
-              .then(function (r) { return r.json(); })
-              .then(function (j) { catsTree = (j && j.categorias) || []; apply(); });
-          }
+          syncCfgCats(keep);
           document.getElementById("dl-cfg").classList.remove("hidden");
           document.getElementById("dl-cfg").classList.add("flex");
-        });
+        }).catch(function (e) { if (seq === cfgSeq) alert(e.message); });
     }
     function fecharCfg() {
+      cfgSeq++;
+      fotoSeq++;
+      fotoPendente = false;
       document.getElementById("dl-cfg").classList.add("hidden");
       document.getElementById("dl-cfg").classList.remove("flex");
       cfgItem = null;
@@ -751,15 +783,29 @@
     document.getElementById("cfg-foto").addEventListener("change", function () {
       var f = this.files && this.files[0];
       if (!f) return;
+      var seq = ++fotoSeq;
+      fotoPendente = true;
+      function erroFoto() {
+        if (seq !== fotoSeq) return;
+        fotoPendente = false;
+        document.getElementById("cfg-foto").value = "";
+        alert("Não deu para ler essa foto. Escolha um arquivo JPEG, PNG ou WEBP.");
+      }
       var reader = new FileReader();
+      reader.onerror = erroFoto;
       reader.onload = function () {
+        if (seq !== fotoSeq) return;
         var img = new Image();
+        img.onerror = erroFoto;
         img.onload = function () {
+          if (seq !== fotoSeq) return;
+          fotoPendente = false;
           var c = document.createElement("canvas");
           var sc = Math.min(1, 1000 / Math.max(img.width, img.height));
           c.width = Math.max(1, Math.round(img.width * sc));
           c.height = Math.max(1, Math.round(img.height * sc));
           var ctx = c.getContext("2d");
+          if (!ctx) { erroFoto(); return; }
           ctx.fillStyle = "#fff";
           ctx.fillRect(0, 0, c.width, c.height);
           ctx.drawImage(img, 0, 0, c.width, c.height);
@@ -776,6 +822,8 @@
       reader.readAsDataURL(f);
     });
     document.getElementById("cfg-foto-limpar").addEventListener("click", function () {
+      fotoSeq++;
+      fotoPendente = false;
       cfgFotoB64 = "";
       cfgFotoAcao = "REMOVER";
       var prev = document.getElementById("cfg-foto-prev");
@@ -785,6 +833,9 @@
     });
     document.getElementById("dl-cfg-salvar").addEventListener("click", function () {
       if (!cfgItem || !cfgItem.id) return;
+      if (fotoPendente) { alert("Espere a prévia da foto antes de salvar."); return; }
+      var btn = this;
+      var item = cfgItem;
       var body = {
         ativo: document.getElementById("cfg-ativo").checked,
         titulo: document.getElementById("cfg-titulo").value,
@@ -811,12 +862,13 @@
         body.imagem_base64 = cfgFotoB64;
         body.imagem_mime = cfgFotoMime;
       }
-      patch(cfgItem.id, body).then(function () { fecharCfg(); load(); });
+      btn.disabled = true;
+      patch(item.id, body).then(function () {
+        if (cfgItem === item) fecharCfg();
+        load();
+      }).catch(function (e) { alert(e.message); })
+        .finally(function () { btn.disabled = false; });
     });
-
-    fetch("/catalogo/api/categorias/", { credentials: "same-origin" })
-      .then(function (r) { return r.json(); })
-      .then(function (j) { catsTree = (j && j.categorias) || []; });
 
     load();
   })();

@@ -146,18 +146,12 @@ def _cadeia_de_folha(
 
 def pesos_keys_do_item(item: dict) -> list[str]:
     """Chaves kg:* presentes no card (peso próprio + embalagens)."""
-    keys: list[str] = []
-    seen: set[str] = set()
-    candidatos = [item.get("peso_texto") or ""]
+    chaves = [parse_peso_racoes(item.get("peso_texto") or "")]
     for e in item.get("embalagens") or []:
-        candidatos.append(e.get("peso_texto") or "")
-        candidatos.append(e.get("rotulo") or "")
-    for raw in candidatos:
-        k = parse_peso_racoes(raw)
-        if k and k.startswith("kg:") and k not in seen:
-            seen.add(k)
-            keys.append(k)
-    return keys
+        chaves.append(
+            e.get("peso_key") or parse_peso_racoes(e.get("peso_texto") or "") or parse_peso_racoes(e.get("rotulo") or "")
+        )
+    return list(dict.fromkeys(k for k in chaves if k and k.startswith("kg:")))
 
 
 def path_slugs_do_item(item: dict) -> list[str]:
@@ -565,6 +559,34 @@ def inferir_peso_texto_vinculo(
     return str(delivery_peso or "").strip()[:40]
 
 
+def peso_e_rotulo_tamanho_delivery(
+    d: dict, *, rotulo: str, peso_etiqueta: str, nome: str, codigo: str, unidade: str,
+) -> tuple[str, str]:
+    """Peso digitado no Delivery prevalece; sem ele, vale a apresentação legada."""
+    manual = str(d.get("peso_texto") or "").strip()
+    peso = manual or inferir_peso_texto_vinculo(peso_etiqueta=peso_etiqueta, nome=nome, codigo_gm=codigo)
+    return peso, rotulo_embalagem_padrao(
+        rotulo=manual or rotulo, peso_texto=peso, unidade=unidade, nome=nome,
+    )
+
+
+def ordem_tamanho_delivery(d: dict) -> int:
+    # Versões anteriores da Lista do Delivery gravavam na ordem geral do card.
+    return _int_id(d, "ordem_tamanho" if "ordem_tamanho" in d else "ordem")
+
+
+def ordenar_tamanhos_delivery(tamanhos: list[dict]) -> list[dict]:
+    """Ordem positiva sobe; 0 (automática) e empates mantêm a sequência do vínculo."""
+    return sorted(tamanhos, key=lambda t: (not t["ordem"], t["ordem"]))
+
+
+def embalagens_do_card_delivery(pid: str, d: dict) -> list[dict]:
+    embs = list(d.get("embalagens") or [])
+    if not any(e["produto_id"] == pid for e in embs):
+        embs.insert(0, {"produto_id": pid, "rotulo": ""})
+    return embs[:6]
+
+
 def _comprimir_imagem_base64_delivery(b64: str, mime: str) -> tuple[str, str]:
     """Reencoda JPEG compacto para caber no JSON do overlay (e no PDV)."""
     import base64
@@ -714,6 +736,8 @@ def normalizar_delivery(raw: Any, *, processar_imagem: bool = False) -> dict:
     }
     if "imagens_extras" in d:
         out["imagens_extras"] = imagens_extras
+    if "ordem_tamanho" in d:
+        out["ordem_tamanho"] = min(_int_id(d, "ordem_tamanho"), 9999)
     return out
 
 
@@ -811,6 +835,48 @@ def cadastro_permite_vitrine_delivery(
     return True
 
 
+def mapa_pais_cards_delivery(cards: list[dict]) -> dict[str, str]:
+    """Resolve vínculos repetidos/recíprocos pela mesma prioridade da vitrine."""
+    pais: dict[str, str] = {}
+    ancoras: set[str] = set()
+    for card in sorted(cards, key=lambda x: (not x["destaque"], x["ordem"], x["nome"].lower(), x["id"])):
+        pid = card["id"]
+        if pid in pais:
+            continue
+        for tamanho in card["embalagens"]:
+            eid = tamanho["produto_id"]
+            if eid == pid or eid in ancoras or eid in pais:
+                continue
+            pais[eid] = pid
+            ancoras.add(pid)
+    return pais
+
+
+def mapa_pais_overlays_delivery(candidatos, overlays, produtos) -> dict[str, str]:
+    cards = []
+    for ov, d in candidatos:
+        pid = str(ov.produto_externo_id)
+        pg = produtos.get(pid)
+        if not d.get("ativo") or not cadastro_permite_vitrine_delivery(ov=ov, pg=pg):
+            continue
+        nome = (d.get("titulo") or ov.nome or (pg.nome if pg else "") or "Produto").strip()
+        marca = (ov.marca or (pg.marca if pg else "") or "").strip()
+        if item_teste_vitrine(nome, marca):
+            continue
+        embs = [
+            e for e in embalagens_do_card_delivery(pid, d)
+            if cadastro_permite_vitrine_delivery(
+                ov=overlays.get(e["produto_id"]), pg=produtos.get(e["produto_id"]),
+            )
+        ]
+        if embs:
+            cards.append({
+                "id": pid, "nome": nome, "ordem": d["ordem"],
+                "destaque": d["destaque"], "embalagens": embs,
+            })
+    return mapa_pais_cards_delivery(cards)
+
+
 def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict]:
     """Produtos com delivery.ativo no overlay; aplica regra de estoque + famílias de embalagem."""
     # Sem teto silencioso: só overlays com bloco delivery (legado permanece filtrado em Python).
@@ -872,6 +938,7 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
 
     if not ativos:
         return []
+    pais = mapa_pais_overlays_delivery(ativos, overlays_by_pid, produtos_pg)
     try:
         saldos = mapa_saldos_operacionais_agro(pids_all)
     except Exception:
@@ -918,12 +985,8 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
             "nome_cadastro": nome_cad,
             "preco": round(preco_f, 2),
             "unidade": unidade,
-            "peso_texto": inferir_peso_texto_vinculo(
-                peso_etiqueta=peso_etiq,
-                nome=nome_cad or nome,
-                codigo_gm=codigo,
-                delivery_peso=(d_ov.get("peso_texto") or "").strip(),
-            ),
+            "peso_etiqueta": peso_etiq,
+            "delivery": d_ov,
             "saldo_total": round(centro + vila, 3),
             "saldo_centro": round(centro, 3),
             "saldo_vila": round(vila, 3),
@@ -932,6 +995,8 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
     itens: list[dict] = []
     for ov, d in ativos:
         pid = str(ov.produto_externo_id)
+        if pid in pais:
+            continue
         meta = _meta_produto(pid)
         pg = produtos_pg.get(pid)
         nome = meta["nome"]
@@ -958,18 +1023,13 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
         sub3_id = sub3.pk if sub3 else 0
         sub4_id = sub4.pk if sub4 else 0
 
-        emb_raw = list(d.get("embalagens") or [])
-        if not emb_raw:
-            emb_raw = [{"produto_id": pid, "rotulo": ""}]
-        elif not any(str(e.get("produto_id") or "") == pid for e in emb_raw):
-            emb_raw = [{"produto_id": pid, "rotulo": ""}] + emb_raw
-            emb_raw = emb_raw[:6]
+        emb_raw = embalagens_do_card_delivery(pid, d)
 
         embalagens: list[dict] = []
         seen_e: set[str] = set()
         for e in emb_raw:
             eid = str(e.get("produto_id") or "").strip()
-            if not eid or eid in seen_e:
+            if not eid or eid in seen_e or (eid != pid and pais.get(eid) != pid):
                 continue
             # Tamanho vinculado inativo no cadastro não aparece no card.
             if eid != pid and not cadastro_permite_vitrine_delivery(
@@ -979,13 +1039,22 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
                 continue
             seen_e.add(eid)
             m = _meta_produto(eid)
-            rotulo = rotulo_embalagem_padrao(
+            peso, rotulo = peso_e_rotulo_tamanho_delivery(
+                m["delivery"],
                 rotulo=str(e.get("rotulo") or ""),
-                peso_texto=m["peso_texto"] or (d.get("peso_texto") if eid == pid else ""),
+                peso_etiqueta=m["peso_etiqueta"],
+                codigo=m["codigo"],
                 unidade=m["unidade"],
                 nome=m.get("nome_cadastro") or m["nome"],
             )
             emb_forcar = forcar_por_id.get(eid, forcar if eid == pid else False)
+            peso_key = "kg:1" if rotulo.strip().casefold() == "granel" else (
+                parse_peso_racoes(peso) or parse_peso_racoes(rotulo) or parse_peso_racoes(
+                    inferir_peso_texto_vinculo(
+                        peso_etiqueta=m["peso_etiqueta"], nome=m["nome_cadastro"], codigo_gm=m["codigo"],
+                    )
+                )
+            )
             embalagens.append(
                 {
                     "id": eid,
@@ -995,7 +1064,9 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
                     "preco": m["preco"],
                     "nome": (m.get("nome_cadastro") or m["nome"]),
                     "unidade": m["unidade"],
-                    "peso_texto": m["peso_texto"],
+                    "peso_texto": peso,
+                    "peso_key": peso_key or "",
+                    "ordem": ordem_tamanho_delivery(m["delivery"]),
                     "saldo_total": m["saldo_total"],
                     "esgotado": (not emb_forcar) and float(m["saldo_total"] or 0) <= 0,
                 }
@@ -1016,6 +1087,7 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
                     "nome": nome,
                     "unidade": unidade,
                     "peso_texto": d.get("peso_texto") or "",
+                    "ordem": ordem_tamanho_delivery(d),
                     "saldo_total": saldo_total,
                     "esgotado": (not forcar) and float(saldo_total or 0) <= 0,
                 }
@@ -1059,7 +1131,7 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
             "imagem": thumb_u or fallback_http,
             "imagem_full": full_u or thumb_u or fallback_http,
             "unidade": unidade,
-            "embalagens": embalagens,
+            "embalagens": ordenar_tamanhos_delivery(embalagens),
         }
         item_row["path_slugs"] = path_slugs_do_item(item_row)
         item_row["path"] = "/".join(item_row["path_slugs"])
@@ -1086,27 +1158,6 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
         if item_teste_vitrine(item_row.get("nome") or "", item_row.get("marca") or ""):
             continue
         itens.append(item_row)
-
-    # Dedupe: irmãos listados em família de outro âncora não geram card próprio
-    itens.sort(
-        key=lambda x: (
-            not x["destaque"],
-            x["ordem"],
-            x["nome"].lower(),
-        )
-    )
-    hide_ids: set[str] = set()
-    for item in itens:
-        emb = item.get("embalagens") or []
-        others = [e["id"] for e in emb if e.get("id") and e["id"] != item["id"]]
-        if not others:
-            continue
-        if item["id"] in hide_ids:
-            continue
-        for oid in others:
-            hide_ids.add(oid)
-
-    itens = [i for i in itens if i["id"] not in hide_ids]
 
     itens.sort(
         key=lambda x: (

@@ -1231,7 +1231,7 @@
             <input type="text" id="edit-delivery-peso" class="w-full min-h-[40px] px-2.5 rounded-lg border-2 border-slate-200 text-sm font-bold" placeholder="15 kg" />
           </label>
           <label class="block min-w-0 sm:col-span-1">
-            <span class="text-[0.65rem] font-black uppercase text-slate-500 mb-0.5 block">Ordem</span>
+            <span class="text-[0.65rem] font-black uppercase text-slate-500 mb-0.5 block">Ordem do card</span>
             <input type="number" id="edit-delivery-ordem" min="0" max="9999" class="w-full min-h-[40px] px-2.5 rounded-lg border-2 border-slate-200 text-sm font-bold" value="0" title="Menor = primeiro" />
           </label>
         </div>
@@ -3711,7 +3711,9 @@
         var m = String(produto.nome || '').match(/(\d+(?:[.,]\d+)?)\s*k\s*g\b/i);
         if (m) peCad = m[1].replace(',', '.') + ' kg';
       }
-      setVal('edit-delivery-peso', peCad || peDel);
+      setVal('edit-delivery-peso', peDel);
+      var campoPeso = document.getElementById('edit-delivery-peso');
+      if (campoPeso) campoPeso.placeholder = peCad || 'Peso do cadastro';
     })();
     setVal('edit-delivery-ordem', del.ordem != null ? String(del.ordem) : '0');
     setChk('edit-delivery-destaque', !!del.destaque);
@@ -5599,7 +5601,9 @@
         var m = String(snap.nome || '').match(/(\d+(?:[.,]\d+)?)\s*k\s*g\b/i);
         if (m) peCad = m[1].replace(',', '.') + ' kg';
       }
-      setVal('edit-delivery-peso', peCad || peDel);
+      setVal('edit-delivery-peso', peDel);
+      var campoPeso = document.getElementById('edit-delivery-peso');
+      if (campoPeso) campoPeso.placeholder = peCad || 'Peso do cadastro';
     })();
     setVal('edit-delivery-ordem', del.ordem != null ? String(del.ordem) : '0');
     setChk('edit-delivery-destaque', !!del.destaque);

@@ -3190,8 +3190,10 @@ def _api_produtos_gestao_overlay_salvar_core(request):
                 {"ok": False, "erro": "Não foi possível gravar essa foto. Anexe outra imagem e salve novamente."},
                 status=400,
             )
+        prev_del = ex.get("delivery") if isinstance(ex.get("delivery"), dict) else {}
+        if "ordem_tamanho" not in raw_del and "ordem_tamanho" in prev_del:
+            d_del["ordem_tamanho"] = prev_del["ordem_tamanho"]
         if "imagens_extras" not in raw_del:
-            prev_del = ex.get("delivery") if isinstance(ex.get("delivery"), dict) else {}
             if isinstance(prev_del.get("imagens_extras"), list) and prev_del.get("imagens_extras"):
                 d_del["imagens_extras"] = prev_del["imagens_extras"]
         from produtos.fotos_lote_util import decidir_delivery_modal

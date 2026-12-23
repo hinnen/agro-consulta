@@ -584,6 +584,8 @@ Mesma raiz `48900774` → **mesmo certificado A1 + mesmo CSC**. Cupom segue o **
 
 **Foto do cadastro com confirmação (`FOTO-CAD-CONFIRMA` · 23/12 · 🟡 só no teste):** a primeira foto grava mesmo sem cadastro auxiliar prévio. O modal atualiza a prévia com a foto do servidor; se outro PC mudou a galeria, avisa em vez de dizer que salvou. Sem migrate.
 
+**Lista do Delivery (`DELIVERY-PESO-ORDEM` · 23/12 · 🟡 só no teste):** o peso digitado e a ordem dos tamanhos valem na vitrine do celular. Ordem `0` é automática, depois das posições numeradas. A busca distingue o card principal de cada tamanho vinculado e abre a configuração do principal. A aba 11 continua no mesmo cadastro Postgres e preserva a ordem dos tamanhos.
+
 **Duas telas â€” nÃ£o confundir:**
 
 
@@ -1747,6 +1749,14 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 | 1 | **AJUSTE-QTD-BIP** | 🟢 Pronto | **NÃO** | alterar **6→5** depois soma **7** · −10/+10 só no item da vez |
 
 ## CHECKPOINT DE ATUALIZAÇÃO
+
+### 🟡 CHECKLIST ÚNICO — **23/12** · **DELIVERY-PESO-ORDEM** · só no teste
+
+| Pacote | Status | Migrate | Prova |
+| ------ | ------ | ------- | ----- |
+| Lista do Delivery: peso e ordem dos tamanhos na vitrine, card principal identificado | 🟡 **só no teste** · v27.26.329 | **NÃO** · sem tabela nova | Postgres local descartável: atalho, aba 11, API e página da vitrine; verificação `verify_catalogo_5n_peso.py` OK. |
+
+Na loja v27.26.325, consulta somente leitura e GET público: **GM0001-10** já era o único card Luckcat dessa família; **GM0001-1** é tamanho vinculado, apesar da indicação antiga na lista. O catálogo exibia `10 kg` antes de `1 kg` e ignorava `Granel` salvo. Não há cadastro para excluir nem decisão de duplicidade. Loja, cadastros reais e correção separada de foto não foram alterados; celular da loja não testado.
 
 ### 🟡 CHECKLIST ÚNICO — **23/12** · **FOTO-CAD-CONFIRMA** · só no teste
 
