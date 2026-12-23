@@ -3,11 +3,12 @@ from __future__ import annotations
 
 from unittest.mock import MagicMock, patch
 
-from django.test import SimpleTestCase
+from django.contrib.auth import get_user_model
+from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 
 from produtos.lista_delivery_util import montar_linha_lista_delivery
-from produtos.models import Produto, ProdutoGestaoOverlayAgro
+from produtos.models import CatalogoDeliveryConfig, Produto, ProdutoGestaoOverlayAgro
 
 
 class ListaDeliveryLinhaTests(SimpleTestCase):
@@ -95,7 +96,7 @@ class ListaDeliveryListarTests(SimpleTestCase):
 
         with patch(
             "produtos.catalogo_agro.buscar_gestao", return_value=[fake_row]
-        ), patch.object(ProdutoGestaoOverlayAgro.objects, "filter", return_value=_QS().filter()), patch.object(
+        ), patch.object(u, "mapa_pais_card_global", return_value={}), patch.object(ProdutoGestaoOverlayAgro.objects, "filter", return_value=_QS().filter()), patch.object(
             u, "_carregar_produtos", return_value={}
         ), patch.object(u, "_cats_map", return_value={}), patch.object(
             u, "mapa_saldos_operacionais_agro", return_value={"AGRO-1": {"saldo_centro": 1, "saldo_vila": 0}}
@@ -111,7 +112,7 @@ class ListaDeliveryListarTests(SimpleTestCase):
 
         with patch("produtos.catalogo_agro.buscar_gestao", return_value=[]) as bg, patch.object(
             ProdutoGestaoOverlayAgro.objects, "filter", return_value=[]
-        ), patch.object(u, "_carregar_produtos", return_value={}), patch.object(
+        ), patch.object(u, "mapa_pais_card_global", return_value={}), patch.object(u, "_carregar_produtos", return_value={}), patch.object(
             u, "_cats_map", return_value={}
         ), patch.object(u, "mapa_saldos_operacionais_agro", return_value={}):
             u.listar_lista_delivery(q="golden", pagina=1, por_pagina=20, somente_ativos=True)
@@ -301,7 +302,8 @@ class ListaDeliveryListarTests(SimpleTestCase):
                 ],
             )
         self.assertEqual(irmao.cadastro_extras["delivery"]["peso_texto"], "1 kg")
-        self.assertEqual(int(irmao.cadastro_extras["delivery"]["ordem"] or 0), 3)
+        self.assertEqual(irmao.cadastro_extras["delivery"]["ordem"], 2)
+        self.assertEqual(irmao.cadastro_extras["delivery"]["ordem_tamanho"], 3)
         self.assertEqual(dono.cadastro_extras["delivery"]["peso_texto"], "15 kg")
 
     def test_propaga_manter_nao_apaga_foto_do_tamanho(self):
@@ -348,6 +350,139 @@ class ListaDeliveryListarTests(SimpleTestCase):
                 propagar_vinculados=True,
             )
         self.assertEqual(irmao.cadastro_extras["delivery"]["imagem_base64"], "FOTOIRMAO")
+
+
+@override_settings(AGRO_FONTE_CATALOGO="agro_pg", AGRO_MONGO_ERP_DESLIGADO=True)
+class ListaDeliveryVitrineTests(TestCase):
+    dono = "luckcat-10"
+    tamanho = "luckcat-1"
+    nome_card = "Luckcat | Gato Castrado | Frango E Arroz"
+
+    def setUp(self):
+        operador = get_user_model().objects.create_user(username="operador-delivery", is_staff=True)
+        self.client.force_login(operador)
+        CatalogoDeliveryConfig.objects.update_or_create(pk=1, defaults={"publicado": True})
+        for pid, codigo, kg, titulo, peso, ordem, vinculo, rotulo, preco in (
+            (self.dono, "GM0001-10", 10, self.nome_card, "10kg", 0, self.tamanho, "1 kg", 120),
+            (self.tamanho, "GM0001-1", 1, "Luckcat Gato Castrado Frango E Arroz 1Kg", "Granel", 1, self.dono, "10 kg", 15),
+        ):
+            nome = f"Ração Luckcat Gato Castrado Frango e Arroz {kg}kg"
+            Produto.objects.create(
+                produto_externo_id=pid, codigo_interno=codigo, codigo_nfe=codigo,
+                nome=nome, preco_venda=preco,
+            )
+            ProdutoGestaoOverlayAgro.objects.create(
+                produto_externo_id=pid, nome=nome, codigo_nfe=codigo,
+                cadastro_extras={"delivery": {
+                    "ativo": True, "titulo": titulo, "permitir_estoque_negativo": True,
+                    "peso_texto": peso, "ordem": ordem,
+                    "embalagens": [{"produto_id": vinculo, "rotulo": rotulo}],
+                }},
+            )
+
+    def _vitrine(self, **params):
+        return self.client.get(reverse("api_catalogo_vitrine"), params).json()["itens"]
+
+    def _salvar(self, **body):
+        return self.client.post(
+            reverse("api_lista_delivery_patch"), {"produto_id": self.dono, **body},
+            content_type="application/json",
+        )
+
+    def test_peso_ordem_e_card_oficial_na_api_e_na_pagina(self):
+        vitrine = self._vitrine()
+        self.assertEqual([i["id"] for i in vitrine], [self.dono])
+        self.assertEqual(vitrine[0]["nome"], self.nome_card)
+        self.assertEqual(
+            [(e["id"], e["rotulo"]) for e in vitrine[0]["embalagens"]],
+            [(self.tamanho, "Granel"), (self.dono, "10kg")],
+        )
+        self.assertEqual([i["id"] for i in self._vitrine(ap="granel", peso="kg:1")], [self.dono])
+        busca = self.client.get(reverse("api_lista_delivery"), {"q": "GM0001-1"}).json()["itens"]
+        tamanho = next(i for i in busca if i["id"] == self.tamanho)
+        self.assertEqual(tamanho["card_pai_id"], self.dono)
+        self.assertIn(self.nome_card, tamanho["card_pai_nome"])
+        self.assertEqual(tamanho["tamanhos"], [])
+        lista = self.client.get(reverse("api_lista_delivery")).json()["itens"]
+        self.assertEqual([i["id"] for i in lista], [self.dono])
+        grupo = self.client.get(reverse("api_lista_delivery_grupo"), {"produto_id": self.tamanho}).json()
+        self.assertEqual(grupo["item"]["id"], self.dono)
+        self.assertEqual([t["id"] for t in grupo["tamanhos"]], [self.tamanho, self.dono])
+
+        resposta = self._salvar(
+            titulo="Luckcat em dois tamanhos", ativo=True, propagar_vinculados=True,
+            pesos_tamanhos=[
+                {"produto_id": self.tamanho, "peso_texto": "Granel especial", "ordem": 1},
+                {"produto_id": self.dono, "peso_texto": "Saco 10kg", "ordem": 2},
+            ],
+        )
+        self.assertEqual(resposta.status_code, 200, resposta.content[:500])
+        self.assertEqual([t["id"] for t in resposta.json()["item"]["tamanhos"]], [self.tamanho, self.dono])
+        esperado = [(self.tamanho, "Granel especial", 15.0), (self.dono, "Saco 10kg", 120.0)]
+        vitrine = self._vitrine()
+        self.assertEqual([i["id"] for i in vitrine], [self.dono])
+        self.assertEqual(vitrine[0]["nome"], "Luckcat em dois tamanhos")
+        self.assertEqual([(t["id"], t["rotulo"], t["preco"]) for t in vitrine[0]["embalagens"]], esperado)
+        pagina = self.client.get(reverse("catalogo_delivery"))
+        self.assertEqual(pagina.status_code, 200)
+        bootstrap = next(i for i in pagina.context["catalogo_bootstrap"] if i["id"] == self.dono)
+        self.assertEqual([(t["id"], t["rotulo"], t["preco"]) for t in bootstrap["embalagens"]], esperado)
+        overlay = ProdutoGestaoOverlayAgro.objects.get(produto_externo_id=self.dono)
+        self.assertEqual(overlay.cadastro_extras["delivery"]["ordem"], 0)
+        self.assertEqual(overlay.cadastro_extras["delivery"]["ordem_tamanho"], 2)
+
+    def test_desvincular_limpa_o_vinculo_inverso_antigo(self):
+        resposta = self._salvar(embalagens=[])
+        self.assertEqual(resposta.status_code, 200, resposta.content[:500])
+        self.assertEqual({i["id"] for i in self._vitrine()}, {self.dono, self.tamanho})
+        self.assertTrue(all(len(i["embalagens"]) == 1 for i in self._vitrine()))
+
+    def test_aba_delivery_compartilha_peso_e_preserva_ordem_do_tamanho(self):
+        self.assertEqual(self._salvar(
+            pesos_tamanhos=[{"produto_id": self.dono, "peso_texto": "10kg", "ordem": 3}],
+        ).status_code, 200)
+        ov = ProdutoGestaoOverlayAgro.objects.get(produto_externo_id=self.dono)
+        d = ov.cadastro_extras["delivery"]
+        resposta = self.client.post(
+            reverse("api_produtos_gestao_overlay_salvar"),
+            {"produto_id": self.dono, "delivery": {
+                "ativo": True, "titulo": self.nome_card, "peso_texto": "Embalagem de 10 kg",
+                "permitir_estoque_negativo": True, "embalagens": d["embalagens"],
+                "ordem": 0, "foto_acao": "MANTER",
+            }},
+            content_type="application/json",
+        )
+        self.assertEqual(resposta.status_code, 200, resposta.content[:500])
+        grupo = self.client.get(reverse("api_lista_delivery_grupo"), {"produto_id": self.dono}).json()
+        tamanho = next(t for t in grupo["tamanhos"] if t["id"] == self.dono)
+        self.assertEqual((tamanho["peso_manual"], tamanho["ordem"]), ("Embalagem de 10 kg", 3))
+        self.assertEqual(self._vitrine()[0]["embalagens"][1]["rotulo"], "Embalagem de 10 kg")
+
+    def test_erro_nao_salva_em_outro_card_nem_parte_do_formulario(self):
+        resposta = self._salvar(
+            titulo="Não deve salvar",
+            pesos_tamanhos=[
+                {"produto_id": self.tamanho, "peso_texto": "Não deve salvar"},
+                {"produto_id": "nao-vinculado", "peso_texto": "Inválido"},
+            ],
+        )
+        self.assertEqual(resposta.status_code, 400)
+        self.assertFalse(ProdutoGestaoOverlayAgro.objects.filter(produto_externo_id="nao-vinculado").exists())
+        self.assertEqual(self._vitrine()[0]["nome"], self.nome_card)
+        self.assertEqual(self._vitrine()[0]["embalagens"][0]["rotulo"], "Granel")
+
+    def test_configuracao_nao_propaga_para_tamanho_reivindicado_por_outro_card(self):
+        outro = "outro-card"
+        ProdutoGestaoOverlayAgro.objects.create(
+            produto_externo_id=outro, nome="Outro card", cadastro_extras={"delivery": {
+                "ativo": True, "ordem": 10, "embalagens": [{"produto_id": self.tamanho}],
+            }},
+        )
+        resposta = self._salvar(produto_id=outro, ativo=False, propagar_vinculados=True)
+        self.assertEqual(resposta.status_code, 200, resposta.content[:500])
+        tamanho = ProdutoGestaoOverlayAgro.objects.get(produto_externo_id=self.tamanho)
+        self.assertTrue(tamanho.cadastro_extras["delivery"]["ativo"])
+        self.assertEqual([i["id"] for i in self._vitrine()], [self.dono])
 
 
 class ListaDeliveryUrlsTests(SimpleTestCase):

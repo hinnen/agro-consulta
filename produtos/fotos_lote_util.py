@@ -2219,7 +2219,8 @@ def invalidar_cache_fotos_lote() -> None:
 def decidir_delivery_modal(ov, d_del: dict, raw_del: dict) -> tuple[str, Any]:
     """Modal aberto antes da foto nova não apaga essa foto ao salvar a descrição.
 
-    Retorno: ('normal', d_del) | ('protegido', dict) | ('intocado', valor cru).
+    Retorno: ('normal', d_del), ('protegido', dict), ('intocado', valor cru)
+    ou ('conflito', None) para uma edição explícita sobre foto desatualizada.
     """
     if ov is None or not getattr(ov, "pk", None):
         return "normal", d_del
@@ -2229,20 +2230,24 @@ def decidir_delivery_modal(ov, d_del: dict, raw_del: dict) -> tuple[str, Any]:
     locked = ProdutoGestaoOverlayAgro.objects.select_for_update().filter(pk=ov.pk).first()
     if locked is None:
         return "normal", d_del
+    acao = str(raw_del.get("foto_acao") or "").strip().upper()
+    edita_foto = acao in {"SUBSTITUIR", "REMOVER"}
     extras = locked.cadastro_extras
     if not isinstance(extras, dict):
-        return "intocado", extras
+        return ("conflito", None) if edita_foto else ("intocado", extras)
     if "delivery" in extras and not isinstance(extras.get("delivery"), dict):
-        return "intocado", extras.get("delivery")
+        return ("conflito", None) if edita_foto else ("intocado", extras.get("delivery"))
     prev = extras.get("delivery") if isinstance(extras.get("delivery"), dict) else {}
-    cliente = str((raw_del or {}).get("galeria_versao") or "").strip()
-    acao = str((raw_del or {}).get("foto_acao") or "").strip().upper()
-    atual = versao_galeria(prev, getattr(locked, "atualizado_em", None))
+    cliente = str(raw_del.get("galeria_versao") or "").strip()
+    # O modal atual compara o conteúdo da galeria, não a data do cadastro.
+    # Aceita também o token com data enviado por páginas já abertas.
+    atual = versao_galeria(prev)
+    legado = versao_galeria(prev, locked.atualizado_em)
+    if edita_foto and cliente and cliente not in {atual, legado}:
+        return "conflito", None
     if acao not in {"MANTER", "SUBSTITUIR", "REMOVER"}:
-        acao = "SUBSTITUIR" if cliente and cliente == atual else "MANTER"
-    if acao == "SUBSTITUIR" and cliente and cliente != atual:
-        acao = "MANTER"
-    if "imagem_url" not in (raw_del or {}) and isinstance(prev, dict):
+        acao = "SUBSTITUIR" if cliente in {atual, legado} else "MANTER"
+    if "imagem_url" not in raw_del:
         d_del = dict(d_del or {})
         d_del["imagem_url"] = prev.get("imagem_url") or ""
     if acao == "MANTER":
@@ -2282,16 +2287,13 @@ def aplicar_foto_delivery_no_commit(ov, ex: dict, payload: dict) -> dict:
         latest_d = {}
     raw_del = payload.get("delivery") if isinstance(payload.get("delivery"), dict) else {}
     acao = str(raw_del.get("foto_acao") or "").strip().upper()
-    cliente = str(raw_del.get("galeria_versao") or "").strip()
-    atual = versao_galeria(latest_d, getattr(locked, "atualizado_em", None))
-    if "delivery" not in payload:
-        acao = "MANTER"
-    elif acao not in {"MANTER", "SUBSTITUIR", "REMOVER"}:
-        acao = "SUBSTITUIR" if cliente and cliente == atual else "MANTER"
-    if acao == "SUBSTITUIR" and cliente and cliente != atual:
-        acao = "MANTER"
+    # Edições explícitas já foram validadas sob o mesmo lock na transação do POST.
     if acao in {"SUBSTITUIR", "REMOVER"}:
         return ex
+    if acao != "MANTER":
+        cliente = str(raw_del.get("galeria_versao") or "").strip()
+        if cliente in {versao_galeria(latest_d), versao_galeria(latest_d, locked.atualizado_em)}:
+            return ex
     d = dict(ex.get("delivery")) if isinstance(ex.get("delivery"), dict) else {}
     if not latest_d and not d:
         return ex

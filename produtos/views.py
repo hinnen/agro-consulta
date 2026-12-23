@@ -3185,13 +3185,25 @@ def _api_produtos_gestao_overlay_salvar_core(request):
         d_del = normalizar_delivery(payload.get("delivery"), processar_imagem=True)
         # Cadastro antigo não manda galeria — não apagar extras já gravados no celular.
         raw_del = payload.get("delivery") if isinstance(payload.get("delivery"), dict) else {}
+        if str(raw_del.get("foto_acao") or "").strip().upper() == "SUBSTITUIR" and not d_del["imagem_base64"]:
+            return JsonResponse(
+                {"ok": False, "erro": "Não foi possível gravar essa foto. Anexe outra imagem e salve novamente."},
+                status=400,
+            )
+        prev_del = ex.get("delivery") if isinstance(ex.get("delivery"), dict) else {}
+        if "ordem_tamanho" not in raw_del and "ordem_tamanho" in prev_del:
+            d_del["ordem_tamanho"] = prev_del["ordem_tamanho"]
         if "imagens_extras" not in raw_del:
-            prev_del = ex.get("delivery") if isinstance(ex.get("delivery"), dict) else {}
             if isinstance(prev_del.get("imagens_extras"), list) and prev_del.get("imagens_extras"):
                 d_del["imagens_extras"] = prev_del["imagens_extras"]
         from produtos.fotos_lote_util import decidir_delivery_modal
 
         modo_foto, foto_final = decidir_delivery_modal(ov, d_del, raw_del)
+        if modo_foto == "conflito":
+            return JsonResponse(
+                {"ok": False, "erro": "A foto do cadastro está desatualizada. Reabra o produto e anexe a foto novamente."},
+                status=409,
+            )
         if modo_foto == "intocado":
             ex["delivery"] = foto_final
         elif modo_foto == "protegido":
@@ -3719,6 +3731,12 @@ def _api_produtos_gestao_overlay_salvar_core(request):
             logger.warning("overlay salvar: propagar custo_familia", exc_info=True)
 
     from produtos.agro_fonte_config import agro_catalogo_usa_postgres
+    from produtos.fotos_produto_util import estado_foto_modal
+
+    def resposta_foto(resp, overlay):
+        if "delivery" in payload:
+            resp["foto_galeria"] = estado_foto_modal(overlay)
+        return JsonResponse(resp)
 
     if agro_catalogo_usa_postgres():
         from produtos import catalogo_agro as cat_agro
@@ -3750,10 +3768,10 @@ def _api_produtos_gestao_overlay_salvar_core(request):
             resp_pg["erp_sync_ok"] = False
         elif uid and agro_cadastro_produto_erp_sync_habilitado() and not push_erp:
             _erp_produto_pendentes_add(uid, pid)
-        return JsonResponse(resp_pg)
+        return resposta_foto(resp_pg, ov)
 
     if db is None:
-        return JsonResponse({"ok": True, "aviso": "Mongo indisponível — overlay salvo.", "produto": None})
+        return resposta_foto({"ok": True, "aviso": "Mongo indisponível — overlay salvo.", "produto": None}, ov)
     doc = _produto_mongo_por_id_externo(db, client, pid) or {"Id": pid}
     if doc.get("_id"):
         try:
@@ -3841,6 +3859,7 @@ def _api_produtos_gestao_overlay_salvar_core(request):
                     saldos2 = _mapa_saldos_finais_por_produtos(db, client, [nw])
                     ov2 = ProdutoGestaoOverlayAgro.objects.filter(produto_externo_id=nw[:64]).first() or ov
                     row = _linha_gestao_produto_json(doc2, saldos2, ov2)
+                    ov = ov2
             elif "id" not in cadastro_erp_payload and _erp_wl_id_produto_eh_prefixo_agro(pid):
                 logger.warning(
                     "Produtos/Salvar ok sem chave id no payload, mas resposta sem id nativo "
@@ -3870,7 +3889,7 @@ def _api_produtos_gestao_overlay_salvar_core(request):
         )
     if avisos_m:
         resp["aviso"] = "\n\n".join(avisos_m)
-    return JsonResponse(resp)
+    return resposta_foto(resp, ov)
 
 
 @login_required(login_url="/entrar/")

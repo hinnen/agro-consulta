@@ -9,9 +9,13 @@ from produtos.catalogo_delivery_util import (
     _urls_imagem_produto_catalogo,
     cadastro_permite_vitrine_delivery,
     delivery_de_extras,
-    inferir_peso_texto_vinculo,
+    embalagens_do_card_delivery,
+    item_teste_vitrine,
+    mapa_pais_overlays_delivery,
     normalizar_delivery,
-    rotulo_embalagem_padrao,
+    ordenar_tamanhos_delivery,
+    ordem_tamanho_delivery,
+    peso_e_rotulo_tamanho_delivery,
 )
 from produtos.estoque_saldo_agro_util import mapa_saldos_operacionais_agro
 from produtos.models import CatalogoDeliveryCategoria, Produto, ProdutoGestaoOverlayAgro
@@ -88,12 +92,9 @@ def _tamanhos_do_card(
     d: dict,
     overlays: dict[str, ProdutoGestaoOverlayAgro],
     produtos: dict[str, Produto],
+    pais: dict[str, str] | None = None,
 ) -> list[dict]:
-    emb_raw = list(d.get("embalagens") or [])
-    if not emb_raw:
-        emb_raw = [{"produto_id": pid, "rotulo": ""}]
-    elif not any(_pid(e.get("produto_id")) == pid for e in emb_raw if isinstance(e, dict)):
-        emb_raw = [{"produto_id": pid, "rotulo": ""}] + emb_raw
+    emb_raw = embalagens_do_card_delivery(pid, d)
     out: list[dict] = []
     seen: set[str] = set()
     for e in emb_raw[:8]:
@@ -101,6 +102,8 @@ def _tamanhos_do_card(
             continue
         eid = _pid(e.get("produto_id") or e.get("id"))
         if not eid or eid in seen:
+            continue
+        if pais and eid != pid and pais.get(eid, pid) != pid:
             continue
         seen.add(eid)
         ov = overlays.get(eid)
@@ -114,30 +117,30 @@ def _tamanhos_do_card(
             or (getattr(pg, "codigo_nfe", "") if pg else "")
             or ""
         ).strip()
-        peso = inferir_peso_texto_vinculo(
+        rotulo_vinculo = str(e.get("rotulo") or "")
+        peso, rotulo = peso_e_rotulo_tamanho_delivery(
+            d_e if eid != pid else d,
+            rotulo=rotulo_vinculo,
             peso_etiqueta=(ov.peso_etiqueta if ov else "") or "",
             nome=nome,
-            codigo_gm=codigo,
-            delivery_peso=(d_e.get("peso_texto") or d.get("peso_texto") or "") if eid == pid else (d_e.get("peso_texto") or ""),
-        )
-        rotulo = rotulo_embalagem_padrao(
-            rotulo=str(e.get("rotulo") or ""),
-            peso_texto=peso,
+            codigo=codigo,
             unidade=(ov.unidade if ov else "") or (pg.unidade if pg else "") or "UN",
-            nome=nome,
         )
         out.append(
             {
                 "id": eid,
                 "rotulo": rotulo,
+                "rotulo_vinculo": rotulo_vinculo,
                 "nome": nome,
                 "codigo": codigo,
                 "e_este": eid == pid,
-                "peso_texto": str(d_e.get("peso_texto") or peso or "").strip()[:40],
-                "ordem": _int_safe(d_e.get("ordem")),
+                "cadastro_inativo": not cadastro_permite_vitrine_delivery(ov=ov, pg=pg),
+                "peso_texto": peso,
+                "peso_manual": str((d_e if eid != pid else d).get("peso_texto") or ""),
+                "ordem": ordem_tamanho_delivery(d_e if eid != pid else d),
             }
         )
-    return out
+    return ordenar_tamanhos_delivery(out)
 
 
 def montar_linha_lista_delivery(
@@ -149,6 +152,7 @@ def montar_linha_lista_delivery(
     cats: dict[int, CatalogoDeliveryCategoria],
     saldo_total: float,
     parent_id: str = "",
+    parent_nome: str = "",
     tamanhos: list[dict] | None = None,
 ) -> dict:
     nome_cad = (
@@ -189,23 +193,36 @@ def montar_linha_lista_delivery(
         "cadastro_inativo": not cadastro_ok,
         "some_da_lista": bool(parent_id) and parent_id != pid,
         "card_pai_id": parent_id if parent_id != pid else "",
+        "card_pai_nome": parent_nome,
         "tamanhos": tamanhos or [],
         "url_cadastro": url_abrir_cadastro_erp(pid),
     }
 
 
-def _mapa_pais_card(overlays: list[ProdutoGestaoOverlayAgro]) -> dict[str, str]:
-    parent_of: dict[str, str] = {}
-    for ov in overlays:
-        pid = _pid(ov.produto_externo_id)
-        d = delivery_de_extras(getattr(ov, "cadastro_extras", None) or {})
-        if not d.get("ativo"):
+def mapa_pais_card_global() -> dict[str, str]:
+    # A busca pode devolver só o tamanho. Consulta a família inteira sem carregar fotos.
+    campos = ("ativo", "titulo", "ordem", "destaque", "embalagens")
+    prefixo = "cadastro_extras__delivery__"
+    ovs = {}
+    candidatos = []
+    ids = set()
+    rows = ProdutoGestaoOverlayAgro.objects.filter(cadastro_extras__delivery__has_key="embalagens")
+    for pid, nome, marca, ativo, *valores in rows.values_list(
+        "produto_externo_id", "nome", "marca", "ativo_exibicao", *(prefixo + k for k in campos),
+    ):
+        d = normalizar_delivery(dict(zip(campos, valores)))
+        if not d["ativo"] or not d["embalagens"]:
             continue
-        for e in d.get("embalagens") or []:
-            eid = _pid((e or {}).get("produto_id") if isinstance(e, dict) else "")
-            if eid and eid != pid and eid not in parent_of:
-                parent_of[eid] = pid
-    return parent_of
+        ov = ProdutoGestaoOverlayAgro(produto_externo_id=pid, nome=nome, marca=marca, ativo_exibicao=ativo)
+        ovs[pid] = ov
+        candidatos.append((ov, d))
+        ids.add(pid)
+        ids.update(e["produto_id"] for e in d["embalagens"])
+    for ov in ProdutoGestaoOverlayAgro.objects.filter(produto_externo_id__in=ids - ovs.keys()).only(
+        "produto_externo_id", "ativo_exibicao",
+    ):
+        ovs[ov.produto_externo_id] = ov
+    return mapa_pais_overlays_delivery(candidatos, ovs, _carregar_produtos(list(ids)))
 
 
 def _carregar_produtos(pids: list[str]) -> dict[str, Produto]:
@@ -256,7 +273,7 @@ def listar_lista_delivery(
         }
         produtos = _carregar_produtos(pids)
         overlays_all = list(ovs.values())
-        parent_of = _mapa_pais_card(overlays_all)
+        parent_of = mapa_pais_card_global()
         extra_ids = set()
         for ov in overlays_all:
             d = delivery_de_extras(getattr(ov, "cadastro_extras", None) or {})
@@ -264,6 +281,7 @@ def listar_lista_delivery(
                 eid = _pid((e or {}).get("produto_id") if isinstance(e, dict) else "")
                 if eid:
                     extra_ids.add(eid)
+        extra_ids.update(parent_of[pid] for pid in pids if pid in parent_of)
         if extra_ids:
             missing = [x for x in extra_ids if x not in ovs]
             if missing:
@@ -284,7 +302,13 @@ def listar_lista_delivery(
             ov = ovs.get(pid)
             pg = produtos.get(pid)
             d = delivery_de_extras(getattr(ov, "cadastro_extras", None) or {})
-            tamanhos = _tamanhos_do_card(pid, d, ovs, produtos)
+            pai = parent_of.get(pid, "")
+            ov_pai = ovs.get(pai)
+            pg_pai = produtos.get(pai)
+            d_pai = delivery_de_extras(ov_pai.cadastro_extras) if ov_pai else {}
+            nome_pai = d_pai.get("titulo") or (ov_pai.nome if ov_pai else "") or (pg_pai.nome if pg_pai else "")
+            codigo_pai = (ov_pai.codigo_nfe if ov_pai else "") or (pg_pai.codigo_nfe if pg_pai else "")
+            tamanhos = [] if pai else _tamanhos_do_card(pid, d, ovs, produtos, parent_of)
             linhas_all.append(
                 montar_linha_lista_delivery(
                     pid=pid,
@@ -293,7 +317,8 @@ def listar_lista_delivery(
                     d=d,
                     cats=cats,
                     saldo_total=_saldo_total(saldos.get(pid)),
-                    parent_id=parent_of.get(pid, ""),
+                    parent_id=pai,
+                    parent_nome=" · ".join(filter(None, (nome_pai, codigo_pai))),
                     tamanhos=tamanhos,
                 )
             )
@@ -331,7 +356,6 @@ def listar_lista_delivery(
             eid = _pid((e or {}).get("produto_id") if isinstance(e, dict) else "")
             if eid:
                 extra_ids.add(eid)
-    parent_of = _mapa_pais_card(ligados)
     pids = [_pid(o.produto_externo_id) for o in ligados]
     ovs = {str(o.produto_externo_id): o for o in ligados}
     missing = [x for x in extra_ids if x not in ovs]
@@ -339,6 +363,9 @@ def listar_lista_delivery(
         for o in ProdutoGestaoOverlayAgro.objects.filter(produto_externo_id__in=missing):
             ovs[str(o.produto_externo_id)] = o
     produtos = _carregar_produtos(list({*pids, *extra_ids}))
+    parent_of = mapa_pais_overlays_delivery(
+        [(o, delivery_de_extras(o.cadastro_extras)) for o in ligados], ovs, produtos,
+    )
     try:
         saldos = mapa_saldos_operacionais_agro(list({*pids, *extra_ids}))
     except Exception:
@@ -351,7 +378,11 @@ def listar_lista_delivery(
             continue
         d = delivery_de_extras(getattr(ov, "cadastro_extras", None) or {})
         pg = produtos.get(pid)
-        tamanhos = _tamanhos_do_card(pid, d, ovs, produtos)
+        if not cadastro_permite_vitrine_delivery(ov=ov, pg=pg) or item_teste_vitrine(
+            d["titulo"] or ov.nome or (pg.nome if pg else ""), ov.marca or (pg.marca if pg else ""),
+        ):
+            continue
+        tamanhos = _tamanhos_do_card(pid, d, ovs, produtos, parent_of)
         linhas_all.append(
             montar_linha_lista_delivery(
                 pid=pid,
@@ -379,13 +410,44 @@ def listar_lista_delivery(
     }
 
 
+def obter_card_delivery(pid: str, pais: dict[str, str] | None = None) -> dict | None:
+    pais = mapa_pais_card_global() if pais is None else pais
+    pid = pais.get(pid, pid)
+    ovs = {o.produto_externo_id: o for o in ProdutoGestaoOverlayAgro.objects.filter(produto_externo_id=pid)}
+    ov = ovs.get(pid)
+    d = delivery_de_extras(ov.cadastro_extras if ov else {})
+    ids = {e["produto_id"] for e in embalagens_do_card_delivery(pid, d)} - {pid}
+    ovs.update({o.produto_externo_id: o for o in ProdutoGestaoOverlayAgro.objects.filter(produto_externo_id__in=ids)})
+    produtos = _carregar_produtos(list(ids | {pid}))
+    pg = produtos.get(pid)
+    if pg is None:
+        from produtos.catalogo_agro import obter_produto_model
+
+        pg = obter_produto_model(pid)
+        if pg is not None:
+            produtos[pid] = pg
+    if ov is None and pg is None:
+        return None
+    try:
+        saldo = _saldo_total(mapa_saldos_operacionais_agro([pid]).get(pid))
+    except Exception:
+        saldo = 0.0
+    return montar_linha_lista_delivery(
+        pid=pid, ov=ov, pg=pg, d=d, cats=_cats_map(),
+        saldo_total=saldo,
+        tamanhos=_tamanhos_do_card(pid, d, ovs, produtos, pais),
+    )
+
+
 def obter_overlay_para_patch(pid: str) -> ProdutoGestaoOverlayAgro:
     pid = _pid(pid)
     if not pid:
         raise ValueError("produto_id vazio")
     ov, created = ProdutoGestaoOverlayAgro.objects.get_or_create(produto_externo_id=pid)
     if created:
-        pg = Produto.objects.filter(produto_externo_id=pid).first()
+        from produtos.catalogo_agro import obter_produto_model
+
+        pg = obter_produto_model(pid)
         if pg is not None:
             ov.nome = pg.nome or ""
             ov.marca = pg.marca or ""
@@ -480,7 +542,7 @@ def propagar_config_delivery_aos_vinculados(
     return n
 
 
-def gravar_pesos_tamanhos(rows: list | None) -> int:
+def gravar_pesos_tamanhos(rows: list | None, *, ids_permitidos: set[str]) -> int:
     """Grava peso e ordem só no overlay de cada tamanho. Não mexe no nome do cadastro."""
     n = 0
     if not isinstance(rows, list):
@@ -491,6 +553,8 @@ def gravar_pesos_tamanhos(rows: list | None) -> int:
         eid = _pid(row.get("produto_id") or row.get("id"))
         if not eid:
             continue
+        if eid not in ids_permitidos:
+            raise ValueError("Os tamanhos deste card mudaram. Reabra a configuração e tente novamente.")
         ov = obter_overlay_para_patch(eid)
         extras = dict(ov.cadastro_extras) if isinstance(ov.cadastro_extras, dict) else {}
         prev = extras.get("delivery") if isinstance(extras.get("delivery"), dict) else {}
@@ -499,9 +563,9 @@ def gravar_pesos_tamanhos(rows: list | None) -> int:
             d["peso_texto"] = str(row.get("peso_texto") or "").strip()[:40]
         if "ordem" in row:
             try:
-                d["ordem"] = max(0, min(int(row.get("ordem") or 0), 9999))
+                d["ordem_tamanho"] = max(0, min(int(row.get("ordem") or 0), 9999))
             except (TypeError, ValueError):
-                d["ordem"] = 0
+                d["ordem_tamanho"] = 0
         norm = normalizar_delivery(d, processar_imagem=False)
         merged = dict(prev)
         merged.update(norm)
@@ -524,6 +588,7 @@ def gravar_delivery_patch(
     config: dict | None = None,
     propagar_vinculados: bool = False,
     pesos_tamanhos: list | None = None,
+    pais: dict[str, str] | None = None,
 ) -> dict:
     """Grava só o bloco Delivery. Nunca altera o nome do cadastro (overlay/PG)."""
     ov = obter_overlay_para_patch(pid)
@@ -595,6 +660,8 @@ def gravar_delivery_patch(
             limpos.append({"produto_id": eid, "rotulo": str(row.get("rotulo") or "")[:40]})
         d["embalagens"] = limpos
     norm = normalizar_delivery(d, processar_imagem=processar_img)
+    if foto_acao == "SUBSTITUIR" and (not processar_img or not norm["imagem_base64"]):
+        raise ValueError("Não foi possível gravar essa foto. Anexe outra imagem.")
     merged = dict(prev)
     merged.update(norm)
     if not processar_img:
@@ -606,14 +673,34 @@ def gravar_delivery_patch(
     extras["delivery"] = merged
     ov.cadastro_extras = extras
     ov.save(update_fields=["cadastro_extras", "atualizado_em"])
+    if embalagens is not None:
+        removidos = set(_ids_embalagens_irmas(prev, pid)) - set(_ids_embalagens_irmas(merged, pid))
+        if removidos:
+            # Vínculo antigo em duas mãos não pode recriar a família ao desvincular.
+            for outro in ProdutoGestaoOverlayAgro.objects.filter(produto_externo_id__in=removidos):
+                outro_ex = dict(outro.cadastro_extras or {})
+                outro_d = outro_ex.get("delivery")
+                if not isinstance(outro_d, dict) or not isinstance(outro_d.get("embalagens"), list):
+                    continue
+                antigo = outro_d["embalagens"]
+                novo = [e for e in antigo if not isinstance(e, dict) or _pid(e.get("produto_id") or e.get("id")) != pid]
+                if len(novo) != len(antigo):
+                    outro_ex["delivery"] = {**outro_d, "embalagens": novo}
+                    outro.cadastro_extras = outro_ex
+                    outro.save(update_fields=["cadastro_extras", "atualizado_em"])
+    embs_do_card = [
+        e for e in embalagens_do_card_delivery(pid, merged)
+        if (pais or {}).get(e["produto_id"], pid) == pid
+    ]
     if propagar_vinculados:
         propagar_config_delivery_aos_vinculados(
             _pid(pid),
-            merged,
+            {**merged, "embalagens": embs_do_card},
             foto_acao=str((cfg or {}).get("foto_acao") or "").strip().upper() or "MANTER",
         )
     if pesos_tamanhos is not None:
-        gravar_pesos_tamanhos(pesos_tamanhos)
+        ids = {e["produto_id"] for e in embs_do_card}
+        gravar_pesos_tamanhos(pesos_tamanhos, ids_permitidos=ids)
     return montar_linha_lista_delivery(
         pid=_pid(pid),
         ov=ov,

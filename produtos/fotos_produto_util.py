@@ -137,6 +137,17 @@ def url_foto_produto(
     return base + q
 
 
+def estado_foto_modal(ov: ProdutoGestaoOverlayAgro) -> dict:
+    """Confirma o que o cadastro gravou, sem devolver os bytes da imagem."""
+    extras = ov.cadastro_extras if isinstance(ov.cadastro_extras, dict) else {}
+    d = extras.get("delivery") if isinstance(extras.get("delivery"), dict) else {}
+    versao = versao_galeria(d)
+    return {
+        "versao": versao,
+        "url": url_foto_produto(ov.produto_externo_id, v=versao) if slot_tem_foto(d, 0) else "",
+    }
+
+
 def urls_slots_presentes(produto_id: str, d: dict, *, v: str = "") -> list[dict]:
     """Metadados leves dos slots (sem base64)."""
     out: list[dict] = []
