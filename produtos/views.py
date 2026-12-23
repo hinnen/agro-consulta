@@ -810,7 +810,7 @@ def _linha_gestao_produto_json(
 
 
 def _aplicar_produto_gestao_overlay_em_dict(
-    row: dict, ov: ProdutoGestaoOverlayAgro | None
+    row: dict, ov: ProdutoGestaoOverlayAgro | None, *, aplicar_foto: bool = True
 ) -> dict:
     """Sobrescreve campos de exibição no Agro (PDV, cadastro ERP, APIs) sem alterar o Mongo."""
     if ov:
@@ -884,9 +884,10 @@ def _aplicar_produto_gestao_overlay_em_dict(
         row["comissao_vendedor_percentual"] = ce_pc.get("comissao_vendedor_percentual")
     if isinstance(ce_pc, dict) and ce_pc.get("modelo") is not None:
         row["modelo"] = str(ce_pc.get("modelo") or "").strip()[:200]
-    from produtos.catalogo_delivery_util import aplicar_imagem_delivery_no_row
+    if aplicar_foto:
+        from produtos.catalogo_delivery_util import aplicar_imagem_delivery_no_row
 
-    aplicar_imagem_delivery_no_row(row, ov)
+        aplicar_imagem_delivery_no_row(row, ov)
     return row
 
 
@@ -2340,7 +2341,7 @@ def _erp_wl_produto_id_json_produtos_salvar(pid: str, p_doc: dict | None) -> str
 def _id_nativo_wl_extraido_resposta_salvar(s: str) -> bool:
     """Heurística: id retornado pelo WL que não é prefixo AGRO (ObjectId, GUID, numérico longo, etc.)."""
     t = str(s or "").strip()
-    if not t or _erp_wl_id_produto_eh_prefixo_agro(t):
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}", t) or _erp_wl_id_produto_eh_prefixo_agro(t):
         return False
     if _parece_object_id_mongo(t):
         return True
@@ -3736,6 +3737,11 @@ def _api_produtos_gestao_overlay_salvar_core(request):
     def resposta_foto(resp, overlay):
         if "delivery" in payload:
             resp["foto_galeria"] = estado_foto_modal(overlay)
+            raw = payload.get("delivery")
+            if isinstance(raw, dict) and str(raw.get("foto_acao") or "").strip().upper() in {"SUBSTITUIR", "REMOVER"}:
+                from produtos.fotos_lote_util import invalidar_cache_fotos_lote
+
+                transaction.on_commit(invalidar_cache_fotos_lote, robust=True)
         return JsonResponse(resp)
 
     if agro_catalogo_usa_postgres():
@@ -25026,6 +25032,11 @@ def api_buscar_produtos(request):
                 logger.warning("api_buscar_produtos: ultimas_compras indisponível — %s", exc)
 
         overlay_pdv_map = _overlay_mapa_por_ids_chunked(p_ids) if p_ids else {}
+        overlays_foto = {}
+        if p_ids and not wizard_catalog and (contexto_cadastro or wizard_mode):
+            from produtos.catalogo_agro import overlays_foto_por_ids_erp
+
+            overlays_foto = overlays_foto_por_ids_erp(p_ids)
         custo_pg_map: dict[str, float] = {}
         if compras and p_ids:
             try:
@@ -25194,7 +25205,20 @@ def api_buscar_produtos(request):
             if wizard_mode and compras:
                 row["categoria"] = str(_cat_w or "").strip()
                 row["subcategoria"] = _sub_w or ""
-            _aplicar_produto_gestao_overlay_em_dict(row, overlay_pdv_map.get(pid))
+            _aplicar_produto_gestao_overlay_em_dict(
+                row, overlay_pdv_map.get(pid), aplicar_foto=pid not in overlays_foto
+            )
+            ov_foto = overlays_foto.get(pid) or overlay_pdv_map.get(pid)
+            if pid in overlays_foto:
+                from produtos.catalogo_delivery_util import aplicar_imagem_delivery_no_row
+
+                aplicar_imagem_delivery_no_row(row, ov_foto)
+            if contexto_cadastro:
+                from produtos.fotos_produto_util import versao_galeria
+
+                extras_foto = getattr(ov_foto, "cadastro_extras", None)
+                raw_galeria = extras_foto.get("delivery") if isinstance(extras_foto, dict) else None
+                row["galeria_versao"] = versao_galeria(raw_galeria if isinstance(raw_galeria, dict) else {})
             try:
                 from produtos.cadastro_busca_codigo_util import index_codigos_de_campos
 

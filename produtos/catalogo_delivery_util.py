@@ -653,9 +653,9 @@ def aplicar_imagem_delivery_no_row(row: dict, ov) -> None:
     if not str(d.get("imagem_base64") or "").strip():
         return
     pid = str(
-        row.get("id")
+        getattr(ov, "produto_externo_id", "")
+        or row.get("id")
         or row.get("produto_externo_id")
-        or getattr(ov, "produto_externo_id", "")
         or ""
     ).strip()[:64]
     if not pid:

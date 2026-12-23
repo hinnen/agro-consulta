@@ -262,6 +262,84 @@ class GravacaoTests(TestCase):
     def _par(self, nome="pipicat areia 4kg.jpg"):
         return [(nome, _jpeg())]
 
+    def test_resposta_textual_do_erp_nao_vira_chave_de_produto(self):
+        from produtos.views import _extrair_id_produto_resposta_erp_salvar
+
+        mensagem = '"PRODUTO ALTERADO COM SUCESSO. Produto GM6069 - Produto antigo"'
+        self.assertIsNone(_extrair_id_produto_resposta_erp_salvar(mensagem))
+        self.assertIsNone(_extrair_id_produto_resposta_erp_salvar({"Id": mensagem}))
+        self.assertEqual(_extrair_id_produto_resposta_erp_salvar({"Id": "123456"}), "123456")
+        self.assertEqual(
+            _extrair_id_produto_resposta_erp_salvar({"Id": "699382cb4f504f3b9b7943be"}),
+            "699382cb4f504f3b9b7943be",
+        )
+
+    def test_modal_e_pdv_leem_galeria_da_chave_antiga_pelo_id_erp(self):
+        import base64
+
+        pid = '"PRODUTO ALTERADO COM SUCESSO. Produto GM6069 - Produto antigo'
+        erp = "6069"
+        p = _produto(pid, "Luckcat filhote peixe 10 kg", codigo="0110")
+        p.erp_produto_id = erp
+        p.codigo_nfe = "GM0110-10"
+        p.save(update_fields=["erp_produto_id", "codigo_nfe"])
+
+        def imagem(cor):
+            return base64.b64encode(_jpeg(cor)).decode("ascii")
+
+        ov = ProdutoGestaoOverlayAgro.objects.create(
+            produto_externo_id=pid,
+            codigo_nfe=p.codigo_nfe,
+            cadastro_extras={"delivery": {"imagem_base64": imagem((20, 140, 60))}},
+        )
+        url_detalhe = reverse("api_produtos_cadastro_detalhe", args=[erp])
+
+        def busca(**extra):
+            resp = self.client.get("/api/buscar/", {"q": "GM0110-10", **extra})
+            self.assertEqual(resp.status_code, 200)
+            return next(x for x in resp.json()["produtos"] if x["id"] == erp)
+
+        def confere_leituras(versao):
+            detalhe = self.client.get(url_detalhe).json()["produto"]
+            self.assertEqual(detalhe["id"], erp)
+            self.assertEqual(detalhe["galeria_versao"], versao)
+            card = busca(contexto="cadastro")
+            self.assertEqual(card["galeria_versao"], versao)
+            pdv = busca(wizard=1)
+            self.assertEqual(pdv["id"], erp)
+            for row in (detalhe, card, pdv):
+                self.assertTrue(row["imagem_thumb"])
+                self.assertEqual(self.client.get(row["imagem_thumb"]).status_code, 200)
+            return card["galeria_versao"]
+
+        def salvar(versao, cor):
+            with self.captureOnCommitCallbacks(execute=True):
+                return self.client.post(
+                    "/api/produtos/gestao/overlay/",
+                    {"produto_id": erp, "delivery": {
+                        "foto_acao": "SUBSTITUIR", "galeria_versao": versao,
+                        "imagem_base64": imagem(cor), "imagem_mime": "image/jpeg",
+                    }},
+                    content_type="application/json",
+                )
+
+        versao_antiga = versao_galeria(ov.cadastro_extras["delivery"])
+        # Reproduz o modal da loja: lê pelo ID ERP e salva no overlay canônico.
+        token_modal = self.client.get(url_detalhe).json()["produto"]["galeria_versao"]
+        primeira = salvar(token_modal, (26, 40, 200))
+        self.assertEqual(primeira.status_code, 200, primeira.content[:300])
+        token_primeiro = primeira.json()["foto_galeria"]["versao"]
+        self.assertNotEqual(token_primeiro, versao_antiga)
+        segunda = salvar(confere_leituras(token_primeiro), (180, 90, 30))
+        self.assertEqual(segunda.status_code, 200, segunda.content[:300])
+        token_segundo = segunda.json()["foto_galeria"]["versao"]
+        self.assertNotEqual(token_segundo, token_primeiro)
+        confere_leituras(token_segundo)
+        self.assertEqual(salvar(token_primeiro, (200, 30, 20)).status_code, 409)
+        ov.refresh_from_db()
+        self.assertEqual(versao_galeria(ov.cadastro_extras["delivery"]), token_segundo)
+        self.assertFalse(ProdutoGestaoOverlayAgro.objects.filter(produto_externo_id=erp).exists())
+
     def test_receber_nao_grava_e_gravar_so_a_foto(self):
         prod = _produto("u1", "Areia Pipicat 4kg", marca="Pipicat", preco="19.90")
         ov = ProdutoGestaoOverlayAgro.objects.create(
