@@ -1,6 +1,6 @@
 """Etiquetas de preço e lote de etiquetas — extraído de ``produtos/views.py``.
 
-Movimentação mecânica (só branch ``teste``): mesmo comportamento, mesmas URLs
+Movimentação mecânica: mesmo comportamento, mesmas URLs
 (``produtos/urls.py`` continua apontando para ``views.*`` via reexportação em
 ``produtos/views.py``). Presets e fila/progresso do lote continuam no Postgres
 (modelos ``EtiquetaPresetAgro`` / ``EtiquetaLoteAgro``), sem mudança de tabela
