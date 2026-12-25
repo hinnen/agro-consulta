@@ -1797,7 +1797,7 @@ Na loja v27.26.325, consulta somente leitura e GET público: **GM0001-10** já e
 
 Na loja v27.26.325, o cadastro **GM0110-10** estava sem foto; sua edição às **17:06:45 de 22/12 (São Paulo)** coincidiu com HTTP 200 de salvar cadastro. Consulta SQL somente leitura: banco com ~363 MB (disco contratado de 1 GB); este caminho guarda a foto no Postgres. O código confundia criar o cadastro auxiliar ou mudar sua data com trocar a galeria, e descartava silenciosamente a foto. Não foi possível ver o corpo do POST histórico nem confirmar o motivo de cada tentativa da loja. Nenhuma escrita ou deploy na loja.
 
-### 📦 PACOTE PRONTO — **ETQ-VIEWS-SPLIT** · 25/12 · corte **v27.26.333** @ `67e96cc1`
+### 📦 PACOTE PRONTO — **ETQ-VIEWS-SPLIT** · 25/12 · corte **v27.26.333** @ `67e96cc1` · PREP `teste` @ `e9889f5b`
 
 Separação mecânica das etiquetas: código sai de `produtos/views.py` para `produtos/views_etiquetas.py`. Tela, URL, preset e lote iguais. Sem migrate. Sem tabela nova. **Não** merge da `teste`. Base da loja **v27.26.332** @ `feaabd7d`. Fora: dispenser, Zap e os ajustes extras deixados para depois.
 

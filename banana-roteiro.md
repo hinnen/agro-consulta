@@ -4,7 +4,7 @@
 
 **✅ Live (23/12 às 11:21:41, São Paulo · v27.26.329 · FOTO-CAD-CONFIRMA + DELIVERY-PESO-ORDEM):** `e873ff13b4e9d932eb89d8f35f7c915a84f41c1c` · Render `dep-dclthgjncjis73bhdcsg`. `/healthz` 200, PDV v27.26.329 e API da vitrine com um card Luckcat: Granel antes de 10kg. Sem migração nova. Smokes e volta no CHECKPOINT.
 
-**Pronto para produção (25/12 · ETQ-VIEWS-SPLIT · corte v27.26.333 @ `67e96cc1`):** etiquetas separadas de `views.py` para `views_etiquetas.py`. Base da loja **v27.26.332** @ `feaabd7d`. Sem migrate. Prova no PC local OK. **Não** enviado. Loja ainda não mudou. Ver CHECKPOINT.
+**Pronto para produção (25/12 · ETQ-VIEWS-SPLIT · corte v27.26.333 @ `67e96cc1` · PREP `teste` v27.26.335 @ `e9889f5b`):** etiquetas separadas de `views.py` para `views_etiquetas.py`. Base da loja **v27.26.332** @ `feaabd7d`. Sem migrate. Prova no PC local OK. **Não** enviado. Loja ainda não mudou. Ver CHECKPOINT.
 
 **Lote interrompido (22/12 · NFC-e 65):** Renan vai terminar manualmente. Loja **v27.26.325** (`7d9c238d`), `0171` aplicada. Zero tentativas administrativas; sem manifesto, piloto ou lote. Ver CHECKPOINT.
 
