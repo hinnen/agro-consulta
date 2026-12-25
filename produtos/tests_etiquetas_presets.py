@@ -15,8 +15,8 @@ class EtiquetaPresetAgroApiTests(SimpleTestCase):
         self.assertIsInstance(EtiquetaPresetAgro._meta.get_field("payload"), JSONField)
         self.assertTrue(EtiquetaPresetAgro._meta.get_field("client_key").unique)
 
-    @patch("produtos.views.transaction.atomic", return_value=nullcontext())
-    @patch("produtos.views.EtiquetaPresetAgro.objects")
+    @patch("produtos.views_etiquetas.transaction.atomic", return_value=nullcontext())
+    @patch("produtos.views_etiquetas.EtiquetaPresetAgro.objects")
     def test_api_persiste_grade_layout_e_cores_do_preset_60mm(self, objects, _atomic):
         payload = {
             "id": "remedios-6cm",
@@ -57,8 +57,8 @@ class EtiquetaPresetAgroApiTests(SimpleTestCase):
         self.assertEqual(clean["layout"], payload["layout"])
         self.assertEqual(clean["cores"], payload["cores"])
 
-    @patch("produtos.views.transaction.atomic", return_value=nullcontext())
-    @patch("produtos.views.EtiquetaPresetAgro.objects")
+    @patch("produtos.views_etiquetas.transaction.atomic", return_value=nullcontext())
+    @patch("produtos.views_etiquetas.EtiquetaPresetAgro.objects")
     def test_api_persiste_folha_a6_bonus_100x45(self, objects, _atomic):
         payload = {
             "id": "bonus-a6",

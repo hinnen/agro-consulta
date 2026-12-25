@@ -26,7 +26,7 @@ function read(rel) {
 }
 
 const util = read('produtos/etiquetas_print_bridge_util.py');
-const views = read('produtos/views.py');
+const views = read('produtos/views.py') + '\n' + read('produtos/views_etiquetas.py');
 const urls = read('produtos/urls.py');
 const html = read('produtos/templates/produtos/produtos_etiquetas.html');
 const js = read('produtos/static/produtos/js/produtos_etiquetas.js');

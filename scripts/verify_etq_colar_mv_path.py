@@ -78,7 +78,7 @@ def check_arquivos() -> None:
     check("resolver-codigos/" in urls, "path resolver-codigos")
     check("mais-vendidos/" in urls, "path mais-vendidos")
 
-    views = read("produtos/views.py")
+    views = read("produtos/views.py") + "\n" + read("produtos/views_etiquetas.py")
     check("def api_etiquetas_resolver_codigos" in views, "view resolver")
     check("def api_etiquetas_mais_vendidos" in views, "view mais vendidos")
     check("api_etq_resolver_url" in views, "ctx resolver URL")

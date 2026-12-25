@@ -75,7 +75,7 @@ def main() -> int:
     html_etq = read("produtos/templates/produtos/produtos_etiquetas.html")
     html_lote = read("produtos/templates/produtos/produtos_etiquetas_lote.html")
     urls = read("produtos/urls.py")
-    views = read("produtos/views.py")
+    views = read("produtos/views.py") + "\n" + read("produtos/views_etiquetas.py")
 
     check("btn Lote A4 no HTML", 'id="etq-btn-lote-a4"' in html_etq)
     check("abrirLoteA4 no JS etiquetas", "function abrirLoteA4" in js_etq)

@@ -94,7 +94,7 @@ ok(util.includes('CLIQUE-AQUI') || util.includes('dois cliques'), 'LEIA-ME cliqu
 ok(util.includes('node_modules'), 'exclui node_modules');
 ok(util.includes('_ascii_crlf') || util.includes('ASCII'), 'zip força bat ASCII');
 
-const views = read('produtos/views.py');
+const views = read('produtos/views.py') + '\n' + read('produtos/views_etiquetas.py');
 ok(views.includes('api_etiquetas_print_bridge_download'), 'view download');
 ok(views.includes('api_etq_bridge_download_url'), 'URL no template context');
 
