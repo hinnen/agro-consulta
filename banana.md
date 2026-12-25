@@ -574,7 +574,7 @@ Mesma raiz `48900774` → **mesmo certificado A1 + mesmo CSC**. Cupom segue o **
 
 ### 4.6 Cadastro / gestÃ£o de produtos
 
-- **Etiquetas `/produtos/etiquetas/`:** presets = **Postgres**. Código da tela e do lote em `produtos/views_etiquetas.py` (**pronto para envio** · corte `67e96cc1`; loja ainda no arquivo antigo). **Impressão direta** (`ETQ-PRINT-DIRETO` Live v26.35 + mapa Elgin `ETQ-PRINT-ELGIN-MAP` Live v26.40): 2 filas 40×40/50×30. **Botão Dispenser** (no ar): abre `/interno/dispenser-a6/`. **Fundo/moldura por folha** no ar **v27.26.314**. **Logo transparente no save** no ar **v27.26.315**: JPEG não pinta mais quadrado branco; logos já gravadas na loja não foram mexidas.
+- **Etiquetas `/produtos/etiquetas/`:** presets = **Postgres**. Código da tela e do lote em `produtos/views_etiquetas.py` (**no ar / Live v27.26.333** · `67e96cc1`). **Impressão direta** (`ETQ-PRINT-DIRETO` Live v26.35 + mapa Elgin `ETQ-PRINT-ELGIN-MAP` Live v26.40): 2 filas 40×40/50×30. **Botão Dispenser** (no ar): abre `/interno/dispenser-a6/`. **Fundo/moldura por folha** no ar **v27.26.314**. **Logo transparente no save** no ar **v27.26.315**: JPEG não pinta mais quadrado branco; logos já gravadas na loja não foram mexidas.
 - **Presets espelho gestão×PDV (`ETQ-PRESET-ESPELHO` · 05/10):** cadastro ERP, entrada NF e PDV passam a **puxar a API** ao abrir o dropdown (antes gestão/NF ficavam só no Chrome). Fila já puxava. Mudou num PC/tela → todos veem a mesma lista.
 - **Presets nota = fila (`ETQ-PRESET-NF-MEM` · 07/10 · v26.58):** se o Chrome estiver cheio, a nota não volta aos 4 padrões — usa memória/API; sobe preset que ainda estava só no PC; `?v=34`.
 
@@ -1797,23 +1797,13 @@ Na loja v27.26.325, consulta somente leitura e GET público: **GM0001-10** já e
 
 Na loja v27.26.325, o cadastro **GM0110-10** estava sem foto; sua edição às **17:06:45 de 22/12 (São Paulo)** coincidiu com HTTP 200 de salvar cadastro. Consulta SQL somente leitura: banco com ~363 MB (disco contratado de 1 GB); este caminho guarda a foto no Postgres. O código confundia criar o cadastro auxiliar ou mudar sua data com trocar a galeria, e descartava silenciosamente a foto. Não foi possível ver o corpo do POST histórico nem confirmar o motivo de cada tentativa da loja. Nenhuma escrita ou deploy na loja.
 
-### 📦 PACOTE PRONTO — **ETQ-VIEWS-SPLIT** · 25/12 · corte **v27.26.333** @ `67e96cc1` · PREP `teste` @ `e9889f5b`
+### ✅ CHECKLIST ÚNICO — **25/12** · **ETQ-VIEWS-SPLIT** · no ar / Live
 
-Separação mecânica das etiquetas: código sai de `produtos/views.py` para `produtos/views_etiquetas.py`. Tela, URL, preset e lote iguais. Sem migrate. Sem tabela nova. **Não** merge da `teste`. Base da loja **v27.26.332** @ `feaabd7d`. Fora: dispenser, Zap e os ajustes extras deixados para depois.
+| Pacote | Status | Migrate | Prova |
+| ------ | ------ | ------- | ----- |
+| Separação das etiquetas (`views.py` → `views_etiquetas.py`) | ✅ **no ar / Live** · **v27.26.333** · 15:39:32 (São Paulo) | **NÃO** | `/healthz` 200 · PDV **v27.26.333** · busca cadastro `milho` 200 · rota etiquetas pede login. Sem gravar dado da loja. |
 
-**Corte:** 8 arquivos (`VERSION`, `views.py`, `views_etiquetas.py`, teste de preset, 4 scripts verify). `urls.py` inalterado. Árvore `bfccbbea`. Script `scripts/cutover_loja_2512_etq_views_split.ps1` (padrão Conferir; **não** enviar sem frase + senha).
-
-**Prova PC local 25/12:** presets **3/3** · lote **78/78** · ponte **22/22** · térmica **69/69** · filtro NF **33/33** · balança PDV **41/41** · edição PDV **74/74** · tela **14/14** (busca, preset, prévia gôndola e 53×30, lote 1 folha, histórico, segundo navegador, PDV). Corte isolado: compile OK · estático **15/15** · ponte **22/22**. Sem impressora da loja. Segundo PC físico não testado. Cache-bust velho em verify antigo já estava na loja.
-
-**Volta depois do envio:** restaurar a árvore de `feaabd7d` em cima do corte, sem force.
-
-### ✅ CHECKLIST ÚNICO — **25/12** · 🟢 **pronto para envio à produção** · **ETQ-VIEWS-SPLIT**
-
-| # | Pacote | Status | Migrate | Prova |
-| - | ------ | ------ | ------- | ----- |
-| 1 | **Separação das etiquetas** | 🟢 **pronto para envio à produção** | **NÃO** | PC local 14/14 · lote 78/78 · corte `67e96cc1` sobre `feaabd7d` |
-
-Loja ainda **não**. Só frase + senha.
+**Corte:** `67e96cc1f070945420c59313214ccbb6badc6566` · Render `dep-dcnbgae1egvs73a9gsi0` · base/volta `feaabd7d523a6b942d4087e33c14cd8fbf4af241` (**v27.26.332**). Sem merge da `teste`. Sem impressora da loja. Tela autenticada de etiquetas, preset e busca do PDV logado **não** foram abertos neste smoke. Volta só com nova autorização: restaurar a árvore de `feaabd7d` em cima do corte, sem force.
 
 ### **22/12** · **NFCE-RECUPERACAO-PENDENTES-2212** — lote interrompido
 
