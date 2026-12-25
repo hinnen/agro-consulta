@@ -4,9 +4,11 @@ Detalhe do Zap. A leitura de todo chat é o **`Zap.md`** (roteiro). Este arquivo
 
 Vale no Cursor da nuvem e no Cursor instalado. Renan chama o detalhe com `@Zap-documentacao`. Ao fechar o assunto, atualizar este arquivo sem perguntar se mudou algo que precisa continuar valendo.
 
-Atualizado **21/12/2026**.
+Atualizado **25/12/2026**.
 
-21/12 ~10:46 · Só no ensaio. A prévia da lista mostra a última mensagem, não a nota. A nota interna aparece uma vez dentro da conversa, no momento da passagem, e não fica presa no topo. 8011 religada pelo `run_zap_teste.py`. Saúde local e pública 200. Sem login, `estado/` 401. Cliente Ensaio 28: lista «mensagem nova de prova»; faixa «ja que vc ta atendendo» depois de «teste» e antes dessa mensagem, no computador e em 390 px. Som, junção por nome, conta do envio e reabrir com texto igual não foram desfeitos. Pacote da loja pronto e **não** enviado. Commit `030700bf`. Só os cinco arquivos da tela e do programa desta correção, em cima de `whatsapp` `c228bcdc`. Lançador, ponte, sessão e registro do ensaio ficam de fora. Sem migrate. Ponte, QR, loja e PC2 não mexidos.
+25/12 ~14:35 · Ensaio alinhado ao código da loja `8d370493`, que veio do ensaio `030700bf`. A tela e o programa do ensaio já eram iguais. Ficaram o lançador do ensaio e a ponte `index.js`, que a loja não recebeu. 8011 não religada: o código do ensaio não mudou. A porta 8011 estava parada e `https://wa-teste.zapsistvale.online` não respondeu. Loja e PC2 não mexidos. Sem patch novo.
+
+21/12 ~10:46 · Só no ensaio. A prévia da lista mostra a última mensagem, não a nota. A nota interna aparece uma vez dentro da conversa, no momento da passagem, e não fica presa no topo. 8011 religada pelo `run_zap_teste.py`. Saúde local e pública 200. Sem login, `estado/` 401. Cliente Ensaio 28: lista «mensagem nova de prova»; faixa «ja que vc ta atendendo» depois de «teste» e antes dessa mensagem, no computador e em 390 px. Som, junção por nome, conta do envio e reabrir com texto igual não foram desfeitos. Depois subiu na loja em 21/12, commit `8d370493`.
 
 21/12 ~10:33 · Só no ensaio. A nota interna da passagem aparece dentro da conversa aberta, numa faixa «Nota interna» com o aviso de que não é mensagem do cliente. A lista continua mostrando a nota. 8011 religada pelo `run_zap_teste.py`. Saúde local e pública 200. Sem login, `estado/` 401. No ensaio, a conversa Cliente Ensaio 28 recebeu a nota de prova «ja que vc ta atendendo». A conversa Leonardo oliveira 4809 é da loja e não está no ensaio. Som, junção por nome, conta do envio e reabrir com texto igual não foram desfeitos. Ponte, QR, loja e PC2 não mexidos.
 

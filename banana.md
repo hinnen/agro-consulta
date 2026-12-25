@@ -744,8 +744,8 @@ Env opcional: `AGRO_NOVO_PRODUTO_COD_MIN` (piso da sequÃªncia; padrÃ£o **401
 ### 4.16 WhatsApp lojas (`/atendimento-whatsapp/`)
 
 - Uso próprio · **QR no celular** (não API Meta) · 1 número · bot pergunta **Centro ou Vila** · duas filas no Agro.
+- **21/12 na loja (`8d370493`):** nota da passagem dentro da conversa, no momento certo, e prévia da lista com a última mensagem, não a nota. Código do ensaio `030700bf`. Sem migrate. Ponte não mexida.
 - **21/12 na loja (`1d6cb81e`):** fila, horário, som só no aviso, junção sem nome parecido, envio e reabrir com texto igual. Código do ensaio `90de8de5`. Sem migrate. Ponte não mexida.
-- **21/12 só no ensaio:** a nota interna da passagem aparece dentro da conversa, no momento da passagem. A prévia da lista mostra a última mensagem, não a nota. Pacote pronto, ainda não foi para a loja.
 - **20/12 na loja (`a59a80e1`):** foto de perfil quando chega ou sai mensagem, uma por vez. Tela só com o arquivo guardado. Se o arquivo sumiu, pede de novo. Sem lote. Ponte não mexida.
 - **19/12 na loja:** citação, reação, figurinha, prévia, recibo e transcrição do pacote `bc056182`. Sem migrate. Ponte não mexida.
 - **07/12 na loja (`90960bf6`):** aviso fora do horário com variáveis e feriados, Centro e Vila separados. Barra lateral com Vendas Fechadas e botão Voltar/Conversas. Aviso no celular continua. Conversão de venda grava casado ou fora (migrate `0158`). O gancho simulado fica fechado.
@@ -1301,11 +1301,15 @@ Rotas: `backup-completo.xlsx` Â· `backup-abertos.zip` Â· `congelamento-statu
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### Zap ensaio — alinhado à loja · 25/12/2026
+
+- Loja em `8d370493`, código vindo do ensaio `030700bf`. Programa da tela do ensaio já igual. Ficaram o lançador `run_zap_teste.py` e a ponte do ensaio. Sem patch novo. 8011 não religada: o código do ensaio não mudou. Em 25/12 ~14:35 a porta 8011 estava parada e `https://wa-teste.zapsistvale.online` não respondeu. Loja e PC2 não mexidos.
+
 ### Zap ensaio — prévia da lista e nota no momento da passagem · 21/12/2026
 
 - Só `zap-teste`. A prévia da lista mostra a última mensagem, não a nota. A nota interna aparece uma vez dentro da conversa, no momento da passagem, e não fica presa no topo depois de mensagem nova. Som, junção por nome, conta do envio e reabrir com texto igual não foram desfeitos.
 - 8011 religada ~10:45 pelo lançador do ensaio. Link `https://wa-teste.zapsistvale.online` saúde 200. Cliente Ensaio 28: lista com «mensagem nova de prova»; a faixa «ja que vc ta atendendo» ficou depois de «teste» e antes dessa mensagem, no computador e em 390 px. Sem ponte, QR, loja ou PC2.
-- Pacote da loja preparado e **não** enviado. Commit pronto `030700bf`. Sobe só esta correção, em cima de `whatsapp` `c228bcdc` (código da loja `1d6cb81e`). Arquivos: `atendimento_whatsapp_util.py`, `atendimento_whatsapp.js`, `_wa_skin.html`, `atendimento_whatsapp.html`, `atendimento_whatsapp_celular.html`. Fica de fora o lançador, a ponte, a sessão e o registro do ensaio. Sem migrate. PC2 não mexido.
+- Pacote enviado em 21/12. Loja `8d370493`. Código do ensaio `030700bf`.
 
 ### Zap ensaio — nota interna dentro da conversa · 21/12/2026
 
