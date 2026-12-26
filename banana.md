@@ -1767,17 +1767,27 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 **Entra no corte:** `2eb45c723321c5f2b76f820544bc746459710848` · pai `1eb6cef1f08bdf3552d154984a2d39f14150de80` (**v27.26.334**) · árvore `2875eea2178704179c15127c1e820d637e1291b2` · `VERSION` **27.26.335**. Só os arquivos da tela antiga em cima do corte das duas correções. Sem Zap, sem troca de ID, sem os achados da revisão, sem o resto da `teste`.
 
-**Junta os dois:** mandar este corte leva também o salvar leve e o Delivery pelo ID ERP. O corte `1eb6cef1` continua pronto e separado, sem a tela antiga. Este corte só pode ir para a loja depois do `1eb6cef1`, porque a loja ainda está na **v27.26.333**.
+**Junta os dois:** um envio só do corte `2eb45c72` leva o salvar leve, o Delivery pelo ID ERP e a tela antiga. O commit do meio `1eb6cef1` vai junto, porque é o pai. Não mandar a `teste` inteira.
 
-**Onde está o corte (26/12):** o commit existe só neste PC, na pasta `D:\projetos\agro-consulta-corte-tela-antiga-2612`. O GitHub ainda não tem esse hash. Não foi para a loja.
+**Onde está:** `2eb45c72`, `1eb6cef1` e a volta `53a31b67` existem só neste PC. O GitHub não tem esses hashes. Pastas: `D:\projetos\agro-consulta-corte-tela-antiga-2612` e `D:\projetos\agro-consulta-corte-save-delivery-2612`.
 
-**Prova local 26/12:** `/produtos/gestao/` respondeu 302 para `/produtos/cadastro-erp/`. A página antiga não abriu. Lista antiga 404. Facetas 200. Salvar e ajuste de estoque continuam (pedem POST). Delivery abriu. Gestão de Produtos e Lista do Delivery buscaram e salvaram GM0110-10 e GM0110-1. Conferir do corte `1eb6cef1` OK. Conferir deste corte contra a loja atual recusou, porque a loja ainda não está na v27.26.334. Sem gravar na loja.
+**Ordem do envio, só depois da frase e da senha, e com as vendas pausadas:**
+1. Neste PC: `.\scripts\cutover_loja_2612_tela_antiga.ps1 -Acao Conferir`. Tem que sair `CONFERIR_OK`.
+2. Só então: `-Acao Enviar`. Um push do corte `2eb45c72` em cima da loja `67e96cc1`.
+3. `-Acao Verificar`: `/healthz` e PDV **v27.26.335**. Ctrl+F5 depois das vendas.
+4. Volta, só com nova autorização: `-Acao Voltar`, commit `53a31b67`, árvore da loja atual, PDV **v27.26.333**. Sem force.
 
-**Fora:** troca de ID, estoque `undefined`, os 8 produtos com dois overlays, push `producao`, deploy.
+**Prova 26/12, de novo:** loja pública `/healthz` 200 e PDV **v27.26.333**. No PC, a URL antiga cai na Gestão de Produtos; a página antiga não abre; lista antiga 404; facetas, Delivery, salvar e estoque continuam. Chrome: GM0110-10 e GM0110-1 salvaram no cadastro e no Delivery. Conferir do corte junto OK, sem push. Sem gravar na loja.
+
+**Revisado no PC, sem correção:** busca, salvar e tempo das duas telas. Achados que **não** sobem: busca do número ERP também lista outros produtos; estoque `undefined`; os 8 produtos com dois overlays.
+
+**Não testado:** tela da loja, foto, impressão, leitor, vários PCs, celular, estoque diferente de zero.
+
+**Fora:** troca de ID, Zap, dispenser, reforma, resto da `teste`, push `producao`, deploy.
 
 **Não entrou na loja.** Envio só com frase e senha na mesma mensagem.
 
-### 🟢 CHECKLIST ÚNICO — **26/12** · **CAD-SAVE-BARRA + ID-ERP-DELIVERY** · pronto para envio à produção
+### 🟢 CHECKLIST — **26/12** · **CAD-SAVE-BARRA + ID-ERP-DELIVERY** · entra no envio único `2eb45c72`
 
 | Pacote | Status | Migração |
 | ------ | ------ | -------- |

@@ -1,12 +1,15 @@
 [CmdletBinding()]
-param([ValidateSet('Conferir', 'Enviar', 'Verificar')][string]$Acao = 'Conferir')
+param([ValidateSet('Conferir', 'Enviar', 'Voltar', 'Verificar')][string]$Acao = 'Conferir')
 
 $ErrorActionPreference = 'Stop'
 $Repo = Split-Path -Parent $PSScriptRoot
-$Base = '1eb6cef1f08bdf3552d154984a2d39f14150de80'
+$LojaBase = '67e96cc1f070945420c59313214ccbb6badc6566'
+$Meio = '1eb6cef1f08bdf3552d154984a2d39f14150de80'
 $Corte = '2eb45c723321c5f2b76f820544bc746459710848'
 $Arvore = '2875eea2178704179c15127c1e820d637e1291b2'
-$VersaoBase = '27.26.334'
+$Volta = '53a31b671b2c2d80d8377b50b1ec0df4438e1a8d'
+$ArvoreVolta = 'bfccbbea4a6bdb1fe1b6b47be9087a1c2f3759b0'
+$VersaoLoja = '27.26.333'
 $Versao = '27.26.335'
 $Ref = 'refs/heads/producao'
 $Loja = 'https://www.sistvale.com.br'
@@ -30,25 +33,45 @@ function Ler-VersaoLoja {
     $v
 }
 
-if ((Git show -s --format=%P $Corte) -ne $Base -or (Git rev-parse "$Corte^{tree}") -ne $Arvore -or
-    (Git show "${Corte}:VERSION") -ne $Versao) {
+if ((Git show -s --format=%P $Meio) -ne $LojaBase -or
+    (Git show -s --format=%P $Corte) -ne $Meio -or
+    (Git rev-parse "$Corte^{tree}") -ne $Arvore -or
+    (Git show "${Meio}:VERSION") -ne '27.26.334' -or
+    (Git show "${Corte}:VERSION") -ne $Versao -or
+    (Git show -s --format=%P $Volta) -ne $Corte -or
+    (Git rev-parse "$Volta^{tree}") -ne $ArvoreVolta -or
+    (Git show "${Volta}:VERSION") -ne $VersaoLoja) {
     throw 'Commit diferente do corte testado.'
 }
 if ((Git remote get-url origin) -notin @('https://github.com/hinnen/agro-consulta', 'https://github.com/hinnen/agro-consulta.git')) {
     throw 'Remoto origin diferente de hinnen/agro-consulta.'
 }
-if ($Acao -ne 'Verificar') {
-    if ((Obter-Remoto) -ne $Base -or (Ler-VersaoLoja) -ne $VersaoBase) {
+
+if ($Acao -eq 'Conferir') {
+    if ((Obter-Remoto) -ne $LojaBase -or (Ler-VersaoLoja) -ne $VersaoLoja) {
         throw 'A loja mudou de base; nao enviar.'
     }
-    if ($Acao -eq 'Conferir') {
-        Git diff --name-status $Base $Corte
-        Write-Output "CONFERIR_OK corte=$Corte base=$Base PDV=$VersaoBase; nenhum push."
-        return
-    }
+    Git diff --name-status $LojaBase $Corte
+    Write-Output "CONFERIR_OK corte=$Corte meio=$Meio base=$LojaBase volta=$Volta PDV=$VersaoLoja alvo=$Versao; nenhum push."
+    return
+}
+
+if ($Acao -eq 'Enviar') {
     # Executar apenas com nova frase e senha da loja na mesma mensagem do Renan.
+    if ((Obter-Remoto) -ne $LojaBase -or (Ler-VersaoLoja) -ne $VersaoLoja) {
+        throw 'A loja mudou de base; nao enviar.'
+    }
     Git push origin "${Corte}:${Ref}"
 }
+
+if ($Acao -eq 'Voltar') {
+    # Executar apenas com autorizacao de volta da loja.
+    if ((Obter-Remoto) -ne $Corte) { throw 'Loja nao esta neste corte; nao desfazer outra entrega.' }
+    Git push origin "${Volta}:${Ref}"
+    Write-Output "VOLTA_OK volta=$Volta base=$LojaBase. Confira /healthz e PDV v$VersaoLoja."
+    return
+}
+
 if ((Obter-Remoto) -ne $Corte) { throw "A branch da loja nao aponta para $Corte." }
 
 Write-Output "Aguardando /healthz e PDV v$Versao. No Render, confira Live para $Corte."

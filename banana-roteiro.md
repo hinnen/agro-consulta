@@ -1,8 +1,6 @@
 # BANANA ROTEIRO — ler isto **antes** do `banana.md`
 
-**📦 PACOTE PRONTO (26/12 · corte v27.26.335 · tela antiga):** `/produtos/gestao/` cai na Gestão de Produtos. A página antiga sai. Delivery, salvar, facetas e estoque ficam. Corte `2eb45c72` em cima do corte `1eb6cef1`. Junta os dois: as duas correções e a tela antiga. Sem migrate. O commit está só neste PC, não no GitHub. Só entra na loja depois do corte `1eb6cef1`. Loja continua **v27.26.333**. Ver CHECKLIST ÚNICO.
-
-**📦 PACOTE PRONTO (26/12 · corte v27.26.334 · CAD-SAVE-BARRA + ID-ERP-DELIVERY):** salvar cadastro não lê foto só para conferir barra. Delivery acha o produto pelo ID ERP e não abre segundo overlay. Corte `1eb6cef1` sobre a loja `67e96cc1`. Sem migrate. ID quebrado **não** entra. Tela antiga **não** entra neste corte. O commit do corte está só neste PC, não no GitHub. Continua pronto e separado. Loja continua **v27.26.333**. Ver CHECKLIST ÚNICO.
+**📦 PRONTO PARA ENVIO (26/12 · v27.26.335 · cadastro):** um envio só, corte `2eb45c72`, leva o salvar sem ler foto, o Delivery pelo ID ERP e a saída da tela antiga. Base da loja `67e96cc1` · v27.26.333. Sem migrate. Sem troca de ID. Conferir OK. Volta `53a31b67`. Os commits estão só neste PC. Envio só com frase e senha, depois da pausa das vendas. Loja **não** mudou. Ver CHECKLIST ÚNICO.
 
 **Revisão (26/12):** Gestão de Produtos e Lista do Delivery abriram e salvaram no PC local, sem travar. Busca pelo número ERP também lista outros produtos. Sem correção. Loja não mudou. Ver CHECKPOINT.
 
