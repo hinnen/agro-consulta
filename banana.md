@@ -586,6 +586,8 @@ Mesma raiz `48900774` → **mesmo certificado A1 + mesmo CSC**. Cupom segue o **
 
 **Foto do cadastro em produtos antigos (`FOTO-ID-ERP` · 23/12 · ✅ Live v27.26.332):** cadastro e PDV usam a galeria do mesmo overlay Postgres que recebe o salvamento, inclusive quando a busca exibe o ID ERP em vez da chave antiga. Não troca os IDs de venda nem desativa a proteção contra foto realmente desatualizada.
 
+**Salvar cadastro e ID do Delivery (`CAD-SAVE-BARRA` + `ID-ERP-DELIVERY` · 26/12 · 🟡 só no teste):** conferir barra no salvar lê só as barras extras, sem trazer foto. Lista e salvar do Delivery acham o cadastro pelo ID ERP quando a chave gravada é o texto quebrado do ERP. Não troca ID nem apaga venda. A troca definitiva fica no comando `corrigir_id_mensagem_erp`, sem rodar na loja.
+
 **Lista do Delivery (`DELIVERY-PESO-ORDEM` · 23/12 · ✅ Live v27.26.329):** o peso digitado e a ordem dos tamanhos valem na vitrine do celular. Ordem `0` é automática, depois das posições numeradas. A busca distingue o card principal de cada tamanho vinculado e abre a configuração do principal. A aba 11 continua no mesmo cadastro Postgres e preserva a ordem dos tamanhos.
 
 **Duas telas â€” nÃ£o confundir:**
@@ -1751,6 +1753,20 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 | 1 | **AJUSTE-QTD-BIP** | 🟢 Pronto | **NÃO** | alterar **6→5** depois soma **7** · −10/+10 só no item da vez |
 
 ## CHECKPOINT DE ATUALIZAÇÃO
+
+### 🟡 Só no teste — **26/12** · v27.26.337 · salvar cadastro leve + Delivery pelo ID ERP
+
+| Pacote | Status | Migração |
+| ------ | ------ | -------- |
+| Conferir barra no salvar sem ler foto | 🟡 só no teste | **Não** |
+| Delivery acha produto pelo ID ERP e não abre segundo overlay | 🟡 só no teste | **Não** |
+| Trocar ID quebrado (`PRODUTO ALTERADO…`) pelo número ERP | preparado, **não rodado na loja** | dado, depois |
+
+**O quê:** no salvar, a barra extra é conferida sem carregar os cerca de 29 MB de fotos. No Delivery, 6069/6070 encontram a ficha e o overlay já gravados, inclusive GM0110-10 e GM0110-1. Venda antiga continua com o texto quebrado até uma troca planejada.
+
+**Prova local:** testes de barra 230 **16/16**. Prova com rollback no Postgres local: ID ERP acha o overlay, não cria o segundo, família do Delivery liga o tamanho, comando sem `--aplicar` não mexe, com `--aplicar` atualiza a venda e não apaga. `manage.py test` completo não fechou: migração limpa do banco de teste local quebra antes (coluna/tabela antiga). Sem tela no Chrome e sem gravar na loja.
+
+**Não entrou:** push `producao`, deploy, troca de ID na loja.
 
 ### ✅ CHECKLIST ÚNICO — **23/12** · **FOTO-ID-ERP** · Live v27.26.332
 

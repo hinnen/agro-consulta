@@ -4,6 +4,8 @@
 
 **✅ Live (23/12 às 11:21:41, São Paulo · v27.26.329 · FOTO-CAD-CONFIRMA + DELIVERY-PESO-ORDEM):** `e873ff13b4e9d932eb89d8f35f7c915a84f41c1c` · Render `dep-dclthgjncjis73bhdcsg`. `/healthz` 200, PDV v27.26.329 e API da vitrine com um card Luckcat: Granel antes de 10kg. Sem migração nova. Smokes e volta no CHECKPOINT.
 
+**🟡 Só no teste (26/12 · v27.26.337 · CAD-SAVE-BARRA + ID-ERP-DELIVERY):** salvar cadastro não lê mais foto/extras inteiros só para conferir barra. Delivery acha o produto pelo ID ERP (ex. 6069/6070) e não cria segundo overlay. ID quebrado da loja ainda não foi trocado; vendas antigas ficam. Comando `corrigir_id_mensagem_erp` só lista, e não grava na loja. Sem migrate. Loja continua **v27.26.333**. Ver CHECKPOINT.
+
 **✅ Live (25/12 às 15:39:32, São Paulo · v27.26.333 · ETQ-VIEWS-SPLIT):** `67e96cc1f070945420c59313214ccbb6badc6566` · Render `dep-dcnbgae1egvs73a9gsi0`. `/healthz` 200, PDV v27.26.333. Sem migrate. Volta: `feaabd7d`. Ver CHECKPOINT.
 
 **Lote interrompido (22/12 · NFC-e 65):** Renan vai terminar manualmente. Loja **v27.26.325** (`7d9c238d`), `0171` aplicada. Zero tentativas administrativas; sem manifesto, piloto ou lote. Ver CHECKPOINT.

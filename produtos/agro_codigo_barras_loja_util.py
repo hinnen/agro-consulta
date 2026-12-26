@@ -217,25 +217,58 @@ def _cb_loja_ocupado_postgres_por_outro(cb: str, produto_externo_id: str = "") -
     from django.db.models import Q
 
     from .models import Produto, ProdutoGestaoOverlayAgro, ProdutoMarcaVariacaoAgro
-    from .mongo_index_codigos import codigos_barras_opcionais_de_cadastro_extras
 
     pid = str(produto_externo_id or "").strip()[:64]
+    excluir = {pid} if pid else set()
+    if pid:
+        try:
+            from produtos.produto_id_alias_util import aliases_do_produto
+
+            excluir = aliases_do_produto(pid) or excluir
+        except Exception:
+            excluir = {pid}
     produtos = Produto.objects.filter(
         Q(codigo_barras=cb) | Q(codigo_interno=cb) | Q(codigo_nfe=cb)
     )
     overlays = ProdutoGestaoOverlayAgro.objects.filter(codigo_barras=cb)
     variacoes = ProdutoMarcaVariacaoAgro.objects.filter(codigo_barras=cb)
-    if pid:
-        produtos = produtos.exclude(produto_externo_id=pid)
-        overlays = overlays.exclude(produto_externo_id=pid)
-        variacoes = variacoes.exclude(produto_externo_id=pid)
+    if excluir:
+        produtos = produtos.exclude(
+            Q(produto_externo_id__in=list(excluir)) | Q(erp_produto_id__in=list(excluir))
+        )
+        overlays = overlays.exclude(produto_externo_id__in=list(excluir))
+        variacoes = variacoes.exclude(produto_externo_id__in=list(excluir))
     if produtos.exists() or overlays.exists() or variacoes.exists():
         return True
-    opcionais = ProdutoGestaoOverlayAgro.objects.exclude(cadastro_extras={})
-    if pid:
-        opcionais = opcionais.exclude(produto_externo_id=pid)
-    for ov in opcionais.only("cadastro_extras"):
-        if cb in codigos_barras_opcionais_de_cadastro_extras(ov.cadastro_extras):
+    if _barra_opcional_em_outro_overlay({cb}, excluir):
+        return True
+    return False
+
+
+def _barra_opcional_em_outro_overlay(cbs: set[str], excluir_pids: set[str]) -> bool:
+    """Confere barra extra sem trazer foto nem o restante do cadastro."""
+    from .models import ProdutoGestaoOverlayAgro
+    from .mongo_index_codigos import codigos_barras_opcionais_de_cadastro_extras
+
+    alvos = {str(c or "").strip() for c in cbs if str(c or "").strip()}
+    if not alvos:
+        return False
+    qs = ProdutoGestaoOverlayAgro.objects.exclude(cadastro_extras={})
+    if excluir_pids:
+        qs = qs.exclude(produto_externo_id__in=list(excluir_pids))
+    fatias = qs.values_list(
+        "cadastro_extras__codigos_barras_opcionais",
+        "cadastro_extras__codigos_barras_alternativos",
+    ).iterator(chunk_size=400)
+    for opcionais, alternativos in fatias:
+        extras = {}
+        if opcionais not in (None, "", [], {}):
+            extras["codigos_barras_opcionais"] = opcionais
+        if alternativos not in (None, "", [], {}):
+            extras["codigos_barras_alternativos"] = alternativos
+        if not extras:
+            continue
+        if alvos.intersection(codigos_barras_opcionais_de_cadastro_extras(extras)):
             return True
     return False
 
@@ -338,14 +371,7 @@ def _cb_loja_ocupado_overlays(cb: str) -> bool:
         return True
     if ProdutoMarcaVariacaoAgro.objects.filter(codigo_barras=cb).exists():
         return True
-    from .mongo_index_codigos import codigos_barras_opcionais_de_cadastro_extras
-
-    for ov in ProdutoGestaoOverlayAgro.objects.exclude(cadastro_extras={}).only(
-        "cadastro_extras"
-    ):
-        if cb in codigos_barras_opcionais_de_cadastro_extras(ov.cadastro_extras):
-            return True
-    return False
+    return _barra_opcional_em_outro_overlay({cb}, set())
 
 
 def _cb_loja_ocupado_postgres(cb: str) -> bool:

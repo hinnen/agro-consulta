@@ -356,11 +356,15 @@ def termo_bate_codigos_produto(
 def canonical_overlay_produto_externo_id(pid: str) -> str:
     """Chave estável do overlay = ``Produto.produto_externo_id`` quando existir."""
     from produtos.catalogo_agro import obter_produto_model
+    from produtos.produto_id_alias_util import produto_por_id_loja
 
     s = str(pid or "").strip()[:64]
     if not s:
         return s
-    p = obter_produto_model(s)
+    # ID ERP e texto quebrado não podem cair no código interno de outro produto.
+    p = produto_por_id_loja(s)
+    if p is None:
+        p = obter_produto_model(s)
     if p is None:
         return s
     pe = str(p.produto_externo_id or "").strip()[:64]

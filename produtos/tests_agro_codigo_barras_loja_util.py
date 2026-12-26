@@ -107,12 +107,8 @@ class CodigoBarrasLojaEanTests(SimpleTestCase):
     def test_ocupacao_considera_codigo_opcional_overlay(self, overlays, variacoes):
         overlays.filter.return_value.exists.return_value = False
         variacoes.filter.return_value.exists.return_value = False
-        overlays.exclude.return_value.only.return_value = [
-            SimpleNamespace(
-                cadastro_extras={
-                    "codigos_barras_opcionais": ["2300000001479"],
-                }
-            )
+        overlays.exclude.return_value.values_list.return_value.iterator.return_value = [
+            (["2300000001479"], None),
         ]
 
         self.assertTrue(_cb_loja_ocupado_overlays("2300000001479"))
