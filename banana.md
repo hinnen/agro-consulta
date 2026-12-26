@@ -1781,6 +1781,8 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 **Entra no corte:** `1eb6cef1f08bdf3552d154984a2d39f14150de80` · pai/base/volta `67e96cc1f070945420c59313214ccbb6badc6566` (**v27.26.333**) · árvore `c38e0fc32572c37c880eff7a0baca05c4e63c955` · `VERSION` **27.26.334**. Arquivos: barra, busca do ID, lista/salvar do Delivery, alias do ID, comando só-lista, testes e `VERSION`. Sem `views.py`, sem tirar a tela antiga, sem merge da `teste`. Script `.\scripts\cutover_loja_2612_save_delivery.ps1` · `-Acao Conferir` não envia. Loja **não** mudou.
 
+**Onde está o corte (26/12):** o commit existe só neste PC, na pasta `D:\projetos\agro-consulta-corte-save-delivery-2612`. O GitHub ainda não tem esse hash. Não foi para a loja. Envio depois, neste mesmo PC, ainda acha o corte. Outro computador não acha.
+
 **Prova local 26/12:** Gestão de Produtos `/produtos/cadastro-erp/` (busca «Digite aqui para buscar produtos…», botão Lista do Delivery): GM0110-10 e GM0110-1, um cadastro cada; salvar HTTP 200 em 103 ms e 100 ms. Lista do Delivery: um card cada; salvar HTTP 200 em 58 ms e 55 ms. Barra local 16 ms. Testes de barra **16/16**. Comando sem `--aplicar` só listou (71 no banco local) e recusa o banco da loja. `manage.py test` do alias não fechou: banco de teste local já existia e a migração limpa quebra. Sem gravar na loja.
 
 **Fora:** troca de ID, estoque `undefined` depois de salvar, os 8 produtos com dois overlays, remoção da tela antiga, push `producao`, deploy.
