@@ -70,6 +70,9 @@ def api_lista_delivery_patch(request):
     pid = str(body.get("produto_id") or body.get("id") or "").strip()[:64]
     if not pid:
         return JsonResponse({"ok": False, "erro": "Produto vazio."}, status=400)
+    from produtos.produto_id_alias_util import chave_overlay_canonica
+
+    pid = chave_overlay_canonica(pid) or pid
     ativo_raw = body.get("ativo", None)
     titulo_raw = body.get("titulo", None)
     ativo = None
@@ -147,6 +150,9 @@ def api_lista_delivery_grupo(request):
     pid = str(request.GET.get("produto_id") or request.GET.get("id") or "").strip()[:64]
     if not pid:
         return JsonResponse({"ok": False, "erro": "Produto vazio."}, status=400)
+    from produtos.produto_id_alias_util import chave_overlay_canonica
+
+    pid = chave_overlay_canonica(pid) or pid
     item = obter_card_delivery(pid)
     if item is None:
         return JsonResponse({"ok": False, "erro": "Não achei este cadastro."}, status=404)

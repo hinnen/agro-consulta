@@ -218,20 +218,32 @@ def mapa_pais_card_global() -> dict[str, str]:
         candidatos.append((ov, d))
         ids.add(pid)
         ids.update(e["produto_id"] for e in d["embalagens"])
-    for ov in ProdutoGestaoOverlayAgro.objects.filter(produto_externo_id__in=ids - ovs.keys()).only(
-        "produto_externo_id", "ativo_exibicao",
-    ):
-        ovs[ov.produto_externo_id] = ov
+    faltando = [x for x in ids if x not in ovs]
+    if faltando:
+        ovs.update(_carregar_overlays(faltando))
     return mapa_pais_overlays_delivery(candidatos, ovs, _carregar_produtos(list(ids)))
 
 
 def _carregar_produtos(pids: list[str]) -> dict[str, Produto]:
     if not pids:
         return {}
-    return {
-        str(p.produto_externo_id): p
-        for p in Produto.objects.filter(produto_externo_id__in=pids)
-    }
+    from produtos.produto_id_alias_util import produtos_e_overlays_por_ids
+
+    produtos, _overlays = produtos_e_overlays_por_ids(pids)
+    return produtos
+
+
+def _carregar_overlays(pids: list[str]) -> dict[str, ProdutoGestaoOverlayAgro]:
+    from produtos.produto_id_alias_util import produtos_e_overlays_por_ids
+
+    _produtos, overlays = produtos_e_overlays_por_ids(pids)
+    return overlays
+
+
+def _chave_gravacao(pid: str) -> str:
+    from produtos.produto_id_alias_util import chave_overlay_canonica
+
+    return chave_overlay_canonica(pid) or _pid(pid)
 
 
 def listar_lista_delivery(
@@ -267,12 +279,15 @@ def listar_lista_delivery(
             )
             rows = chunk_rows
         pids = [_pid(r.get("id")) for r in rows if _pid(r.get("id"))]
-        ovs = {
-            str(o.produto_externo_id): o
-            for o in ProdutoGestaoOverlayAgro.objects.filter(produto_externo_id__in=pids)
-        }
+        ovs = _carregar_overlays(pids)
         produtos = _carregar_produtos(pids)
-        overlays_all = list(ovs.values())
+        vistos_ov = set()
+        overlays_all = []
+        for o in ovs.values():
+            if o.pk in vistos_ov:
+                continue
+            vistos_ov.add(o.pk)
+            overlays_all.append(o)
         parent_of = mapa_pais_card_global()
         extra_ids = set()
         for ov in overlays_all:
@@ -285,8 +300,7 @@ def listar_lista_delivery(
         if extra_ids:
             missing = [x for x in extra_ids if x not in ovs]
             if missing:
-                for o in ProdutoGestaoOverlayAgro.objects.filter(produto_externo_id__in=missing):
-                    ovs[str(o.produto_externo_id)] = o
+                ovs.update(_carregar_overlays(missing))
             miss_pg = [x for x in extra_ids if x not in produtos]
             if miss_pg:
                 produtos.update(_carregar_produtos(miss_pg))
@@ -360,8 +374,7 @@ def listar_lista_delivery(
     ovs = {str(o.produto_externo_id): o for o in ligados}
     missing = [x for x in extra_ids if x not in ovs]
     if missing:
-        for o in ProdutoGestaoOverlayAgro.objects.filter(produto_externo_id__in=missing):
-            ovs[str(o.produto_externo_id)] = o
+        ovs.update(_carregar_overlays(missing))
     produtos = _carregar_produtos(list({*pids, *extra_ids}))
     parent_of = mapa_pais_overlays_delivery(
         [(o, delivery_de_extras(o.cadastro_extras)) for o in ligados], ovs, produtos,
@@ -413,11 +426,12 @@ def listar_lista_delivery(
 def obter_card_delivery(pid: str, pais: dict[str, str] | None = None) -> dict | None:
     pais = mapa_pais_card_global() if pais is None else pais
     pid = pais.get(pid, pid)
-    ovs = {o.produto_externo_id: o for o in ProdutoGestaoOverlayAgro.objects.filter(produto_externo_id=pid)}
+    pid = _chave_gravacao(pid)
+    ovs = _carregar_overlays([pid])
     ov = ovs.get(pid)
     d = delivery_de_extras(ov.cadastro_extras if ov else {})
     ids = {e["produto_id"] for e in embalagens_do_card_delivery(pid, d)} - {pid}
-    ovs.update({o.produto_externo_id: o for o in ProdutoGestaoOverlayAgro.objects.filter(produto_externo_id__in=ids)})
+    ovs.update(_carregar_overlays(list(ids)))
     produtos = _carregar_produtos(list(ids | {pid}))
     pg = produtos.get(pid)
     if pg is None:
@@ -440,7 +454,7 @@ def obter_card_delivery(pid: str, pais: dict[str, str] | None = None) -> dict | 
 
 
 def obter_overlay_para_patch(pid: str) -> ProdutoGestaoOverlayAgro:
-    pid = _pid(pid)
+    pid = _chave_gravacao(pid)
     if not pid:
         raise ValueError("produto_id vazio")
     ov, created = ProdutoGestaoOverlayAgro.objects.get_or_create(produto_externo_id=pid)
@@ -677,13 +691,20 @@ def gravar_delivery_patch(
         removidos = set(_ids_embalagens_irmas(prev, pid)) - set(_ids_embalagens_irmas(merged, pid))
         if removidos:
             # Vínculo antigo em duas mãos não pode recriar a família ao desvincular.
-            for outro in ProdutoGestaoOverlayAgro.objects.filter(produto_externo_id__in=removidos):
+            chaves_irmas = {_chave_gravacao(x) for x in removidos}
+            for outro in ProdutoGestaoOverlayAgro.objects.filter(produto_externo_id__in=chaves_irmas):
                 outro_ex = dict(outro.cadastro_extras or {})
                 outro_d = outro_ex.get("delivery")
                 if not isinstance(outro_d, dict) or not isinstance(outro_d.get("embalagens"), list):
                     continue
                 antigo = outro_d["embalagens"]
-                novo = [e for e in antigo if not isinstance(e, dict) or _pid(e.get("produto_id") or e.get("id")) != pid]
+                from produtos.produto_id_alias_util import aliases_do_produto
+
+                alvos = aliases_do_produto(pid) | {pid}
+                novo = [
+                    e for e in antigo
+                    if not isinstance(e, dict) or _pid(e.get("produto_id") or e.get("id")) not in alvos
+                ]
                 if len(novo) != len(antigo):
                     outro_ex["delivery"] = {**outro_d, "embalagens": novo}
                     outro.cadastro_extras = outro_ex
