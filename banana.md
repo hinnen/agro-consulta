@@ -1787,7 +1787,17 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 **Não entrou na loja.** Envio só com frase e senha na mesma mensagem.
 
-### ✅ CHECKLIST ÚNICO — **23/12** · **FOTO-ID-ERP** · Live v27.26.332
+### Revisão — **26/12** · Gestão de Produtos e Lista do Delivery · só leitura
+
+Pacote do salvar **não** foi alterado. Loja **não** mudou.
+
+**Conferido no PC local:** as duas telas abriram, buscaram, editaram e salvaram sem travar. Gestão ~2,5 s para abrir, busca milho 0,6 s, salvar 105 ms. Delivery ~1,3 s, busca 0,6 s, salvar 64 ms. Estoque do GM0110-10 ficou 0 antes e depois de salvar. Nome e marca do LuckCat continuaram. Busca vazia no Delivery mostrou 0 item.
+
+**Achados, sem correção:** busca `6069`/`6070` acha o LuckCat e também outros produtos cujo código ou barra contém esses números. Custo do GM0110-10 local já estava R$ 0,00. Na primeira página aparece um cadastro com nome quebrado. O aviso de recurso local na porta 19192 não é destas telas.
+
+**Não conferido:** tela da loja, estoque diferente de zero, os 8 produtos com dois overlays (no banco local eles não têm overlay), foto, impressão, leitor, vários PCs, celular.
+
+
 
 | Pacote | Status | Migração |
 | ------ | ------ | -------- |

@@ -2,6 +2,8 @@
 
 **📦 PACOTE PRONTO (26/12 · corte v27.26.334 · CAD-SAVE-BARRA + ID-ERP-DELIVERY):** salvar cadastro não lê foto só para conferir barra. Delivery acha o produto pelo ID ERP e não abre segundo overlay. Corte `1eb6cef1` sobre a loja `67e96cc1`. Sem migrate. ID quebrado **não** entra. Tela antiga **não** entra. Loja continua **v27.26.333**. Ver CHECKLIST ÚNICO.
 
+**Revisão (26/12):** Gestão de Produtos e Lista do Delivery abriram e salvaram no PC local, sem travar. Busca pelo número ERP também lista outros produtos. Sem correção. Loja não mudou. Ver CHECKPOINT.
+
 **🟡 Só no teste (26/12 · tela antiga):** `/produtos/gestao/` manda para a Gestão de Produtos. A página antiga e a lista que só ela usava saíram. Delivery, salvar, facetas e estoque ficam. Separado do pacote do salvar. Loja continua **v27.26.333**. Ver CHECKPOINT.
 
 **✅ Live (23/12 às 11:38:48, São Paulo · v27.26.332 · FOTO-ID-ERP):** `feaabd7d523a6b942d4087e33c14cd8fbf4af241` · Render `dep-dcltpg2jnfac73et280g`. `/healthz` 200, PDV v27.26.332; detalhe, busca e miniatura do GM0110-10 confirmados por GET. Sem gravar foto na loja; sem migração nova. Ver CHECKPOINT.
