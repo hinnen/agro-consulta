@@ -82,10 +82,8 @@ def test_arquivos_e_contratos() -> None:
     check("modal_sub_dicas_4", modal.count("agro-med-sub-tip-panel-") >= 4)
     check("modal_sub_prateleira", 'id="edit-subcategoria-med-prateleira"' in modal)
 
-    gestao = (ROOT / "produtos/templates/produtos/produtos_gestao.html").read_text(encoding="utf-8")
-    check("gestao_abrir_drawer", "function abrirDrawer" in gestao)
-    check("gestao_click_linha", "mainTr.addEventListener('click'" in gestao)
-    check("gestao_edit_try", "abrirDrawerSeguro" in gestao)
+    cadastro = (ROOT / "produtos/templates/produtos/produtos_cadastro_erp.html").read_text(encoding="utf-8")
+    check("cadastro_abre_modal", "abrirModalProduto" in cadastro or "cadastro_erp_panel.js" in cadastro)
 
     med_paths = [
         "produtos/medicamento_vet_taxonomia.py",
@@ -93,7 +91,7 @@ def test_arquivos_e_contratos() -> None:
         "produtos/templates/produtos/_modal_editar_produto_cadastro_erp.inc.html",
         "produtos/tests/test_medicamento_vet_taxonomia.py",
         "produtos/tests/test_med_classificacao_regressao.py",
-        "produtos/templates/produtos/produtos_gestao.html",
+        "produtos/templates/produtos/produtos_cadastro_erp.html",
         "produtos/cadastro_planilha_util.py",
         "produtos/tests_cadastro_planilha_med.py",
         "scripts/verify_classificacao_medicamentos_path.py",

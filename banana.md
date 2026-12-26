@@ -586,6 +586,8 @@ Mesma raiz `48900774` → **mesmo certificado A1 + mesmo CSC**. Cupom segue o **
 
 **Foto do cadastro em produtos antigos (`FOTO-ID-ERP` · 23/12 · ✅ Live v27.26.332):** cadastro e PDV usam a galeria do mesmo overlay Postgres que recebe o salvamento, inclusive quando a busca exibe o ID ERP em vez da chave antiga. Não troca os IDs de venda nem desativa a proteção contra foto realmente desatualizada.
 
+**Tela antiga de cadastro (`CAD-TELA-ANTIGA` · 26/12 · 🟡 só no teste):** `/produtos/gestao/` não mostra mais a página antiga; manda para a Gestão de Produtos. A lista que só essa página usava saiu. Salvar, facetas, ajuste de estoque e Lista do Delivery continuam. Separado do pacote do salvar.
+
 **Salvar cadastro e ID do Delivery (`CAD-SAVE-BARRA` + `ID-ERP-DELIVERY` · 26/12 · 🟡 só no teste):** conferir barra no salvar lê só as barras extras, sem trazer foto. Lista e salvar do Delivery acham o cadastro pelo ID ERP quando a chave gravada é o texto quebrado do ERP. Não troca ID nem apaga venda. A troca definitiva fica no comando `corrigir_id_mensagem_erp`, sem rodar na loja.
 
 **Lista do Delivery (`DELIVERY-PESO-ORDEM` · 23/12 · ✅ Live v27.26.329):** o peso digitado e a ordem dos tamanhos valem na vitrine do celular. Ordem `0` é automática, depois das posições numeradas. A busca distingue o card principal de cada tamanho vinculado e abre a configuração do principal. A aba 11 continua no mesmo cadastro Postgres e preserva a ordem dos tamanhos.
@@ -595,8 +597,8 @@ Mesma raiz `48900774` → **mesmo certificado A1 + mesmo CSC**. Cupom segue o **
 
 | Tela                       | URL / API                                           | Uso                                                  |
 | -------------------------- | --------------------------------------------------- | ---------------------------------------------------- |
-| **Cadastro ERP** (SisVale) | `/produtos/cadastro-erp/`, `api_produtos_cadastro`  | Lista/busca Mongo **sem saldo**; Excel import/export |
-| **GestÃ£o operacional**     | `produtos_gestao.html`, `api_produtos_gestao_lista` | Saldo, facetas, operaÃ§Ã£o loja                        |
+| **Gestão de Produtos** (SisVale) | `/produtos/cadastro-erp/`, `api_produtos_cadastro`  | Tela atual da loja. Lista, edição, estoque e Lista do Delivery |
+| **Tela antiga**     | `/produtos/gestao/` redireciona para a Gestão de Produtos | Só no teste. Salvar, facetas, ajuste de estoque e Delivery continuam |
 
 
 **Excel fase 1:** export com colunas/categorias; import async com histÃ³rico e desfazer; ID oculta; CÃ³digo GM editÃ¡vel; cÃ©lula vazia nÃ£o altera. Colunas: Sub 2–4, Unidade, Modelo, Peso (além das originais). **v18.02 CAD-XLSX-ULT-FORN:** Últ. / 2º / 3º fornecedor (só Excel ↓; Entrada NF Agro; import ignora) — ✅ Live · Renan OK 28/08 · roteiro §9.
@@ -1754,6 +1756,18 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### 🟡 Só no teste — **26/12** · tela antiga de cadastro sai
+
+| Pacote | Status | Migração |
+| ------ | ------ | -------- |
+| Tirar a tela antiga `/produtos/gestao/` | 🟡 só no teste | **Não** |
+
+**O quê:** a página antiga some. Quem abrir `/produtos/gestao/` cai na Gestão de Produtos `/produtos/cadastro-erp/`. Sai o item de menu da consulta antiga. Sai a lista `/api/produtos/gestao/lista/`, que só essa página usava. Continuam salvar, facetas, ajuste de estoque, Lista do Delivery, etiquetas, entrada de nota e PDV.
+
+**Prova local:** a URL antiga abre a Gestão de Produtos. Busca GM0110-10 e GM0110-1 acha um cadastro cada; editar e salvar respondeu. Lista do Delivery abriu, buscou e salvou os dois. Sem gravar na loja.
+
+**Separado** do pacote do salvar leve. Loja continua **v27.26.333**.
+
 ### 🟡 Só no teste — **26/12** · v27.26.337 · salvar cadastro leve + Delivery pelo ID ERP
 
 | Pacote | Status | Migração |
@@ -1764,7 +1778,7 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 **O quê:** no salvar, a barra extra é conferida sem carregar os cerca de 29 MB de fotos. No Delivery, 6069/6070 encontram a ficha e o overlay já gravados, inclusive GM0110-10 e GM0110-1. Venda antiga continua com o texto quebrado até uma troca planejada.
 
-**Prova local:** testes de barra 230 **16/16**. Prova com rollback no Postgres local: ID ERP acha o overlay, não cria o segundo, família do Delivery liga o tamanho, comando sem `--aplicar` não mexe, com `--aplicar` atualiza a venda e não apaga. `manage.py test` completo não fechou: migração limpa do banco de teste local quebra antes (coluna/tabela antiga). Sem tela no Chrome e sem gravar na loja.
+**Prova local:** testes de barra 230 **16/16**. Depois, na Gestão de Produtos (não na tela antiga): GM0110-10 e GM0110-1 acharam um cadastro cada, salvar respondeu, e a Lista do Delivery buscou e salvou os dois. Comando sem `--aplicar` não mexe. `manage.py test` completo não fechou: migração limpa do banco de teste local quebra antes. Sem gravar na loja. Pacote ainda **só no teste**, não marcado pronto.
 
 **Não entrou:** push `producao`, deploy, troca de ID na loja.
 

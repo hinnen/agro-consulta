@@ -203,7 +203,6 @@ def check_runtime() -> None:
             ("resumo", "resumo_financeiro_gerencial"),
             ("rh", "rh_painel"),
             ("rh_funcs", "rh_funcionarios_lista"),
-            ("gestao", "produtos_gestao"),
             ("cadastro", "produtos_cadastro_erp"),
             ("consulta", "consulta_produtos"),
             ("fiado", "fiado_gestao"),

@@ -48,7 +48,7 @@ HOTSPOTS = [
     ("produtos/static/produtos/js/caixa_retiradas_export.js", "caixa_export"),
     ("produtos/static/produtos/js/cadastro_erp_panel.js", "cadastro_erp"),
     ("produtos/templates/produtos/emprestimos_consulta.html", "emprestimos"),
-    ("produtos/templates/produtos/produtos_gestao.html", "gestao"),
+    ("produtos/templates/produtos/produtos_cadastro_erp.html", "gestao"),
     ("produtos/templates/produtos/mobile_ajuste.html", "mobile_ajuste"),
 ]
 

@@ -4,6 +4,8 @@
 
 **✅ Live (23/12 às 11:21:41, São Paulo · v27.26.329 · FOTO-CAD-CONFIRMA + DELIVERY-PESO-ORDEM):** `e873ff13b4e9d932eb89d8f35f7c915a84f41c1c` · Render `dep-dclthgjncjis73bhdcsg`. `/healthz` 200, PDV v27.26.329 e API da vitrine com um card Luckcat: Granel antes de 10kg. Sem migração nova. Smokes e volta no CHECKPOINT.
 
+**🟡 Só no teste (26/12 · tela antiga):** `/produtos/gestao/` manda para a Gestão de Produtos. A página antiga e a lista que só ela usava saíram. Delivery, salvar, facetas e estoque ficam. Separado do pacote do salvar. Loja continua **v27.26.333**. Ver CHECKPOINT.
+
 **🟡 Só no teste (26/12 · v27.26.337 · CAD-SAVE-BARRA + ID-ERP-DELIVERY):** salvar cadastro não lê mais foto/extras inteiros só para conferir barra. Delivery acha o produto pelo ID ERP (ex. 6069/6070) e não cria segundo overlay. ID quebrado da loja ainda não foi trocado; vendas antigas ficam. Comando `corrigir_id_mensagem_erp` só lista, e não grava na loja. Sem migrate. Loja continua **v27.26.333**. Ver CHECKPOINT.
 
 **✅ Live (25/12 às 15:39:32, São Paulo · v27.26.333 · ETQ-VIEWS-SPLIT):** `67e96cc1f070945420c59313214ccbb6badc6566` · Render `dep-dcnbgae1egvs73a9gsi0`. `/healthz` 200, PDV v27.26.333. Sem migrate. Volta: `feaabd7d`. Ver CHECKPOINT.
@@ -312,7 +314,7 @@ Escolha o ramo que mais se aproxima. Leia **na ordem**; pare quando tiver contex
 | -------------------- | ------------------ | ----- |
 | **PDV** — `/consulta/`, `/pdv/checkout/`, carrinho, F8, promo, overlay topbar | `### 4.2` | CHECKPOINT: `PDV`, `F8`, `wizard`, `overlay` |
 | **Cadastro ERP** — `/produtos/cadastro-erp/`, planilha Excel | `### 4.6` (cadastro) | CHECKPOINT: `cadastro`, `ERP`, `planilha`, `busca cadastro` · Excel ↓ fornecedores: **§9** |
-| **Gestão produtos** — `/produtos/gestao/`, overlay, lentidão pós-NF | `### 4.6` (gestão) | CHECKPOINT: `gestão`, `gestao` |
+| **Gestão de Produtos** — `/produtos/cadastro-erp/`. A URL antiga `/produtos/gestao/` redireciona | `### 4.6` (cadastro) | CHECKPOINT: `gestão`, `cadastro`, `gestao` |
 | **NFC-e / cupom fiscal** | `### 4.3` | `docs/NFCE-PRODUCAO.md` se produção SEFAZ |
 | **Vendas / devolução** | `### 4.3` (devolução) + `### 4.4` | CHECKPOINT: `devolução`, `FL-017` |
 | **Clientes / fiado** | `### 4.5` + trecho fiado em `### 4.2` se PDV | CHECKPOINT: `fiado`, `cliente`, `F8` |
