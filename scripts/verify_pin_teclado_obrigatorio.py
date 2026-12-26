@@ -50,7 +50,6 @@ def check_static() -> None:
     print("--- static ---")
     sspin = read("produtos/templates/produtos/_screensaver_pin.html")
     entrada = read("produtos/templates/produtos/entrada_nota.html")
-    gestao = read("produtos/templates/produtos/produtos_gestao.html")
     cad = read("produtos/templates/produtos/produtos_cadastro_erp.html")
     pdv = read("produtos/static/produtos/js/pdv_wizard.js")
     wiz = read("produtos/templates/produtos/pdv_wizard.html")
@@ -90,9 +89,8 @@ def check_static() -> None:
     idx_pin = click_chunk.find("entradaNfePinRegistrarEstoque")
     check(idx_confirm > 0 and idx_pin > idx_confirm, "confirm estoque depois pede PIN no campo")
 
-    check('_screensaver_pin.html' in gestao, "Gestão inclui sspin")
-    check("gmSspinAbrirSeErroPin" in gestao and "function showBan" in gestao, "showBan abre PIN")
     check('_screensaver_pin.html' in cad, "Cadastro ERP inclui sspin")
+    check("gmSspinGestaoLiberado" in read("produtos/templates/produtos/_modal_editar_produto_cadastro_erp.inc.html"), "Gestão de Produtos usa o PIN da sessão")
 
     check("gmSspinAbrirSeErroPin" in pdv and "function showPdvAviso" in pdv, "PDV toast abre PIN")
     check('_screensaver_pin.html' in wiz, "wizard PDV tem sspin")
@@ -248,7 +246,6 @@ def check_runtime() -> None:
         # HTTP pages include sspin markup
         for name, url_name in (
             ("entrada_nota", "entrada_nota"),
-            ("gestao", "produtos_gestao"),
             ("cadastro", "produtos_cadastro_erp"),
         ):
             try:

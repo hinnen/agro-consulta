@@ -51,7 +51,6 @@ def read(rel: str) -> str:
 def check_static() -> None:
     print("--- static ---")
     sspin = read("produtos/templates/produtos/_screensaver_pin.html")
-    gestao = read("produtos/templates/produtos/produtos_gestao.html")
     cad = read("produtos/templates/produtos/produtos_cadastro_erp.html")
     wiz = read("produtos/templates/produtos/pdv_wizard.html")
     consulta = read("produtos/templates/produtos/consulta_produtos.html")
@@ -73,7 +72,6 @@ def check_static() -> None:
     check("limparGestaoOk()" in lock, "abrir descanso limpa a sessão da gestão")
     check("origem" in sspin and "gestao" in sspin, "PIN da gestão avisa o servidor")
 
-    check("sspin_idle_min=5" in gestao and "sspin_gestao=1" in gestao, "gestão lista descanso 5 min")
     check("sspin_idle_min=5" in cad and "sspin_gestao=1" in cad, "cadastro gestão descanso 5 min")
     check("sspin_gestao" not in wiz, "wizard PDV sem folga")
     check("sspin_gestao" not in consulta and "sspin_gestao" not in checkout, "consulta e checkout sem folga")
@@ -91,7 +89,7 @@ def check_static() -> None:
 
     extras = []
     for p in (ROOT / "produtos/templates").rglob("*.html"):
-        if p.name in ("produtos_gestao.html", "produtos_cadastro_erp.html", "_screensaver_pin.html"):
+        if p.name in ("produtos_cadastro_erp.html", "_screensaver_pin.html"):
             continue
         txt = p.read_text(encoding="utf-8", errors="replace")
         if "sspin_gestao" in txt or "sspin_idle_min" in txt:

@@ -132,7 +132,6 @@ def check_runtime() -> None:
             ("promocoes", "promocoes_lista"),
             ("resumo", "resumo_financeiro_gerencial"),
             ("rh", "rh_painel"),
-            ("gestao", "produtos_gestao"),
             ("checkout", "pdv_checkout"),
             ("quem", "relatorios_quem_comprou"),
         ]

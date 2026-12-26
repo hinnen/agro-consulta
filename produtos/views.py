@@ -1171,188 +1171,6 @@ def api_produtos_gestao_facetas(request):
 
 
 @login_required(login_url="/entrar/")
-@require_GET
-def api_produtos_gestao_lista(request):
-    """
-    Lista paginada para gestão operacional: saldos centro/vila (Agro), merge com overlay local.
-    """
-    from produtos.agro_fonte_config import agro_gestao_usa_postgres
-
-    q_raw = str(request.GET.get("q") or "").strip()
-    status_q = str(request.GET.get("status") or "ativos").strip().lower()
-    marca_f = str(request.GET.get("marca") or "").strip()
-    cat_f = str(request.GET.get("categoria") or "").strip()
-    forn_f = str(request.GET.get("fornecedor") or "").strip()
-
-    try:
-        por_pagina = int(request.GET.get("por_pagina") or 40)
-    except ValueError:
-        por_pagina = 40
-    por_pagina = max(10, min(por_pagina, 80))
-
-    try:
-        pagina = int(request.GET.get("pagina") or 1)
-    except ValueError:
-        pagina = 1
-    pagina = max(1, pagina)
-
-    if agro_gestao_usa_postgres():
-        from produtos import catalogo_agro as cat_agro
-        from produtos.agro_fonte_config import agro_estoque_operacional_sem_mongo_erp
-        from produtos.estoque_saldo_agro_util import mapa_saldos_operacionais_agro
-
-        client, db = (None, None)
-        if not agro_estoque_operacional_sem_mongo_erp():
-            client, db = obter_conexao_mongo()
-
-        try:
-            if q_raw:
-                rows_pg = cat_agro.buscar_gestao(
-                    q_raw,
-                    limit=120,
-                    status_q=status_q,
-                    marca=marca_f,
-                    categoria=cat_f,
-                    fornecedor=forn_f,
-                )
-                total = len(rows_pg)
-                skip = (pagina - 1) * por_pagina
-                chunk_rows = rows_pg[skip : skip + por_pagina]
-                has_more = skip + por_pagina < total
-            else:
-                chunk_rows, has_more, total = cat_agro.listar_gestao_paginado(
-                    pagina=pagina,
-                    por_pagina=por_pagina,
-                    status_q=status_q,
-                    marca=marca_f,
-                    categoria=cat_f,
-                    fornecedor=forn_f,
-                )
-            chunk = [cat_agro.row_para_doc_gestao_lista(r) for r in chunk_rows]
-            p_ids = [_pid_doc_produto_gestao(p) for p in chunk if _pid_doc_produto_gestao(p)]
-            saldos = mapa_saldos_operacionais_agro(p_ids, db=db, client=client)
-            ovs = _overlay_mapa_por_ids(p_ids)
-            rows = [
-                _linha_gestao_produto_json(p, saldos, ovs.get(_pid_doc_produto_gestao(p)))
-                for p in chunk
-            ]
-            return JsonResponse(
-                {
-                    "ok": True,
-                    "fonte": "agro_pg",
-                    "modo": "busca" if q_raw else "lista",
-                    "pagina": pagina,
-                    "por_pagina": por_pagina,
-                    "has_more": has_more,
-                    "total": total,
-                    "produtos": rows,
-                }
-            )
-        except Exception as e:
-            logger.warning("api_produtos_gestao_lista (agro_pg): %s", e, exc_info=True)
-            return JsonResponse({"ok": False, "erro": str(e), "produtos": []}, status=500)
-
-    from produtos.agro_fonte_config import agro_catalogo_usa_postgres
-
-    if agro_catalogo_usa_postgres():
-        return JsonResponse(
-            {"ok": False, "erro": "Gestão indisponível (Postgres).", "produtos": []},
-            status=503,
-        )
-
-    client, db = obter_conexao_mongo()
-    if db is None:
-        return JsonResponse({"ok": False, "erro": "Mongo indisponível", "produtos": []}, status=503)
-
-    include_inactive = status_q in ("todos", "inativos")
-
-    try:
-        if q_raw:
-            prods_raw: list = []
-            bal_g = _parse_etiqueta_balanca_ean13_br(q_raw)
-            if bal_g:
-                cod4_g, _ = bal_g
-                p_bal_g = _buscar_produto_por_codigo_interno_balanca(db, client, cod4_g)
-                if p_bal_g:
-                    prods_raw = _merge_produtos_overlay_codigo_consulta(
-                        q_raw, [p_bal_g], db, client
-                    )
-            if not prods_raw:
-                prods_raw = motor_busca_consulta_documentos(
-                    q_raw,
-                    db,
-                    client,
-                    limit=120,
-                    include_inactive=include_inactive,
-                    projection=_GESTAO_LISTA_PROJ,
-                )
-            prods = [
-                _gestao_slim_doc_para_lista(p)
-                for p in prods_raw
-                if _gestao_doc_passa_status(p, status_q)
-                and _gestao_doc_passa_filtros(p, marca_f, cat_f, forn_f)
-            ]
-            total = len(prods)
-            skip = (pagina - 1) * por_pagina
-            chunk = prods[skip : skip + por_pagina]
-            has_more = skip + por_pagina < total
-        else:
-            clauses: list[dict] = []
-            if status_q == "inativos":
-                clauses.append({"CadastroInativo": True})
-            elif status_q != "todos":
-                clauses.append({"CadastroInativo": {"$ne": True}})
-            if marca_f:
-                clauses.append({"Marca": marca_f})
-            if cat_f:
-                clauses.append(
-                    {
-                        "$or": [
-                            {"NomeCategoria": cat_f},
-                            {"Categoria": cat_f},
-                            {"Grupo": cat_f},
-                        ]
-                    }
-                )
-            if forn_f:
-                clauses.append(
-                    {"NomeFornecedor": {"$regex": re.escape(forn_f), "$options": "i"}}
-                )
-            filtro = {"$and": clauses} if len(clauses) > 1 else (clauses[0] if clauses else {})
-            skip = (pagina - 1) * por_pagina
-            cur = (
-                db[client.col_p]
-                .find(filtro, _GESTAO_LISTA_PROJ)
-                .sort("Nome", 1)
-                .skip(skip)
-                .limit(por_pagina + 1)
-            )
-            chunk = list(cur)
-            has_more = len(chunk) > por_pagina
-            chunk = chunk[:por_pagina]
-            total = None
-
-        p_ids = [_pid_doc_produto_gestao(p) for p in chunk]
-        saldos = _mapa_saldos_finais_por_produtos(db, client, p_ids)
-        ovs = _overlay_mapa_por_ids(p_ids)
-        rows = [_linha_gestao_produto_json(p, saldos, ovs.get(_pid_doc_produto_gestao(p))) for p in chunk]
-        return JsonResponse(
-            {
-                "ok": True,
-                "modo": "busca" if q_raw else "lista",
-                "pagina": pagina,
-                "por_pagina": por_pagina,
-                "has_more": has_more,
-                "total": total,
-                "produtos": rows,
-            }
-        )
-    except Exception as e:
-        logger.warning("api_produtos_gestao_lista: %s", e, exc_info=True)
-        return JsonResponse({"ok": False, "erro": str(e), "produtos": []}, status=500)
-
-
-@login_required(login_url="/entrar/")
 @require_POST
 def api_produtos_gestao_ajuste_estoque(request):
     """
@@ -15075,20 +14893,14 @@ def produtos_cadastro_erp_produto_view(request, produto_id: str):
     return render(request, "produtos/produtos_cadastro_erp.html", ctx)
 
 
-@ensure_csrf_cookie
 @login_required(login_url="/entrar/")
 def produtos_gestao_view(request):
-    """Gestão operacional de produtos (espelho Mongo + overlay local + ajuste estoque Agro)."""
-    emp = Empresa.objects.first()
-    return render(
-        request,
-        "produtos/produtos_gestao.html",
-        {
-            "empresa_nome": getattr(emp, "nome_fantasia", None) or getattr(emp, "razao_social", None) or "",
-            "usuario_label": (getattr(request.user, "email", None) or request.user.get_username() or str(request.user.pk))[:120],
-            "cadastro_produto_erp_sync_habilitado": agro_cadastro_produto_erp_sync_habilitado(),
-        },
-    )
+    """Tela antiga. Quem abrir cai na Gestão de Produtos."""
+    destino = reverse("produtos_cadastro_erp")
+    qs = request.META.get("QUERY_STRING") or ""
+    if qs:
+        destino = f"{destino}?{qs}"
+    return redirect(destino)
 
 
 # --- Etiquetas: código movido para produtos/views_etiquetas.py (reexportado
