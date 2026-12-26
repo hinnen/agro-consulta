@@ -107,7 +107,7 @@ class CodigoBarrasLojaEanTests(SimpleTestCase):
     def test_ocupacao_considera_codigo_opcional_overlay(self, overlays, variacoes):
         overlays.filter.return_value.exists.return_value = False
         variacoes.filter.return_value.exists.return_value = False
-        overlays.exclude.return_value.values_list.return_value.iterator.return_value = [
+        overlays.exclude.return_value.values_list.return_value = [
             (["2300000001479"], None),
         ]
 

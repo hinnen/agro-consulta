@@ -259,7 +259,7 @@ def _barra_opcional_em_outro_overlay(cbs: set[str], excluir_pids: set[str]) -> b
     fatias = qs.values_list(
         "cadastro_extras__codigos_barras_opcionais",
         "cadastro_extras__codigos_barras_alternativos",
-    ).iterator(chunk_size=400)
+    )
     for opcionais, alternativos in fatias:
         extras = {}
         if opcionais not in (None, "", [], {}):

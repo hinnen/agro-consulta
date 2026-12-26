@@ -23,7 +23,7 @@ def _banco_parece_loja() -> bool:
 
 
 def _candidatos():
-    for p in Produto.objects.exclude(erp_produto_id="").order_by("pk").iterator(chunk_size=200):
+    for p in Produto.objects.exclude(erp_produto_id="").order_by("pk"):
         atual = str(p.produto_externo_id or "").strip()
         erp = str(p.erp_produto_id or "").strip()[:64]
         if not atual or not erp or _id_produto_planilha_valido(atual):
@@ -108,7 +108,10 @@ class Command(BaseCommand):
             self._trocar_embalagens(atual, erp)
 
     def _trocar_embalagens(self, atual: str, erp: str) -> None:
-        for ov in ProdutoGestaoOverlayAgro.objects.exclude(cadastro_extras={}).iterator(chunk_size=100):
+        ovs = ProdutoGestaoOverlayAgro.objects.filter(
+            cadastro_extras__delivery__has_key="embalagens"
+        ).only("pk", "cadastro_extras")
+        for ov in ovs:
             ex = ov.cadastro_extras if isinstance(ov.cadastro_extras, dict) else None
             if not ex:
                 continue
