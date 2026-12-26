@@ -588,7 +588,7 @@ Mesma raiz `48900774` → **mesmo certificado A1 + mesmo CSC**. Cupom segue o **
 
 **Tela antiga de cadastro (`CAD-TELA-ANTIGA` · 26/12 · 🟡 só no teste):** `/produtos/gestao/` não mostra mais a página antiga; manda para a Gestão de Produtos. A lista que só essa página usava saiu. Salvar, facetas, ajuste de estoque e Lista do Delivery continuam. Separado do pacote do salvar.
 
-**Salvar cadastro e ID do Delivery (`CAD-SAVE-BARRA` + `ID-ERP-DELIVERY` · 26/12 · 🟡 só no teste):** conferir barra no salvar lê só as barras extras, sem trazer foto. Lista e salvar do Delivery acham o cadastro pelo ID ERP quando a chave gravada é o texto quebrado do ERP. Não troca ID nem apaga venda. A troca definitiva fica no comando `corrigir_id_mensagem_erp`, sem rodar na loja.
+**Salvar cadastro e ID do Delivery (`CAD-SAVE-BARRA` + `ID-ERP-DELIVERY` · 26/12 · 🟢 pronto para envio):** conferir barra no salvar lê só as barras extras, sem trazer foto. Lista e salvar do Delivery acham o cadastro pelo ID ERP quando a chave gravada é o texto quebrado do ERP. Não troca ID nem apaga venda. A troca definitiva fica no comando `corrigir_id_mensagem_erp`, sem rodar na loja. Corte isolado `1eb6cef1` · loja ainda **v27.26.333**.
 
 **Lista do Delivery (`DELIVERY-PESO-ORDEM` · 23/12 · ✅ Live v27.26.329):** o peso digitado e a ordem dos tamanhos valem na vitrine do celular. Ordem `0` é automática, depois das posições numeradas. A busca distingue o card principal de cada tamanho vinculado e abre a configuração do principal. A aba 11 continua no mesmo cadastro Postgres e preserva a ordem dos tamanhos.
 
@@ -1768,19 +1768,24 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 **Separado** do pacote do salvar leve. Loja continua **v27.26.333**.
 
-### 🟡 Só no teste — **26/12** · v27.26.337 · salvar cadastro leve + Delivery pelo ID ERP
+### 🟢 CHECKLIST ÚNICO — **26/12** · **CAD-SAVE-BARRA + ID-ERP-DELIVERY** · pronto para envio à produção
 
 | Pacote | Status | Migração |
 | ------ | ------ | -------- |
-| Conferir barra no salvar sem ler foto | 🟡 só no teste | **Não** |
-| Delivery acha produto pelo ID ERP e não abre segundo overlay | 🟡 só no teste | **Não** |
-| Trocar ID quebrado (`PRODUTO ALTERADO…`) pelo número ERP | preparado, **não rodado na loja** | dado, depois |
+| Conferir barra no salvar sem ler foto | 🟢 **pronto para envio** · corte **v27.26.334** | **Não** |
+| Delivery acha produto pelo ID ERP e não abre segundo overlay | 🟢 **pronto para envio** | **Não** |
+| Trocar ID quebrado (`PRODUTO ALTERADO…`) pelo número ERP | **fora** · não rodado | dado, depois |
+| Tirar a tela antiga `/produtos/gestao/` | **fora** · continua só no teste | **Não** |
 
-**O quê:** no salvar, a barra extra é conferida sem carregar os cerca de 29 MB de fotos. No Delivery, 6069/6070 encontram a ficha e o overlay já gravados, inclusive GM0110-10 e GM0110-1. Venda antiga continua com o texto quebrado até uma troca planejada.
+**O quê:** no salvar da Gestão de Produtos, a barra extra é conferida sem carregar foto. No Delivery, 6069/6070 encontram a ficha e o overlay já gravados, inclusive GM0110-10 e GM0110-1, sem criar segundo overlay. Venda antiga continua com o texto quebrado. ID da loja **não** é trocado.
 
-**Prova local:** testes de barra 230 **16/16**. Depois, na Gestão de Produtos (não na tela antiga): GM0110-10 e GM0110-1 acharam um cadastro cada, salvar respondeu, e a Lista do Delivery buscou e salvou os dois. Comando sem `--aplicar` não mexe. `manage.py test` completo não fechou: migração limpa do banco de teste local quebra antes. Sem gravar na loja. Pacote ainda **só no teste**, não marcado pronto.
+**Entra no corte:** `1eb6cef1f08bdf3552d154984a2d39f14150de80` · pai/base/volta `67e96cc1f070945420c59313214ccbb6badc6566` (**v27.26.333**) · árvore `c38e0fc32572c37c880eff7a0baca05c4e63c955` · `VERSION` **27.26.334**. Arquivos: barra, busca do ID, lista/salvar do Delivery, alias do ID, comando só-lista, testes e `VERSION`. Sem `views.py`, sem tirar a tela antiga, sem merge da `teste`. Script `.\scripts\cutover_loja_2612_save_delivery.ps1` · `-Acao Conferir` não envia. Loja **não** mudou.
 
-**Não entrou:** push `producao`, deploy, troca de ID na loja.
+**Prova local 26/12:** Gestão de Produtos `/produtos/cadastro-erp/` (busca «Digite aqui para buscar produtos…», botão Lista do Delivery): GM0110-10 e GM0110-1, um cadastro cada; salvar HTTP 200 em 103 ms e 100 ms. Lista do Delivery: um card cada; salvar HTTP 200 em 58 ms e 55 ms. Barra local 16 ms. Testes de barra **16/16**. Comando sem `--aplicar` só listou (71 no banco local) e recusa o banco da loja. `manage.py test` do alias não fechou: banco de teste local já existia e a migração limpa quebra. Sem gravar na loja.
+
+**Fora:** troca de ID, estoque `undefined` depois de salvar, os 8 produtos com dois overlays, remoção da tela antiga, push `producao`, deploy.
+
+**Não entrou na loja.** Envio só com frase e senha na mesma mensagem.
 
 ### ✅ CHECKLIST ÚNICO — **23/12** · **FOTO-ID-ERP** · Live v27.26.332
 
