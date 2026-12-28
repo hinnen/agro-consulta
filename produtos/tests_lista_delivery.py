@@ -80,6 +80,21 @@ class ListaDeliveryLinhaTests(SimpleTestCase):
 
 
 class ListaDeliveryListarTests(SimpleTestCase):
+    def setUp(self):
+        ident = lambda s: str(s or "").strip()[:64]
+        self._alias = patch("produtos.lista_delivery_util.id_card_delivery", side_effect=ident)
+        self._alias_cat = patch("produtos.catalogo_delivery_util.id_card_delivery", side_effect=ident)
+        self._aliases = patch(
+            "produtos.produto_id_alias_util.aliases_do_produto",
+            side_effect=lambda s: {ident(s)} if ident(s) else set(),
+        )
+        self._alias.start()
+        self._alias_cat.start()
+        self._aliases.start()
+        self.addCleanup(self._alias.stop)
+        self.addCleanup(self._alias_cat.stop)
+        self.addCleanup(self._aliases.stop)
+
     def test_busca_usa_motor_gestao(self):
         from produtos import lista_delivery_util as u
 
@@ -97,6 +112,8 @@ class ListaDeliveryListarTests(SimpleTestCase):
         with patch(
             "produtos.catalogo_agro.buscar_gestao", return_value=[fake_row]
         ), patch.object(u, "mapa_pais_card_global", return_value={}), patch.object(ProdutoGestaoOverlayAgro.objects, "filter", return_value=_QS().filter()), patch.object(
+            u, "_carregar_overlays", return_value={"AGRO-1": ov}
+        ), patch.object(
             u, "_carregar_produtos", return_value={}
         ), patch.object(u, "_cats_map", return_value={}), patch.object(
             u, "mapa_saldos_operacionais_agro", return_value={"AGRO-1": {"saldo_centro": 1, "saldo_vila": 0}}
@@ -170,7 +187,9 @@ class ListaDeliveryListarTests(SimpleTestCase):
         qs.first.return_value = None
         with patch.object(u, "obter_overlay_para_patch", return_value=ov), patch.object(
             Produto.objects, "filter", return_value=qs
-        ), patch.object(u, "_cats_map", return_value={}):
+        ), patch.object(ProdutoGestaoOverlayAgro.objects, "filter", return_value=qs), patch.object(
+            u, "_cats_map", return_value={}
+        ):
             u.gravar_delivery_patch("D1", embalagens=[{"produto_id": "D1"}, {"produto_id": "D2", "rotulo": "1 kg"}])
         embs = ov.cadastro_extras["delivery"]["embalagens"]
         self.assertEqual(embs, [{"produto_id": "D2", "rotulo": "1 kg"}])
@@ -195,7 +214,9 @@ class ListaDeliveryListarTests(SimpleTestCase):
         qs.first.return_value = None
         with patch.object(u, "obter_overlay_para_patch", return_value=ov), patch.object(
             Produto.objects, "filter", return_value=qs
-        ), patch.object(u, "_cats_map", return_value={}):
+        ), patch.object(ProdutoGestaoOverlayAgro.objects, "filter", return_value=qs), patch.object(
+            u, "_cats_map", return_value={}
+        ):
             u.gravar_delivery_patch("D1", embalagens=[{"produto_id": "D2", "rotulo": "1 kg"}])
         self.assertEqual(ov.nome, "Racao Golden Adulto 15kg")
         self.assertEqual(ov.cadastro_extras["delivery"]["titulo"], "Golden Adulto")

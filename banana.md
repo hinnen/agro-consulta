@@ -592,6 +592,8 @@ Mesma raiz `48900774` → **mesmo certificado A1 + mesmo CSC**. Cupom segue o **
 
 **Lista do Delivery (`DELIVERY-PESO-ORDEM` · 23/12 · ✅ Live v27.26.329):** o peso digitado e a ordem dos tamanhos valem na vitrine do celular. Ordem `0` é automática, depois das posições numeradas. A busca distingue o card principal de cada tamanho vinculado e abre a configuração do principal. A aba 11 continua no mesmo cadastro Postgres e preserva a ordem dos tamanhos.
 
+**Delivery — mesmo produto com dois IDs (`DELIVERY-ID-ALIAS` · 28/12 · 🟡 só no teste):** na Lista, no vínculo e na vitrine, o número ERP e o texto quebrado da ficha contam como o mesmo produto. GM0110-10 e GM0110-1 deixam de aparecer cada um como tamanho do outro. Salvar vínculo tira o apontamento de volta. Linha presa mostra **Desvincular deste card**. Busca da Lista esconde inativo. Não troca o ID gravado. Título «Fato Filhote» fica para o Renan ajustar no card. Loja ainda **v27.26.335**.
+
 **Duas telas â€” nÃ£o confundir:**
 
 

@@ -281,7 +281,7 @@
       if (it.cadastro_inativo) badges += '<span class="inline-flex min-h-[28px] items-center px-2 rounded bg-red-100 text-red-800 text-xs font-bold">Cadastro inativo</span>';
       var btn = "inline-flex items-center justify-center min-h-[44px] w-full px-3 rounded-lg text-sm font-bold";
       return (
-        '<article class="rounded-xl border border-slate-200 bg-white p-3 shadow-sm grid grid-cols-1 md:grid-cols-2 gap-4 items-start" data-id="' + esc(it.id) + '">' +
+        '<article class="rounded-xl border border-slate-200 bg-white p-3 shadow-sm grid grid-cols-1 md:grid-cols-2 gap-4 items-start" data-id="' + esc(it.id) + '" data-codigo="' + esc(it.codigo) + '">' +
         '<div class="flex gap-3 min-w-0">' +
         foto +
         '<div class="min-w-0 flex-1">' +
@@ -300,7 +300,9 @@
         '<button type="button" data-act="cfg" class="' + btn + ' border border-orange-400 bg-orange-50 text-orange-900">' +
         (it.some_da_lista ? "Configurar card principal" : "Configurar Delivery") + '</button>' +
         '<a href="' + esc(it.url_cadastro) + '" class="' + btn + ' border border-blue-300 bg-blue-50 text-blue-800">Abrir cadastro</a>' +
-        (it.some_da_lista ? "" : '<button type="button" data-act="grupo" class="' + btn + ' border border-emerald-800 bg-emerald-600 text-white">Vincular tamanhos</button>') +
+        (it.some_da_lista
+          ? '<button type="button" data-act="desvincular" data-pai="' + esc(it.card_pai_id) + '" class="' + btn + ' border border-orange-400 bg-white text-orange-900">Desvincular deste card</button>'
+          : '<button type="button" data-act="grupo" class="' + btn + ' border border-emerald-800 bg-emerald-600 text-white">Vincular tamanhos</button>') +
         "</div></div></article>"
       );
     }
@@ -500,6 +502,7 @@
       }
       if (act === "grupo") abrirEditorTamanhos(id);
       if (act === "cfg") abrirCfg(id);
+      if (act === "desvincular") desvincularDoCard(id, btn.getAttribute("data-pai") || "", art.getAttribute("data-codigo") || "");
     });
     var ajudaTxt = {
       lista: {
@@ -605,6 +608,27 @@
         var titulo = t.nome || t.rotulo || t.produto_id;
         return linhaEmbHtml(t.produto_id, titulo, t.codigo, t.rotulo_vinculo, t.nome, true);
       }).join("");
+    }
+
+    function desvincularDoCard(id, pai, codigo) {
+      if (!pai) { alert("Não achei o card principal."); return; }
+      if (!confirm("Tirar este produto do card principal? Ele volta a poder ser vinculado.")) return;
+      fetch("/api/produtos/gestao/delivery/grupo/?produto_id=" + encodeURIComponent(pai), { credentials: "same-origin" })
+        .then(respostaApi)
+        .then(function (d) {
+          var item = d.item || {};
+          var fica = (item.tamanhos || []).filter(function (t) {
+            if (!t || !t.id || String(t.id) === String(item.id)) return false;
+            if (String(t.id) === String(id)) return false;
+            if (codigo && String(t.codigo || "") === String(codigo)) return false;
+            return true;
+          }).map(function (t) {
+            return { produto_id: t.id, rotulo: t.rotulo_vinculo || "" };
+          });
+          return patch(item.id || pai, { embalagens: fica });
+        })
+        .then(load)
+        .catch(function (e) { alert(e.message); });
     }
 
     function abrirEditorTamanhos(id) {

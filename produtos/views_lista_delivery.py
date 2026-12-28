@@ -39,12 +39,8 @@ def api_lista_delivery(request):
     from produtos.cadastro_filtros_util import parse_filtros_cadastro
 
     filtros = parse_filtros_cadastro(request)
-    somente_ativos = str(request.GET.get("somente_ativos") or "").strip().lower() in (
-        "1",
-        "true",
-        "sim",
-        "on",
-    )
+    # A Lista esconde inativo na busca. O parâmetro antigo continua aceito e não reabre inativo.
+    somente_ativos = True
     try:
         data = listar_lista_delivery(
             q=q,
@@ -116,8 +112,10 @@ def api_lista_delivery_patch(request):
                     status=409,
                 )
             if embalagens is not None:
+                from produtos.catalogo_delivery_util import id_card_delivery
+
                 ids = {
-                    str(e.get("produto_id") or e.get("id") or "").strip()[:64]
+                    id_card_delivery(e.get("produto_id") or e.get("id") or "")
                     for e in embalagens if isinstance(e, dict)
                 } - {"", pid}
                 if len(ids) > 5:
