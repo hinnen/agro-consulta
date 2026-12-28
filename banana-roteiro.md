@@ -1,6 +1,6 @@
 # BANANA ROTEIRO — ler isto **antes** do `banana.md`
 
-**🟡 SÓ NO TESTE (28/12 · Delivery GM0110):** a Lista, o vínculo e a vitrine tratam o número ERP e o texto quebrado como o mesmo produto. GM0110-10 e GM0110-1 deixam de se apontar um para o outro. A linha presa ganha Desvincular. A busca esconde inativo. Título «Fato Filhote» não foi mexido. Loja continua **v27.26.335**. Ver CHECKPOINT.
+**🟢 PRONTO PARA ENVIO (28/12 · Delivery GM0110):** corte `4ed1140c` em cima da loja `2eb45c72`, só esta correção, **v27.26.336**. Ainda não subiu. Volta `8b23fc91` armada só neste PC. Loja continua **v27.26.335**. Ver CHECKLIST ÚNICO.
 
 **✅ NO AR (28/12 · v27.26.335 · cadastro):** loja em `2eb45c72`, Render Live às 07:46:58 BRT. Subiu o salvar sem ler foto, o Delivery pelo ID ERP e a saída da tela antiga (`/produtos/gestao/` cai na Gestão de Produtos). Sem migrate. Sem troca de ID. `/healthz` 200 e PDV v27.26.335 conferidos. Volta `53a31b67` (v27.26.333) só neste PC, não usada. Ver CHECKLIST ÚNICO.
 

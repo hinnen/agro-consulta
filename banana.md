@@ -592,7 +592,7 @@ Mesma raiz `48900774` → **mesmo certificado A1 + mesmo CSC**. Cupom segue o **
 
 **Lista do Delivery (`DELIVERY-PESO-ORDEM` · 23/12 · ✅ Live v27.26.329):** o peso digitado e a ordem dos tamanhos valem na vitrine do celular. Ordem `0` é automática, depois das posições numeradas. A busca distingue o card principal de cada tamanho vinculado e abre a configuração do principal. A aba 11 continua no mesmo cadastro Postgres e preserva a ordem dos tamanhos.
 
-**Delivery — mesmo produto com dois IDs (`DELIVERY-ID-ALIAS` · 28/12 · 🟡 só no teste):** na Lista, no vínculo e na vitrine, o número ERP e o texto quebrado da ficha contam como o mesmo produto. GM0110-10 e GM0110-1 deixam de aparecer cada um como tamanho do outro. Salvar vínculo tira o apontamento de volta. Linha presa mostra **Desvincular deste card**. Busca da Lista esconde inativo. Não troca o ID gravado. Título «Fato Filhote» fica para o Renan ajustar no card. Loja ainda **v27.26.335**.
+**Delivery — mesmo produto com dois IDs (`DELIVERY-ID-ALIAS` · 28/12 · 🟢 pronto para envio):** corte isolado `4ed1140c` sobre a loja `2eb45c72`, **v27.26.336**. Lista, vínculo e vitrine juntam o número ERP e o texto quebrado. Busca esconde inativo. Não troca ID. Loja ainda **v27.26.335**. Ver CHECKLIST ÚNICO.
 
 **Duas telas â€” nÃ£o confundir:**
 
@@ -1758,18 +1758,26 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 🟡 CHECKLIST — **28/12** · **DELIVERY-ID-ALIAS** · só no teste
+### 🟢 CHECKLIST ÚNICO — **28/12** · **DELIVERY-ID-ALIAS** · pronto para envio à produção
+
+**Pedido:** Renan às 16:14 BRT pediu deixar pronta a correção e pôr no checklist único. Passo 2. Loja **não** sobe sem frase e senha na mesma mensagem.
 
 | Pacote | Status | Migração |
 | ------ | ------ | -------- |
-| Lista, vínculo e vitrine juntam número ERP e texto quebrado | 🟡 **só no teste** | **Não** |
-| Salvar vínculo não deixa os dois lados apontando | 🟡 **só no teste** | **Não** |
-| Linha presa mostra Desvincular deste card | 🟡 **só no teste** | **Não** |
-| Busca da Lista esconde inativo | 🟡 **só no teste** | **Não** |
+| Lista, vínculo e vitrine juntam número ERP e texto quebrado | 🟢 **pronto para envio** | **Não** |
+| Salvar vínculo não deixa os dois lados apontando | 🟢 **pronto para envio** | **Não** |
+| Linha presa mostra Desvincular deste card | 🟢 **pronto para envio** | **Não** |
+| Busca da Lista esconde inativo | 🟢 **pronto para envio** | **Não** |
 
-**Prova no PC:** overlay temporário local no formato da loja (6069/6070 cruzados). Busca `gm0110` não listou o inativo GM0110-20. Os dois LuckCat não ficaram os dois presos: GM0110-10 ficou card e GM0110-1 tamanho, com Desvincular. Vitrine local mostrou um card com os dois preços, 15 e 130. Salvar o vínculo limpou o lado contrário. PDV 200. Overlay temporário apagado. Testes simples da lista 14/14. Teste com banco de teste não rodou: falta coluna `exibir_pdv`. Sem gravar na loja. Sem push `producao`.
+**Entra no corte:** `4ed1140c5e3e2baf105ae650a5c62a12fe620f87` · pai/base/volta da loja `2eb45c723321c5f2b76f820544bc746459710848` (**v27.26.335**) · árvore `626a21ef05e0098e1064e206df0503f8f07ba0af` · `VERSION` **27.26.336**. Só os 5 arquivos da correção e `VERSION`. Sem migração, sem troca de ID, sem o resto da `teste`.
 
-**Fora:** título «Fato Filhote» (Renan ajusta no card, ou pede para o sistema corrigir). Troca do ID da ficha. Loja.
+**Onde está:** o corte e a volta `8b23fc917aaee9d08c943abe862b92c211bdcedf` (árvore da loja atual, PDV **v27.26.335**) ficam **só neste PC**. Pasta `D:\projetos\agro-consulta-corte-delivery-gm0110-2812`. Script `.\scripts\cutover_loja_2812_delivery_gm0110.ps1` · `-Acao Conferir` deu `CONFERIR_OK` e não enviou. `-Acao Enviar` só com frase e senha. `-Acao Voltar` só com nova autorização.
+
+**Prova no PC, código do corte:** overlay temporário local no formato da loja. Busca `gm0110` não listou o inativo GM0110-20. GM0110-10 ficou card com os tamanhos 10 kg e 1 kg; GM0110-1 ficou tamanho desse card. A tela da Lista abriu e traz Desvincular deste card. Leitura da vitrine: um card, preços 130 e 15. PDV 200 **v27.26.336**. Overlay temporário apagado. Testes simples 14/14. Sem gravar na loja. Sem push `producao`.
+
+**Não conferido:** tela da loja, celular da loja, salvar o vínculo de novo nesta preparação, Chrome visual, vários PCs. Catálogo local não está publicado, então a vitrine do celular não abriu neste PC.
+
+**Fora:** título «Fato Filhote». Troca do ID da ficha. Resto da `teste`.
 
 ### ✅ CHECKLIST ÚNICO — **26/12** · **CAD-TELA-ANTIGA** · **v27.26.335 no ar / Live**
 
