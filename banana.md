@@ -586,9 +586,9 @@ Mesma raiz `48900774` → **mesmo certificado A1 + mesmo CSC**. Cupom segue o **
 
 **Foto do cadastro em produtos antigos (`FOTO-ID-ERP` · 23/12 · ✅ Live v27.26.332):** cadastro e PDV usam a galeria do mesmo overlay Postgres que recebe o salvamento, inclusive quando a busca exibe o ID ERP em vez da chave antiga. Não troca os IDs de venda nem desativa a proteção contra foto realmente desatualizada.
 
-**Tela antiga de cadastro (`CAD-TELA-ANTIGA` · 26/12 · 🟢 pronto para envio):** `/produtos/gestao/` não mostra mais a página antiga; manda para a Gestão de Produtos. A lista que só essa página usava saiu. Salvar, facetas, ajuste de estoque e Lista do Delivery continuam. Corte `2eb45c72` em cima de `1eb6cef1`. Esse corte junta as duas correções e a tela antiga. O corte `1eb6cef1` continua pronto e separado, sem a tela antiga.
+**Tela antiga de cadastro (`CAD-TELA-ANTIGA` · 26/12 · ✅ Live v27.26.335 · 28/12 07:46 BRT):** `/produtos/gestao/` não mostra mais a página antiga; manda para a Gestão de Produtos. A lista que só essa página usava saiu. Salvar, facetas, ajuste de estoque e Lista do Delivery continuam. Subiu no corte `2eb45c72`, junto com as duas correções.
 
-**Salvar cadastro e ID do Delivery (`CAD-SAVE-BARRA` + `ID-ERP-DELIVERY` · 26/12 · 🟢 pronto para envio):** conferir barra no salvar lê só as barras extras, sem trazer foto. Lista e salvar do Delivery acham o cadastro pelo ID ERP quando a chave gravada é o texto quebrado do ERP. Não troca ID nem apaga venda. A troca definitiva fica no comando `corrigir_id_mensagem_erp`, sem rodar na loja. Corte isolado `1eb6cef1` · loja ainda **v27.26.333**.
+**Salvar cadastro e ID do Delivery (`CAD-SAVE-BARRA` + `ID-ERP-DELIVERY` · 26/12 · ✅ Live v27.26.335 · 28/12 07:46 BRT):** conferir barra no salvar lê só as barras extras, sem trazer foto. Lista e salvar do Delivery acham o cadastro pelo ID ERP quando a chave gravada é o texto quebrado do ERP. Não troca ID nem apaga venda. A troca definitiva fica no comando `corrigir_id_mensagem_erp`, que **não** foi rodado na loja.
 
 **Lista do Delivery (`DELIVERY-PESO-ORDEM` · 23/12 · ✅ Live v27.26.329):** o peso digitado e a ordem dos tamanhos valem na vitrine do celular. Ordem `0` é automática, depois das posições numeradas. A busca distingue o card principal de cada tamanho vinculado e abre a configuração do principal. A aba 11 continua no mesmo cadastro Postgres e preserva a ordem dos tamanhos.
 
@@ -598,7 +598,7 @@ Mesma raiz `48900774` → **mesmo certificado A1 + mesmo CSC**. Cupom segue o **
 | Tela                       | URL / API                                           | Uso                                                  |
 | -------------------------- | --------------------------------------------------- | ---------------------------------------------------- |
 | **Gestão de Produtos** (SisVale) | `/produtos/cadastro-erp/`, `api_produtos_cadastro`  | Tela atual da loja. Lista, edição, estoque e Lista do Delivery |
-| **Tela antiga**     | `/produtos/gestao/` redireciona para a Gestão de Produtos | Pronto para envio no corte `2eb45c72`. Ainda não está na loja |
+| **Tela antiga**     | `/produtos/gestao/` redireciona para a Gestão de Produtos | Live v27.26.335 (28/12). A página antiga não existe mais |
 
 
 **Excel fase 1:** export com colunas/categorias; import async com histÃ³rico e desfazer; ID oculta; CÃ³digo GM editÃ¡vel; cÃ©lula vazia nÃ£o altera. Colunas: Sub 2–4, Unidade, Modelo, Peso (além das originais). **v18.02 CAD-XLSX-ULT-FORN:** Últ. / 2º / 3º fornecedor (só Excel ↓; Entrada NF Agro; import ignora) — ✅ Live · Renan OK 28/08 · roteiro §9.
@@ -1756,12 +1756,18 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 🟢 CHECKLIST ÚNICO — **26/12** · **CAD-TELA-ANTIGA** · pronto para envio à produção
+### ✅ CHECKLIST ÚNICO — **26/12** · **CAD-TELA-ANTIGA** · **v27.26.335 no ar / Live**
+
+**No ar (28/12):** Renan autorizou com frase e senha às 07:40 BRT. `producao` = `2eb45c723321c5f2b76f820544bc746459710848` (antes `67e96cc1`). Render [`dep-dcp3rglckfvc73ap67q0`](https://dashboard.render.com/web/srv-d6rhp8ua2pns73aht0eg/deploys/dep-dcp3rglckfvc73ap67q0) **Live 28/12 às 07:46:58 BRT**. Sem migração. Volta não foi usada; continua pronta só neste PC: `53a31b67` (PDV v27.26.333), `-Acao Voltar`, só com nova autorização.
+
+**Conferido antes de enviar:** `CONFERIR_OK`; 21 arquivos, nenhum de migração, modelo, configuração ou Electron; nenhuma tela do PDV chama a lista removida. Código do corte no PC contra o banco local: `manage.py check` sem erro; PDV 200 v27.26.335 sem erro de template; início, Gestão de Produtos e Delivery 200; `/produtos/gestao/` 302 para a Gestão; lista antiga 404; facetas 200.
+
+**Conferido na loja depois, só leitura e sem login:** `/healthz` 200; PDV 200 **v27.26.335**; lista antiga 404; `/produtos/gestao/`, Gestão de Produtos, Delivery e facetas 302 para o login (rotas existem). **Não** conferido na loja: tela logada da Gestão e do Delivery, salvar, foto, impressão, leitor, vários PCs, celular. Nenhum produto da loja foi salvo. Nenhum ID foi trocado.
 
 | Pacote | Status | Migração |
 | ------ | ------ | -------- |
-| Tirar a tela antiga `/produtos/gestao/` | 🟢 **pronto para envio** · corte **v27.26.335** | **Não** |
-| Duas correções do salvar e do Delivery | entram neste corte, porque ele fica em cima de `1eb6cef1` | **Não** |
+| Tirar a tela antiga `/produtos/gestao/` | ✅ **Live v27.26.335** | **Não** |
+| Duas correções do salvar e do Delivery | ✅ **Live v27.26.335** (commit `1eb6cef1`, pai do corte) | **Não** |
 
 **O quê:** a página antiga some. Quem abrir `/produtos/gestao/` cai na Gestão de Produtos `/produtos/cadastro-erp/`. Sai o item de menu da consulta antiga. Sai a lista `/api/produtos/gestao/lista/`, que só essa página usava. Continuam salvar, facetas, ajuste de estoque, Lista do Delivery, etiquetas, entrada de nota e PDV.
 
@@ -1769,9 +1775,9 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 **Junta os dois:** um envio só do corte `2eb45c72` leva o salvar leve, o Delivery pelo ID ERP e a tela antiga. O commit do meio `1eb6cef1` vai junto, porque é o pai. Não mandar a `teste` inteira.
 
-**Onde está:** `2eb45c72`, `1eb6cef1` e a volta `53a31b67` existem só neste PC. O GitHub não tem esses hashes. Pastas: `D:\projetos\agro-consulta-corte-tela-antiga-2612` e `D:\projetos\agro-consulta-corte-save-delivery-2612`.
+**Onde está:** `2eb45c72` e `1eb6cef1` estão no GitHub (`producao`) desde 28/12. A volta `53a31b67` existe só neste PC. Pastas: `D:\projetos\agro-consulta-corte-tela-antiga-2612` e `D:\projetos\agro-consulta-corte-save-delivery-2612`.
 
-**Ordem do envio, só depois da frase e da senha, e com as vendas pausadas:**
+**Ordem do envio (executada em 28/12, passos 1 a 3; passo 4 não precisou):**
 1. Neste PC: `.\scripts\cutover_loja_2612_tela_antiga.ps1 -Acao Conferir`. Tem que sair `CONFERIR_OK`.
 2. Só então: `-Acao Enviar`. Um push do corte `2eb45c72` em cima da loja `67e96cc1`.
 3. `-Acao Verificar`: `/healthz` e PDV **v27.26.335**. Ctrl+F5 depois das vendas.
@@ -1783,30 +1789,26 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 **Não testado:** tela da loja, foto, impressão, leitor, vários PCs, celular, estoque diferente de zero.
 
-**Fora:** troca de ID, Zap, dispenser, reforma, resto da `teste`, push `producao`, deploy.
+**Fora (não subiu):** troca de ID, Zap, dispenser, reforma, resto da `teste`.
 
-**Não entrou na loja.** Envio só com frase e senha na mesma mensagem.
-
-### 🟢 CHECKLIST — **26/12** · **CAD-SAVE-BARRA + ID-ERP-DELIVERY** · entra no envio único `2eb45c72`
+### ✅ CHECKLIST — **26/12** · **CAD-SAVE-BARRA + ID-ERP-DELIVERY** · Live no envio único `2eb45c72` (28/12)
 
 | Pacote | Status | Migração |
 | ------ | ------ | -------- |
-| Conferir barra no salvar sem ler foto | 🟢 **pronto para envio** · corte **v27.26.334** | **Não** |
-| Delivery acha produto pelo ID ERP e não abre segundo overlay | 🟢 **pronto para envio** | **Não** |
+| Conferir barra no salvar sem ler foto | ✅ **Live v27.26.335** | **Não** |
+| Delivery acha produto pelo ID ERP e não abre segundo overlay | ✅ **Live v27.26.335** | **Não** |
 | Trocar ID quebrado (`PRODUTO ALTERADO…`) pelo número ERP | **fora** · não rodado | dado, depois |
-| Tirar a tela antiga `/produtos/gestao/` | **fora deste corte** · pronto no corte `2eb45c72` | **Não** |
+| Tirar a tela antiga `/produtos/gestao/` | ✅ **Live** no mesmo envio | **Não** |
 
 **O quê:** no salvar da Gestão de Produtos, a barra extra é conferida sem carregar foto. No Delivery, 6069/6070 encontram a ficha e o overlay já gravados, inclusive GM0110-10 e GM0110-1, sem criar segundo overlay. Venda antiga continua com o texto quebrado. ID da loja **não** é trocado.
 
 **Entra no corte:** `1eb6cef1f08bdf3552d154984a2d39f14150de80` · pai/base/volta `67e96cc1f070945420c59313214ccbb6badc6566` (**v27.26.333**) · árvore `c38e0fc32572c37c880eff7a0baca05c4e63c955` · `VERSION` **27.26.334**. Arquivos: barra, busca do ID, lista/salvar do Delivery, alias do ID, comando só-lista, testes e `VERSION`. Sem `views.py`, sem tirar a tela antiga, sem merge da `teste`. Script `.\scripts\cutover_loja_2612_save_delivery.ps1` · `-Acao Conferir` não envia. Loja **não** mudou.
 
-**Onde está o corte (26/12):** o commit existe só neste PC, na pasta `D:\projetos\agro-consulta-corte-save-delivery-2612`. O GitHub ainda não tem esse hash. Não foi para a loja. Envio depois, neste mesmo PC, ainda acha o corte. Outro computador não acha.
+**Onde está o corte:** desde 28/12 o commit está no GitHub e na loja, como pai do corte `2eb45c72`.
 
 **Prova local 26/12:** Gestão de Produtos `/produtos/cadastro-erp/` (busca «Digite aqui para buscar produtos…», botão Lista do Delivery): GM0110-10 e GM0110-1, um cadastro cada; salvar HTTP 200 em 103 ms e 100 ms. Lista do Delivery: um card cada; salvar HTTP 200 em 58 ms e 55 ms. Barra local 16 ms. Testes de barra **16/16**. Comando sem `--aplicar` só listou (71 no banco local) e recusa o banco da loja. `manage.py test` do alias não fechou: banco de teste local já existia e a migração limpa quebra. Sem gravar na loja.
 
-**Fora:** troca de ID, estoque `undefined` depois de salvar, os 8 produtos com dois overlays, remoção da tela antiga (corte separado `2eb45c72`), push `producao`, deploy.
-
-**Não entrou na loja.** Envio só com frase e senha na mesma mensagem.
+**Fora (não subiu):** troca de ID, estoque `undefined` depois de salvar, os 8 produtos com dois overlays.
 
 ### Revisão — **26/12** · Gestão de Produtos e Lista do Delivery · só leitura
 
