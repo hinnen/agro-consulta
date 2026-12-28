@@ -1758,6 +1758,19 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### 🟡 CHECKLIST — **28/12** · **DELIVERY-ID-ALIAS** · só no teste
+
+| Pacote | Status | Migração |
+| ------ | ------ | -------- |
+| Lista, vínculo e vitrine juntam número ERP e texto quebrado | 🟡 **só no teste** | **Não** |
+| Salvar vínculo não deixa os dois lados apontando | 🟡 **só no teste** | **Não** |
+| Linha presa mostra Desvincular deste card | 🟡 **só no teste** | **Não** |
+| Busca da Lista esconde inativo | 🟡 **só no teste** | **Não** |
+
+**Prova no PC:** overlay temporário local no formato da loja (6069/6070 cruzados). Busca `gm0110` não listou o inativo GM0110-20. Os dois LuckCat não ficaram os dois presos: GM0110-10 ficou card e GM0110-1 tamanho, com Desvincular. Vitrine local mostrou um card com os dois preços, 15 e 130. Salvar o vínculo limpou o lado contrário. PDV 200. Overlay temporário apagado. Testes simples da lista 14/14. Teste com banco de teste não rodou: falta coluna `exibir_pdv`. Sem gravar na loja. Sem push `producao`.
+
+**Fora:** título «Fato Filhote» (Renan ajusta no card, ou pede para o sistema corrigir). Troca do ID da ficha. Loja.
+
 ### ✅ CHECKLIST ÚNICO — **26/12** · **CAD-TELA-ANTIGA** · **v27.26.335 no ar / Live**
 
 **No ar (28/12):** Renan autorizou com frase e senha às 07:40 BRT. `producao` = `2eb45c723321c5f2b76f820544bc746459710848` (antes `67e96cc1`). Render [`dep-dcp3rglckfvc73ap67q0`](https://dashboard.render.com/web/srv-d6rhp8ua2pns73aht0eg/deploys/dep-dcp3rglckfvc73ap67q0) **Live 28/12 às 07:46:58 BRT**. Sem migração. Volta não foi usada; continua pronta só neste PC: `53a31b67` (PDV v27.26.333), `-Acao Voltar`, só com nova autorização.
