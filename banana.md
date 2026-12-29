@@ -1782,7 +1782,7 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 **Medida local, 4.000 fichas com foto de 131 KB, 1 processo:** Lista loja 26,9 s, corte `35ea2a4c` 0,62 s, corte novo 0,31 s. Digitação «specialdog»: loja 3,0 s, corte 1,0 s, corte novo 0,68 s. Chamada leve enquanto a Lista roda: loja 27 s, corte 0,62 s, corte novo 0,32 s. Vincular e desvincular tamanho atualizou o mapa na hora.
 
-**Corte novo:** `1773f4bec56bc824e3199b999eec48303dcf1326` · base `35ea2a4c` · árvore `df991df4` · VERSION 27.26.337. Volta `9eb8732f` com a árvore de `35ea2a4c`. Script `scripts/cutover_loja_2912_inativo_palavra_lista.sh Conferir`. Não enviado.
+**Corte novo:** `1773f4bec56bc824e3199b999eec48303dcf1326` · base `35ea2a4c` · árvore `df991df4` · VERSION 27.26.337. Volta `28440f16` com a árvore exata da loja `2eb45c72` (VERSION 27.26.335). O commit novo faz o caixa baixar o JS de novo. Script confere que `producao` ainda é `2eb45c72` e só envia o SHA conferido. Prova em repositório local: envio e volta. `origin/producao` continua `2eb45c72`. Não enviado.
 
 ### 🟡 SÓ NO TESTE — **29/12** · PDV palavra-chave e gm37
 
