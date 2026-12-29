@@ -3,7 +3,7 @@ from decimal import Decimal
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
-from django.test import SimpleTestCase, TestCase
+from django.test import SimpleTestCase, TestCase, TransactionTestCase
 from django.urls import reverse
 
 from base.models import PerfilUsuario
@@ -177,23 +177,42 @@ class MarcaLoteTest(TestCase):
             reverse("delivery_opcoes"), payload, content_type="application/json",
         )
 
-    def test_trava_recusa_mesmo_staff(self):
-        r = self._post(self.staff, {"tipo": "corrigir", "antes": "LUCKCAT", "valor": "Luckcat", "pin": "2468"})
-        self.assertEqual(r.status_code, 403)
-        self.assertEqual(Produto.objects.filter(marca="LUCKCAT").count(), 15)
+    def test_trava_de_marca_ligada_e_valor_desligado(self):
+        from produtos.delivery_travas import MARCAS_LIBERADO, VALOR_LIBERADO
+        self.assertTrue(MARCAS_LIBERADO)
+        self.assertFalse(VALOR_LIBERADO)
+
+    def test_trava_recusa_mesmo_com_pin(self):
+        with patch("produtos.delivery_ficha.MARCAS_LIBERADO", False):
+            r = self._post(self.staff, {"tipo": "corrigir", "antes": "LUCKCAT", "valor": "Luckcat", "pin": "2468"})
+            self.assertEqual(r.status_code, 403)
+            self.assertEqual(Produto.objects.filter(marca="LUCKCAT").count(), 15)
 
     def test_permissao_e_pin(self):
+        self.comum.first_name = "Ana Caixa"
+        self.comum.save(update_fields=["first_name"])
+        PerfilUsuario.objects.create(user=self.comum, codigo_vendedor="92", senha_rapida="8642", ativo=True)
+        inativo = get_user_model().objects.create_user("inativo-teste", password="x", is_staff=False)
+        PerfilUsuario.objects.create(user=inativo, codigo_vendedor="93", senha_rapida="9753", ativo=False)
         with patch("produtos.delivery_ficha.MARCAS_LIBERADO", True):
-            r = self._post(self.comum, {"tipo": "corrigir", "antes": "LUCKCAT", "valor": "Luckcat"})
-            self.assertEqual(r.status_code, 403)
             r = self._post(self.staff, {"tipo": "corrigir", "antes": "LUCKCAT", "valor": "Luckcat"})
             self.assertEqual(r.status_code, 200)
             token = r.json()["token"]
-            r = self._post(self.staff, {
-                "tipo": "corrigir", "antes": "LUCKCAT", "valor": "Luckcat", "token": token, "pin": "0000",
-            })
-            self.assertEqual(r.status_code, 400)
+            for pin in ("", "0000", "9753"):
+                r = self._post(self.staff, {
+                    "tipo": "corrigir", "antes": "LUCKCAT", "valor": "Luckcat", "token": token, "pin": pin,
+                })
+                self.assertEqual(r.status_code, 400)
             self.assertEqual(Produto.objects.filter(marca="LUCKCAT").count(), 15)
+            feito = self._post(self.staff, {
+                "tipo": "corrigir", "antes": "LUCKCAT", "valor": "Luckcat", "token": token, "pin": "8642",
+            }).json()
+            self.assertTrue(feito["ok"])
+            self.assertEqual(feito["operador"], "Ana Caixa")
+            from produtos.models import ProdutoCadastroAlteracaoAgro
+            log = ProdutoCadastroAlteracaoAgro.objects.filter(campo="marca_delivery").latest("id")
+            self.assertIn("PIN Ana Caixa", log.valor_depois)
+            self.assertNotIn("gerente-teste", log.valor_depois)
 
     def test_junta_e_desfaz_so_os_quinze(self):
         with patch("produtos.delivery_ficha.MARCAS_LIBERADO", True):
@@ -216,7 +235,110 @@ class MarcaLoteTest(TestCase):
         self.assertEqual(Produto.objects.filter(marca="Luckcat").count(), 30)
         self.assertFalse(DeliveryTermo.objects.filter(tipo="anterior", chave="LUCKCAT").exists())
 
+    def _juntar(self, user, pin, antes, valor):
+        prev = self._post(user, {"tipo": "corrigir", "antes": antes, "valor": valor}).json()
+        return self._post(user, {
+            "tipo": "corrigir", "antes": antes, "valor": valor, "token": prev["token"], "pin": pin,
+        }).json()
+
+    def _desfazer(self, user, pin, lote):
+        volta = self._post(user, {"tipo": "desfazer", "lote": lote}).json()
+        return volta, self._post(user, {
+            "tipo": "desfazer", "lote": lote, "token": volta["token"], "pin": pin,
+        }).json()
+
+    def test_desfazer_nao_atropela_marca_editada(self):
+        with patch("produtos.delivery_ficha.MARCAS_LIBERADO", True):
+            feito = self._juntar(self.staff, "2468", "LUCKCAT", "Luckcat")
+            Produto.objects.filter(produto_externo_id="orig-0").update(marca="Outra")
+            volta, desfeito = self._desfazer(self.staff, "2468", feito["lote"])
+            self.assertIn("Origem 0", volta["fora"])
+            self.assertTrue(desfeito["ok"])
+            self.assertIn("Origem 0", desfeito["fora"])
+        self.assertEqual(Produto.objects.get(produto_externo_id="orig-0").marca, "Outra")
+        self.assertEqual(Produto.objects.filter(marca="LUCKCAT").count(), 14)
+        self.assertEqual(Produto.objects.filter(produto_externo_id="orig-1").first().marca, "LUCKCAT")
+
+    def test_duas_juncoes_e_desfazer_fora_de_ordem(self):
+        for i in range(4):
+            Produto.objects.create(
+                produto_externo_id=f"prem-{i}", codigo_interno=f"P{i}", nome=f"Premium {i}", marca="PREMIUMX",
+            )
+        with patch("produtos.delivery_ficha.MARCAS_LIBERADO", True):
+            primeiro = self._juntar(self.staff, "2468", "LUCKCAT", "Luckcat")
+            segundo = self._juntar(self.staff, "2468", "PREMIUMX", "PremiumX")
+            self.assertTrue(primeiro["ok"] and segundo["ok"])
+            _, desfeito = self._desfazer(self.staff, "2468", primeiro["lote"])
+            self.assertTrue(desfeito["ok"])
+        self.assertEqual(Produto.objects.filter(marca="LUCKCAT").count(), 15)
+        self.assertEqual(Produto.objects.filter(marca="PremiumX").count(), 4)
+        self.assertEqual(Produto.objects.filter(marca="PREMIUMX").count(), 0)
+
+    def test_nota_e_venda_ficam(self):
+        from produtos.models import NfceDocumentoAgro, VendaAgro
+        venda = VendaAgro.objects.create(cliente_nome="Cliente ficticio", total=Decimal("10.00"), usuario_registro="caixa")
+        nota = NfceDocumentoAgro.objects.create(venda=venda, status="autorizada", chave="1" * 44, numero=9)
+        with patch("produtos.delivery_ficha.MARCAS_LIBERADO", True):
+            feito = self._juntar(self.staff, "2468", "LUCKCAT", "Luckcat")
+            self._desfazer(self.staff, "2468", feito["lote"])
+        venda.refresh_from_db()
+        nota.refresh_from_db()
+        self.assertEqual(venda.cliente_nome, "Cliente ficticio")
+        self.assertEqual(venda.total, Decimal("10.00"))
+        self.assertEqual(nota.chave, "1" * 44)
+        self.assertEqual(nota.numero, 9)
+
     def test_importacao_nao_traz_grafia_antiga(self):
         DeliveryTermo.objects.create(tipo="anterior", chave="LUCKCAT", valor="Luckcat", dados={"lote": "x"})
         out = defaults_import_com_overlay("novo-erp", {"marca": "LUCKCAT", "nome": "Novo"})
         self.assertEqual(out["marca"], "Luckcat")
+
+
+class MarcaConcorrenciaTest(TransactionTestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.a = User.objects.create_user("op-a", password="x", first_name="Operador A")
+        self.b = User.objects.create_user("op-b", password="x", first_name="Operador B")
+        PerfilUsuario.objects.create(user=self.a, codigo_vendedor="81", senha_rapida="2468", ativo=True)
+        PerfilUsuario.objects.create(user=self.b, codigo_vendedor="82", senha_rapida="8642", ativo=True)
+        for i in range(6):
+            Produto.objects.create(
+                produto_externo_id=f"conc-{i}", codigo_interno=f"C{i}", nome=f"Conc {i}", marca="LUCKCAT",
+            )
+
+    def test_dois_operadores_ao_mesmo_tempo(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from django.test import Client
+
+        def juntar(user, pin):
+            from django.db import connections
+            try:
+                client = Client()
+                client.force_login(user)
+                prev = client.post(
+                    reverse("delivery_opcoes"),
+                    {"tipo": "corrigir", "antes": "LUCKCAT", "valor": "Luckcat"},
+                    content_type="application/json",
+                )
+                if prev.status_code != 200:
+                    return prev.status_code
+                token = prev.json()["token"]
+                feito = client.post(
+                    reverse("delivery_opcoes"),
+                    {"tipo": "corrigir", "antes": "LUCKCAT", "valor": "Luckcat", "token": token, "pin": pin},
+                    content_type="application/json",
+                )
+                return feito.status_code
+            finally:
+                connections.close_all()
+
+        with patch("produtos.delivery_ficha.MARCAS_LIBERADO", True):
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                fa = pool.submit(juntar, self.a, "2468")
+                fb = pool.submit(juntar, self.b, "8642")
+                codigos = sorted([fa.result(), fb.result()])
+        self.assertEqual(codigos[0], 200)
+        self.assertIn(codigos[1], (200, 400))
+        self.assertEqual(Produto.objects.filter(marca="LUCKCAT").count(), 0)
+        self.assertEqual(Produto.objects.filter(marca="Luckcat").count(), 6)
+        self.assertEqual(DeliveryTermo.objects.filter(tipo="lote").count(), 1)

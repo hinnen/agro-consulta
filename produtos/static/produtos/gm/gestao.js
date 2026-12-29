@@ -100,7 +100,7 @@ function mount(item,opts,demo=false){
  }
  keys.forEach(k=>$('new-'+k).onclick=()=>change(k));
  $('gm-marca').onchange=()=>fill($('gm-linha'),linhas(),'');
- $('gm-edit').hidden=!opts.staff;
+ $('gm-edit').hidden=!opts.marcas;
  $('gm-edit').onclick=()=>window.open('/catalogo/gestao/#gm-cores','_blank','noopener');
  if($('gm-suggest'))$('gm-suggest').onclick=()=>{$('gm-enable').checked=true;apply(hint)};
  read=()=>{
@@ -123,6 +123,32 @@ async function palette(root){
  const opts=await request();
  root.innerHTML='<b>Cores dos segmentos</b><div class="fields">'+labels.map((n,i)=>'<label>'+n+'<input type="color" value="'+opts.cores[i]+'"></label>').join('')+'</div><button type="button" class="cta">Salvar cores</button>';
  const area=document.createElement('div');area.className='tabs';root.append(area);
+ if(opts.marcas) for(const tipo of ['corrigir','desfazer']){
+  let b=document.createElement('button');b.type='button';b.className='back';area.append(b);
+  b.textContent=tipo==='corrigir'?'Corrigir ou unificar marca':'Desfazer lote de marca';
+  b.onclick=async()=>{try{
+    let data={tipo};
+    if(tipo==='corrigir'){
+      data.antes=prompt('Grafia exata de origem')?.trim();if(!data.antes)return;
+      data.valor=prompt('Grafia de destino. Se já existir, as marcas serão unificadas.')?.trim();if(!data.valor)return;
+    }else{data.lote=prompt('Identificador do lote')?.trim();if(!data.lote)return}
+    const r=await request(data);
+    const fora=(r.fora&&r.fora.length)?'\nFicam de fora, porque a marca mudou no meio: '+r.fora.join(', ')+'.':'';
+    if(!confirm('Alteração global '+r.antes+' → '+r.valor+'\nProdutos, sobrescritas, variações e grupos, respectivamente: '+r.contagens.join(', ')+'.'+fora+' O relatório histórico será reagrupado. Confirmar?'))return;
+    data.token=r.token;data.pin=await pin();if(!data.pin)return;
+    const res=await request(data);
+    if(res.fora&&res.fora.length)alert('Desfeito. Ficaram de fora: '+res.fora.join(', ')+'.');
+    prompt('Concluído. Identificador do lote',res.lote);
+  }catch(e){alert(e.message)}};
+ }
+ root.querySelector('button').onclick=async()=>{try{const p=await pin();if(!p)return;await request({tipo:'cores',pin:p,cores:Array.from(root.querySelectorAll('input'),x=>x.value)});alert('Cores salvas.')}catch(e){alert(e.message)}};
+}
+async function marcas(root){
+ const opts=await request();
+ if(!opts.marcas){root.hidden=true;return}
+ root.hidden=false;
+ root.innerHTML='<b>Marca no cadastro e no PDV</b>';
+ const area=document.createElement('div');area.className='tabs';root.append(area);
  for(const tipo of ['corrigir','desfazer']){
   let b=document.createElement('button');b.type='button';b.className='back';area.append(b);
   b.textContent=tipo==='corrigir'?'Corrigir ou unificar marca':'Desfazer lote de marca';
@@ -133,12 +159,14 @@ async function palette(root){
       data.valor=prompt('Grafia de destino. Se já existir, as marcas serão unificadas.')?.trim();if(!data.valor)return;
     }else{data.lote=prompt('Identificador do lote')?.trim();if(!data.lote)return}
     const r=await request(data);
-    if(!confirm('Alteração global '+r.antes+' → '+r.valor+'\nProdutos, sobrescritas, variações e grupos, respectivamente: '+r.contagens.join(', ')+'. O relatório histórico será reagrupado. Confirmar?'))return;
+    const fora=(r.fora&&r.fora.length)?'\nFicam de fora, porque a marca mudou no meio: '+r.fora.join(', ')+'.':'';
+    if(!confirm('Alteração global '+r.antes+' → '+r.valor+'\nProdutos, sobrescritas, variações e grupos, respectivamente: '+r.contagens.join(', ')+'.'+fora+' O relatório histórico será reagrupado. Confirmar?'))return;
     data.token=r.token;data.pin=await pin();if(!data.pin)return;
-    const res=await request(data);prompt('Concluído. Identificador do lote',res.lote);
+    const res=await request(data);
+    if(res.fora&&res.fora.length)alert('Desfeito. Ficaram de fora: '+res.fora.join(', ')+'.');
+    prompt('Concluído. Identificador do lote',res.lote);
   }catch(e){alert(e.message)}};
  }
- root.querySelector('button').onclick=async()=>{try{const p=await pin();if(!p)return;await request({tipo:'cores',pin:p,cores:Array.from(root.querySelectorAll('input'),x=>x.value)});alert('Cores salvas.')}catch(e){alert(e.message)}};
 }
-return {mount,open,palette,suggest,read:()=>read()};
+return {mount,open,palette,marcas,suggest,read:()=>read()};
 })();

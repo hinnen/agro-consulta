@@ -2,13 +2,15 @@
 
 **🟡 SÓ NO TESTE (29/12 · corte novo inativo, palavra-chave e Lista):** corte `1773f4be` em cima de `35ea2a4c`, v27.26.337. Volta `28440f16` devolve a árvore da loja `2eb45c72`. Conferir: `bash scripts/cutover_loja_2912_inativo_palavra_lista.sh Conferir`. Não enviado. Loja continua **v27.26.335**. Ver CHECKPOINT.
 
+**🟡 SÓ NO TESTE (29/12 · marca do Delivery com PIN):** qualquer operador ativo com PIN pode juntar ou corrigir marca. A trava de marca está ligada no teste. Compra por valor continua desligada. Loja continua **v27.26.335**. Ver CHECKPOINT.
+
 **🟡 SÓ NO TESTE (29/12 · visual do Delivery aprovado pelo Renan às 12:03):** lista, página do produto e carrinho seguem o `Delivery.html`. O fundo laranja da lista começa no topo. Não mudar esse visual sem pedido dele. Compra por valor continua escondida. Loja continua **v27.26.335**. Ver CHECKPOINT.
 
 **🟡 SÓ NO TESTE (29/12 · PDV palavra-chave e gm37):** o caixa acha pela palavra-chave sem nova ida ao servidor. «gm37» acha a família GM0037, sem outro GM e sem barras. O pacote `35ea2a4c` não muda. Loja continua **v27.26.335**. Ver CHECKPOINT.
 
 **🟡 SÓ NO TESTE (29/12 · inativo fora das telas):** produto inativo some da busca comum. Só a Gestão com «Somente ativos» desmarcado continua mostrando. Código de inativo avisa para reativar, sem listar. O pacote `35ea2a4c` não muda. Loja continua **v27.26.335**. Ver CHECKPOINT.
 
-**🟡 SÓ NO TESTE (29/12 · ficha do Delivery V2):** cartão com marca, linha, dois sabores, segmento e proteína. Granel por peso. Compra por valor e correção de marca em lote ficam desligadas. Migração **0172** só cria tabela. Salvar na Gestão não apaga mais a nutrição. Loja continua **v27.26.335**. Ver CHECKPOINT.
+**🟡 SÓ NO TESTE (29/12 · ficha do Delivery V2):** cartão com marca, linha, dois sabores, segmento e proteína. Granel por peso. Compra por valor continua desligada. A correção de marca passou a pedir PIN de operador ativo. Migração **0172** só cria tabela. Salvar na Gestão não apaga mais a nutrição. Loja continua **v27.26.335**. Ver CHECKPOINT.
 
 **🟡 SÓ NO TESTE (29/12 · trava do banco da loja):** fora do Render o sistema recusa abrir o banco da loja. O pacote `35ea2a4c` não muda. Loja continua **v27.26.335**. Ver CHECKPOINT.
 

@@ -248,22 +248,42 @@ def atualizar(t,pk,antes,novo):
     exigir(t.objects.filter(pk=pk,marca=antes).update(**args)==1,'Conflito de edição. Operação cancelada.')
 
 
+def rotulo_linha(t,row):
+    if row is None:
+        return ''
+    if t is Produto:
+        return (row.nome or row.codigo_interno or row.produto_externo_id or str(row.pk))[:80]
+    pid=getattr(row,'produto_externo_id',None)
+    if pid:
+        p=Produto.objects.filter(produto_externo_id=pid).first()
+        if p:
+            return (p.nome or pid)[:80]
+        return str(pid)[:80]
+    return str(row.pk)
+
+
 def lote_marca(request,data,operador):
     tipo=data['tipo']
     reversao=tipo=='desfazer'
+    fora=[]
+    lote=None
     if reversao:
         lote=Termo.objects.select_for_update().filter(tipo='lote',chave=data.get('lote')).first()
         exigir(lote and not lote.dados.get('desfeito'),'Lote indisponível.')
         antes,novo=lote.valor,lote.dados['origem']
-        ids=lote.dados['ids']
-        carimbos=lote.dados.get('carimbos') or []
-        for t,pks in zip(TABELAS,ids):
-            exigir(t.objects.select_for_update().filter(pk__in=pks,marca=antes).count()==len(pks),'Há edições posteriores. Revisão manual obrigatória.')
-        for t,pks,marcas in zip(TABELAS,ids,carimbos):
-            if not any(c.name=='atualizado_em' for c in t._meta.fields):
-                continue
-            atuais={str(pk): (quando.isoformat() if quando else '') for pk,quando in t.objects.filter(pk__in=pks).values_list('pk','atualizado_em')}
-            exigir(atuais=={str(k): v for k,v in marcas.items()},'Há edições posteriores. Revisão manual obrigatória.')
+        ids=[]
+        for t,pks in zip(TABELAS,lote.dados['ids']):
+            rows={r.pk:r for r in t.objects.select_for_update().filter(pk__in=pks)}
+            ok=[]
+            for pk in pks:
+                row=rows.get(pk)
+                if row is not None and row.marca==antes:
+                    ok.append(pk)
+                else:
+                    nome=rotulo_linha(t,row) or str(pk)
+                    if nome not in fora:
+                        fora.append(nome)
+            ids.append(ok)
         exigir(Termo.objects.filter(tipo='anterior',chave=novo,valor=antes,dados__lote=lote.chave).exists(),'Equivalência alterada.')
     else:
         antes,novo=limpo(data.get('antes'),120),limpo(data.get('valor'),120)
@@ -273,31 +293,37 @@ def lote_marca(request,data,operador):
         exigir(any(ids) or antes in listas()['marca'],'Marca de origem desconhecida.')
     origem,destino=(novo,antes) if reversao else (antes,novo)
     linhas=list(Termo.objects.select_for_update().filter(tipo='linha',dados__marca=origem))
-    ref=[tipo,request.user.pk,antes,novo,ids,data.get('lote'),[t.pk for t in linhas]]
+    ref=[tipo,request.user.pk,antes,novo,ids,data.get('lote'),[t.pk for t in linhas],fora]
     digest=hashlib.sha256(json.dumps(ref,default=str).encode()).hexdigest()
     if not data.get('token'):
-        return JsonResponse(dict(ok=True,contagens=list(map(len,ids)),antes=antes,valor=novo,
+        return JsonResponse(dict(ok=True,contagens=list(map(len,ids)),antes=antes,valor=novo,fora=fora,
                                  token=signing.dumps(digest,salt='marca2')))
     try:
         exigir(signing.loads(data['token'],salt='marca2',max_age=180)==digest,'Impacto alterado.')
     except signing.BadSignature as exc:
         raise ValueError('Confirmação expirada.') from exc
+    exigir(operador,'PIN inválido.')
     for t,pks in zip(TABELAS,ids):
         for pk in pks:
             atualizar(t,pk,antes,novo)
+    quando=timezone.now().isoformat()
     if reversao:
-        Termo.objects.filter(tipo='anterior',chave=novo).delete()
-        Termo.objects.filter(tipo='linha', dados__lote=lote.chave).delete()
+        if not fora:
+            Termo.objects.filter(tipo='anterior',chave=novo,dados__lote=lote.chave).delete()
+            Termo.objects.filter(tipo='linha', dados__lote=lote.chave).delete()
         lote.dados['desfeito']=True
+        lote.dados['desfeito_por']=operador
+        lote.dados['desfeito_em']=quando
+        lote.dados['fora']=fora
         lote.save()
     else:
         carimbos=[]
         for t,pks in zip(TABELAS,ids):
             if any(c.name=='atualizado_em' for c in t._meta.fields):
-                carimbos.append({str(pk): (quando.isoformat() if quando else '') for pk,quando in t.objects.filter(pk__in=pks).values_list('pk','atualizado_em')})
+                carimbos.append({str(pk): (quando_linha.isoformat() if quando_linha else '') for pk,quando_linha in t.objects.filter(pk__in=pks).values_list('pk','atualizado_em')})
             else:
                 carimbos.append({})
-        lote=Termo.objects.create(tipo='lote',chave=uuid.uuid4().hex,valor=novo,dados={'origem':antes,'ids':ids,'carimbos':carimbos})
+        lote=Termo.objects.create(tipo='lote',chave=uuid.uuid4().hex,valor=novo,dados={'origem':antes,'ids':ids,'carimbos':carimbos,'operador':operador,'quando':quando})
         Termo.objects.create(tipo='anterior',chave=antes,valor=novo,dados={'lote':lote.chave})
         for linha in linhas:
             Termo.objects.get_or_create(tipo='linha',chave=linha_id(novo,linha.valor),
@@ -305,7 +331,7 @@ def lote_marca(request,data,operador):
     auditar(request,'faceta_marca',antes,novo,operador)
     auditar(request,'marca_delivery',antes,novo+' '+lote.chave+' '+tipo,operador)
     transaction.on_commit(invalidar)
-    return JsonResponse({'ok':True,'valor':novo,'lote':lote.chave})
+    return JsonResponse({'ok':True,'valor':novo,'lote':lote.chave,'fora':fora,'operador':operador})
 
 
 @login_required(login_url='/entrar/')
@@ -313,7 +339,7 @@ def lote_marca(request,data,operador):
 def opcoes(request):
     staff=request.user.is_staff
     if request.method=='GET':
-        return JsonResponse(dict(ok=True,staff=staff,**listas()))
+        return JsonResponse(dict(ok=True,staff=staff,marcas=MARCAS_LIBERADO,**listas()))
     from .views import validar_pin_operador,rotulo_operador_pin
     try:
         data=json.loads(request.body)
@@ -321,14 +347,15 @@ def opcoes(request):
         tipo=data.get('tipo')
         if tipo in ('corrigir','desfazer') and not MARCAS_LIBERADO:
             return JsonResponse({'erro':'Fluxo de marca pendente de validação no teste.'},status=403)
-        if tipo in ('cores','corrigir','desfazer') and not staff:
+        if tipo=='cores' and not staff:
             return JsonResponse({'erro':'Restrito à gestão.'},status=403)
         operador=''
         if tipo not in ('corrigir','desfazer') or data.get('token'):
             pin=str(data.get('pin') or '').strip()
             ok,erro=validar_pin_operador(pin)
             exigir(ok and pin,erro or 'PIN inválido.')
-            operador=rotulo_operador_pin(pin) or request.user.get_username()
+            operador=rotulo_operador_pin(pin)
+            exigir(operador,'PIN inválido.')
         with transaction.atomic():
             if tipo in ('corrigir','desfazer'):
                 return lote_marca(request,data,operador)

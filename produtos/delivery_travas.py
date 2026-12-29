@@ -7,4 +7,4 @@ Não moram no settings. Ligar exige mudar estas constantes depois da prova.
 VALOR_LIBERADO = False
 
 # Correção e desfazer de marca em lote. Servidor recusa se False.
-MARCAS_LIBERADO = False
+MARCAS_LIBERADO = True
