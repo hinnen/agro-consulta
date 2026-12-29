@@ -1802,7 +1802,17 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 **Corte anterior, reprovado:** `1773f4be` e a volta `28440f16` só existiam nesta máquina. Em outra máquina o script parava com «corte conferido ausente».
 
-**Corte novo:** `bcebf0a5838ff726bf7a3d0f641d8fe22bf0c6fc` · base `35ea2a4c` · árvore `3883a1d8` · VERSION 27.26.339. Volta `2d974c654320390dd081b1a1c231de83128d82f7` com a árvore exata da loja `2eb45c72` (VERSION 27.26.335). A vitrine lê só o card ligado e sem a foto. Se o servidor disser que o código é de inativo, o caixa tira esse produto da lista local e não recoloca no carrinho. Bundle `corte-loja-2912.bundle`. Script confere SHA e árvore e só envia o SHA conferido. `origin/producao` continua `2eb45c72`. Não enviado.
+**Corte novo:** `bcebf0a5838ff726bf7a3d0f641d8fe22bf0c6fc` · base `35ea2a4c` · árvore `3883a1d8` · VERSION 27.26.339. Volta `2d974c654320390dd081b1a1c231de83128d82f7` com a árvore exata da loja antiga `2eb45c72` (VERSION 27.26.335). A vitrine lê só o card ligado e sem a foto. Se o servidor disser que o código é de inativo, o caixa tira esse produto da lista local e não recoloca no carrinho. Bundle `corte-loja-2912.bundle`. Script confere SHA e árvore e só envia o SHA conferido.
+
+### ✅ NO AR — **29/12** · **v27.26.339** · corte `bcebf0a5`
+
+**Envio:** Renan autorizou às 14:34 (São Paulo). Antes do envio, 14:37:54, `origin/producao` era `2eb45c72`. Conferir passou. Envio às 14:38:13. Render Live às 14:39:07, deploy `dep-dcpv02jbc2fs73ag2ehg`.
+
+**Conferido depois:** `/healthz` 200, login 200, PDV **v27.26.339**, catálogo e vitrine 200 com preço e foto. Build: «No migrations to apply.» Em 10 minutos, até 14:49, zero erro 5xx, uma instância, memória entre cerca de 292 e 355 MB. Antes do envio a memória estava em 360–365 MB e também sem 5xx.
+
+**Volta:** `2d974c65`, mesma árvore de `2eb45c72`. Não usada. Recuperação por horário do banco da loja já tinha funcionado hoje às 10:36; o banco de recuperação não foi mexido.
+
+**Não visto na loja:** telas com login, venda no caixa e leitor. Não gravei pedido nem dado na loja.
 
 **Medida nova, 4.000 fichas, foto de 131 KB, 1 worker:** Lista quente 38 ms. Digitação «specialdog» (lista e sugestão juntas) mediana 82 ms. Chamada leve no meio: mediana 43 ms, pior 84 ms. A primeira busca fria ficou em 1,2 s. Loja na mesma hora: Lista cerca de 2,9 s e chamada leve cerca de 5,4 s.
 
