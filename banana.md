@@ -594,7 +594,7 @@ Mesma raiz `48900774` → **mesmo certificado A1 + mesmo CSC**. Cupom segue o **
 
 **Delivery — mesmo produto com dois IDs + busca sem travar (29/12 · 🟢 pronto para envio):** corte `35ea2a4c` sobre a loja `2eb45c72`, **v27.26.336**. Lista, vínculo e vitrine juntam o número ERP e o texto quebrado; busca esconde inativo. A busca por palavras lê o texto do overlay uma vez (não descompacta a foto a cada citação) e os IDs dos cards saem em lote. Não troca ID. Loja ainda **v27.26.335**. Ver CHECKLIST ÚNICO 29/12.
 
-**Ficha do cartão no Delivery (`DELIVERY-FICHA-V2` · 29/12 · 🟡 só no teste):** o Renan fechou as regras com o ChatGPT. Cartão branco com faixa na cor do segmento (Standard cinza, Premium azul, Especial laranja, Super roxo). Título pelos níveis, com troca manual. Dois sabores, sem abreviar. Marca vem do cadastro. Granel segue a unidade KG, com exceção manual. Lista mostra /kg quando há granel. Carrinho mostra o tamanho. Estoque do Delivery passa a ser sempre liberado: saldo zero não esgota o card. Compra por valor e correção de marca em lote nascem desligadas e o servidor recusa. Migração **0172** só cria tabela. Loja não mudou.
+**Ficha do cartão no Delivery (`DELIVERY-FICHA-V2` · 29/12 · 🟡 só no teste):** o Renan fechou as regras com o ChatGPT. Cartão branco com faixa na cor do segmento (Standard cinza, Premium azul, Especial laranja, Super roxo). Título pelos níveis, com troca manual. Dois sabores, sem abreviar. Marca vem do cadastro. Granel segue a unidade KG, com exceção manual. Lista mostra /kg quando há granel. Carrinho mostra o tamanho. Estoque do Delivery passa a ser sempre liberado: saldo zero não esgota o card. Compra por valor e correção de marca em lote nascem desligadas e o servidor recusa. Com a trava desligada, a ficha a granel não mostra «Por valor» nem «Por peso». Migração **0172** só cria tabela. Loja não mudou.
 
 **Duas telas â€” nÃ£o confundir:**
 
@@ -1767,6 +1767,8 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 **Entrega:** commits `b8dfc420` (ficha, granel, travas, migração 0172) e `fc7e0d55` (nutrição não some ao salvar na Gestão). Travas `VALOR_LIBERADO` e `MARCAS_LIBERADO` desligadas. Prova local em Postgres fictício: testes da ficha, da Lista e da nutrição. Loja **não** mudou. Sem produção.
 
 **Para ligar o valor:** pesagem na separação, NFC-e com desconto do item, caixa, troco e recibo. **Para ligar a marca:** conferir gerente, histórico do lote e desfazer com edição no meio.
+
+**Busca da Lista, banco local com 4.000 produtos e foto de cerca de 131 KB:** na segunda medição, «milho» ficou em 1,46 s na `teste` e 1,50 s no `4dda2a9d`. Não ficou mais lenta. **0065:** banco que já tinha a 0065 aplicada; `migrate --plan` mostrou só a 0172.
 
 **Estoque:** hoje o card esgota com saldo zero, salvo se o card estiver marcado para forçar. Nesta entrega o Delivery deixa de esgotar por saldo. Produto desligado ou inativo continua fora. A baixa do estoque no PDV não muda.
 
