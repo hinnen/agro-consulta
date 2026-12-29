@@ -12,6 +12,27 @@ from django.db import transaction
 from django.http import JsonResponse
 from django.views.decorators.http import require_http_methods
 from .delivery_travas import MARCAS_LIBERADO, VALOR_LIBERADO
+
+# Só nesta rota. O PIN das outras telas não muda.
+PIN_TENTATIVAS = 5
+PIN_ESPERA = 60
+
+
+def _chave_pin(user):
+    return 'delivery_pin_falhas_%s' % user.pk
+
+
+def pin_marca_bloqueado(user):
+    return int(cache.get(_chave_pin(user)) or 0) >= PIN_TENTATIVAS
+
+
+def registrar_pin_errado(user):
+    chave = _chave_pin(user)
+    cache.set(chave, int(cache.get(chave) or 0) + 1, PIN_ESPERA)
+
+
+def limpar_pin_errado(user):
+    cache.delete(_chave_pin(user))
 from .models import (DeliveryFicha as Ficha, DeliveryTermo as Termo, Produto,
                      ProdutoGestaoOverlayAgro as Overlay, ProdutoMarcaVariacaoAgro,
                      ProdutoGrupoVarianteAgro, ProdutoCadastroAlteracaoAgro as Log)
@@ -351,11 +372,18 @@ def opcoes(request):
             return JsonResponse({'erro':'Restrito à gestão.'},status=403)
         operador=''
         if tipo not in ('corrigir','desfazer') or data.get('token'):
+            if pin_marca_bloqueado(request.user):
+                return JsonResponse({'erro':'Muitas tentativas de PIN. Aguarde um minuto.'},status=429)
             pin=str(data.get('pin') or '').strip()
             ok,erro=validar_pin_operador(pin)
-            exigir(ok and pin,erro or 'PIN inválido.')
+            if not (ok and pin):
+                registrar_pin_errado(request.user)
+                exigir(False, erro or 'PIN inválido.')
             operador=rotulo_operador_pin(pin)
-            exigir(operador,'PIN inválido.')
+            if not operador:
+                registrar_pin_errado(request.user)
+                exigir(False,'PIN inválido.')
+            limpar_pin_errado(request.user)
         with transaction.atomic():
             if tipo in ('corrigir','desfazer'):
                 return lote_marca(request,data,operador)

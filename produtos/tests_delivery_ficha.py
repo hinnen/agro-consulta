@@ -293,6 +293,76 @@ class MarcaLoteTest(TestCase):
         out = defaults_import_com_overlay("novo-erp", {"marca": "LUCKCAT", "nome": "Novo"})
         self.assertEqual(out["marca"], "Luckcat")
 
+    def test_pin_recusado_no_desfazer(self):
+        inativo = get_user_model().objects.create_user("inativo-desfazer", password="x")
+        PerfilUsuario.objects.create(user=inativo, codigo_vendedor="94", senha_rapida="9753", ativo=False)
+        with patch("produtos.delivery_ficha.MARCAS_LIBERADO", True):
+            feito = self._juntar(self.staff, "2468", "LUCKCAT", "Luckcat")
+            volta = self._post(self.staff, {"tipo": "desfazer", "lote": feito["lote"]}).json()
+            for pin in ("", "0000", "9753"):
+                r = self._post(self.staff, {
+                    "tipo": "desfazer", "lote": feito["lote"], "token": volta["token"], "pin": pin,
+                })
+                self.assertEqual(r.status_code, 400)
+            self.assertEqual(Produto.objects.filter(marca="Luckcat").count(), 45)
+            self.assertEqual(Produto.objects.filter(marca="LUCKCAT").count(), 0)
+
+    def test_desfazer_grava_nome_do_pin(self):
+        self.comum.first_name = "Ana Caixa"
+        self.comum.save(update_fields=["first_name"])
+        PerfilUsuario.objects.create(user=self.comum, codigo_vendedor="92", senha_rapida="8642", ativo=True)
+        with patch("produtos.delivery_ficha.MARCAS_LIBERADO", True):
+            feito = self._juntar(self.staff, "2468", "LUCKCAT", "Luckcat")
+            _, desfeito = self._desfazer(self.staff, "8642", feito["lote"])
+            self.assertTrue(desfeito["ok"])
+            self.assertEqual(desfeito["operador"], "Ana Caixa")
+            from produtos.models import ProdutoCadastroAlteracaoAgro
+            log = ProdutoCadastroAlteracaoAgro.objects.filter(campo="marca_delivery").latest("id")
+            self.assertIn("PIN Ana Caixa", log.valor_depois)
+            self.assertNotIn("gerente-teste", log.valor_depois)
+            lote = DeliveryTermo.objects.get(tipo="lote", chave=feito["lote"])
+            self.assertEqual(lote.dados.get("desfeito_por"), "Ana Caixa")
+
+    def test_rota_de_marca_exige_login(self):
+        self.client.logout()
+        url = reverse("delivery_opcoes")
+        get = self.client.get(url)
+        post = self.client.post(url, {"tipo": "corrigir", "antes": "LUCKCAT", "valor": "Luckcat"}, content_type="application/json")
+        self.assertEqual(get.status_code, 302)
+        self.assertIn("/entrar/", get["Location"])
+        self.assertEqual(post.status_code, 302)
+        self.assertIn("/entrar/", post["Location"])
+        self.assertEqual(Produto.objects.filter(marca="LUCKCAT").count(), 15)
+        catalogo = self.client.get("/catalogo/")
+        self.assertEqual(catalogo.status_code, 200)
+        self.assertNotContains(catalogo, "delivery/opcoes")
+        self.assertNotContains(catalogo, "Corrigir ou unificar marca")
+
+    def test_limite_de_pin_errado(self):
+        from django.core.cache import cache
+        cache.clear()
+        with patch("produtos.delivery_ficha.MARCAS_LIBERADO", True):
+            prev = self._post(self.staff, {"tipo": "corrigir", "antes": "LUCKCAT", "valor": "Luckcat"}).json()
+            for _ in range(5):
+                r = self._post(self.staff, {
+                    "tipo": "corrigir", "antes": "LUCKCAT", "valor": "Luckcat",
+                    "token": prev["token"], "pin": "0000",
+                })
+                self.assertEqual(r.status_code, 400)
+            bloqueado = self._post(self.staff, {
+                "tipo": "corrigir", "antes": "LUCKCAT", "valor": "Luckcat",
+                "token": prev["token"], "pin": "2468",
+            })
+            self.assertEqual(bloqueado.status_code, 429)
+            self.assertEqual(Produto.objects.filter(marca="LUCKCAT").count(), 15)
+            self.client.force_login(self.comum)
+            outro = self.client.post(
+                reverse("delivery_opcoes"),
+                {"tipo": "corrigir", "antes": "LUCKCAT", "valor": "Luckcat"},
+                content_type="application/json",
+            )
+            self.assertEqual(outro.status_code, 200)
+
 
 class MarcaConcorrenciaTest(TransactionTestCase):
     def setUp(self):

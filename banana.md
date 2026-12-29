@@ -1768,7 +1768,7 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 **O que mudou:** o servidor exige PIN de operador ativo para juntar e para desfazer. PIN vazio, errado ou de operador inativo é recusado. O nome gravado vem do PIN. A tela mostra quantos produtos mudam antes de confirmar. Desfazer não atropela produto cuja marca mudou no meio e diz quais ficaram de fora. Os botões aparecem na Lista do Delivery e na Gestão do catálogo. A trava de marca ficou ligada no teste. Compra por valor continua desligada. Nota e venda gravadas não mudam. Loja não mudou.
 
-**Conferido:** banco local, testes da ficha com PIN, edição no meio, duas junções, desfazer fora de ordem e dois operadores ao mesmo tempo.
+**Conferido:** banco local, testes da ficha com PIN, edição no meio, duas junções, desfazer fora de ordem e dois operadores ao mesmo tempo. PIN errado nesta rota: 5 tentativas por usuário logado e espera de um minuto. O PIN das outras telas não muda.
 
 ### 🟡 SÓ NO TESTE — **29/12** · visual do Delivery no layout aprovado
 
