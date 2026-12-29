@@ -1,6 +1,6 @@
 # BANANA ROTEIRO — ler isto **antes** do `banana.md`
 
-**🟢 PRONTO PARA ENVIO (29/12 · Delivery GM0110 + busca sem travar):** corte `35ea2a4c` em cima da loja `2eb45c72`, só essas duas correções, **v27.26.336**. Volta `db10b2ae`. Os dois num bundle na nuvem (store do projeto, `internal/pacote-loja-2912/`). Substitui `4ed1140c`/`8b23fc91`. Ainda não subiu; loja continua **v27.26.335**. Ver CHECKLIST ÚNICO.
+**🟢 PRONTO PARA ENVIO (29/12 · Delivery GM0110 + busca sem travar):** corte `35ea2a4c` em cima da loja `2eb45c72`, **v27.26.336**. Volta `db10b2ae`. Envio: `bash scripts/cutover_loja_2912_gm0110_busca.sh Conferir` e, só com frase e senha, `Enviar`. Dispenser impressão ficou de fora. Loja continua **v27.26.335**. Ver CHECKLIST ÚNICO.
 
 **✅ NO AR (28/12 · v27.26.335 · cadastro):** loja em `2eb45c72`, Render Live às 07:46:58 BRT. Subiu o salvar sem ler foto, o Delivery pelo ID ERP e a saída da tela antiga (`/produtos/gestao/` cai na Gestão de Produtos). Sem migrate. Sem troca de ID. `/healthz` 200 e PDV v27.26.335 conferidos. Volta `53a31b67` (v27.26.333) só neste PC, não usada. Ver CHECKLIST ÚNICO.
 

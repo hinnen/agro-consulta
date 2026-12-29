@@ -1775,11 +1775,17 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 **Volta:** `db10b2ae0d8f7beab12f5117af4cace195841ba9` (filho do corte) · árvore `2875eea2…` = árvore da loja atual.
 
-**Onde está:** bundle git na nuvem (store do projeto, `internal/pacote-loja-2912/pacote-loja-2912.bundle` + `LEIA.md`). Não está em branch do GitHub. Bundle testado em clone limpo do `producao`.
+**Onde está:** script `scripts/cutover_loja_2912_gm0110_busca.sh` na `teste` (recria corte e volta do GitHub). Reserva: bundle na nuvem, `internal/pacote-loja-2912/` + `LEIA.md`. Não está em branch do GitHub.
 
-**Conferido:** testes de busca/Delivery/vitrine 117/118 no corte (a falha é `pdv_catalogo_slim_v9`, teste antigo que já falha na loja). Lista do Delivery e Gestão abertas no navegador daqui, digitando: trazem resultado. PDV com 2 processos: busca, abrir Caixa Teste, venda e fechar no corte.
+**Preparo 29/12 10:16 BRT:** checklist comparado com `origin/producao`. Único outro item ainda marcado pronto e fora da loja: impressão do dispenser (`DSP-PRINT` / `1ad28a64`). Ficou de fora: prova de 21/12 e o próprio pacote pedia revalidar a base. Cabeçalhos antigos de novembro ainda dizem «pronto», mas a linha da tabela diz enviado.
 
-**Não conferido:** loja, PCs da loja, celular da vitrine, dados reais (só fictícios do mesmo tamanho).
+**Envio:** `bash scripts/cutover_loja_2912_gm0110_busca.sh Conferir` recria corte e volta do GitHub e confere a árvore. `Enviar` / `Voltar` exigem confirmação, frase e senha. Conferir desta máquina: `CONFERIR_OK` e dry-run `2eb45c72..35ea2a4c`. `producao` continua `2eb45c72`.
+
+**Conferido no corte, banco local fictício:** primeira busca depois de reiniciar 0,14 s. Cadastro novo aparece em 0,09 s; palavra alterada em 0,24 s. Gravação que não mexe na data do overlay só aparece depois de 60 s. 8 buscas juntas, todas 200, a mais lenta 0,61 s. GM e barras acham o produto com preço. Lista esconde o inativo do dado fictício. Venda: 1 un × R$ 11,00, total R$ 11,00, caixa abriu e fechou. Salvar o card do Delivery devolveu 200. Vitrine montou 227 cards (a página pública local respondeu catálogo indisponível). Testes 42/42.
+
+**Não conferido:** loja, PCs da loja, celular da vitrine, dados reais, leitor físico, impressão.
+
+**Pausa esperada:** na subida de 28/12 (`2eb45c72`) o deploy começou 07:45:22 e ficou Live 07:46:58 (São Paulo). A loja antiga respondeu até 07:46:58; o processo novo atendeu o PDV às 07:47:00. Pausa vista: cerca de 2 s.
 
 **2 processos no Render (decisão do Renan, não aplicado):** seguro com ressalva. Venda, NFC-e e pedido do Delivery têm trava no Postgres. Ressalva: sem Redis, cada processo guarda o próprio cache; o catálogo do PDV pode ficar até 30 min com preço/inativo antigo no outro processo, e o lote de Lançamentos só tem trava de duplo envio no cache. Sozinho não resolve a trava (código da loja com 2 processos: PDV ainda esperou 13 s); o pacote resolve.
 
