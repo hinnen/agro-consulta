@@ -535,6 +535,8 @@
 {{ catalogo_bootstrap|json_script:"catalogo-data-catalogo" }}
 {{ arvore_bootstrap|json_script:"catalogo-data-arvore" }}
 {{ pesos_grade_bootstrap|json_script:"catalogo-data-pesos" }}
+<link rel="stylesheet" href="{% static 'produtos/gm/ficha.css' %}?v={{ agro_asset_v|default:agro_build.version|default:'2' }}">
+<script src="{% static 'produtos/gm/ficha.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'2' }}"></script>
 <script src="{% static 'produtos/js/catalogo_delivery.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'1' }}-frete" defer></script>
 <script>
   window.addEventListener("DOMContentLoaded", function () {

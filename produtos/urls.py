@@ -12,7 +12,7 @@ from . import fiado_gestao_views as fiado_views
 from . import credito_score_views
 from . import relatorios_central_views as relatorios_views
 from . import views_catalogo_delivery
-from . import views_lista_delivery
+from . import views_lista_delivery, delivery_ficha
 from . import views_dispenser_a6
 from . import views_uso_loja
 from . import views_pdv_transf_loja
@@ -44,6 +44,7 @@ from . import etiqueta_preco_views
 from . import planograma_views
 
 urlpatterns = [
+    path('api/produtos/gestao/delivery/opcoes/', delivery_ficha.opcoes, name='delivery_opcoes'),
     path('api/gm-vendas-band/', api_gm_vendas_band.api_gm_vendas_band, name='api_gm_vendas_band'),
     # --- PÁGINAS ---
     path("entrar/", views.agro_entrar, name="agro_entrar"),

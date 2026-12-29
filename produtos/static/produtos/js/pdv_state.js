@@ -91,7 +91,9 @@
             var qtd = toNumber(item.qtd);
             var preco = toNumber(item.preco);
             var descontoItem = toNumber(item.desconto || 0);
-            subtotal += Math.max(0, qtd * preco - descontoItem);
+            subtotal += item.medida_catalogo
+                ? Math.max(0, Math.round(qtd * preco * 100 + 1e-7) - Math.round(descontoItem * 100)) / 100
+                : Math.max(0, qtd * preco - descontoItem);
         });
         return subtotal;
     }
@@ -337,7 +339,9 @@
             var qtd = toNumber(item.qtd);
             var preco = toNumber(item.preco);
             var descontoItem = toNumber(item.desconto || 0);
-            subtotal += Math.max(0, qtd * preco - descontoItem);
+            subtotal += item.medida_catalogo
+                ? Math.max(0, Math.round(qtd * preco * 100 + 1e-7) - Math.round(descontoItem * 100)) / 100
+                : Math.max(0, qtd * preco - descontoItem);
             itemCount += qtd;
         });
         var desconto = Math.max(0, toNumber(state.pagamento.descontoGeral));

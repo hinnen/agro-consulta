@@ -1064,7 +1064,7 @@ def _listar_itens_catalogo(*, incluir_ocultos_estoque: bool) -> list[dict]:
         preco_f = meta["preco"]
 
         saldo_total = meta["saldo_total"]
-        forcar = bool(d.get("permitir_estoque_negativo"))
+        forcar = True
         if incluir_ocultos_estoque:
             pass
 
@@ -1105,7 +1105,7 @@ def _listar_itens_catalogo(*, incluir_ocultos_estoque: bool) -> list[dict]:
                 unidade=m["unidade"],
                 nome=m.get("nome_cadastro") or m["nome"],
             )
-            emb_forcar = forcar_por_id.get(eid, forcar if eid == pid else False)
+            emb_forcar = True
             peso_key = "kg:1" if rotulo.strip().casefold() == "granel" else (
                 parse_peso_racoes(peso) or parse_peso_racoes(rotulo) or parse_peso_racoes(
                     inferir_peso_texto_vinculo(
@@ -1217,6 +1217,8 @@ def _listar_itens_catalogo(*, incluir_ocultos_estoque: bool) -> list[dict]:
             continue
         itens.append(item_row)
 
+    from .delivery_ficha import aplicar
+    aplicar(itens)
     itens.sort(
         key=lambda x: (
             not x["destaque"],
@@ -1512,10 +1514,10 @@ def mais_pedidos_catalogo(itens: list[dict], *, limite: int = 8) -> tuple[list[d
             if not pid:
                 continue
             try:
-                qtd = int(linha.get("qtd") or 1)
+                qtd = float(linha.get("qtd") or 1)
             except (TypeError, ValueError):
                 qtd = 1
-            cont[pid] = cont.get(pid, 0) + max(qtd, 1)
+            cont[pid] = cont.get(pid, 0) + max(qtd, 0)
     rank: list[tuple[int, dict]] = []
     for it in itens:
         score = cont.get(it["id"], 0)
@@ -1839,6 +1841,7 @@ def criar_pedido_catalogo_delivery(payload: dict[str, Any], *, cobertura=(), fre
         else:
             troco_precisa = False
 
+    medidas = {}
     qtd_map: dict[str, int] = {}
     for linha in raw_itens:
         if not isinstance(linha, dict):
@@ -1851,6 +1854,10 @@ def criar_pedido_catalogo_delivery(payload: dict[str, Any], *, cobertura=(), fre
         ):
             raise ErroPedidoCatalogo("Itens inválidos no carrinho.")
         pid = pid.strip()
+        if pid in medidas or linha.get('medida') is not None:
+            if pid in qtd_map or qtd != 1 or not isinstance(linha.get('medida'),dict):
+                raise ErroPedidoCatalogo("Confira o item a granel.")
+            medidas[pid] = linha['medida']
         qtd_map[pid] = qtd_map.get(pid, 0) + qtd
         if qtd_map[pid] > 99:
             raise ErroPedidoCatalogo("O carrinho aceita até 99 unidades de um mesmo produto.")
@@ -1863,6 +1870,7 @@ def criar_pedido_catalogo_delivery(payload: dict[str, Any], *, cobertura=(), fre
                 catalogo[eid] = {
                     "nome": sku.get("nome") or item.get("nome") or eid,
                     "preco": sku.get("preco"),
+                    "granel": bool(sku.get("granel")),
                     "codigo": sku.get("codigo") or "",
                     "unidade": sku.get("unidade") or item.get("unidade") or "UN",
                     "esgotado": bool(sku.get("esgotado")),
@@ -1887,6 +1895,34 @@ def criar_pedido_catalogo_delivery(payload: dict[str, Any], *, cobertura=(), fre
         if not preco.is_finite() or preco < 0:
             raise ErroPedidoCatalogo("Um item está com preço indisponível. Atualize a página.")
         linha_total = (preco * qtd).quantize(Decimal("0.01"))
+        extra = {}
+        if pid in medidas:
+            from .delivery_travas import VALOR_LIBERADO
+            if medidas[pid].get("modo") == "brl" and not VALOR_LIBERADO:
+                raise ErroPedidoCatalogo("Compra por valor ainda não liberada. Use a opção por peso.")
+            if not item.get("granel"):
+                raise ErroPedidoCatalogo("Essa embalagem não é a granel.")
+            from .delivery_granel import calcular
+            m = medidas[pid]
+            preco_centavos = int((preco * 100).quantize(Decimal("1")))
+            try:
+                g, cent = calcular(m, preco_centavos)
+            except ValueError as exc:
+                raise ErroPedidoCatalogo(str(exc)) from exc
+            bruto = (g * preco_centavos + 500) // 1000
+            qtd = g / 1000
+            linha_total = Decimal(cent) / 100
+            item["unidade"] = "KG"
+            extra = dict(
+                gramas=g,
+                modo=m["modo"],
+                valor_centavos=cent,
+                peso_aproximado=m["modo"] == "brl",
+                entrada=m["entrada"],
+                preco_centavos=preco_centavos,
+                bruto_centavos=bruto,
+                desconto_centavos=bruto - cent,
+            )
         total += linha_total
         itens_json.append(
             {
@@ -1896,6 +1932,7 @@ def criar_pedido_catalogo_delivery(payload: dict[str, Any], *, cobertura=(), fre
                 "qtd": qtd,
                 "preco": float(preco),
                 "total": float(linha_total),
+                **extra,
                 "unidade": item.get("unidade") or "UN",
             }
         )

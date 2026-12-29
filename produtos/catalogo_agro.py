@@ -34,6 +34,9 @@ FACETAS_GESTAO_CACHE_KEYS = (
 
 def invalidar_cache_facetas_gestao() -> None:
     """Apaga cache de marcas/categorias/unidades (todas as versões de chave)."""
+    from django.core.cache import cache as cache_delivery
+    cache_delivery.delete('delivery_marcas_v2')
+    cache_delivery.delete('delivery_equivalencias_v2')
     try:
         from django.core.cache import cache
 
@@ -1422,6 +1425,24 @@ def try_criar_produto_postgres_somente_agro(payload: dict) -> tuple[dict | None,
 
 
 def defaults_import_com_overlay(pid: str, defaults: dict) -> dict:
+    from .models import DeliveryTermo
+    from django.core.cache import cache
+    out = _defaults_import_sem_equivalencia(pid, defaults)
+    atual = str(out.get('marca') or '').strip()
+    if not atual:
+        return out
+    mapa = cache.get('delivery_equivalencias_v2')
+    if mapa is None:
+        mapa = dict(DeliveryTermo.objects.filter(tipo='anterior').values_list('chave','valor'))
+        cache.set('delivery_equivalencias_v2',mapa,60)
+    vistos=set()
+    while atual in mapa and atual not in vistos:
+        vistos.add(atual)
+        atual=mapa[atual]
+    return dict(out,marca=atual) if vistos else out
+
+
+def _defaults_import_sem_equivalencia(pid: str, defaults: dict) -> dict:
     """Mescla overlay local no dict de import Mongo→PG (preço da loja prevalece)."""
     ov = ProdutoGestaoOverlayAgro.objects.filter(produto_externo_id=pid[:64]).first()
     if not ov:
@@ -1961,8 +1982,10 @@ def facetas_gestao(*, limite: int = 500) -> dict[str, list[str]]:
     )
     unidades = _faceta_valores_distintos(list(unidades) + pin_extra.get("unidades", []), limite=lim_cat)
 
+    from .models import DeliveryTermo
+    antigas = set(DeliveryTermo.objects.filter(tipo='anterior').values_list('chave',flat=True))
     return {
-        "marcas": marcas,
+        "marcas": [m for m in marcas if m not in antigas],
         "categorias": categorias,
         "subcategorias": subcategorias,
         "subcategorias_2": subcategorias_2,

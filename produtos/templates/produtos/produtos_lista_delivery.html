@@ -67,6 +67,7 @@
       </div>
       <div class="flex flex-wrap items-center gap-2 shrink-0">
         {% include "produtos/_pdv_voltar_link.html" with link_class="inline-flex items-center justify-center min-h-[40px] px-3 rounded-lg text-sm font-semibold text-slate-600 border border-slate-300 bg-white hover:bg-slate-50" %}
+        {% if request.user.is_staff %}<a href="/catalogo/gestao/#gm-cores" target="_blank" rel="noopener" class="font-bold text-emerald-700">Gestão do catálogo</a>{% endif %}
         <a href="{% url 'produtos_cadastro_erp' %}" class="inline-flex items-center justify-center min-h-[44px] px-4 rounded-lg text-sm font-bold text-slate-800 border border-slate-300 bg-white hover:bg-slate-50">Voltar ao Cadastro</a>
       </div>
     </div>
@@ -153,12 +154,13 @@
               <label class="block"><span class="text-[10px] font-bold uppercase text-slate-500">Nível 4</span><select id="cfg-sub3" class="w-full min-h-[40px] px-2 rounded-lg border"></select></label>
               <label class="block"><span class="text-[10px] font-bold uppercase text-slate-500">Nível 5</span><select id="cfg-sub4" class="w-full min-h-[40px] px-2 rounded-lg border"></select></label>
               <label class="block"><span class="text-[10px] font-bold uppercase text-slate-500">Estoque negativo</span>
-                <select id="cfg-estoque" class="w-full min-h-[40px] px-2 rounded-lg border">
+                <select id="cfg-estoque" disabled class="w-full min-h-[40px] px-2 rounded-lg border">
                   <option value="positivo">Só se estoque positivo</option>
                   <option value="forcar">Forçar mesmo negativo</option>
                 </select>
               </label>
             </div>
+            <div class="gm" id="gm-fields"></div>
             <label class="block"><span class="text-[10px] font-bold uppercase text-slate-500">Título na vitrine</span>
               <input id="cfg-titulo" class="w-full min-h-[40px] px-3 rounded-lg border" placeholder="Vazio = nome do cadastro"></label>
             <label class="block"><span class="text-[10px] font-bold uppercase text-slate-500">Descrição na vitrine</span>
@@ -184,6 +186,7 @@
               </thead>
               <tbody id="cfg-tams"></tbody>
             </table>
+            <div class="gm" id="gm-preview"></div>
           </div>
         </div>
       </div>
@@ -204,6 +207,9 @@
     </div>
   </div>
 
+<link rel="stylesheet" href="{% static 'produtos/gm/ficha.css' %}?v={{ agro_asset_v|default:agro_build.version|default:'2' }}">
+<script src="{% static 'produtos/gm/ficha.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'2' }}"></script>
+<script src="{% static 'produtos/gm/gestao.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'2' }}"></script>
   <script>
   (function () {
     function csrf() {
@@ -357,7 +363,16 @@
         credentials: "same-origin",
         headers: { "Content-Type": "application/json", "X-CSRFToken": csrf() },
         body: JSON.stringify(Object.assign({ produto_id: id }, body)),
-      }).then(respostaApi);
+      }).then(respostaApi).catch(function(e){
+        var m=String(e.message).match(/FICHA_(UNIR|SEPARAR)\|(.+)$/);
+        if(!m)throw e;
+        var unir=m[1]==='UNIR',idFilho=m[2];
+        var r=prompt((unir?'Há duas fichas. 1 = manter a principal, 2 = usar a vinculada.':'Desvincular. 1 = copiar a ficha para revisão, 2 = deixar sem ficha ativa.')+' Produto '+idFilho);
+        if(r!=='1'&&r!=='2')throw Error('Operação cancelada. Nenhuma mudança salva.');
+        body.escolha_ficha=body.escolha_ficha||{};
+        body.escolha_ficha[idFilho]=unir?(r==='1'?'pai':'filho'):(r==='1'?'copiar':'separar');
+        return patch(id,body);
+      });
     }
 
     function mostrarAc(itens) {
@@ -773,7 +788,7 @@
               "<td class='py-1'><input data-tam-ordem type='number' min='0' max='9999' class='w-full min-h-[40px] px-2 rounded border' value='" + esc(String(t.ordem || 0)) + "'></td>" +
               "</tr>";
           }).join("") : "<tr><td colspan='4' class='text-slate-500 py-2'>Nenhum tamanho. Use Vincular tamanhos.</td></tr>";
-          document.getElementById("cfg-estoque").value = cfgItem.permitir_estoque_negativo ? "forcar" : "positivo";
+          document.getElementById("cfg-estoque").value = "forcar";
           cfgFotoB64 = "";
           cfgFotoAcao = "MANTER";
           fotoSeq++;
@@ -790,6 +805,7 @@
             subcategoria4_id: cfgItem.subcategoria4_id
           };
           syncCfgCats(keep);
+          GMAdmin.open(cfgItem);
           document.getElementById("dl-cfg").classList.remove("hidden");
           document.getElementById("dl-cfg").classList.add("flex");
         }).catch(function (e) { if (seq === cfgSeq) alert(e.message); });
@@ -882,6 +898,9 @@
           };
         })
       };
+      try { const ficha=GMAdmin.read();if(ficha)body.ficha=ficha;
+        body.formas=Object.fromEntries(Array.from(document.querySelectorAll('#cfg-tams [data-forma]'),el=>[el.dataset.forma,el.value])); }
+      catch(e){alert(e.message);return}
       if (cfgFotoAcao === "SUBSTITUIR" && cfgFotoB64) {
         body.imagem_base64 = cfgFotoB64;
         body.imagem_mime = cfgFotoMime;

@@ -155,6 +155,7 @@ def _itens_resumo(ent: PedidoEntrega) -> list[dict]:
                 "qtd": linha.get("qtd") if linha.get("qtd") is not None else linha.get("quantidade"),
                 "preco": linha.get("preco"),
                 "total": linha.get("total"),
+                "medida_catalogo": {k:linha.get(k) for k in ("gramas","modo","preco_centavos","entrada","bruto_centavos","desconto_centavos","valor_centavos")} if linha.get("modo") else None,
                 "unidade": str(linha.get("unidade") or "UN")[:20],
                 "prateleira": str(linha.get("prateleira") or "")[:40],
             }
@@ -202,6 +203,9 @@ def _estado_pdv_pedido_catalogo(ent, itens):
                 "preco": item["preco"],
                 "unidade": item["unidade"],
                 "preco_manual": True,
+                **({"medida_catalogo":item["medida_catalogo"],
+                    "desconto":item["medida_catalogo"]["desconto_centavos"]/100}
+                   if item.get("medida_catalogo") else {}),
             }
             for item in itens
         ],

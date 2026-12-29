@@ -83,6 +83,8 @@ def _item_publico(i: dict) -> dict:
                 "unidade": e.get("unidade") or "",
                 "peso_texto": e.get("peso_texto") or "",
                 "peso_key": e.get("peso_key") or "",
+                "granel": bool(e.get("granel")),
+                "por_valor": bool(e.get("por_valor")),
                 "ordem": e.get("ordem") or 0,
                 "esgotado": bool(e.get("esgotado")),
             }
@@ -90,6 +92,8 @@ def _item_publico(i: dict) -> dict:
     return {
         "id": i["id"],
         "nome": i["nome"],
+        "ficha": i.get("ficha"),
+        "por_kg": bool(i.get("por_kg")),
         "descricao": i.get("descricao") or "",
         "nutricao": i.get("nutricao") or "",
         "preco": i.get("preco"),

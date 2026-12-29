@@ -135,6 +135,9 @@ def _tamanhos_do_card(
                 "id": eid,
                 "rotulo": rotulo,
                 "rotulo_vinculo": rotulo_vinculo,
+                "unidade": (ov.unidade if ov else "") or (pg.unidade if pg else "") or "UN",
+                "marca": (ov.marca if ov else "") or (pg.marca if pg else "") or "",
+                "preco": float(ov.preco_venda if ov and ov.preco_venda is not None else (getattr(pg,'preco_venda',0) or 0)),
                 "nome": nome,
                 "codigo": codigo,
                 "e_este": eid == pid,
@@ -172,7 +175,8 @@ def montar_linha_lista_delivery(
     forcar = bool(d.get("permitir_estoque_negativo"))
     ligado = bool(d.get("ativo"))
     cadastro_ok = cadastro_permite_vitrine_delivery(ov=ov, pg=pg)
-    esgotado = (not forcar) and float(saldo_total or 0) <= 0
+    esgotado = False
+    forcar = True
     thumb, _full = _urls_imagem_produto_catalogo(pid, d, ov)
     return {
         "id": pid,

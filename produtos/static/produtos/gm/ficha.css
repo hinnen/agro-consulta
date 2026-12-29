@@ -1,0 +1,82 @@
+/* Vitrine GM • sem depender do build Tailwind */
+.gm,.gm *{box-sizing:border-box}
+.gm{font:15px/1.28 system-ui,sans-serif;color:#101729;text-align:left;overflow-wrap:anywhere;--verde:#008653;--cor:#657384}
+.gm button,.gm input,.gm select,.gm summary{font:inherit;color:inherit;min-height:44px}
+.gm button,.gm summary{cursor:pointer}
+.gm button{border:0;background:none;padding:0}
+.gm button:disabled{opacity:.62;cursor:default}
+.gm :focus-visible{outline:3px solid #1562db;outline-offset:2px}
+.gm .boxgm{background:white;border:1px solid var(--cor);border-left-width:5px;border-radius:15px;padding:10px;box-shadow:0 2px 5px #172d4d09}
+.gm .rowgm{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.gm .cta{background:var(--verde);color:white;border-radius:11px;padding:9px 12px;font-weight:800;font-size:15px;min-height:46px}
+.gm .seal{width:65px;height:65px;border:3px double #09764a;color:#076532;background:#effff6;border-radius:50%;display:grid;align-content:center;text-align:center;font-weight:800;font-size:11px;line-height:1.1;flex:none}
+.gm .seal b{font-size:21px;letter-spacing:-.8px}
+.gm .brand{font-weight:800;text-transform:uppercase;font-size:14px;color:#434b57}
+.gm .name{font-weight:850;font-size:18px;letter-spacing:-.4px}
+.gm .taste{color:#414957;margin:2px 0;font-weight:500;line-height:1.25}
+.gm .segment{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:16px;font-weight:800;color:var(--tinta)}
+.gm .bars{display:inline-flex;align-items:end;gap:2px;height:16px}
+.gm .bars i{width:4px;background:#c6cbd2;border-radius:1px}
+.gm .bars .on{background:var(--cor)}
+.gm .price{font-size:22px;font-weight:850;color:var(--verde);white-space:nowrap;line-height:1.13}
+.gm small{font-size:13px;color:#495362;display:block}
+.gm .mini{display:grid;grid-template-columns:24% minmax(0,1fr);gap:9px;align-items:center}
+.gm img{width:100%;object-fit:contain;display:block}
+.gm .mini img{height:133px}
+.gm .mini .summary{min-height:64px;display:flow-root}
+.gm .summary .seal{float:right;margin:0 0 3px 5px}
+.gm .mini .rowgm{margin-top:8px;clear:both;flex-wrap:wrap}
+.gm .mini .cta{font-size:14px;padding:7px 10px}
+.gm .mini .price{font-size:21px}
+.gm .clip{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.gm .whole{display:block;width:100%;text-align:left}
+.gm .hero{position:relative;text-align:center}
+.gm .hero img{height:clamp(170px,31svh,305px);width:77%;margin:auto}
+.gm .hero .seal{position:absolute;right:0;top:0;width:76px;height:76px;font-size:13px}
+.gm .hero .seal b{font-size:24px}
+.gm .detail{max-width:540px;margin:auto;background:#f6f9fc;padding:0 10px}
+.gm .heading{font-size:17px;font-weight:800;padding:9px 0;justify-content:start;gap:10px}
+.gm .back,.gm .choice,.gm .step,.gm .mode{background:white;border:1px solid #bbc6d1;border-radius:12px;padding:8px 12px;font-weight:750}
+.gm .detail .brand{font-size:20px;color:#101729}
+.gm .detail .taste,.gm .detail .segment{font-size:18px}
+.gm .detail .boxgm{padding:12px}
+.gm .sub{font-weight:850;font-size:20px;margin:16px 0 10px}
+.gm .choice{width:100%;margin:7px 0;min-height:51px;text-align:left;font-size:17px}
+.gm .choice strong{margin-left:auto;color:#067748;white-space:nowrap}
+.gm .choice:before{content:'';border-radius:50%;border:2px solid #9aa6b1;width:21px;height:21px;flex:none;display:grid;place-items:center}
+.gm [aria-pressed=true]{border-color:var(--verde);background:#edfff6;color:#123c31}
+.gm .choice[aria-pressed=true]:before{content:'✓';background:var(--verde);border-color:var(--verde);color:white;font-size:14px}
+.gm .step{display:flex;align-items:center;padding:0;overflow:hidden}
+.gm .step button{width:44px;font-size:21px}
+.gm .step input{min-width:0;width:82px;text-align:center;border:solid #d5dee7;border-width:0 1px;font-weight:800;font-size:17px}
+.gm .qty{margin:14px 0;font-weight:750;flex-wrap:wrap}
+.gm .mode{flex:1}
+.gm .dock{position:sticky;bottom:0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:white;border-radius:16px 16px 0 0;box-shadow:0 -3px 14px #22365518;margin:14px -10px 0;font-size:18px;font-weight:800;z-index:2}
+.gm .dock .cta{width:100%;margin-top:9px;font-size:17px;min-height:51px}
+.gm .dock svg{display:inline-block;width:22px;vertical-align:middle;margin-right:8px}
+.gm details{padding:8px 0;white-space:pre-line}
+.gm details summary{font-weight:bold;padding-top:10px}
+.gm .err{color:#a92712}
+.gm .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,212px),1fr));gap:9px;margin:12px 0}
+.gm .fields label{font-weight:700;font-size:14px}
+.gm .fields select,.gm .fields input:not([type=checkbox]){width:100%;min-width:0;border:1px solid #cad4de;background:white;border-radius:8px;padding:6px;font-size:16px}
+.gm .fields button{min-width:40px;background:#e2f6ef;color:#006847;border-radius:9px;font-weight:bold}
+.gm .tabs{display:flex;gap:5px;margin:12px auto;flex-wrap:wrap}
+.gm .preview{width:min(100%,390px);margin:auto;container-type:inline-size}
+.gm .preview .hero img{height:230px}
+.gm .preview .dock{position:static}
+.gm .preview .detail{padding-top:3px}
+.gm .hint{padding:10px;background:#fff6d9;border-radius:10px;margin:10px 0}
+@media(max-width:374px){.gm .mini{grid-template-columns:21% minmax(0,1fr);gap:5px;padding:7px}.gm .mini .price{font-size:18px}.gm .mini .cta{font-size:13px;padding:6px}.gm .seal{width:54px;height:54px;font-size:10px}.gm .seal b{font-size:17px}.gm .name,.gm .choice{font-size:15px}.gm .heading{font-size:15px}.gm .hero .seal{width:64px;height:64px;font-size:11px}}
+@media(max-height:720px){.gm .hero img{height:23svh}.gm .sub,.gm .qty{margin:8px 0}}
+
+
+.gm .gm-extra{font:500 13px/1.3 system-ui;color:#525b67;margin:0 0 3px}
+.gm .detail .gm-extra{font-size:15px}
+.gm .mini .name{overflow-wrap:normal;word-break:normal;text-wrap:pretty}
+.gm .mini .name,.gm .mini .gm-extra{hyphens:none}
+.gm .mini .gm-extra{display:block}
+.gm .mini .price{font-size:clamp(17px,4.9vw,21px)}
+.gm .mini .summary{min-width:0}
+.gm .fields label:has(select#gm-complementar){grid-column:1/-1}
+.gm input[type=checkbox]{min-height:initial}

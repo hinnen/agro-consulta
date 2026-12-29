@@ -2973,6 +2973,28 @@ class OrcamentoPdvAgro(models.Model):
         return f"GMORC{self.orc_local_id} · {self.cliente_nome[:40]}"
 
 
+class DeliveryFicha(models.Model):
+    produto_id = models.CharField(max_length=128, primary_key=True)
+    ativa = models.BooleanField(default=True)
+    complementar = models.CharField(max_length=200, blank=True)
+    linha = models.CharField(max_length=120, blank=True)
+    sabor = models.CharField(max_length=200, blank=True)
+    segmento = models.PositiveSmallIntegerField()
+    proteina = models.PositiveSmallIntegerField(null=True, blank=True)
+    titulo_manual = models.CharField(max_length=200, blank=True)
+    revisao = models.PositiveIntegerField(default=1)
+
+
+class DeliveryTermo(models.Model):
+    dados = models.JSONField(default=dict, blank=True)
+    tipo = models.CharField(max_length=16)
+    chave = models.CharField(max_length=240)
+    valor = models.CharField(max_length=200)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=("tipo", "chave"), name="delivery_termo_unico")]
+
+
 class CatalogoDeliveryConfig(models.Model):
     """Identidade do catálogo delivery público (uma loja — GM Agro)."""
 

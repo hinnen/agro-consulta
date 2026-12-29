@@ -103,6 +103,8 @@ def api_lista_delivery_patch(request):
         for k in cfg_keys:
             if k in inner and k not in config:
                 config[k] = inner[k]
+    from .delivery_ficha import listas
+    opcoes = listas() if 'ficha' in body else None
     try:
         with transaction.atomic():
             pais = mapa_pais_card_global()
@@ -136,6 +138,15 @@ def api_lista_delivery_patch(request):
                 else None,
                 pais=pais,
             )
+            if embalagens is not None:
+                from .delivery_ficha import conciliar
+                conciliar(pid, pais, mapa_pais_card_global(), body.get('escolha_ficha') or {})
+            if 'formas' in body:
+                from .delivery_ficha import salvar_formas
+                salvar_formas(obter_card_delivery(pid), body['formas'])
+            if 'ficha' in body:
+                from .delivery_ficha import salvar
+                salvar(pid,body['ficha'],opcoes)
             linha = obter_card_delivery(pid)
     except Exception as exc:
         return JsonResponse({"ok": False, "erro": str(exc)[:200]}, status=400)
@@ -154,4 +165,7 @@ def api_lista_delivery_grupo(request):
     item = obter_card_delivery(pid)
     if item is None:
         return JsonResponse({"ok": False, "erro": "Não achei este cadastro."}, status=404)
+    from .models import DeliveryFicha
+    from .delivery_ficha import carregar_editor
+    carregar_editor(item)
     return JsonResponse({"ok": True, "item": item, "tamanhos": item.get("tamanhos") or []})
