@@ -159,6 +159,9 @@ def main() -> int:
             fail("I sem AGRO_CATALOGO_DEST_DATABASE_URL")
         else:
             url = m.group(1).strip().strip('"').strip("'")
+            from config.banco_loja_guard import recusar_banco_loja_fora_do_render
+
+            recusar_banco_loja_fora_do_render(url)
             p = urlparse(url.replace("postgresql://", "postgres://", 1))
             conn = psycopg2.connect(
                 dbname=p.path.lstrip("/"),

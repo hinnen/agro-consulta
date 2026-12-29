@@ -14,6 +14,13 @@ if not URL or "dpg-d70n26h5pdvs739beahg-a" not in URL:
 if "sslmode=" not in URL:
     URL += ("&" if "?" in URL else "?") + "sslmode=require"
 
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from config.banco_loja_guard import recusar_banco_loja_fora_do_render
+
+recusar_banco_loja_fora_do_render(URL)
+
 IDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 15, 20, 136, 137, 138, 139, 140]
 
 

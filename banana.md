@@ -1758,6 +1758,14 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### 🟡 SÓ NO TESTE — **29/12** · trava para o banco da loja não ser aberto de fora
+
+**Incidente:** um comando de fora apagou o cadastro, a ficha de gestão e os lotes de estoque. A busca do caixa ficou com um pacote falso na memória (102 itens), inclusive «Milho quirera». A devolução dos produtos foi às **10:42** (São Paulo). O site foi reiniciado às **10:55** e o pacote falso saiu. As vendas do dia ficaram.
+
+**Regra:** fora do Render, o sistema recusa abrir o banco da loja. Liberação só com pedido explícito. O pacote `35ea2a4c` não muda. Loja continua **v27.26.335**.
+
+**PC2:** o painel do Zap na porta 8000 fica fora do Render. Se o código desta trava chegar lá e o painel usar o banco da loja, ele para até receber a liberação. O Electron foi descartado. O PC do Renan continua no banco local.
+
 ### 🟢 CHECKLIST ÚNICO — **29/12** · **PACOTE GM0110 + BUSCA-SEM-TRAVAR** · pronto para envio à produção
 
 **Pedido:** Renan (29/12 09:26 BRT) autorizou corrigir a trava da busca e subir junto com o Delivery GM0110. Substitui o pacote de 28/12 (`4ed1140c` / `8b23fc91`, que ficaram só no PcRenan). Passo 2. Loja **não** sobe sem frase e senha na mesma mensagem.

@@ -260,6 +260,9 @@ WSGI_APPLICATION = 'config.wsgi.application'
 # Local: python-decouple lê .env; dj_database_url só olha os.environ — passar via default.
 _db_conn_max_age = int(os.environ.get("DJANGO_CONN_MAX_AGE", "60") or "60")
 _db_url = (config("DATABASE_URL", default="") or "").strip() or f"sqlite:///{BASE_DIR / 'db.sqlite3'}"
+from config.banco_loja_guard import recusar_banco_loja_fora_do_render
+
+recusar_banco_loja_fora_do_render(_db_url)
 DATABASES = {
     "default": dj_database_url.config(
         default=_db_url,
@@ -385,6 +388,9 @@ AGRO_SNAPSHOT_FONTE_DATABASE_URL = (config('AGRO_SNAPSHOT_FONTE_DATABASE_URL', d
 # Reparo códigos: fonte (staging) → destino (loja). Ver reparar_codigos_catalogo_fonte_destino.
 AGRO_CATALOGO_FONTE_DATABASE_URL = (config('AGRO_CATALOGO_FONTE_DATABASE_URL', default='') or '').strip()
 AGRO_CATALOGO_DEST_DATABASE_URL = (config('AGRO_CATALOGO_DEST_DATABASE_URL', default='') or '').strip()
+recusar_banco_loja_fora_do_render(AGRO_SNAPSHOT_FONTE_DATABASE_URL)
+recusar_banco_loja_fora_do_render(AGRO_CATALOGO_FONTE_DATABASE_URL)
+recusar_banco_loja_fora_do_render(AGRO_CATALOGO_DEST_DATABASE_URL)
 # Staging (após snapshot): PDV lê catálogo só do Postgres; estoque/médias ainda podem usar Mongo.
 AGRO_PDV_CATALOGO_SOMENTE_POSTGRES = config(
     'AGRO_PDV_CATALOGO_SOMENTE_POSTGRES', default=False, cast=bool
