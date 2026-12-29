@@ -1031,13 +1031,13 @@ def _enriquecer_rows_fotos_lote_postgres(rows: list[dict]) -> list[dict]:
         return rows
     qs = cat_agro.queryset_catalogo_ativos()
     chunk = list(qs_produtos_catalogo_por_ids_externos(qs, ids))
-    if not chunk:
-        return rows
     by_id = {str(r.get("id") or "").strip(): r for r in cat_agro._rows_de_produtos(chunk)}
     out: list[dict] = []
     for row in rows:
         pid = str(row.get("id") or "").strip()
-        out.append(by_id.get(pid, row))
+        # Inativo não volta pela linha antiga quando o cadastro ativo não acha o ID.
+        if pid and pid in by_id:
+            out.append(by_id[pid])
     return out
 
 

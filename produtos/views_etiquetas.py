@@ -86,11 +86,9 @@ def api_etiquetas_resolver_codigos(request):
         texto = body.get("codigos")
     if texto is None:
         texto = str(request.POST.get("texto") or "")
-    inativos = body.get("inativos") in (True, 1, "1", "true", "yes")
-    if request.POST.get("inativos") in ("1", "true", "yes"):
-        inativos = True
+    # Única tela que lista inativo é a Gestão, com «Somente ativos» desmarcado.
     try:
-        data = resolver_produtos_por_codigos(texto, inativos=inativos)
+        data = resolver_produtos_por_codigos(texto, inativos=False)
     except Exception as exc:
         logger.exception("api_etiquetas_resolver_codigos")
         return JsonResponse({"ok": False, "erro": str(exc)[:200]}, status=500)
@@ -111,7 +109,7 @@ def api_etiquetas_mais_vendidos(request):
         limite = 100
     ordenar = (request.GET.get("ordenar") or "valor").strip().lower()
     sentido = (request.GET.get("sentido") or "mais").strip().lower()
-    inativos = request.GET.get("inativos") in ("1", "true", "yes")
+    inativos = False
     filtros = ru.filtros_catalogo_request(request)
     try:
         data = produtos_mais_vendidos_para_etiquetas(

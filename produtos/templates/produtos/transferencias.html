@@ -863,7 +863,7 @@
                 const response = await fetch(`/api/buscar/?q=${encodeURIComponent(String(termo).trim())}`);
                 const data = await response.json();
                 if (!data.produtos || data.produtos.length === 0) {
-                    alert('Nenhum produto encontrado.');
+                    alert(data.aviso || 'Nenhum produto encontrado.');
                     return;
                 }
                 const p = data.produtos[0];
@@ -1636,7 +1636,7 @@
                 tfResultados = lista;
                 tfHighlightIdx = lista.length ? 0 : -1;
                 if (elStatus) {
-                    elStatus.textContent = lista.length ? (lista.length + '') : '0';
+                    elStatus.textContent = lista.length ? (lista.length + '') : (data.aviso || '0');
                 }
                 const qDigits = q.replace(/\s+/g, '');
                 if (lista.length === 1) {
@@ -1977,7 +1977,7 @@
                 const data = await response.json();
 
                 if (!data.produtos || data.produtos.length === 0) {
-                    alert("Nenhum produto encontrado com esse termo."); return;
+                    alert(data.aviso || "Nenhum produto encontrado com esse termo."); return;
                 }
                 const p = data.produtos[0];
                 editarRegras(p.id, p.nome, '', '');
@@ -1995,7 +1995,7 @@
                 const data = await response.json();
 
                 if (!data.produtos || data.produtos.length === 0) {
-                    alert("Nenhum produto encontrado."); return;
+                    alert(data.aviso || "Nenhum produto encontrado."); return;
                 }
                 const p = data.produtos[0];
 

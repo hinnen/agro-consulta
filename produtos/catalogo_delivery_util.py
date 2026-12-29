@@ -792,9 +792,85 @@ def _imagem_data_url(d: dict) -> str:
     return f"data:{mime};base64,{b64}"
 
 
+def _versao_foto_vitrine(ov) -> str:
+    """Token da foto sem ler o base64. Muda quando o cadastro grava de novo."""
+    import hashlib
+
+    quando = getattr(ov, "atualizado_em", None) if ov is not None else None
+    bruto = quando.isoformat() if quando is not None else ""
+    return hashlib.md5(bruto.encode()).hexdigest()[:10]
+
+
+def _overlays_catalogo_sem_foto(*, ids: list[str] | None = None, somente_ativos: bool = False) -> list[ProdutoGestaoOverlayAgro]:
+    """Overlay da vitrine sem o base64 da foto. A foto continua no banco, para a URL própria."""
+    from django.db import connection
+
+    sql = """
+        SELECT id, produto_externo_id, nome, marca, unidade, codigo_nfe, peso_etiqueta,
+               preco_venda, descricao, ativo_exibicao, atualizado_em,
+               CASE
+                 WHEN cadastro_extras ? 'delivery' THEN
+                   (cadastro_extras - 'delivery') || jsonb_build_object(
+                     'delivery',
+                     ((cadastro_extras -> 'delivery') - 'imagem_base64' - 'imagens_extras')
+                   )
+                 ELSE cadastro_extras
+               END,
+               COALESCE(cadastro_extras -> 'delivery' ->> 'imagem_base64', '') <> ''
+        FROM produtos_produtogestaooverlayagro
+    """
+    params: list = []
+    if ids is None:
+        sql += " WHERE cadastro_extras ? 'delivery' AND cadastro_extras <> '{}'::jsonb"
+        if somente_ativos:
+            sql += (
+                " AND lower(COALESCE(cadastro_extras -> 'delivery' ->> 'ativo', ''))"
+                " IN ('true', 't', '1', 'yes', 'on', 'sim', 's')"
+            )
+    else:
+        if not ids:
+            return []
+        sql += " WHERE produto_externo_id = ANY(%s)"
+        params.append(list(ids))
+    out: list[ProdutoGestaoOverlayAgro] = []
+    with connection.cursor() as cur:
+        cur.execute(sql, params)
+        for row in cur.fetchall():
+            extras = row[11]
+            if isinstance(extras, str):
+                import json
+
+                try:
+                    extras = json.loads(extras)
+                except json.JSONDecodeError:
+                    extras = {}
+            if not isinstance(extras, dict):
+                extras = {}
+            ov = ProdutoGestaoOverlayAgro(
+                id=row[0],
+                produto_externo_id=row[1] or "",
+                nome=row[2] or "",
+                marca=row[3] or "",
+                unidade=row[4] or "",
+                codigo_nfe=row[5] or "",
+                peso_etiqueta=row[6] or "",
+                preco_venda=row[7],
+                descricao=row[8] or "",
+                ativo_exibicao=row[9],
+                atualizado_em=row[10],
+                cadastro_extras=extras,
+            )
+            ov._tem_foto_vitrine = bool(row[12])
+            out.append(ov)
+    return out
+
+
 def _urls_imagem_produto_catalogo(pid: str, d: dict, ov=None) -> tuple[str, str]:
     """(miniatura card, foto do painel). Sem base64 no JSON da vitrine."""
-    if not str(d.get("imagem_base64") or "").strip():
+    tem_foto = bool(str(d.get("imagem_base64") or "").strip()) or bool(
+        getattr(ov, "_tem_foto_vitrine", False) if ov is not None else False
+    )
+    if not tem_foto:
         return "", ""
     pid = str(pid or "").strip()[:64]
     if not pid:
@@ -803,7 +879,10 @@ def _urls_imagem_produto_catalogo(pid: str, d: dict, ov=None) -> tuple[str, str]
     try:
         from produtos.fotos_produto_util import url_foto_produto, versao_galeria
 
-        v = versao_galeria(d, getattr(ov, "atualizado_em", None) if ov else None)
+        if str(d.get("imagem_base64") or "").strip():
+            v = versao_galeria(d, getattr(ov, "atualizado_em", None) if ov else None)
+        else:
+            v = _versao_foto_vitrine(ov)
         # Card ~76px CSS → 192px cobre 2x/3x. Painel/zoom → 1200 (arquivo salvo).
         thumb = url_foto_produto(pid, 0, v=v, w=192)
         full = url_foto_produto(pid, 0, v=v, w=1200)
@@ -928,11 +1007,7 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
 def _listar_itens_catalogo(*, incluir_ocultos_estoque: bool) -> list[dict]:
     """Produtos com delivery.ativo no overlay; aplica regra de estoque + famílias de embalagem."""
     # Sem teto silencioso: só overlays com bloco delivery (legado permanece filtrado em Python).
-    overlays = list(
-        ProdutoGestaoOverlayAgro.objects.exclude(cadastro_extras={}).filter(
-            cadastro_extras__has_key="delivery"
-        )
-    )
+    overlays = _overlays_catalogo_sem_foto(somente_ativos=True)
     candidatos: list[tuple[ProdutoGestaoOverlayAgro, dict]] = []
     emb_ids_extra: set[str] = set()
     forcar_por_id: dict[str, bool] = {}
@@ -979,7 +1054,7 @@ def _listar_itens_catalogo(*, incluir_ocultos_estoque: bool) -> list[dict]:
     overlays_by_pid.update(overlays_alias)
     missing = [p for p in emb_ids_extra if p not in overlays_by_pid]
     if missing:
-        for ov in ProdutoGestaoOverlayAgro.objects.filter(produto_externo_id__in=missing):
+        for ov in _overlays_catalogo_sem_foto(ids=missing):
             overlays_by_pid[str(ov.produto_externo_id)] = ov
 
     produtos_pg = {

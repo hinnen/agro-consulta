@@ -203,7 +203,39 @@ def montar_linha_lista_delivery(
     }
 
 
+_MAPA_PAIS_CACHE: dict = {"chave": None, "pais": {}}
+
+
+def _chave_mapa_pais() -> tuple:
+    """Selo barato: muda quando alguém grava um overlay. Não abre o JSON da foto."""
+    from django.db.models import Count, Max
+
+    agg = ProdutoGestaoOverlayAgro.objects.aggregate(
+        n=Count("pk"), m=Max("atualizado_em"), mx=Max("pk")
+    )
+    return (agg["n"], agg["m"], agg["mx"])
+
+
+def invalidar_mapa_pais_card() -> None:
+    _MAPA_PAIS_CACHE["chave"] = None
+
+
 def mapa_pais_card_global() -> dict[str, str]:
+    """Família dos tamanhos. A busca lê o mapa da memória.
+
+    A consulta que abre o JSON (e a foto) só roda de novo quando um overlay foi gravado.
+    Não espera 60 s.
+    """
+    chave = _chave_mapa_pais()
+    if _MAPA_PAIS_CACHE["chave"] == chave and isinstance(_MAPA_PAIS_CACHE["pais"], dict):
+        return dict(_MAPA_PAIS_CACHE["pais"])
+    pais = _mapa_pais_card_do_banco()
+    _MAPA_PAIS_CACHE["chave"] = chave
+    _MAPA_PAIS_CACHE["pais"] = pais
+    return dict(pais)
+
+
+def _mapa_pais_card_do_banco() -> dict[str, str]:
     # A busca pode devolver só o tamanho. Consulta a família inteira sem carregar fotos.
     campos = ("ativo", "titulo", "ordem", "destaque", "embalagens")
     prefixo = "cadastro_extras__delivery__"
@@ -711,6 +743,7 @@ def gravar_delivery_patch(
     extras["delivery"] = merged
     ov.cadastro_extras = extras
     ov.save(update_fields=["cadastro_extras", "atualizado_em"])
+    invalidar_mapa_pais_card()
     if embalagens is not None:
         removidos = set(_ids_embalagens_irmas(prev, pid)) - set(_ids_embalagens_irmas(merged, pid))
         if removidos:

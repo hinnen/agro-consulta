@@ -1009,9 +1009,9 @@
     var productSearchSuppressDismissUntil = 0;
     var productSearchDismissedSnapshot = null;
     var MAX_LOCAL_RESULTS = 48;
-    var CATALOG_STORAGE_KEY = 'agro_pdv_wizard_catalog_v12';
-    /** Mesma chave da Consulta — sobrevive fechar o navegador. v3: inclui precos_grupos no slim. */
-    var PDV_SHARED_CATALOG_LS_KEY = 'agro_pdv_catalog_cache_v4';
+    var CATALOG_STORAGE_KEY = 'agro_pdv_wizard_catalog_v13';
+    /** v5: slim passa a levar palavras-chave. Cache antigo sem elas é descartado. */
+    var PDV_SHARED_CATALOG_LS_KEY = 'agro_pdv_catalog_cache_v5';
     var PDV_PATCH_QUEUE_KEY = 'agro_pdv_catalog_patch_queue_v1';
 
     function agroPdvEnqueuePatchesRespostaVenda(data) {
@@ -1051,6 +1051,8 @@
     var catalogReady = false;
     var catalogLoadPromise = null;
     var WIZARD_FOCUS_DELTA_MIN_MS = 5 * 60 * 1000;
+    /* Inativo some do caixa no próximo foco, no máximo em 1 min. O pacote do servidor já é apagado ao salvar. */
+    var WIZARD_SLIM_INATIVO_MIN_MS = 60 * 1000;
     var wizardCatalogBootAt = 0;
     var wizardCatalogLastFocusDeltaAt = 0;
     var wizardCatalogFocusDeltaBusy = false;
@@ -1212,7 +1214,7 @@
     function pareceCodigoGmWizard(q) {
         var s = String(q || '').trim().replace(/\s/g, '');
         if (/^GMORC\d{10,20}$/i.test(s)) return false;
-        return /^GM[\dA-Za-z-]{3,}$/i.test(s);
+        return /^GM[\dA-Za-z-]{2,}$/i.test(s);
     }
 
     function pareceLeituraCodigoWizard(q) {
@@ -1668,10 +1670,17 @@
                         || pickProductForQuery(srv.produtos, rowCode, { preferProduto: produto });
                 }
             }
-            var merged = picked ? mergeProductRowForAdd(produto, picked) : produto;
+            /* Servidor respondeu e não devolveu o código: o cache velho não recoloca inativo.
+               Item que já está no carrinho não é mexido. Sem rede, o catch abaixo segura. */
+            if (!picked) {
+                if (srv.aviso) tirarProdutoInativoDoCatalogoLocal(produto);
+                return failMsg(
+                    srv.aviso || 'Não foi possível adicionar este produto. Pressione F5 e busque de novo.'
+                );
+            }
+            var merged = mergeProductRowForAdd(produto, picked);
             if (tryAdd(merged)) return finishOk();
-            if (picked && picked !== merged && tryAdd(picked)) return finishOk();
-            if (explicitPick && tryAdd(produto)) return finishOk();
+            if (picked !== merged && tryAdd(picked)) return finishOk();
             return failMsg(
                 'Não foi possível adicionar este produto. Pressione F5 e busque de novo.'
             );
@@ -1916,7 +1925,7 @@
         /* Lista do navegador dura horas. O catálogo completo está desligado, então
            só o pacote leve tira quem foi inativado no cadastro. */
         if (!wizardProductCatalog.length) return Promise.resolve();
-        if (wizardSlimReconcileAt && Date.now() - wizardSlimReconcileAt < WIZARD_FOCUS_DELTA_MIN_MS) {
+        if (wizardSlimReconcileAt && Date.now() - wizardSlimReconcileAt < WIZARD_SLIM_INATIVO_MIN_MS) {
             return Promise.resolve();
         }
         if (wizardSlimReconcileP) return wizardSlimReconcileP;
@@ -2063,10 +2072,34 @@
         return /^[a-zA-Z]{1,6}[\w.\-]*\d/i.test(s);
     }
 
+    function gmFamiliaCurtaPdv(q) {
+        var s = String(q || '').trim().toLowerCase().replace(/\s/g, '');
+        var m = s.match(/^gm(\d{1,3})$/);
+        if (!m) return '';
+        var dig = m[1];
+        while (dig.length < 4) dig = '0' + dig;
+        return 'gm' + dig;
+    }
+
+    function codigoEhFamiliaGm(valor, familia) {
+        var v = String(valor || '').trim().toLowerCase();
+        if (!v || !familia) return false;
+        return v === familia || v.indexOf(familia + '-') === 0;
+    }
+
     function productMatchesSkuPrefix(p, ql) {
         if (!p || !ql || ql.length < 2) return false;
+        var fam = gmFamiliaCurtaPdv(ql);
         var cod = stripAccents(String(p.codigo || '').trim().toLowerCase());
         var nfe = stripAccents(String(p.codigo_nfe || '').trim().toLowerCase());
+        if (fam) {
+            if (codigoEhFamiliaGm(cod, fam) || codigoEhFamiliaGm(nfe, fam)) return true;
+            if (!Array.isArray(p.index_codigos)) return false;
+            for (var j = 0; j < p.index_codigos.length; j++) {
+                if (codigoEhFamiliaGm(p.index_codigos[j], fam)) return true;
+            }
+            return false;
+        }
         if ((cod && cod.indexOf(ql) === 0) || (nfe && nfe.indexOf(ql) === 0)) return true;
         if (!Array.isArray(p.index_codigos)) return false;
         for (var i = 0; i < p.index_codigos.length; i++) {
@@ -2149,6 +2182,11 @@
         var eanD = onlyDigits(ean);
 
         var score = 0;
+        var famCurta = gmFamiliaCurtaPdv(qRaw);
+        if (famCurta) {
+            if (codigoEhFamiliaGm(nfe, famCurta) || codigoEhFamiliaGm(cod, famCurta)) return 1800;
+            return 0;
+        }
         if (nfe === q || cod === q || ean === q) score += 2500;
         if (qDigits.length >= 6 && eanD && eanD === qDigits) score += 2400;
         if (termoEhEanLojaBipPdv(qRaw)) {
@@ -2180,6 +2218,14 @@
                 if (nome.indexOf(t) !== -1 || (marca && marca.indexOf(t) !== -1)) hitPart++;
             });
             if (hitPart > 0) score += hitPart * 130;
+            var todosNaBusca = tokens.every(function (t) {
+                return (
+                    nome.indexOf(t) !== -1 ||
+                    (marca && marca.indexOf(t) !== -1) ||
+                    (buscaTxt && buscaTxt.indexOf(t) !== -1)
+                );
+            });
+            if (todosNaBusca) score += 160;
         } else if (tokens.length === 1 && tokens[0].length >= 2) {
             var t0 = tokens[0];
             if (nome.indexOf(t0) === 0) score += 180;
@@ -2252,7 +2298,7 @@
     }
 
     function tokensBuscaQuery(query) {
-        return stripAccents(String(query || '')).split(/\s+/).filter(function (t) {
+        return stripAccents(String(query || '').replace(/,/g, ' ')).split(/\s+/).filter(function (t) {
             return t.length > 0;
         });
     }
@@ -2307,7 +2353,7 @@
     }
 
     function filterCatalogLocal(query, mode) {
-        var q = String(query || '').trim();
+        var q = String(query || '').trim().replace(/,/g, ' ');
         if (!allowLocalQuery(q)) {
             return { list: [], message: 'Digite ao menos 2 letras ou 6+ dígitos do código.' };
         }
@@ -2332,6 +2378,15 @@
             })
             .filter(function (x) { return x.s > 0; })
             .sort(function (a, b) {
+                var qn = stripAccents(q).toLowerCase();
+                function soPalavra(p) {
+                    var nome = stripAccents(String((p && p.nome) || '')).toLowerCase();
+                    var busca = stripAccents(String((p && p.busca_texto) || '')).toLowerCase();
+                    return nome.indexOf(qn) === -1 && busca.indexOf(qn) !== -1;
+                }
+                var aKw = soPalavra(a.p) ? 1 : 0;
+                var bKw = soPalavra(b.p) ? 1 : 0;
+                if (aKw !== bKw) return aKw - bKw;
                 if (b.s !== a.s) return b.s - a.s;
                 return stripAccents(a.p.nome || '').localeCompare(stripAccents(b.p.nome || ''));
             })
@@ -2341,6 +2396,18 @@
             list: scored,
             message: scored.length ? '' : 'Nenhum produto no cache para este termo.'
         };
+    }
+
+    function tirarProdutoInativoDoCatalogoLocal(produto) {
+        var id = String(resolveProdutoId(produto) || '');
+        if (!id || !wizardProductCatalog.length) return;
+        var antes = wizardProductCatalog.length;
+        wizardProductCatalog = wizardProductCatalog.filter(function (p) {
+            return String(resolveProdutoId(p) || '') !== id;
+        });
+        if (wizardProductCatalog.length === antes) return;
+        catalogReady = wizardProductCatalog.length > 0;
+        salvarWizardCatalogSharedCache({ produtos: wizardProductCatalog });
     }
 
     function fetchWizardServerSearch(query) {
@@ -2356,6 +2423,7 @@
                     produtos: Array.isArray(data.produtos) ? data.produtos : [],
                     exactBarcode: !!data.exact_barcode_match,
                     provaUnificada: data.prova_unificada || null,
+                    aviso: data.aviso || '',
                 };
             });
     }
@@ -12737,6 +12805,7 @@
                     remote: srv.produtos,
                     exactBarcode: srv.exactBarcode,
                     provaUnificada: srv.provaUnificada,
+                    aviso: srv.aviso || '',
                     localList: localList,
                     skuCode: skuCode,
                     mode: mode,
@@ -12747,6 +12816,7 @@
                 return {
                     remote: [],
                     exactBarcode: false,
+                    aviso: '',
                     localList: localList,
                     skuCode: skuCode,
                     mode: mode,
@@ -12757,6 +12827,11 @@
                 if (seq !== filterSeq) return;
                 if (!payload || !Array.isArray(payload.remote)) return;
                 productSearchAwaitingServer = false;
+                if (payload.aviso && !(payload.remote || []).length) {
+                    (payload.localList || []).forEach(function (p) {
+                        if (productMatchesQueryExact(p, query)) tirarProdutoInativoDoCatalogoLocal(p);
+                    });
+                }
                 var remote = payload.remote;
                 // Ordem do cache local; servidor atualiza preço / grupos no mesmo id.
                 // Código (GM…): se o servidor respondeu a lista inteira, o que só está
@@ -12823,7 +12898,7 @@
                     productSearchMayHaveMore = false;
                     renderProductResults([]);
                     dom.productSearchFeedback.textContent =
-                        'Nenhum produto para este termo (cache e servidor).';
+                        payload.aviso || 'Nenhum produto para este termo (cache e servidor).';
                 }
             });
     }
@@ -17202,6 +17277,15 @@
                     return;
                 }
                 var data = res.data;
+                if (data.inativo) {
+                    cadastroRapidoExistente = null;
+                    cadastroRapidoShowStep('existe');
+                    if (el.existeMsg) {
+                        el.existeMsg.textContent =
+                            data.aviso || 'Produto inativo. Reative na Gestão.';
+                    }
+                    return;
+                }
                 if (data.existe && data.produto) {
                     cadastroRapidoExistente = data.produto;
                     cadastroRapidoShowStep('existe');

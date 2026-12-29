@@ -103,10 +103,11 @@ def gm_base_familia(termo: str) -> str | None:
     if not t or "-" in t:
         return None
     al = somente_alnum(t)
-    m = re.match(r"^(gm\d{4})$", al, re.I)
+    # gm37 (sem zeros) vira a mesma família GM0037. gm3700 continua GM3700.
+    m = re.match(r"^gm(\d{1,4})$", al, re.I)
     if not m:
         return None
-    return m.group(1).upper()
+    return "GM" + m.group(1).zfill(4)
 
 
 _VOGAL_IREGEX_PT = {
@@ -225,12 +226,14 @@ def q_familia_gm_cadastro(termo: str) -> Q | None:
         Q(codigo_nfe__iregex=rf"^{esc}(-|$)")
         | Q(codigo_interno__iregex=rf"^{esc}(-|$)")
         | Q(codigo_barras__iregex=rf"^{esc}(-|$)")
-        | Q(codigo_nfe__istartswith=base)
-        | Q(codigo_nfe__istartswith=bl)
-        | Q(codigo_interno__istartswith=base)
-        | Q(codigo_interno__istartswith=bl)
-        | Q(codigo_nfe__icontains=base)
-        | Q(codigo_nfe__icontains=bl)
+        | Q(codigo_nfe__istartswith=base + "-")
+        | Q(codigo_nfe__istartswith=bl + "-")
+        | Q(codigo_interno__istartswith=base + "-")
+        | Q(codigo_interno__istartswith=bl + "-")
+        | Q(codigo_nfe__iexact=base)
+        | Q(codigo_nfe__iexact=bl)
+        | Q(codigo_interno__iexact=base)
+        | Q(codigo_interno__iexact=bl)
     )
 
 
@@ -244,7 +247,7 @@ def parece_codigo_cadastro(termo: str) -> bool:
     if lim.isdigit():
         return len(lim) >= 8
     if re.match(r"^gm", lim, re.I):
-        return len(lim) >= 5
+        return len(lim) >= 4
     tem_l = bool(re.search(r"[a-zA-Z]", lim))
     tem_n = bool(re.search(r"\d", lim))
     return tem_l and tem_n and len(lim) >= 3 and " " not in t
@@ -330,6 +333,16 @@ def termo_bate_valor_codigo(termo: str, val: Any) -> bool:
             for v in variantes_gm_literal(t):
                 if vn == v or va == somente_alnum(v).lower():
                     return True
+            return False
+        base = gm_base_familia(termo)
+        if base and len(somente_alnum(termo)) < 6:
+            # gm37 = família GM0037, não o prefixo GM3700 e não barras.
+            bl = base.lower()
+            if vn == bl or vn.startswith(bl + "-"):
+                return True
+            if va == bl or va.startswith(bl):
+                # va inclui o hífen já removido: gm00371 casa a variante, não barras.
+                return va.startswith(bl)
             return False
         if vn.startswith(t):
             return True
@@ -432,8 +445,7 @@ def overlay_pids_union_por_tokens_apelido(termo: str, limit: int = 80) -> list[s
     return out
 
 
-_INDICE_TEXTO_OVERLAY: dict[str, Any] = {"chave": None, "ate": 0.0, "linhas": []}
-_INDICE_TEXTO_OVERLAY_TTL = 60.0
+_INDICE_TEXTO_OVERLAY: dict[str, Any] = {"chave": None, "linhas": []}
 
 
 def _indice_texto_overlay() -> list[tuple[str, str, str, str, str]]:
@@ -441,11 +453,8 @@ def _indice_texto_overlay() -> list[tuple[str, str, str, str, str]]:
 
     Filtrar ``cadastro_extras->>…`` no SQL descompacta o JSON inteiro (com a foto do
     Delivery) a cada citação — a busca de frase longa citava 73 vezes e levava segundos.
-    Aqui o JSON é lido uma vez por chave e reaproveitado até o overlay mudar (ou 60 s,
-    para gravações via ``.update()`` que não mexem em ``atualizado_em``).
+    O texto é lido uma vez e fica na memória até um overlay mudar (``atualizado_em``).
     """
-    import time
-
     from django.db.models import Count, Max
     from django.db.models.fields.json import KT
 
@@ -454,9 +463,8 @@ def _indice_texto_overlay() -> list[tuple[str, str, str, str, str]]:
 
     agg = ProdutoGestaoOverlayAgro.objects.aggregate(n=Count("pk"), m=Max("atualizado_em"), mx=Max("pk"))
     chave = (agg["n"], agg["m"], agg["mx"])
-    agora = time.monotonic()
     ind = _INDICE_TEXTO_OVERLAY
-    if ind["chave"] == chave and agora < ind["ate"]:
+    if ind["chave"] == chave:
         return ind["linhas"]
     linhas = [
         (str(pid or "").strip(), pal or "", idx or "", desc or "", mod or "")
@@ -468,7 +476,7 @@ def _indice_texto_overlay() -> list[tuple[str, str, str, str, str]]:
         )
         .values_list("produto_externo_id", "_pal", "_idx", "descricao", "_mod")
     ]
-    ind.update(chave=chave, ate=agora + _INDICE_TEXTO_OVERLAY_TTL, linhas=linhas)
+    ind.update(chave=chave, linhas=linhas)
     return linhas
 
 
@@ -698,9 +706,57 @@ def q_overlay_json_barras_opcionais(digits: str) -> Q | None:
     return q
 
 
+_INDICE_COD_FORN: dict[str, Any] = {"chave": None, "por_codigo": {}}
+
+
+def _indice_codigo_fornecedor() -> dict[str, list[str]]:
+    """Código do fornecedor → IDs. A consulta no JSON abria a foto de todos os produtos.
+
+    Lê só as duas chaves, uma vez, e guarda até um overlay mudar (``atualizado_em``).
+    """
+    from django.db.models import Count, Max
+    from django.db.models.fields.json import KT
+
+    from produtos.models import ProdutoGestaoOverlayAgro
+    from produtos.mongo_index_codigos import (
+        _c_prods_nf_de_cadastro_extras,
+        codigos_fornecedor_manual_de_cadastro_extras,
+    )
+
+    agg = ProdutoGestaoOverlayAgro.objects.aggregate(n=Count("pk"), m=Max("atualizado_em"), mx=Max("pk"))
+    chave = (agg["n"], agg["m"], agg["mx"])
+    ind = _INDICE_COD_FORN
+    if ind["chave"] == chave and isinstance(ind["por_codigo"], dict):
+        return ind["por_codigo"]
+    por: dict[str, list[str]] = {}
+    rows = (
+        ProdutoGestaoOverlayAgro.objects.order_by("pk")
+        .annotate(
+            _forn=KT("cadastro_extras__codigo_fornecedor_manual"),
+            _nfe=KT("cadastro_extras__entrada_nfe_c_prods"),
+        )
+        .values_list("produto_externo_id", "_forn", "_nfe")
+    )
+    for pid, forn, nfe in rows:
+        s = str(pid or "").strip()
+        if not s:
+            continue
+        extras = {"codigo_fornecedor_manual": forn, "entrada_nfe_c_prods": nfe}
+        vistos: set[str] = set()
+        for cod in (
+            *codigos_fornecedor_manual_de_cadastro_extras(extras),
+            *_c_prods_nf_de_cadastro_extras(extras),
+        ):
+            if not cod or cod in vistos:
+                continue
+            vistos.add(cod)
+            por.setdefault(cod, []).append(s)
+    ind.update(chave=chave, por_codigo=por)
+    return por
+
+
 def overlay_pids_por_codigo_fornecedor(termo: str, *, limit: int = 80) -> list[str]:
     """Acha o produto pelo código do fornecedor (digitado ou o que a nota gravou)."""
-    from produtos.models import ProdutoGestaoOverlayAgro
     from produtos.mongo_index_codigos import normalizar_c_prod_nf_entrada
 
     termo = (termo or "").strip()
@@ -710,49 +766,10 @@ def overlay_pids_por_codigo_fornecedor(termo: str, *, limit: int = 80) -> list[s
     if not al:
         return []
     lim = max(1, min(int(limit or 80), 160))
-    q = Q(cadastro_extras__codigo_fornecedor_manual__contains=[al]) | Q(
-        cadastro_extras__entrada_nfe_c_prods__contains=[al]
-    )
-    out: list[str] = []
-    seen: set[str] = set()
     try:
-        for pid in (
-            ProdutoGestaoOverlayAgro.objects.filter(q)
-            .order_by("pk")
-            .values_list("produto_externo_id", flat=True)[:lim]
-        ):
-            s = str(pid or "").strip()
-            if s and s not in seen:
-                seen.add(s)
-                out.append(s)
+        return list(_indice_codigo_fornecedor().get(al, [])[:lim])
     except Exception:
-        out.clear()
-        seen.clear()
-    if out:
-        return out
-    try:
-        from produtos.mongo_index_codigos import (
-            codigos_fornecedor_manual_de_cadastro_extras,
-            _c_prods_nf_de_cadastro_extras,
-        )
-
-        qs = ProdutoGestaoOverlayAgro.objects.filter(
-            Q(cadastro_extras__has_key="codigo_fornecedor_manual")
-            | Q(cadastro_extras__has_key="entrada_nfe_c_prods")
-        ).only("produto_externo_id", "cadastro_extras")[:400]
-        for ov in qs:
-            ce = getattr(ov, "cadastro_extras", None)
-            if al not in codigos_fornecedor_manual_de_cadastro_extras(ce) and al not in _c_prods_nf_de_cadastro_extras(ce):
-                continue
-            s = str(ov.produto_externo_id or "").strip()
-            if s and s not in seen:
-                seen.add(s)
-                out.append(s)
-            if len(out) >= lim:
-                break
-    except Exception:
-        return out
-    return out
+        return []
 
 
 def overlay_pids_por_codigo(termo: str, *, limit: int = 80) -> list[str]:
@@ -766,7 +783,7 @@ def overlay_pids_por_codigo(termo: str, *, limit: int = 80) -> list[str]:
     if not termo:
         return []
     al = somente_alnum(termo).lower()
-    if termo_eh_codigo_gm(termo) and len(al) < 5:
+    if termo_eh_codigo_gm(termo) and len(al) < 4:
         return []
     digits = digitos_somente_barras_cadastro(termo) or ""
     # PLU balança (4 dígitos, ex. 0010) e códigos curtos: match EXATO no overlay.
@@ -841,7 +858,7 @@ def overlay_pids_por_codigo(termo: str, *, limit: int = 80) -> list[str]:
         if base:
             cn = str(ov.codigo_nfe or "").strip().upper()
             cb = str(ov.codigo_barras or "").strip().upper()
-            ok_fam = cn.startswith(base) or cb.startswith(base) or termo_bate_codigos_produto(
+            ok_fam = cn == base or cn.startswith(base + "-") or cb == base or cb.startswith(base + "-") or termo_bate_codigos_produto(
                 termo, codigo_nfe=ov.codigo_nfe, codigo_barras=ov.codigo_barras, extras=extras
             )
             if not ok_fam:

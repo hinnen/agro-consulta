@@ -266,7 +266,7 @@ def produto_agro_para_row(
 
 
 # v9: URL da foto do overlay (sem base64). v8: inativo sai da lista.
-PDV_CATALOGO_SLIM_VERSAO = 10
+PDV_CATALOGO_SLIM_VERSAO = 11
 
 
 def invalidar_cache_catalogo_slim_pdv() -> None:
@@ -293,6 +293,64 @@ def _ids_overlay_fora_da_listagem():
         .exclude(produto_externo_id="")
         .values("produto_externo_id")
     )
+
+
+AVISO_PRODUTO_INATIVO = "Produto inativo. Reative na Gestão."
+
+
+def ids_produto_inativo(pids) -> set[str]:
+    """IDs que a Gestão trata como inativos: produto ou «Somente ativos» desligado."""
+    clean = [str(p or "").strip()[:64] for p in (pids or []) if str(p or "").strip()]
+    if not clean:
+        return set()
+    fora: set[str] = set()
+    for pid, erp, ativo, cad_inativo in Produto.objects.filter(
+        Q(produto_externo_id__in=clean) | Q(erp_produto_id__in=clean)
+    ).values_list("produto_externo_id", "erp_produto_id", "ativo", "cadastro_inativo"):
+        if cad_inativo or not ativo:
+            if pid:
+                fora.add(str(pid).strip()[:64])
+            if erp:
+                fora.add(str(erp).strip()[:64])
+    for pid in ProdutoGestaoOverlayAgro.objects.filter(
+        produto_externo_id__in=clean, ativo_exibicao=False
+    ).values_list("produto_externo_id", flat=True):
+        s = str(pid or "").strip()[:64]
+        if s:
+            fora.add(s)
+    return fora
+
+
+def filtrar_rows_sem_inativos(rows: list[dict]) -> list[dict]:
+    ids = [str(r.get("id") or r.get("Id") or r.get("_id") or "").strip() for r in (rows or [])]
+    fora = ids_produto_inativo(ids)
+    if not fora:
+        return list(rows or [])
+    out = []
+    for r in rows or []:
+        pid = str(r.get("id") or r.get("Id") or r.get("_id") or "").strip()[:64]
+        if pid and pid in fora:
+            continue
+        if r.get("inativo") is True or r.get("cadastro_inativo") is True:
+            continue
+        out.append(r)
+    return out
+
+
+def aviso_se_codigo_so_inativo(termo: str) -> str:
+    """Código exato de item inativo: aviso, sem devolver o produto."""
+    from produtos.cadastro_busca_codigo_util import parece_codigo_cadastro
+
+    t = str(termo or "").strip()
+    if not t or not parece_codigo_cadastro(t):
+        return ""
+    achou_ativo = buscar(t, limit=8, inativos=False)
+    if achou_ativo:
+        return ""
+    achou = buscar(t, limit=8, inativos=True)
+    if achou:
+        return AVISO_PRODUTO_INATIVO
+    return ""
 
 
 def queryset_catalogo_ativos(*, inativos: bool = False):
@@ -592,7 +650,10 @@ def buscar(q: str, *, limit: int = 80, inativos: bool = False) -> list[dict]:
             rows = filtrar_rows_api_estilo_pdv(rows, termo)
             rows = ordenar_rows_api_estilo_pdv(rows, termo)
             if rows:
-                return rows[:lim]
+                if not inativos:
+                    rows = filtrar_rows_sem_inativos(rows)
+                if rows:
+                    return rows[:lim]
             from produtos.cadastro_busca_codigo_util import (
                 overlay_pids_por_palavras_busca,
                 overlay_pids_union_por_tokens_apelido,
@@ -613,7 +674,10 @@ def buscar(q: str, *, limit: int = 80, inativos: bool = False) -> list[dict]:
                     rows_pk = filtrar_rows_api_estilo_pdv(rows_pk, termo)
                     rows_pk = ordenar_rows_api_estilo_pdv(rows_pk, termo)
                     if rows_pk:
-                        return rows_pk[:lim]
+                        if not inativos:
+                            rows_pk = filtrar_rows_sem_inativos(rows_pk)
+                        if rows_pk:
+                            return rows_pk[:lim]
 
     if parece_codigo_cadastro(termo):
         try:
@@ -661,7 +725,10 @@ def buscar(q: str, *, limit: int = 80, inativos: bool = False) -> list[dict]:
 
                             rows = filtrar_rows_api_estilo_pdv(rows, termo)
                             rows = ordenar_rows_api_estilo_pdv(rows, termo)
-                            return rows[:lim]
+                            if not inativos:
+                                rows = filtrar_rows_sem_inativos(rows)
+                            if rows:
+                                return rows[:lim]
         except Exception:
             pass
 
@@ -691,8 +758,14 @@ def buscar(q: str, *, limit: int = 80, inativos: bool = False) -> list[dict]:
                 rows_solo = filtrar_rows_api_estilo_pdv(rows_solo, termo)
                 rows_solo = ordenar_rows_api_estilo_pdv(rows_solo, termo)
                 if rows_solo:
-                    return rows_solo[:lim]
-                return _rows_de_produtos(chunk_solo)[:lim]
+                    if not inativos:
+                        rows_solo = filtrar_rows_sem_inativos(rows_solo)
+                    if rows_solo:
+                        return rows_solo[:lim]
+                rows_fb = _rows_de_produtos(chunk_solo)[:lim]
+                if not inativos:
+                    rows_fb = filtrar_rows_sem_inativos(rows_fb)
+                return rows_fb
 
     return []
 
@@ -2180,6 +2253,16 @@ def listar_slim_rows_pdv() -> list[dict]:
             )
             if x
         ).strip()
+        # Palavras-chave curtas e já sem acento. A busca local do caixa lê busca_texto.
+        pk_txt = ""
+        if isinstance(ce, dict):
+            pk_txt = str(ce.get("busca_palavras_agro") or ce.get("palavras_chave") or "").strip()
+        if pk_txt:
+            from integracoes.texto import normalizar
+
+            pk_norm = normalizar(pk_txt)[:240]
+            if pk_norm and pk_norm not in busca.lower():
+                busca = (busca + " " + pk_norm).strip()
         # PreÃ§os A/B / por forma â€” sem isso o PDV adiciona do cache slim e a forma nÃ£o muda o valor.
         from produtos.precos_forma_pagamento_util import (
             extrair_precos_grupos_cadastro_extras,

@@ -11,10 +11,20 @@ from produtos.models import Produto, ProdutoGestaoOverlayAgro
 @login_required
 @require_GET
 def api_ncm_pendencias(request):
+    from produtos.catalogo_agro import ids_produto_inativo
+
     nomes = dict(Produto.objects.values_list("produto_externo_id", "nome"))
     itens = []
     total = 0
-    for ov in ProdutoGestaoOverlayAgro.objects.all().only("produto_externo_id", "cadastro_extras").iterator():
+    overlays = list(
+        ProdutoGestaoOverlayAgro.objects.all().only(
+            "produto_externo_id", "cadastro_extras", "ativo_exibicao"
+        )
+    )
+    fora = ids_produto_inativo([ov.produto_externo_id for ov in overlays])
+    for ov in overlays:
+        if ov.ativo_exibicao is False or str(ov.produto_externo_id or "") in fora:
+            continue
         ex = ov.cadastro_extras if isinstance(ov.cadastro_extras, dict) else {}
         sugestoes = ex.get("ncm_sugestoes")
         if not isinstance(sugestoes, dict):
