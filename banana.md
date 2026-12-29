@@ -1762,13 +1762,17 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 🟡 SÓ NO TESTE — **29/12** · busca sem piscar e custo certo na lista (`BUSCA-SEM-PISCAR`)
+### 🟠 PRONTO PARA PRODUÇÃO (não enviado) — **29/12** · busca sem piscar e custo certo na lista (`BUSCA-SEM-PISCAR`)
 
 **Causa:** 88 produtos ativos têm como chave um texto de mensagem do ERP («PRODUTO ALTERADO COM SUCESSO…»), e 68 deles têm também o número do ERP. A busca procurava custo e ficha pelo número e não achava: custo 0,00 e unidade «-». No PDV, lista local e servidor tratavam o mesmo produto como dois, e as linhas trocavam de lugar cerca de 1 s depois. Já era assim no `2eb45c72`.
 
 **O que mudou (v27.26.371):** a busca usa a chave gravada. PDV: ordem única, linha na tela não muda de lugar, produto a mais entra no fim, fora de venda fica travado no lugar, seleção segue o produto. Gestão: só troca a linha que mudou e não limpa a lista enquanto busca. Nenhum cadastro foi regravado. Sem migração.
 
-**Pendente, decisão do Renan:** 18 produtos têm saldo nas duas chaves. Precisa conferir qual vale antes de juntar.
+**Corte:** `af890c7f` (v27.26.340) sobre `bcebf0a5`, volta `87097aba` com a árvore exata da loja. Kit: `internal/corte-loja-2912-piscada/enviar.sh` (Conferir, Enviar, Voltar) e o bundle. Os 68 seguem sem unidade no caixa, para o GM0110-1 (KG, pacote fechado) não passar a perguntar «Valor em R$?». Na Gestão a unidade aparece.
+
+**Estoque dos 18 com saldo em duas chaves:** Gestão e lápis do PDV mostram e ajustam a chave do número do ERP, antes e depois do corte. A venda hoje baixa a chave que está na linha na hora do clique; com o corte baixa sempre a do cadastro.
+
+**Junção (Renan, 29/12: juntar no cadastro, sem contar):** comando `juntar_saldo_duas_chaves` (conferir, aplicar, desfazer), com teste. **Não rodada na loja e não aplicar ainda:** Gestão e lápis leem a outra chave e passariam a mostrar 0 nos 18. Antes, essas telas precisam ler e gravar na chave do cadastro.
 
 **Conferido no PC:** `tests_produto_id_alias` e `scripts/verify_busca_sem_piscar.py`, mais PDV e Gestão abertos com banco de teste. Não visto na loja.
 

@@ -92,6 +92,7 @@ class ProdutoIdAliasTests(TestCase):
         local = next(r for r in listar_slim_rows_pdv() if r["codigo_nfe"] == "GM0110-1")
         self.assertEqual(pdv["id_gravado"], local["id"])
         self.assertEqual(pdv["nome"], local["nome"])
+        self.assertEqual(pdv["unidade"], "", "pacote fechado não pode passar a perguntar o valor em R$")
 
         # Overlay solto no ID ERP não vale mais que o da chave gravada.
         ProdutoGestaoOverlayAgro.objects.create(produto_externo_id="6070", nome="Solto")

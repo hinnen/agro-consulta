@@ -24251,6 +24251,10 @@ def api_buscar_produtos(request):
                     _float_api_json(valor_etiqueta_por_id[pid]), 2
                 )
                 row["preco_etiqueta_balanca"] = True
+            if wizard_mode and not compras and pid in chaves_gravadas:
+                # Estes nunca levaram a unidade ao caixa. Com KG, o pacote fechado passaria
+                # a perguntar «Valor em R$?» (ex.: GM0110-1).
+                row["unidade"] = ""
             if compras:
                 try:
                     custo_pg = float(custo_pg_map.get(chaves_gravadas.get(pid, pid)) or 0)
