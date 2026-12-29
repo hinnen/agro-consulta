@@ -86,6 +86,10 @@ class AjusteRapidoEstoque(models.Model):
         ordering = ['-criado_em']
 
     def save(self, *args, **kwargs):
+        if self._state.adding:
+            from produtos.estoque_saldo_agro_util import preparar_ajuste_chave_do_cadastro
+
+            preparar_ajuste_chave_do_cadastro(self)
         self.diferenca_saldo = self.saldo_informado - self.saldo_erp_referencia
         super().save(*args, **kwargs)
 

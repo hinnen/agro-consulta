@@ -1,6 +1,7 @@
 """Saldos operacionais Agro (ajuste + ledger) com ou sem espelho Mongo."""
 from __future__ import annotations
 
+import copy
 from decimal import Decimal
 
 from django.db import connection
@@ -8,6 +9,97 @@ from django.db import connection
 from produtos.estoque_agro_util import agro_estoque_ledger_ativo, calcular_saldo_operacional_deposito
 
 _AJUSTES_IN_CHUNK = 800
+
+# Cadastros cuja chave é uma mensagem do ERP. O saldo deles vale na chave do cadastro,
+# a mesma da venda; o número do ERP é só outro nome para ela.
+_PREFIXO_CHAVE_QUEBRADA = '"PRODUTO ALTERADO '
+MARCA_SALDO_UNIFICADO = "saldo_unificado"
+
+
+def chaves_saldo_por_erp() -> dict[str, str]:
+    """``{número do ERP: chave do cadastro}``, só dos cadastros de chave quebrada."""
+    if not agro_estoque_ledger_ativo():
+        return {}
+    from produtos.models import Produto
+
+    donos: dict[str, list[str]] = {}
+    for erp, chave in (
+        Produto.objects.filter(produto_externo_id__startswith=_PREFIXO_CHAVE_QUEBRADA)
+        .exclude(erp_produto_id=None)
+        .exclude(erp_produto_id="")
+        .values_list("erp_produto_id", "produto_externo_id")
+    ):
+        donos.setdefault(str(erp).strip(), []).append(str(chave).strip()[:100])
+    return {erp: chaves[0] for erp, chaves in donos.items() if len(chaves) == 1}
+
+
+def saldos_em_duas_chaves(ids=None) -> tuple[dict[str, str], dict[tuple[str, str], dict], dict[int, Decimal]]:
+    """Refaz a conta de quem tem saldo nas duas chaves.
+
+    A contagem do cadastro já inclui o que a outra chave andou antes dela, e o ajuste com a
+    marca já trouxe a outra chave. Só falta somar o que ela andou depois disso.
+
+    Volta ``(donos, por (chave, depósito), saldo certo por linha do histórico)``.
+    """
+    from estoque.models import AjusteRapidoEstoque, OrigemAjusteEstoque
+
+    donos = chaves_saldo_por_erp()
+    if ids is not None:
+        pedidos = {str(x).strip() for x in ids}
+        donos = {e: k for e, k in donos.items() if e in pedidos or k in pedidos}
+    if not donos:
+        return {}, {}, {}
+    contagens = (OrigemAjusteEstoque.AJUSTE_PIN, OrigemAjusteEstoque.CONTAGEM_CICLICA)
+    zero = Decimal("0")
+    estado: dict[tuple[str, str], dict] = {}
+    por_linha: dict[int, Decimal] = {}
+    for aj in AjusteRapidoEstoque.objects.filter(
+        produto_externo_id__in=[*donos, *donos.values()]
+    ).order_by("criado_em", "id"):
+        chave = donos.get(aj.produto_externo_id, aj.produto_externo_id)
+        s = estado.setdefault(
+            (chave, aj.deposito),
+            {"linha": None, "linha_outra": None, "saldo": zero, "saldo_outra": zero, "base": zero},
+        )
+        if aj.produto_externo_id in donos:
+            s["linha_outra"], s["saldo_outra"] = aj, aj.saldo_informado
+        else:
+            s["linha"], s["saldo"] = aj, aj.saldo_informado
+            if aj.origem in contagens or MARCA_SALDO_UNIFICADO in (aj.observacao or ""):
+                s["base"] = s["saldo_outra"]
+        s["falta"] = s["saldo_outra"] - s["base"] if s["saldo_outra"] else zero
+        por_linha[aj.pk] = s["saldo"] + s["falta"]
+    return donos, estado, por_linha
+
+
+def unificar_ajustes_mais_recentes(mapa: dict, ids=None) -> dict:
+    """Troca no mapa o último ajuste desses cadastros pelo saldo certo, em qualquer um dos nomes."""
+    donos, estado, _ = saldos_em_duas_chaves(ids)
+    for erp, chave in donos.items():
+        for dep in ("centro", "vila"):
+            mapa.pop((erp, dep), None)
+            s = estado.get((chave, dep))
+            if s is None:
+                continue
+            aj = copy.copy(s["linha"] or s["linha_outra"])
+            aj.saldo_informado = s["saldo"] + s["falta"]
+            aj.diferenca_saldo = aj.saldo_informado - aj.saldo_erp_referencia
+            mapa[(chave, dep)] = aj
+            if ids is not None:
+                mapa[(erp, dep)] = aj
+    return mapa
+
+
+def preparar_ajuste_chave_do_cadastro(ajuste) -> None:
+    """Grava sempre na chave do cadastro e marca que o saldo novo já inclui a outra chave."""
+    pid = str(ajuste.produto_externo_id or "").strip()
+    donos, estado, _ = saldos_em_duas_chaves([pid]) if pid else ({}, {}, {})
+    if not donos:
+        return
+    ajuste.produto_externo_id = next(iter(donos.values()))
+    s = estado.get((ajuste.produto_externo_id, ajuste.deposito))
+    if s and s["saldo_outra"]:
+        ajuste.observacao = " | ".join(x for x in (ajuste.observacao, MARCA_SALDO_UNIFICADO) if x)
 
 
 def _mapear_estoques_mongo_por_produto(estoques, client) -> dict[str, dict[str, float]]:
@@ -37,7 +129,7 @@ def ajustes_mais_recentes_por_produtos(produto_ids: list[str] | None = None) -> 
             chave = (ajuste.produto_externo_id, ajuste.deposito)
             if chave not in mapa:
                 mapa[chave] = ajuste
-        return mapa
+        return unificar_ajustes_mais_recentes(mapa)
 
     p_ids = [str(x) for x in produto_ids if x is not None and str(x).strip()]
     if not p_ids:
@@ -62,7 +154,7 @@ def ajustes_mais_recentes_por_produtos(produto_ids: list[str] | None = None) -> 
             chave = (ajuste.produto_externo_id, ajuste.deposito)
             if chave not in mapa:
                 mapa[chave] = ajuste
-    return mapa
+    return unificar_ajustes_mais_recentes(mapa, p_ids)
 
 
 def mapa_saldos_operacionais_agro(
@@ -127,6 +219,27 @@ def _saldo_expr_sql(ledger: bool) -> str:
 
 
 def _mapa_ultimo_saldo_ajuste_por_deposito(
+    deposito: str,
+    *,
+    limite: int = 20000,
+    so_positivo: bool = False,
+) -> dict[str, float]:
+    out = _mapa_ultimo_saldo_bruto_por_deposito(deposito, limite=limite, so_positivo=so_positivo)
+    donos, estado, _ = saldos_em_duas_chaves()
+    for erp in donos:
+        out.pop(erp, None)
+    for (chave, dep), s in estado.items():
+        if dep != (deposito or "").strip().lower():
+            continue
+        saldo = float(s["saldo"] + s["falta"])
+        if so_positivo and saldo <= 0:
+            out.pop(chave, None)
+        else:
+            out[chave] = saldo
+    return out
+
+
+def _mapa_ultimo_saldo_bruto_por_deposito(
     deposito: str,
     *,
     limite: int = 20000,

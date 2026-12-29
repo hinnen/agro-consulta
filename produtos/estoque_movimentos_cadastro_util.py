@@ -352,6 +352,10 @@ def montar_movimentos_produto(
     if limit <= 0:
         return {"ok": True, "linhas": [], "tem_mais": False, "total_estimado": teto}
 
+    from produtos.estoque_saldo_agro_util import saldos_em_duas_chaves
+
+    donos, _, saldo_certo = saldos_em_duas_chaves(pids)
+    pids = list({*pids, *donos, *donos.values()})
     qs = AjusteRapidoEstoque.objects.filter(produto_externo_id__in=pids).select_related(
         "usuario"
     )
@@ -392,8 +396,9 @@ def montar_movimentos_produto(
         if dep_k not in ("centro", "vila"):
             dep_k = "centro"
         pid_k = str(row.produto_externo_id or "").strip()
+        pid_k = donos.get(pid_k, pid_k)
         chave = (pid_k, dep_k)
-        informado = _dec(row.saldo_informado)
+        informado = _dec(saldo_certo.get(row.pk, row.saldo_informado))
         marcador = informado if ledger else _camada_agro(row)
         antes = prev_marcador.get(chave)
         if antes is None:

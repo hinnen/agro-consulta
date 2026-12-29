@@ -2340,6 +2340,8 @@ def row_para_doc_busca_pdv(row: dict) -> dict:
         "NomeFornecedor": row.get("fornecedor") or "",
         INDEX_CODIGOS_CAMPO: ix if isinstance(ix, list) else [],
         "BuscaTexto": row.get("busca_texto") or "",
+        # Só a Gestão lê: em "Unidade" o caixa passaria a perguntar o valor em R$ em mais itens.
+        "UnidadeFicha": row.get("unidade") or "",
     }
 
 

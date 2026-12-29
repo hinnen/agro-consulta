@@ -307,9 +307,12 @@ def ultimos_ajustes_meta_por_produtos(pids: list[str]) -> dict[str, dict[str, di
     if not uniq:
         return out
 
+    from produtos.estoque_saldo_agro_util import chaves_saldo_por_erp
+
+    erp_da_chave = {k: e for e, k in chaves_saldo_por_erp().items() if e in seen}
     qs = (
         AjusteRapidoEstoque.objects.filter(
-            produto_externo_id__in=uniq,
+            produto_externo_id__in=[*(set(uniq) - set(erp_da_chave.values())), *erp_da_chave],
             deposito__in=["centro", "vila"],
         )
         .select_related("usuario")
@@ -319,6 +322,7 @@ def ultimos_ajustes_meta_por_produtos(pids: list[str]) -> dict[str, dict[str, di
     filled: set[tuple[str, str]] = set()
     for aj in qs.iterator(chunk_size=500):
         pid = str(aj.produto_externo_id or "").strip()
+        pid = erp_da_chave.get(pid, pid)
         dep = str(aj.deposito or "").strip().lower()
         if dep not in ("centro", "vila"):
             continue

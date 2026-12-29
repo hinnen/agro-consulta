@@ -655,11 +655,27 @@ def _gestao_slim_doc_para_lista(p: dict) -> dict:
     return {k: v for k, v in p.items() if k in _GESTAO_LISTA_KEYS}
 
 
-def _overlay_mapa_por_ids(ids: list[str]) -> dict[str, ProdutoGestaoOverlayAgro]:
+def _overlay_mapa_por_ids(
+    ids: list[str], chaves: dict[str, str] | None = None
+) -> dict[str, ProdutoGestaoOverlayAgro]:
+    """Overlay por ID de tela. O ID ERP de ficha com chave quebrada usa o overlay da chave gravada."""
+    from produtos.produto_id_alias_util import chaves_gravadas_por_ids
+
     ids = [str(x) for x in ids if x]
     if not ids:
         return {}
-    return {o.produto_externo_id: o for o in ProdutoGestaoOverlayAgro.objects.filter(produto_externo_id__in=ids)}
+    if chaves is None:
+        chaves = chaves_gravadas_por_ids(ids)
+    gravadas = {i: chaves[i] for i in ids if i in chaves}
+    por_chave = {
+        o.produto_externo_id: o
+        for o in ProdutoGestaoOverlayAgro.objects.filter(
+            produto_externo_id__in=list({*ids, *gravadas.values()})
+        )
+    }
+    out = {i: por_chave[i] for i in ids if i in por_chave}
+    out.update({i: por_chave[k] for i, k in gravadas.items() if k in por_chave})
+    return out
 
 
 def _pid_doc_produto_gestao(p: dict) -> str:
@@ -891,12 +907,14 @@ def _aplicar_produto_gestao_overlay_em_dict(
     return row
 
 
-def _overlay_mapa_por_ids_chunked(ids: list[str]) -> dict[str, ProdutoGestaoOverlayAgro]:
+def _overlay_mapa_por_ids_chunked(
+    ids: list[str], chaves: dict[str, str] | None = None
+) -> dict[str, ProdutoGestaoOverlayAgro]:
     ids_u = [str(x) for x in ids if x]
     acc: dict[str, ProdutoGestaoOverlayAgro] = {}
     step = 400
     for i in range(0, len(ids_u), step):
-        acc.update(_overlay_mapa_por_ids(ids_u[i : i + step]))
+        acc.update(_overlay_mapa_por_ids(ids_u[i : i + step], chaves))
     return acc
 
 
@@ -16478,11 +16496,9 @@ def _saldo_erp_produto_deposito_mongo(db, client_m, produto_id: str, deposito: s
 
 
 def _saldo_final_agro_com_pin(produto_id: str, deposito: str, saldo_erp: Decimal) -> Decimal:
-    aj = (
-        AjusteRapidoEstoque.objects.filter(produto_externo_id=produto_id, deposito=deposito)
-        .order_by("-criado_em")
-        .first()
-    )
+    from produtos.estoque_saldo_agro_util import ajustes_mais_recentes_por_produtos
+
+    aj = ajustes_mais_recentes_por_produtos([produto_id]).get((produto_id, deposito))
     if aj is None:
         return saldo_erp.quantize(Decimal("0.001"))
     ref = Decimal(str(aj.saldo_erp_referencia))
@@ -16573,7 +16589,9 @@ def _pin_ajustes_latest_por_produtos_depositos(pids_ord: list[str]) -> dict[tupl
         key = (str(aj.produto_externo_id).strip(), str(aj.deposito).strip())
         if key not in out:
             out[key] = aj
-    return out
+    from produtos.estoque_saldo_agro_util import unificar_ajustes_mais_recentes
+
+    return unificar_ajustes_mais_recentes(out, uniq)
 
 
 OBSERVACAO_BAIXA_VENCIMENTO_LOJA = "Vencimento em Loja"
@@ -24007,7 +24025,10 @@ def api_buscar_produtos(request):
             except Exception as exc:
                 logger.warning("api_buscar_produtos: ultimas_compras indisponível — %s", exc)
 
-        overlay_pdv_map = _overlay_mapa_por_ids_chunked(p_ids) if p_ids else {}
+        from produtos.produto_id_alias_util import chaves_gravadas_por_ids
+
+        chaves_gravadas = chaves_gravadas_por_ids(p_ids)
+        overlay_pdv_map = _overlay_mapa_por_ids_chunked(p_ids, chaves_gravadas) if p_ids else {}
         overlays_foto = {}
         if p_ids and not wizard_catalog and (contexto_cadastro or wizard_mode):
             from produtos.catalogo_agro import overlays_foto_por_ids_erp
@@ -24018,7 +24039,11 @@ def api_buscar_produtos(request):
             try:
                 _chunk_pg = 400
                 for _i in range(0, len(p_ids), _chunk_pg):
-                    _slice = [str(x or "").strip()[:64] for x in p_ids[_i : _i + _chunk_pg] if x]
+                    _slice = [
+                        chaves_gravadas.get(str(x), str(x or "").strip()[:64])
+                        for x in p_ids[_i : _i + _chunk_pg]
+                        if x
+                    ]
                     if not _slice:
                         continue
                     for _pm in Produto.objects.filter(produto_externo_id__in=_slice).only(
@@ -24146,6 +24171,9 @@ def api_buscar_produtos(request):
                     p.get("Unidade") or p.get("SiglaUnidade") or p.get("UnidadeMedida")
                 ),
             }
+            if pid in chaves_gravadas:
+                # O pacote local do caixa, a venda e o estoque usam a chave gravada.
+                row["id_gravado"] = chaves_gravadas[pid]
             if not wizard_mode:
                 row.update(
                     {
@@ -24218,9 +24246,13 @@ def api_buscar_produtos(request):
                     _float_api_json(valor_etiqueta_por_id[pid]), 2
                 )
                 row["preco_etiqueta_balanca"] = True
+            if wizard_mode and not compras and pid in chaves_gravadas:
+                # Estes nunca levaram a unidade ao caixa. Com KG, o pacote fechado passaria
+                # a perguntar «Valor em R$?» (ex.: GM0110-1).
+                row["unidade"] = ""
             if compras:
                 try:
-                    custo_pg = float(custo_pg_map.get(pid) or 0)
+                    custo_pg = float(custo_pg_map.get(chaves_gravadas.get(pid, pid)) or 0)
                 except (TypeError, ValueError):
                     custo_pg = 0.0
                 custo_row = _float_api_json(row.get("preco_custo") or 0)
@@ -24241,7 +24273,10 @@ def api_buscar_produtos(request):
                     row["inativo"] = bool(p.get("CadastroInativo"))
                 if not row.get("unidade"):
                     row["unidade"] = _valor_texto_campo(
-                        p.get("Unidade") or p.get("SiglaUnidade") or p.get("UnidadeMedida")
+                        p.get("Unidade")
+                        or p.get("SiglaUnidade")
+                        or p.get("UnidadeMedida")
+                        or p.get("UnidadeFicha")
                     )
                 sc_c = _float_api_json(row.get("saldo_centro") or 0)
                 sv_c = _float_api_json(row.get("saldo_vila") or 0)

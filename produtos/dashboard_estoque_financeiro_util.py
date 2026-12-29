@@ -98,7 +98,7 @@ def _pids_vendidos_desde(dias: int) -> set[str]:
 
 def _candidatos_estoque_positivo() -> list[str]:
     """IDs com saldo operacional C+V > 0 (Mongo estoque + ajustes Agro)."""
-    from produtos.estoque_saldo_agro_util import mapa_saldos_operacionais_agro
+    from produtos.estoque_saldo_agro_util import chaves_saldo_por_erp, mapa_saldos_operacionais_agro
     from produtos.views import obter_conexao_mongo
 
     client, db = obter_conexao_mongo()
@@ -128,6 +128,7 @@ def _candidatos_estoque_positivo() -> list[str]:
         s = str(pid or "").strip()
         if s:
             pids.add(s)
+    pids -= set(chaves_saldo_por_erp())
 
     if not pids:
         return []
