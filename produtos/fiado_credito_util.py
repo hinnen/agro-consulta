@@ -462,7 +462,9 @@ def resumo_credito_fiado_cliente(
     from produtos.fiado_gestao_util import vencidos_fiado_cliente
 
     titulos_venc, total_venc = vencidos_fiado_cliente(
-        cliente_nome=nome_cli,
+        cliente_agro_pk=agro_pk,
+        cliente_nome="" if agro_pk else nome_cli,
+        cliente_codigo=erp_id or "",
         limit=40,
     )
     tem_vencido = bool(titulos_venc) and total_venc > Decimal("0.009")

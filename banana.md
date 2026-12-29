@@ -1762,6 +1762,10 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### 🟡 SÓ NO TESTE — **29/12** · fiado do mesmo cliente com dois nomes (`FIADO-CARTAO-NOME`)
+
+O PDV mostrava o número do cartão junto do nome e gravava isso na venda e no título. A Gestão separava «005 Antonio Chagas» e «005 Antonio Chagas · 00009». O 12769 (R$ 138, vencido) continua em aberto. Leitura passa a juntar pelo cadastro; o cartão deste cliente também junta. Nome com outro número não junta. Limite fica um só. Venda nova grava o nome do cadastro, sem o cartão. Não reescreve nome já gravado. Sem migrate. Teste local 4/4. Loja não mudou.
+
 ### ✅ NO AR — **29/12** · **v27.26.341** · corte `74fc9a70` · busca sem piscar e custo certo na lista (`BUSCA-SEM-PISCAR`)
 
 **Causa:** 88 produtos ativos têm como chave um texto de mensagem do ERP («PRODUTO ALTERADO COM SUCESSO…»), e 68 deles têm também o número do ERP. A busca procurava custo e ficha pelo número e não achava: custo 0,00 e unidade «-». No PDV, lista local e servidor tratavam o mesmo produto como dois, e as linhas trocavam de lugar cerca de 1 s depois. Já era assim no `2eb45c72`.

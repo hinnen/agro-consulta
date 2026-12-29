@@ -136,7 +136,7 @@ def vencidos_fiado_cliente(
 ) -> tuple[list[dict[str, Any]], Decimal]:
     titulos = listar_titulos(
         cliente_agro_pk=cliente_agro_pk,
-        cliente_nome=cliente_nome,
+        cliente_nome="" if cliente_agro_pk else cliente_nome,
         cliente_codigo=cliente_codigo,
         situacao="vencidos",
         limit=limit,
@@ -268,28 +268,20 @@ def valor_fiado_usado_cliente(
     """
     Saldo de fiado em aberto: soma títulos quando existir ledger; senão vendas legadas.
     """
+    erp_id, agro_pk, _cli = resolver_cliente_fiado(
+        cliente_id_erp, cliente_agro_pk=cliente_agro_pk
+    )
     nome = nome_para_consulta_fiado(
         cliente_nome,
         cliente_id_erp=cliente_id_erp,
-        cliente_agro_pk=cliente_agro_pk,
+        cliente_agro_pk=agro_pk or cliente_agro_pk,
     )
-    if nome:
-        filtros = _q_titulos_cliente_gestao(cliente_nome=nome)
-    else:
-        erp_id, agro_pk, _cli = resolver_cliente_fiado(
-            cliente_id_erp, cliente_agro_pk=cliente_agro_pk
-        )
-        cod = (erp_id or "").strip()
-        if not cod:
-            cod = (
-                str(cliente_id_erp or "").strip()
-                if str(cliente_id_erp or "").strip().isdigit()
-                else ""
-            )
-        filtros = _q_titulos_cliente_gestao(
-            cliente_agro_pk=agro_pk,
-            cliente_codigo=cod,
-        )
+    cod = (erp_id or "").strip()
+    filtros = _q_titulos_cliente_gestao(
+        cliente_agro_pk=agro_pk,
+        cliente_nome="" if agro_pk else nome,
+        cliente_codigo=cod,
+    )
     if not _q_fiado_tem_escopo(filtros):
         return Decimal("0")
     qs = FiadoTituloAgro.objects.filter(filtros).exclude(
@@ -361,6 +353,10 @@ def criar_titulos_de_venda(
             cron = montar_cronograma_fiado(valor_fiado, np, nd, base_date=base)
 
     cliente_nome = (venda.cliente_nome or "").strip() or (cli.nome if cli else "Cliente")
+    if cli:
+        from produtos.cliente_cartao_util import nome_sem_cartao_do_cliente
+
+        cliente_nome = nome_sem_cartao_do_cliente(cliente_nome, cli) or (cli.nome or cliente_nome)
     cliente_codigo = str(venda.cliente_id_erp or "").strip()
     if cli and (cli.externo_id or "").strip():
         cliente_codigo = str(cli.externo_id).strip()
@@ -546,14 +542,12 @@ def baixar_cliente_fiado(
     if v_total <= 0:
         raise ValueError("Informe um valor maior que zero.")
 
-    filtros = Q()
-    if cliente_agro_pk:
-        filtros = Q(cliente_agro_id=cliente_agro_pk)
-    elif (cliente_nome or "").strip():
-        filtros = Q(cliente_nome__iexact=(cliente_nome or "").strip())
-        if (cliente_codigo or "").strip():
-            filtros &= Q(cliente_codigo=str(cliente_codigo).strip())
-    else:
+    filtros = _q_titulos_cliente_gestao(
+        cliente_agro_pk=cliente_agro_pk,
+        cliente_nome=cliente_nome,
+        cliente_codigo=cliente_codigo,
+    )
+    if not _q_fiado_tem_escopo(filtros):
         raise ValueError("Informe o cliente.")
 
     titulos = list(
@@ -675,16 +669,80 @@ def _chave_grupo_fiado_cliente(
     cliente_nome: str,
     cliente_codigo: str = "",
 ) -> str:
-    """Uma linha na grade = uma pessoa (nome normalizado), mesmo com vários ClienteAgro/ERP."""
+    """Uma linha na grade = um cadastro. Nome só agrupa título sem cadastro."""
     from produtos.fiado_import_util import _norm_nome_fiado_match
 
+    if cliente_agro_id:
+        return f"agro:{int(cliente_agro_id)}"
     nm = _norm_nome_fiado_match(cliente_nome or "")
     if nm:
         return f"nome:{nm}"
-    if cliente_agro_id:
-        return f"agro:{cliente_agro_id}"
     cod = str(cliente_codigo or "").strip()
     return f"cod:{cod}" if cod else "sem-cliente"
+
+
+def _pk_cadastro_fiado(valor) -> int | None:
+    try:
+        pk = int(valor)
+    except (TypeError, ValueError):
+        return None
+    return pk if pk > 0 else None
+
+
+def _cadastro_unico_por_codigo_fiado(codigo: str) -> ClienteAgro | None:
+    """Código do cadastro (externo_id). Só vale se apontar para um único cliente."""
+    cod = (codigo or "").strip()
+    if not cod:
+        return None
+    achados = list(ClienteAgro.objects.filter(externo_id=cod).only("pk", "nome", "externo_id")[:2])
+    if len(achados) == 1:
+        return achados[0]
+    return None
+
+
+def _cadastros_com_nome_fiado(nome: str) -> list[ClienteAgro]:
+    from produtos.fiado_import_util import _norm_nome_fiado_match
+
+    from produtos.cliente_cartao_util import nome_sem_cartao_do_cliente
+
+    key = _norm_nome_fiado_match(nome or "")
+    if not key:
+        return []
+    achados = []
+    for cli in ClienteAgro.objects.filter(ativo=True).only("pk", "nome", "externo_id"):
+        if _norm_nome_fiado_match(cli.nome or "") == key:
+            achados.append(cli)
+            continue
+        # Só o cartão deste cadastro. Não corta qualquer « · número».
+        limpo = nome_sem_cartao_do_cliente(nome, cli)
+        if limpo != (nome or "").strip() and _norm_nome_fiado_match(limpo) == _norm_nome_fiado_match(cli.nome or ""):
+            achados.append(cli)
+    return achados
+
+
+def _q_titulos_sem_cadastro(*, cliente_nome: str = "", cliente_codigo: str = "") -> Q:
+    """Título antigo sem vínculo: nome ou código, nunca título já ligado a outro cadastro."""
+    nome = (cliente_nome or "").strip()
+    cod = (cliente_codigo or "").strip()
+    filtros = Q(cliente_agro_id__isnull=True)
+    if nome:
+        from produtos.fiado_import_util import _norm_nome_fiado_match
+
+        key = _norm_nome_fiado_match(nome)
+        nomes = (
+            FiadoTituloAgro.objects.filter(cliente_agro_id__isnull=True)
+            .values_list("cliente_nome", flat=True)
+            .distinct()
+        )
+        matching = [n for n in nomes if n and _norm_nome_fiado_match(n) == key]
+        if matching:
+            filtros &= Q(cliente_nome__in=matching)
+        else:
+            filtros &= Q(cliente_nome__iexact=nome)
+        return filtros
+    if cod:
+        return filtros & Q(cliente_codigo=cod)
+    return Q()
 
 
 def _q_titulos_cliente_gestao(
@@ -693,39 +751,36 @@ def _q_titulos_cliente_gestao(
     cliente_nome: str = "",
     cliente_codigo: str = "",
 ) -> Q:
-    """Filtro para títulos do cliente na gestão (popup / baixa), sem repetir por código ERP."""
+    """Títulos do cliente. Cadastro ligado manda; nome só entra se o título não tiver cadastro.
+
+    Dois cadastros com o mesmo nome não somam a dívida um do outro.
+    """
     nome = (cliente_nome or "").strip()
     cod = (cliente_codigo or "").strip()
-    if not nome and cliente_agro_pk:
-        nome = nome_para_consulta_fiado("", cliente_agro_pk=cliente_agro_pk)
-    filtros = Q()
-    if cliente_agro_pk:
-        filtros |= Q(cliente_agro_id=cliente_agro_pk)
-    if nome:
-        from produtos.fiado_import_util import _norm_nome_fiado_match
-
-        key = _norm_nome_fiado_match(nome)
-        nomes = (
-            FiadoTituloAgro.objects.exclude(
-                situacao__in=(
-                    FiadoTituloAgro.Situacao.QUITADO,
-                    FiadoTituloAgro.Situacao.CANCELADO,
-                )
-            )
-            .values_list("cliente_nome", flat=True)
-            .distinct()
-        )
-        matching = [n for n in nomes if n and _norm_nome_fiado_match(n) == key]
-        if matching:
-            filtros |= Q(cliente_nome__in=matching)
-        else:
-            filtros |= Q(cliente_nome__iexact=nome)
-    if _q_fiado_tem_escopo(filtros):
+    pk = _pk_cadastro_fiado(cliente_agro_pk)
+    cli = ClienteAgro.objects.filter(pk=pk).only("pk", "nome", "externo_id").first() if pk else None
+    if cli is None and cod:
+        cli = _cadastro_unico_por_codigo_fiado(cod)
+    if cli is None and nome:
+        mesmos = _cadastros_com_nome_fiado(nome)
+        if len(mesmos) == 1:
+            cli = mesmos[0]
+        elif len(mesmos) > 1:
+            # Homônimo: não escolhe um cadastro pelo nome.
+            return _q_titulos_sem_cadastro(cliente_nome=nome)
+    if cli is not None:
+        filtros = Q(cliente_agro_id=cli.pk)
+        nome_reserva = nome or (cli.nome or "")
+        cod_reserva = (cli.externo_id or "").strip()
+        extra = _q_titulos_sem_cadastro(cliente_nome=nome_reserva, cliente_codigo=cod_reserva)
+        if _q_fiado_tem_escopo(extra):
+            # Nome de reserva só se nenhum outro cadastro ativo usa esse nome.
+            mesmos = _cadastros_com_nome_fiado(nome_reserva) if nome_reserva else []
+            if len(mesmos) <= 1:
+                filtros |= extra
         return filtros
-    if cliente_agro_pk:
-        return Q(cliente_agro_id=cliente_agro_pk)
-    if cod:
-        return Q(cliente_codigo=cod)
+    if nome or cod:
+        return _q_titulos_sem_cadastro(cliente_nome=nome, cliente_codigo=cod)
     return Q()
 
 
@@ -866,7 +921,7 @@ def listar_clientes_fiado(
             cli = t.cliente_agro
             grupos[key] = {
                 "cliente_agro_pk": t.cliente_agro_id,
-                "cliente_nome": t.cliente_nome,
+                "cliente_nome": (cli.nome if cli and (cli.nome or "").strip() else t.cliente_nome),
                 "cliente_codigo": (cli.externo_id if cli and (cli.externo_id or "").strip() else ""),
                 "saldo_aberto": Decimal("0"),
                 "valor_bruto": Decimal("0"),

@@ -1,5 +1,7 @@
 # BANANA ROTEIRO — ler isto **antes** do `banana.md`
 
+**🟡 Só no teste (29/12):** fiado junta o mesmo cadastro mesmo com o número do cartão no nome. Venda nova não grava o cartão no nome. Sem migrate. Loja não mudou. Ver CHECKPOINT.
+
 **✅ NO AR (29/12 · v27.26.339 · inativo, busca, digitação e vitrine):** loja em `bcebf0a5`, Render Live às 14:39:07 (São Paulo), deploy `dep-dcpv02jbc2fs73ag2ehg`. Sem migração nova («No migrations to apply»). `/healthz` 200, PDV v27.26.339, catálogo com preço e foto. Volta `2d974c65` (árvore de `2eb45c72`) pronta, não usada. Ver CHECKPOINT.
 
 **✅ NO AR (29/12 · v27.26.341 · busca sem piscar e saldo na chave do cadastro):** loja em `74fc9a70`, Live às 16:36:58 (São Paulo), deploy `dep-dcq0n861egvs73bei8t0`, sem migração. Volta `e5357016`, kit em `internal/corte-loja-2912-piscada/`. Junção do saldo dobrado de 18 produtos **não rodada na loja**: depende do Renan. Ver CHECKPOINT.
