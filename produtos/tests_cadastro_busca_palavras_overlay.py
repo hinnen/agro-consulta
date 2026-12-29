@@ -35,6 +35,31 @@ class CadastroBuscaPalavrasOverlayIdTests(TestCase):
                 msg=f"termo={termo!r} rows={nomes}",
             )
 
+    def test_codigo_fornecedor_acha_sem_abrir_a_foto(self):
+        from produtos.cadastro_busca_codigo_util import overlay_pids_por_codigo_fornecedor
+        from produtos.catalogo_agro import buscar
+
+        Produto.objects.create(
+            codigo_interno="FORN1",
+            nome="Racao codigo fornecedor",
+            produto_externo_id="GM-FORN-TEST",
+            ativo=True,
+            cadastro_inativo=False,
+        )
+        ProdutoGestaoOverlayAgro.objects.create(
+            produto_externo_id="GM-FORN-TEST",
+            cadastro_extras={
+                "codigo_fornecedor_manual": ["R0151"],
+                "entrada_nfe_c_prods": ["NF7788"],
+                "delivery": {"imagem_base64": "abc"},
+            },
+        )
+        self.assertEqual(overlay_pids_por_codigo_fornecedor("R0151"), ["GM-FORN-TEST"])
+        self.assertEqual(overlay_pids_por_codigo_fornecedor("nf7788"), ["GM-FORN-TEST"])
+        self.assertEqual(overlay_pids_por_codigo_fornecedor("specialdog"), [])
+        nomes = [r.get("nome") or "" for r in buscar("R0151", limit=20)]
+        self.assertIn("Racao codigo fornecedor", nomes)
+
     def test_overlay_pids_2tempo_sem_frase_com_espaco(self):
         from produtos.cadastro_busca_codigo_util import overlay_pids_por_palavras_busca
 

@@ -706,9 +706,57 @@ def q_overlay_json_barras_opcionais(digits: str) -> Q | None:
     return q
 
 
+_INDICE_COD_FORN: dict[str, Any] = {"chave": None, "por_codigo": {}}
+
+
+def _indice_codigo_fornecedor() -> dict[str, list[str]]:
+    """Código do fornecedor → IDs. A consulta no JSON abria a foto de todos os produtos.
+
+    Lê só as duas chaves, uma vez, e guarda até um overlay mudar (``atualizado_em``).
+    """
+    from django.db.models import Count, Max
+    from django.db.models.fields.json import KT
+
+    from produtos.models import ProdutoGestaoOverlayAgro
+    from produtos.mongo_index_codigos import (
+        _c_prods_nf_de_cadastro_extras,
+        codigos_fornecedor_manual_de_cadastro_extras,
+    )
+
+    agg = ProdutoGestaoOverlayAgro.objects.aggregate(n=Count("pk"), m=Max("atualizado_em"), mx=Max("pk"))
+    chave = (agg["n"], agg["m"], agg["mx"])
+    ind = _INDICE_COD_FORN
+    if ind["chave"] == chave and isinstance(ind["por_codigo"], dict):
+        return ind["por_codigo"]
+    por: dict[str, list[str]] = {}
+    rows = (
+        ProdutoGestaoOverlayAgro.objects.order_by("pk")
+        .annotate(
+            _forn=KT("cadastro_extras__codigo_fornecedor_manual"),
+            _nfe=KT("cadastro_extras__entrada_nfe_c_prods"),
+        )
+        .values_list("produto_externo_id", "_forn", "_nfe")
+    )
+    for pid, forn, nfe in rows:
+        s = str(pid or "").strip()
+        if not s:
+            continue
+        extras = {"codigo_fornecedor_manual": forn, "entrada_nfe_c_prods": nfe}
+        vistos: set[str] = set()
+        for cod in (
+            *codigos_fornecedor_manual_de_cadastro_extras(extras),
+            *_c_prods_nf_de_cadastro_extras(extras),
+        ):
+            if not cod or cod in vistos:
+                continue
+            vistos.add(cod)
+            por.setdefault(cod, []).append(s)
+    ind.update(chave=chave, por_codigo=por)
+    return por
+
+
 def overlay_pids_por_codigo_fornecedor(termo: str, *, limit: int = 80) -> list[str]:
     """Acha o produto pelo código do fornecedor (digitado ou o que a nota gravou)."""
-    from produtos.models import ProdutoGestaoOverlayAgro
     from produtos.mongo_index_codigos import normalizar_c_prod_nf_entrada
 
     termo = (termo or "").strip()
@@ -718,49 +766,10 @@ def overlay_pids_por_codigo_fornecedor(termo: str, *, limit: int = 80) -> list[s
     if not al:
         return []
     lim = max(1, min(int(limit or 80), 160))
-    q = Q(cadastro_extras__codigo_fornecedor_manual__contains=[al]) | Q(
-        cadastro_extras__entrada_nfe_c_prods__contains=[al]
-    )
-    out: list[str] = []
-    seen: set[str] = set()
     try:
-        for pid in (
-            ProdutoGestaoOverlayAgro.objects.filter(q)
-            .order_by("pk")
-            .values_list("produto_externo_id", flat=True)[:lim]
-        ):
-            s = str(pid or "").strip()
-            if s and s not in seen:
-                seen.add(s)
-                out.append(s)
+        return list(_indice_codigo_fornecedor().get(al, [])[:lim])
     except Exception:
-        out.clear()
-        seen.clear()
-    if out:
-        return out
-    try:
-        from produtos.mongo_index_codigos import (
-            codigos_fornecedor_manual_de_cadastro_extras,
-            _c_prods_nf_de_cadastro_extras,
-        )
-
-        qs = ProdutoGestaoOverlayAgro.objects.filter(
-            Q(cadastro_extras__has_key="codigo_fornecedor_manual")
-            | Q(cadastro_extras__has_key="entrada_nfe_c_prods")
-        ).only("produto_externo_id", "cadastro_extras")[:400]
-        for ov in qs:
-            ce = getattr(ov, "cadastro_extras", None)
-            if al not in codigos_fornecedor_manual_de_cadastro_extras(ce) and al not in _c_prods_nf_de_cadastro_extras(ce):
-                continue
-            s = str(ov.produto_externo_id or "").strip()
-            if s and s not in seen:
-                seen.add(s)
-                out.append(s)
-            if len(out) >= lim:
-                break
-    except Exception:
-        return out
-    return out
+        return []
 
 
 def overlay_pids_por_codigo(termo: str, *, limit: int = 80) -> list[str]:
