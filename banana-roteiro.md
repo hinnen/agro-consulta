@@ -1,5 +1,7 @@
 # BANANA ROTEIRO — ler isto **antes** do `banana.md`
 
+**🟡 SÓ NO TESTE (29/12 · ficha do Delivery V2):** cartão com marca, linha, dois sabores, segmento e proteína. Granel por peso. Compra por valor e correção de marca em lote ficam desligadas. Migração **0172** só cria tabela. Salvar na Gestão não apaga mais a nutrição. Loja continua **v27.26.335**. Ver CHECKPOINT.
+
 **🟡 SÓ NO TESTE (29/12 · trava do banco da loja):** fora do Render o sistema recusa abrir o banco da loja. O pacote `35ea2a4c` não muda. Loja continua **v27.26.335**. Ver CHECKPOINT.
 
 **🟢 PRONTO PARA ENVIO (29/12 · Delivery GM0110 + busca sem travar):** corte `35ea2a4c` em cima da loja `2eb45c72`, **v27.26.336**. Volta `db10b2ae`. Envio: `bash scripts/cutover_loja_2912_gm0110_busca.sh Conferir` e, só com frase e senha, `Enviar`. Dispenser impressão ficou de fora. Loja continua **v27.26.335**. Ver CHECKLIST ÚNICO.
