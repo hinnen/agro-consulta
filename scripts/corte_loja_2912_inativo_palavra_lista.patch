@@ -1,0 +1,1201 @@
+diff --git a/VERSION b/VERSION
+index 6cda6d5e..67e4d48a 100644
+--- a/VERSION
++++ b/VERSION
+@@ -1 +1 @@
+-27.26.336
++27.26.337
+diff --git a/estoque/views.py b/estoque/views.py
+index 2be1907c..74b1f3a5 100644
+--- a/estoque/views.py
++++ b/estoque/views.py
+@@ -404,9 +404,18 @@ def api_buscar_produtos(request):
+         except Exception as exc:
+             erro_api = f'Erro ao consultar estoque: {exc}'
+ 
++    aviso = ''
++    if termo and not produtos_json:
++        try:
++            from produtos.catalogo_agro import aviso_se_codigo_so_inativo
++
++            aviso = aviso_se_codigo_so_inativo(termo)
++        except Exception:
++            aviso = ''
+     return JsonResponse({
+         'produtos': produtos_json,
+         'erro_api': erro_api,
++        'aviso': aviso,
+     })
+ 
+ 
+diff --git a/produtos/cadastro_busca_codigo_util.py b/produtos/cadastro_busca_codigo_util.py
+index 3cfc4039..9ff57f57 100644
+--- a/produtos/cadastro_busca_codigo_util.py
++++ b/produtos/cadastro_busca_codigo_util.py
+@@ -103,10 +103,11 @@ def gm_base_familia(termo: str) -> str | None:
+     if not t or "-" in t:
+         return None
+     al = somente_alnum(t)
+-    m = re.match(r"^(gm\d{4})$", al, re.I)
++    # gm37 (sem zeros) vira a mesma família GM0037. gm3700 continua GM3700.
++    m = re.match(r"^gm(\d{1,4})$", al, re.I)
+     if not m:
+         return None
+-    return m.group(1).upper()
++    return "GM" + m.group(1).zfill(4)
+ 
+ 
+ _VOGAL_IREGEX_PT = {
+@@ -225,12 +226,14 @@ def q_familia_gm_cadastro(termo: str) -> Q | None:
+         Q(codigo_nfe__iregex=rf"^{esc}(-|$)")
+         | Q(codigo_interno__iregex=rf"^{esc}(-|$)")
+         | Q(codigo_barras__iregex=rf"^{esc}(-|$)")
+-        | Q(codigo_nfe__istartswith=base)
+-        | Q(codigo_nfe__istartswith=bl)
+-        | Q(codigo_interno__istartswith=base)
+-        | Q(codigo_interno__istartswith=bl)
+-        | Q(codigo_nfe__icontains=base)
+-        | Q(codigo_nfe__icontains=bl)
++        | Q(codigo_nfe__istartswith=base + "-")
++        | Q(codigo_nfe__istartswith=bl + "-")
++        | Q(codigo_interno__istartswith=base + "-")
++        | Q(codigo_interno__istartswith=bl + "-")
++        | Q(codigo_nfe__iexact=base)
++        | Q(codigo_nfe__iexact=bl)
++        | Q(codigo_interno__iexact=base)
++        | Q(codigo_interno__iexact=bl)
+     )
+ 
+ 
+@@ -244,7 +247,7 @@ def parece_codigo_cadastro(termo: str) -> bool:
+     if lim.isdigit():
+         return len(lim) >= 8
+     if re.match(r"^gm", lim, re.I):
+-        return len(lim) >= 5
++        return len(lim) >= 4
+     tem_l = bool(re.search(r"[a-zA-Z]", lim))
+     tem_n = bool(re.search(r"\d", lim))
+     return tem_l and tem_n and len(lim) >= 3 and " " not in t
+@@ -331,6 +334,16 @@ def termo_bate_valor_codigo(termo: str, val: Any) -> bool:
+                 if vn == v or va == somente_alnum(v).lower():
+                     return True
+             return False
++        base = gm_base_familia(termo)
++        if base and len(somente_alnum(termo)) < 6:
++            # gm37 = família GM0037, não o prefixo GM3700 e não barras.
++            bl = base.lower()
++            if vn == bl or vn.startswith(bl + "-"):
++                return True
++            if va == bl or va.startswith(bl):
++                # va inclui o hífen já removido: gm00371 casa a variante, não barras.
++                return va.startswith(bl)
++            return False
+         if vn.startswith(t):
+             return True
+         if tn and len(tn) >= 3 and va.startswith(tn):
+@@ -432,8 +445,7 @@ def overlay_pids_union_por_tokens_apelido(termo: str, limit: int = 80) -> list[s
+     return out
+ 
+ 
+-_INDICE_TEXTO_OVERLAY: dict[str, Any] = {"chave": None, "ate": 0.0, "linhas": []}
+-_INDICE_TEXTO_OVERLAY_TTL = 60.0
++_INDICE_TEXTO_OVERLAY: dict[str, Any] = {"chave": None, "linhas": []}
+ 
+ 
+ def _indice_texto_overlay() -> list[tuple[str, str, str, str, str]]:
+@@ -441,11 +453,8 @@ def _indice_texto_overlay() -> list[tuple[str, str, str, str, str]]:
+ 
+     Filtrar ``cadastro_extras->>…`` no SQL descompacta o JSON inteiro (com a foto do
+     Delivery) a cada citação — a busca de frase longa citava 73 vezes e levava segundos.
+-    Aqui o JSON é lido uma vez por chave e reaproveitado até o overlay mudar (ou 60 s,
+-    para gravações via ``.update()`` que não mexem em ``atualizado_em``).
++    O texto é lido uma vez e fica na memória até um overlay mudar (``atualizado_em``).
+     """
+-    import time
+-
+     from django.db.models import Count, Max
+     from django.db.models.fields.json import KT
+ 
+@@ -454,9 +463,8 @@ def _indice_texto_overlay() -> list[tuple[str, str, str, str, str]]:
+ 
+     agg = ProdutoGestaoOverlayAgro.objects.aggregate(n=Count("pk"), m=Max("atualizado_em"), mx=Max("pk"))
+     chave = (agg["n"], agg["m"], agg["mx"])
+-    agora = time.monotonic()
+     ind = _INDICE_TEXTO_OVERLAY
+-    if ind["chave"] == chave and agora < ind["ate"]:
++    if ind["chave"] == chave:
+         return ind["linhas"]
+     linhas = [
+         (str(pid or "").strip(), pal or "", idx or "", desc or "", mod or "")
+@@ -468,7 +476,7 @@ def _indice_texto_overlay() -> list[tuple[str, str, str, str, str]]:
+         )
+         .values_list("produto_externo_id", "_pal", "_idx", "descricao", "_mod")
+     ]
+-    ind.update(chave=chave, ate=agora + _INDICE_TEXTO_OVERLAY_TTL, linhas=linhas)
++    ind.update(chave=chave, linhas=linhas)
+     return linhas
+ 
+ 
+@@ -766,7 +774,7 @@ def overlay_pids_por_codigo(termo: str, *, limit: int = 80) -> list[str]:
+     if not termo:
+         return []
+     al = somente_alnum(termo).lower()
+-    if termo_eh_codigo_gm(termo) and len(al) < 5:
++    if termo_eh_codigo_gm(termo) and len(al) < 4:
+         return []
+     digits = digitos_somente_barras_cadastro(termo) or ""
+     # PLU balança (4 dígitos, ex. 0010) e códigos curtos: match EXATO no overlay.
+@@ -841,7 +849,7 @@ def overlay_pids_por_codigo(termo: str, *, limit: int = 80) -> list[str]:
+         if base:
+             cn = str(ov.codigo_nfe or "").strip().upper()
+             cb = str(ov.codigo_barras or "").strip().upper()
+-            ok_fam = cn.startswith(base) or cb.startswith(base) or termo_bate_codigos_produto(
++            ok_fam = cn == base or cn.startswith(base + "-") or cb == base or cb.startswith(base + "-") or termo_bate_codigos_produto(
+                 termo, codigo_nfe=ov.codigo_nfe, codigo_barras=ov.codigo_barras, extras=extras
+             )
+             if not ok_fam:
+diff --git a/produtos/catalogo_agro.py b/produtos/catalogo_agro.py
+index cd84d36c..6511b041 100644
+--- a/produtos/catalogo_agro.py
++++ b/produtos/catalogo_agro.py
+@@ -266,7 +266,7 @@ def produto_agro_para_row(
+ 
+ 
+ # v9: URL da foto do overlay (sem base64). v8: inativo sai da lista.
+-PDV_CATALOGO_SLIM_VERSAO = 10
++PDV_CATALOGO_SLIM_VERSAO = 11
+ 
+ 
+ def invalidar_cache_catalogo_slim_pdv() -> None:
+@@ -295,6 +295,64 @@ def _ids_overlay_fora_da_listagem():
+     )
+ 
+ 
++AVISO_PRODUTO_INATIVO = "Produto inativo. Reative na Gestão."
++
++
++def ids_produto_inativo(pids) -> set[str]:
++    """IDs que a Gestão trata como inativos: produto ou «Somente ativos» desligado."""
++    clean = [str(p or "").strip()[:64] for p in (pids or []) if str(p or "").strip()]
++    if not clean:
++        return set()
++    fora: set[str] = set()
++    for pid, erp, ativo, cad_inativo in Produto.objects.filter(
++        Q(produto_externo_id__in=clean) | Q(erp_produto_id__in=clean)
++    ).values_list("produto_externo_id", "erp_produto_id", "ativo", "cadastro_inativo"):
++        if cad_inativo or not ativo:
++            if pid:
++                fora.add(str(pid).strip()[:64])
++            if erp:
++                fora.add(str(erp).strip()[:64])
++    for pid in ProdutoGestaoOverlayAgro.objects.filter(
++        produto_externo_id__in=clean, ativo_exibicao=False
++    ).values_list("produto_externo_id", flat=True):
++        s = str(pid or "").strip()[:64]
++        if s:
++            fora.add(s)
++    return fora
++
++
++def filtrar_rows_sem_inativos(rows: list[dict]) -> list[dict]:
++    ids = [str(r.get("id") or r.get("Id") or r.get("_id") or "").strip() for r in (rows or [])]
++    fora = ids_produto_inativo(ids)
++    if not fora:
++        return list(rows or [])
++    out = []
++    for r in rows or []:
++        pid = str(r.get("id") or r.get("Id") or r.get("_id") or "").strip()[:64]
++        if pid and pid in fora:
++            continue
++        if r.get("inativo") is True or r.get("cadastro_inativo") is True:
++            continue
++        out.append(r)
++    return out
++
++
++def aviso_se_codigo_so_inativo(termo: str) -> str:
++    """Código exato de item inativo: aviso, sem devolver o produto."""
++    from produtos.cadastro_busca_codigo_util import parece_codigo_cadastro
++
++    t = str(termo or "").strip()
++    if not t or not parece_codigo_cadastro(t):
++        return ""
++    achou_ativo = buscar(t, limit=8, inativos=False)
++    if achou_ativo:
++        return ""
++    achou = buscar(t, limit=8, inativos=True)
++    if achou:
++        return AVISO_PRODUTO_INATIVO
++    return ""
++
++
+ def queryset_catalogo_ativos(*, inativos: bool = False):
+     from produtos.cadastro_overlay_orfao_util import queryset_produto_sem_fantasmas_agro_vn
+ 
+@@ -592,7 +650,10 @@ def buscar(q: str, *, limit: int = 80, inativos: bool = False) -> list[dict]:
+             rows = filtrar_rows_api_estilo_pdv(rows, termo)
+             rows = ordenar_rows_api_estilo_pdv(rows, termo)
+             if rows:
+-                return rows[:lim]
++                if not inativos:
++                    rows = filtrar_rows_sem_inativos(rows)
++                if rows:
++                    return rows[:lim]
+             from produtos.cadastro_busca_codigo_util import (
+                 overlay_pids_por_palavras_busca,
+                 overlay_pids_union_por_tokens_apelido,
+@@ -613,7 +674,10 @@ def buscar(q: str, *, limit: int = 80, inativos: bool = False) -> list[dict]:
+                     rows_pk = filtrar_rows_api_estilo_pdv(rows_pk, termo)
+                     rows_pk = ordenar_rows_api_estilo_pdv(rows_pk, termo)
+                     if rows_pk:
+-                        return rows_pk[:lim]
++                        if not inativos:
++                            rows_pk = filtrar_rows_sem_inativos(rows_pk)
++                        if rows_pk:
++                            return rows_pk[:lim]
+ 
+     if parece_codigo_cadastro(termo):
+         try:
+@@ -661,7 +725,10 @@ def buscar(q: str, *, limit: int = 80, inativos: bool = False) -> list[dict]:
+ 
+                             rows = filtrar_rows_api_estilo_pdv(rows, termo)
+                             rows = ordenar_rows_api_estilo_pdv(rows, termo)
+-                            return rows[:lim]
++                            if not inativos:
++                                rows = filtrar_rows_sem_inativos(rows)
++                            if rows:
++                                return rows[:lim]
+         except Exception:
+             pass
+ 
+@@ -691,8 +758,14 @@ def buscar(q: str, *, limit: int = 80, inativos: bool = False) -> list[dict]:
+                 rows_solo = filtrar_rows_api_estilo_pdv(rows_solo, termo)
+                 rows_solo = ordenar_rows_api_estilo_pdv(rows_solo, termo)
+                 if rows_solo:
+-                    return rows_solo[:lim]
+-                return _rows_de_produtos(chunk_solo)[:lim]
++                    if not inativos:
++                        rows_solo = filtrar_rows_sem_inativos(rows_solo)
++                    if rows_solo:
++                        return rows_solo[:lim]
++                rows_fb = _rows_de_produtos(chunk_solo)[:lim]
++                if not inativos:
++                    rows_fb = filtrar_rows_sem_inativos(rows_fb)
++                return rows_fb
+ 
+     return []
+ 
+@@ -2180,6 +2253,16 @@ def listar_slim_rows_pdv() -> list[dict]:
+             )
+             if x
+         ).strip()
++        # Palavras-chave curtas e já sem acento. A busca local do caixa lê busca_texto.
++        pk_txt = ""
++        if isinstance(ce, dict):
++            pk_txt = str(ce.get("busca_palavras_agro") or ce.get("palavras_chave") or "").strip()
++        if pk_txt:
++            from integracoes.texto import normalizar
++
++            pk_norm = normalizar(pk_txt)[:240]
++            if pk_norm and pk_norm not in busca.lower():
++                busca = (busca + " " + pk_norm).strip()
+         # PreÃ§os A/B / por forma â€” sem isso o PDV adiciona do cache slim e a forma nÃ£o muda o valor.
+         from produtos.precos_forma_pagamento_util import (
+             extrair_precos_grupos_cadastro_extras,
+diff --git a/produtos/etiquetas_fila_util.py b/produtos/etiquetas_fila_util.py
+index 935749c1..1688c402 100644
+--- a/produtos/etiquetas_fila_util.py
++++ b/produtos/etiquetas_fila_util.py
+@@ -70,7 +70,11 @@ def _rows_por_pids(pids: list[str], *, inativos: bool = True) -> dict[str, dict]
+         Q(produto_externo_id__in=clean) | Q(erp_produto_id__in=clean)
+     )
+     if not inativos:
+-        qs = qs.filter(cadastro_inativo=False, ativo=True)
++        from produtos.catalogo_agro import queryset_catalogo_ativos
++
++        qs = queryset_catalogo_ativos(inativos=False).filter(
++            Q(produto_externo_id__in=clean) | Q(erp_produto_id__in=clean)
++        )
+     by_pid: dict[str, Produto] = {}
+     for p in qs:
+         for key in (
+@@ -124,7 +128,7 @@ def _candidatos_por_token(tok: str) -> list[str]:
+         try:
+             from produtos import catalogo_agro
+ 
+-            chunk = catalogo_agro.buscar(t, limit=5, inativos=True) or []
++            chunk = catalogo_agro.buscar(t, limit=5, inativos=False) or []
+             for row in chunk:
+                 _add(str(row.get("id") or ""))
+         except Exception:
+@@ -135,7 +139,7 @@ def _candidatos_por_token(tok: str) -> list[str]:
+ def resolver_produtos_por_codigos(
+     texto_ou_lista: str | list[str],
+     *,
+-    inativos: bool = True,
++    inativos: bool = False,
+ ) -> dict[str, Any]:
+     if isinstance(texto_ou_lista, list):
+         tokens = []
+@@ -157,6 +161,7 @@ def resolver_produtos_por_codigos(
+     encontrados: list[dict] = []
+     nao_encontrados: list[str] = []
+     ambiguos: list[dict] = []
++    inativos_aviso: list[dict] = []
+     seen_pid: set[str] = set()
+ 
+     for tok in tokens:
+@@ -164,7 +169,13 @@ def resolver_produtos_por_codigos(
+         if not cands:
+             nao_encontrados.append(tok)
+             continue
+-        rows_map = _rows_por_pids(cands, inativos=inativos)
++        rows_map = _rows_por_pids(cands, inativos=False)
++        if not rows_map:
++            from produtos.catalogo_agro import AVISO_PRODUTO_INATIVO, ids_produto_inativo
++
++            if ids_produto_inativo(cands):
++                inativos_aviso.append({"codigo": tok, "aviso": AVISO_PRODUTO_INATIVO})
++                continue
+         # preferir 1º candidato que hidratou
+         escolhido = None
+         for pid in cands:
+@@ -186,6 +197,7 @@ def resolver_produtos_por_codigos(
+         "produtos": encontrados,
+         "nao_encontrados": nao_encontrados,
+         "ambiguos": ambiguos,
++        "inativos": inativos_aviso,
+         "pedidos": len(tokens),
+         "achados": len(encontrados),
+     }
+@@ -203,7 +215,7 @@ def produtos_mais_vendidos_para_etiquetas(
+     subcategoria_2: object = None,
+     subcategoria_3: object = None,
+     subcategoria_4: object = None,
+-    inativos: bool = True,
++    inativos: bool = False,
+ ) -> dict[str, Any]:
+     from produtos import relatorios_vendas_util as ru
+ 
+@@ -234,19 +246,9 @@ def produtos_mais_vendidos_para_etiquetas(
+         pid = str(r.get("produto_id") or "").strip()
+         prod = mapa.get(pid)
+         if not prod:
+-            # fallback mínimo pra não perder o ranking
+-            prod = {
+-                "id": pid,
+-                "nome": r.get("nome") or pid,
+-                "codigo_nfe": r.get("codigo") or "",
+-                "codigo_gm": r.get("codigo") or "",
+-                "codigo": r.get("codigo") or "",
+-                "codigo_barras": "",
+-                "preco_venda": 0,
+-                "peso_etiqueta": "",
+-            }
+-        else:
+-            prod = dict(prod)
++            # Inativo não entra na fila. O relatório de vendas continua com o item.
++            continue
++        prod = dict(prod)
+         prod["rank_pos"] = r.get("pos")
+         prod["rank_qtd"] = r.get("qtd")
+         prod["rank_valor"] = r.get("valor")
+diff --git a/produtos/fotos_lote_util.py b/produtos/fotos_lote_util.py
+index 1ba9071e..66403a00 100644
+--- a/produtos/fotos_lote_util.py
++++ b/produtos/fotos_lote_util.py
+@@ -1031,13 +1031,13 @@ def _enriquecer_rows_fotos_lote_postgres(rows: list[dict]) -> list[dict]:
+         return rows
+     qs = cat_agro.queryset_catalogo_ativos()
+     chunk = list(qs_produtos_catalogo_por_ids_externos(qs, ids))
+-    if not chunk:
+-        return rows
+     by_id = {str(r.get("id") or "").strip(): r for r in cat_agro._rows_de_produtos(chunk)}
+     out: list[dict] = []
+     for row in rows:
+         pid = str(row.get("id") or "").strip()
+-        out.append(by_id.get(pid, row))
++        # Inativo não volta pela linha antiga quando o cadastro ativo não acha o ID.
++        if pid and pid in by_id:
++            out.append(by_id[pid])
+     return out
+ 
+ 
+diff --git a/produtos/lista_delivery_util.py b/produtos/lista_delivery_util.py
+index 577ec868..e3d99259 100644
+--- a/produtos/lista_delivery_util.py
++++ b/produtos/lista_delivery_util.py
+@@ -203,7 +203,39 @@ def montar_linha_lista_delivery(
+     }
+ 
+ 
++_MAPA_PAIS_CACHE: dict = {"chave": None, "pais": {}}
++
++
++def _chave_mapa_pais() -> tuple:
++    """Selo barato: muda quando alguém grava um overlay. Não abre o JSON da foto."""
++    from django.db.models import Count, Max
++
++    agg = ProdutoGestaoOverlayAgro.objects.aggregate(
++        n=Count("pk"), m=Max("atualizado_em"), mx=Max("pk")
++    )
++    return (agg["n"], agg["m"], agg["mx"])
++
++
++def invalidar_mapa_pais_card() -> None:
++    _MAPA_PAIS_CACHE["chave"] = None
++
++
+ def mapa_pais_card_global() -> dict[str, str]:
++    """Família dos tamanhos. A busca lê o mapa da memória.
++
++    A consulta que abre o JSON (e a foto) só roda de novo quando um overlay foi gravado.
++    Não espera 60 s.
++    """
++    chave = _chave_mapa_pais()
++    if _MAPA_PAIS_CACHE["chave"] == chave and isinstance(_MAPA_PAIS_CACHE["pais"], dict):
++        return dict(_MAPA_PAIS_CACHE["pais"])
++    pais = _mapa_pais_card_do_banco()
++    _MAPA_PAIS_CACHE["chave"] = chave
++    _MAPA_PAIS_CACHE["pais"] = pais
++    return dict(pais)
++
++
++def _mapa_pais_card_do_banco() -> dict[str, str]:
+     # A busca pode devolver só o tamanho. Consulta a família inteira sem carregar fotos.
+     campos = ("ativo", "titulo", "ordem", "destaque", "embalagens")
+     prefixo = "cadastro_extras__delivery__"
+@@ -711,6 +743,7 @@ def gravar_delivery_patch(
+     extras["delivery"] = merged
+     ov.cadastro_extras = extras
+     ov.save(update_fields=["cadastro_extras", "atualizado_em"])
++    invalidar_mapa_pais_card()
+     if embalagens is not None:
+         removidos = set(_ids_embalagens_irmas(prev, pid)) - set(_ids_embalagens_irmas(merged, pid))
+         if removidos:
+diff --git a/produtos/management/commands/backfill_busca_palavras_overlay.py b/produtos/management/commands/backfill_busca_palavras_overlay.py
+index 20339096..06781f3b 100644
+--- a/produtos/management/commands/backfill_busca_palavras_overlay.py
++++ b/produtos/management/commands/backfill_busca_palavras_overlay.py
+@@ -47,8 +47,11 @@ class Command(BaseCommand):
+                 continue
+             atualizados += 1
+             if not dry:
++                from django.utils import timezone
++
+                 ov.cadastro_extras = novo
+-                ov.save(update_fields=["cadastro_extras"])
++                ov.atualizado_em = timezone.now()
++                ov.save(update_fields=["cadastro_extras", "atualizado_em"])
+         self.stdout.write(
+             self.style.SUCCESS(
+                 f"backfill_busca_palavras_overlay: {atualizados} overlay(s)"
+diff --git a/produtos/motor_busca_unificado_util.py b/produtos/motor_busca_unificado_util.py
+index cf9976b4..c41d0a36 100644
+--- a/produtos/motor_busca_unificado_util.py
++++ b/produtos/motor_busca_unificado_util.py
+@@ -491,6 +491,11 @@ def buscar_documentos_unificado(
+         if best:
+             filtrados = filtrar_documentos_estilo_pdv(prods, best)
+     prods = filtrados
++    if not include_inactive and prods:
++        try:
++            prods = cat_agro.filtrar_rows_sem_inativos(prods)
++        except Exception:
++            logger.warning("motor_busca_unificado: filtro de inativo falhou", exc_info=True)
+     prods = sorted(
+         prods,
+         key=lambda d: (
+diff --git a/produtos/ncm_pendencias_view.py b/produtos/ncm_pendencias_view.py
+index ebae413f..b88b6f44 100644
+--- a/produtos/ncm_pendencias_view.py
++++ b/produtos/ncm_pendencias_view.py
+@@ -11,10 +11,20 @@ from produtos.models import Produto, ProdutoGestaoOverlayAgro
+ @login_required
+ @require_GET
+ def api_ncm_pendencias(request):
++    from produtos.catalogo_agro import ids_produto_inativo
++
+     nomes = dict(Produto.objects.values_list("produto_externo_id", "nome"))
+     itens = []
+     total = 0
+-    for ov in ProdutoGestaoOverlayAgro.objects.all().only("produto_externo_id", "cadastro_extras").iterator():
++    overlays = list(
++        ProdutoGestaoOverlayAgro.objects.all().only(
++            "produto_externo_id", "cadastro_extras", "ativo_exibicao"
++        )
++    )
++    fora = ids_produto_inativo([ov.produto_externo_id for ov in overlays])
++    for ov in overlays:
++        if ov.ativo_exibicao is False or str(ov.produto_externo_id or "") in fora:
++            continue
+         ex = ov.cadastro_extras if isinstance(ov.cadastro_extras, dict) else {}
+         sugestoes = ex.get("ncm_sugestoes")
+         if not isinstance(sugestoes, dict):
+diff --git a/produtos/pdv_cadastro_rapido_util.py b/produtos/pdv_cadastro_rapido_util.py
+index 5945ec3d..cbe71cef 100644
+--- a/produtos/pdv_cadastro_rapido_util.py
++++ b/produtos/pdv_cadastro_rapido_util.py
+@@ -62,25 +62,40 @@ def buscar_produto_por_codigo(codigo: str) -> dict[str, Any] | None:
+                 if reais:
+                     p = obter_produto_model(reais[0])
+                 if p is None:
+-                    return {
++                    from produtos.catalogo_agro import AVISO_PRODUTO_INATIVO
++
++                    inativo = ov.ativo_exibicao is False
++                    fantasma = {
+                         "id": ov.produto_externo_id,
+                         "nome": (ov.nome or ov.produto_externo_id)[:200],
+                         "codigo": "",
+                         "codigo_nfe": (ov.codigo_nfe or "")[:64],
+                         "codigo_barras": (ov.codigo_barras or ean)[:50],
+                         "preco_venda": float(ov.preco_venda or 0) if ov.preco_venda is not None else 0.0,
++                        "inativo": inativo,
+                     }
++                    if inativo:
++                        fantasma["aviso"] = AVISO_PRODUTO_INATIVO
++                    return fantasma
+     if p is None:
+         return None
+     row = produto_agro_para_row(p)
+-    return {
+-        "id": str(row.get("id") or p.produto_externo_id),
++    pid = str(row.get("id") or p.produto_externo_id)
++    from produtos.catalogo_agro import AVISO_PRODUTO_INATIVO, ids_produto_inativo
++
++    inativo = bool(ids_produto_inativo([pid, p.produto_externo_id, p.erp_produto_id]))
++    out = {
++        "id": pid,
+         "nome": str(row.get("nome") or "")[:200],
+         "codigo": str(row.get("codigo") or "")[:50],
+         "codigo_nfe": str(row.get("codigo_nfe") or "")[:64],
+         "codigo_barras": str(row.get("codigo_barras") or "")[:50],
+         "preco_venda": float(row.get("preco_venda") or 0),
++        "inativo": inativo,
+     }
++    if inativo:
++        out["aviso"] = AVISO_PRODUTO_INATIVO
++    return out
+ 
+ 
+ def _ncm_so_digitos(raw: Any) -> str:
+diff --git a/produtos/static/produtos/js/pdv_wizard.js b/produtos/static/produtos/js/pdv_wizard.js
+index ac7489b1..ae223228 100644
+--- a/produtos/static/produtos/js/pdv_wizard.js
++++ b/produtos/static/produtos/js/pdv_wizard.js
+@@ -1009,9 +1009,9 @@
+     var productSearchSuppressDismissUntil = 0;
+     var productSearchDismissedSnapshot = null;
+     var MAX_LOCAL_RESULTS = 48;
+-    var CATALOG_STORAGE_KEY = 'agro_pdv_wizard_catalog_v12';
+-    /** Mesma chave da Consulta — sobrevive fechar o navegador. v3: inclui precos_grupos no slim. */
+-    var PDV_SHARED_CATALOG_LS_KEY = 'agro_pdv_catalog_cache_v4';
++    var CATALOG_STORAGE_KEY = 'agro_pdv_wizard_catalog_v13';
++    /** v5: slim passa a levar palavras-chave. Cache antigo sem elas é descartado. */
++    var PDV_SHARED_CATALOG_LS_KEY = 'agro_pdv_catalog_cache_v5';
+     var PDV_PATCH_QUEUE_KEY = 'agro_pdv_catalog_patch_queue_v1';
+ 
+     function agroPdvEnqueuePatchesRespostaVenda(data) {
+@@ -1051,6 +1051,8 @@
+     var catalogReady = false;
+     var catalogLoadPromise = null;
+     var WIZARD_FOCUS_DELTA_MIN_MS = 5 * 60 * 1000;
++    /* Inativo some do caixa no próximo foco, no máximo em 1 min. O pacote do servidor já é apagado ao salvar. */
++    var WIZARD_SLIM_INATIVO_MIN_MS = 60 * 1000;
+     var wizardCatalogBootAt = 0;
+     var wizardCatalogLastFocusDeltaAt = 0;
+     var wizardCatalogFocusDeltaBusy = false;
+@@ -1212,7 +1214,7 @@
+     function pareceCodigoGmWizard(q) {
+         var s = String(q || '').trim().replace(/\s/g, '');
+         if (/^GMORC\d{10,20}$/i.test(s)) return false;
+-        return /^GM[\dA-Za-z-]{3,}$/i.test(s);
++        return /^GM[\dA-Za-z-]{2,}$/i.test(s);
+     }
+ 
+     function pareceLeituraCodigoWizard(q) {
+@@ -1916,7 +1918,7 @@
+         /* Lista do navegador dura horas. O catálogo completo está desligado, então
+            só o pacote leve tira quem foi inativado no cadastro. */
+         if (!wizardProductCatalog.length) return Promise.resolve();
+-        if (wizardSlimReconcileAt && Date.now() - wizardSlimReconcileAt < WIZARD_FOCUS_DELTA_MIN_MS) {
++        if (wizardSlimReconcileAt && Date.now() - wizardSlimReconcileAt < WIZARD_SLIM_INATIVO_MIN_MS) {
+             return Promise.resolve();
+         }
+         if (wizardSlimReconcileP) return wizardSlimReconcileP;
+@@ -2063,10 +2065,34 @@
+         return /^[a-zA-Z]{1,6}[\w.\-]*\d/i.test(s);
+     }
+ 
++    function gmFamiliaCurtaPdv(q) {
++        var s = String(q || '').trim().toLowerCase().replace(/\s/g, '');
++        var m = s.match(/^gm(\d{1,3})$/);
++        if (!m) return '';
++        var dig = m[1];
++        while (dig.length < 4) dig = '0' + dig;
++        return 'gm' + dig;
++    }
++
++    function codigoEhFamiliaGm(valor, familia) {
++        var v = String(valor || '').trim().toLowerCase();
++        if (!v || !familia) return false;
++        return v === familia || v.indexOf(familia + '-') === 0;
++    }
++
+     function productMatchesSkuPrefix(p, ql) {
+         if (!p || !ql || ql.length < 2) return false;
++        var fam = gmFamiliaCurtaPdv(ql);
+         var cod = stripAccents(String(p.codigo || '').trim().toLowerCase());
+         var nfe = stripAccents(String(p.codigo_nfe || '').trim().toLowerCase());
++        if (fam) {
++            if (codigoEhFamiliaGm(cod, fam) || codigoEhFamiliaGm(nfe, fam)) return true;
++            if (!Array.isArray(p.index_codigos)) return false;
++            for (var j = 0; j < p.index_codigos.length; j++) {
++                if (codigoEhFamiliaGm(p.index_codigos[j], fam)) return true;
++            }
++            return false;
++        }
+         if ((cod && cod.indexOf(ql) === 0) || (nfe && nfe.indexOf(ql) === 0)) return true;
+         if (!Array.isArray(p.index_codigos)) return false;
+         for (var i = 0; i < p.index_codigos.length; i++) {
+@@ -2149,6 +2175,11 @@
+         var eanD = onlyDigits(ean);
+ 
+         var score = 0;
++        var famCurta = gmFamiliaCurtaPdv(qRaw);
++        if (famCurta) {
++            if (codigoEhFamiliaGm(nfe, famCurta) || codigoEhFamiliaGm(cod, famCurta)) return 1800;
++            return 0;
++        }
+         if (nfe === q || cod === q || ean === q) score += 2500;
+         if (qDigits.length >= 6 && eanD && eanD === qDigits) score += 2400;
+         if (termoEhEanLojaBipPdv(qRaw)) {
+@@ -2180,6 +2211,14 @@
+                 if (nome.indexOf(t) !== -1 || (marca && marca.indexOf(t) !== -1)) hitPart++;
+             });
+             if (hitPart > 0) score += hitPart * 130;
++            var todosNaBusca = tokens.every(function (t) {
++                return (
++                    nome.indexOf(t) !== -1 ||
++                    (marca && marca.indexOf(t) !== -1) ||
++                    (buscaTxt && buscaTxt.indexOf(t) !== -1)
++                );
++            });
++            if (todosNaBusca) score += 160;
+         } else if (tokens.length === 1 && tokens[0].length >= 2) {
+             var t0 = tokens[0];
+             if (nome.indexOf(t0) === 0) score += 180;
+@@ -2252,7 +2291,7 @@
+     }
+ 
+     function tokensBuscaQuery(query) {
+-        return stripAccents(String(query || '')).split(/\s+/).filter(function (t) {
++        return stripAccents(String(query || '').replace(/,/g, ' ')).split(/\s+/).filter(function (t) {
+             return t.length > 0;
+         });
+     }
+@@ -2307,7 +2346,7 @@
+     }
+ 
+     function filterCatalogLocal(query, mode) {
+-        var q = String(query || '').trim();
++        var q = String(query || '').trim().replace(/,/g, ' ');
+         if (!allowLocalQuery(q)) {
+             return { list: [], message: 'Digite ao menos 2 letras ou 6+ dígitos do código.' };
+         }
+@@ -2332,6 +2371,15 @@
+             })
+             .filter(function (x) { return x.s > 0; })
+             .sort(function (a, b) {
++                var qn = stripAccents(q).toLowerCase();
++                function soPalavra(p) {
++                    var nome = stripAccents(String((p && p.nome) || '')).toLowerCase();
++                    var busca = stripAccents(String((p && p.busca_texto) || '')).toLowerCase();
++                    return nome.indexOf(qn) === -1 && busca.indexOf(qn) !== -1;
++                }
++                var aKw = soPalavra(a.p) ? 1 : 0;
++                var bKw = soPalavra(b.p) ? 1 : 0;
++                if (aKw !== bKw) return aKw - bKw;
+                 if (b.s !== a.s) return b.s - a.s;
+                 return stripAccents(a.p.nome || '').localeCompare(stripAccents(b.p.nome || ''));
+             })
+@@ -2356,6 +2404,7 @@
+                     produtos: Array.isArray(data.produtos) ? data.produtos : [],
+                     exactBarcode: !!data.exact_barcode_match,
+                     provaUnificada: data.prova_unificada || null,
++                    aviso: data.aviso || '',
+                 };
+             });
+     }
+@@ -12737,6 +12786,7 @@
+                     remote: srv.produtos,
+                     exactBarcode: srv.exactBarcode,
+                     provaUnificada: srv.provaUnificada,
++                    aviso: srv.aviso || '',
+                     localList: localList,
+                     skuCode: skuCode,
+                     mode: mode,
+@@ -12747,6 +12797,7 @@
+                 return {
+                     remote: [],
+                     exactBarcode: false,
++                    aviso: '',
+                     localList: localList,
+                     skuCode: skuCode,
+                     mode: mode,
+@@ -12823,7 +12874,7 @@
+                     productSearchMayHaveMore = false;
+                     renderProductResults([]);
+                     dom.productSearchFeedback.textContent =
+-                        'Nenhum produto para este termo (cache e servidor).';
++                        payload.aviso || 'Nenhum produto para este termo (cache e servidor).';
+                 }
+             });
+     }
+@@ -17202,6 +17253,15 @@
+                     return;
+                 }
+                 var data = res.data;
++                if (data.inativo) {
++                    cadastroRapidoExistente = null;
++                    cadastroRapidoShowStep('existe');
++                    if (el.existeMsg) {
++                        el.existeMsg.textContent =
++                            data.aviso || 'Produto inativo. Reative na Gestão.';
++                    }
++                    return;
++                }
+                 if (data.existe && data.produto) {
+                     cadastroRapidoExistente = data.produto;
+                     cadastroRapidoShowStep('existe');
+diff --git a/produtos/static/produtos/js/produtos_etiquetas.js b/produtos/static/produtos/js/produtos_etiquetas.js
+index cdb42642..672c7409 100644
+--- a/produtos/static/produtos/js/produtos_etiquetas.js
++++ b/produtos/static/produtos/js/produtos_etiquetas.js
+@@ -1037,7 +1037,7 @@
+       },
+       body: JSON.stringify({
+         texto: texto,
+-        inativos: !($('etq-somente-ativos') && $('etq-somente-ativos').checked),
++        inativos: false,
+       }),
+     })
+       .then(function (r) { return r.json(); })
+@@ -1051,10 +1051,12 @@
+         var prods = data.produtos || [];
+         var n = adicionarProdutosNaFila(prods);
+         var miss = data.nao_encontrados || [];
++        var inat = data.inativos || [];
+         var msg =
+           n + ' na fila' +
+           (data.pedidos ? ' de ' + data.pedidos + ' código(s)' : '') +
+-          (miss.length ? ' · ' + miss.length + ' não achado(s)' : '');
++          (miss.length ? ' · ' + miss.length + ' não achado(s)' : '') +
++          (inat.length ? ' · ' + inat.length + ' inativo(s), reative na Gestão' : '');
+         if (resumo) {
+           resumo.textContent = msg + (miss.length ? ': ' + miss.slice(0, 12).join(', ') + (miss.length > 12 ? '…' : '') : '');
+         }
+@@ -1111,7 +1113,6 @@
+     params.set('limite', ($('etq-mv-limite') && $('etq-mv-limite').value) || '100');
+     params.set('ordenar', ($('etq-mv-ordenar') && $('etq-mv-ordenar').value) || 'valor');
+     params.set('sentido', ($('etq-mv-sentido') && $('etq-mv-sentido').value) || 'mais');
+-    if (!($('etq-somente-ativos') && $('etq-somente-ativos').checked)) params.set('inativos', '1');
+     function appendMultiLocal(key, arr) {
+       (arr || []).forEach(function (v) {
+         if (v) params.append(key, v);
+@@ -1302,7 +1303,6 @@
+     var c = !$('etq-loja-centro') || $('etq-loja-centro').checked;
+     var v = !$('etq-loja-vila') || $('etq-loja-vila').checked;
+     if (!(c && v)) return true;
+-    if ($('etq-somente-ativos') && !$('etq-somente-ativos').checked) return true;
+     return false;
+   }
+   function estoqueLojaParam() {
+@@ -1316,9 +1316,7 @@
+   function buildBuscaParams(q) {
+     var params = new URLSearchParams();
+     params.set('incluir_saldo', '1');
+-    if (!($('etq-somente-ativos') && $('etq-somente-ativos').checked)) {
+-      params.set('inativos', '1');
+-    }
++    /* Inativo só aparece na Gestão, com «Somente ativos» desmarcado. */
+     q = String(q || '').trim();
+     if (q) {
+       params.set('q', q);
+diff --git a/produtos/templates/produtos/entrada_nota.html b/produtos/templates/produtos/entrada_nota.html
+index e0ade198..3218d593 100644
+--- a/produtos/templates/produtos/entrada_nota.html
++++ b/produtos/templates/produtos/entrada_nota.html
+@@ -10688,6 +10688,7 @@
+     if (t.length < 2) return [];
+     if (typeof fetchAgroBuscaCatalogo === 'function') {
+       const j = await fetchAgroBuscaCatalogo(t, { limit: 48, compras: true, entrada_nfe: true, signal: signal });
++      window._entradaNfeAvisoBusca = (j && j.aviso) || '';
+       return entradaNfeExtrairProdutosRespostaBca(j, t);
+     }
+     const u = new URL(URL_BUSCA, window.location.origin);
+@@ -10700,6 +10701,7 @@
+     const r = await fetch(u.toString(), opts);
+     if (!r.ok) return [];
+     const j = await r.json().catch(() => ({}));
++    window._entradaNfeAvisoBusca = (j && j.aviso) || '';
+     return entradaNfeExtrairProdutosRespostaBca(j, t);
+   }
+ 
+@@ -10862,7 +10864,7 @@
+       if (arr == null) return;
+       if (!tr || tr.dataset.nfeLinhaModo !== 'compact') return;
+       if (!arr.length) {
+-        showMsg('Nenhum produto encontrado. Confira o código ou o nome.', false);
++        showMsg(window._entradaNfeAvisoBusca || 'Nenhum produto encontrado. Confira o código ou o nome.', false);
+         return;
+       }
+       const p = entradaNfeEscolherProdutoDaBusca(arr, raw);
+@@ -11008,8 +11010,8 @@
+         lastArr = arr || [];
+         dd.innerHTML = '';
+         if (!lastArr.length) {
+-          entradaNfeSentinelFeedbackSet('Nenhum produto encontrado.');
+-          dd.innerHTML = '<li class="px-3 py-2 text-xs text-slate-500 font-bold">Nenhum produto.</li>';
++          entradaNfeSentinelFeedbackSet(window._entradaNfeAvisoBusca || 'Nenhum produto encontrado.');
++          dd.innerHTML = '<li class="px-3 py-2 text-xs text-slate-500 font-bold">' + (window._entradaNfeAvisoBusca || 'Nenhum produto.') + '</li>';
+           entradaNfeLinhaCompactaSincDdPos(busca, dd);
+           return;
+         }
+diff --git a/produtos/templates/produtos/produtos_lista_delivery.html b/produtos/templates/produtos/produtos_lista_delivery.html
+index 6680edb3..00a47495 100644
+--- a/produtos/templates/produtos/produtos_lista_delivery.html
++++ b/produtos/templates/produtos/produtos_lista_delivery.html
+@@ -326,7 +326,9 @@
+       if (q) u += "&q=" + encodeURIComponent(q);
+       var extra = qsFiltros().toString();
+       if (extra) u += "&" + extra;
+-      fetch(u, { credentials: "same-origin" })
++      if (listaAbort) { try { listaAbort.abort(); } catch (e) {} }
++      listaAbort = typeof AbortController !== "undefined" ? new AbortController() : null;
++      fetch(u, { credentials: "same-origin", signal: listaAbort ? listaAbort.signal : undefined })
+         .then(respostaApi)
+         .then(function (d) {
+           if (seq !== carregamentoLista) return;
+@@ -374,16 +376,26 @@
+       acEl.classList.remove("hidden");
+     }
+ 
++    var acSeq = 0;
++    var acAbort = null;
++    var listaAbort = null;
+     function buscarAc() {
++      var seq = ++acSeq;
+       var q = (qEl.value || "").trim();
++      if (acAbort) { try { acAbort.abort(); } catch (e) {} }
+       if (q.length < 2) { mostrarAc([]); return; }
+-      fetch("/api/buscar/?contexto=cadastro&compras=1&incluir_saldo=0&limit=12&q=" + encodeURIComponent(q), { credentials: "same-origin" })
++      acAbort = typeof AbortController !== "undefined" ? new AbortController() : null;
++      fetch("/api/buscar/?contexto=cadastro&compras=1&incluir_saldo=0&limit=12&q=" + encodeURIComponent(q), {
++        credentials: "same-origin",
++        signal: acAbort ? acAbort.signal : undefined
++      })
+         .then(function (r) { return r.json(); })
+         .then(function (d) {
++          if (seq !== acSeq) return;
+           var rows = (d && (d.produtos || d.itens)) || [];
+           mostrarAc(rows.slice(0, 12));
+         })
+-        .catch(function () { mostrarAc([]); });
++        .catch(function () { if (seq === acSeq) mostrarAc([]); });
+     }
+ 
+     qEl.addEventListener("input", function () {
+diff --git a/produtos/templates/produtos/transferencias.html b/produtos/templates/produtos/transferencias.html
+index c7c2a52c..da0f24b3 100644
+--- a/produtos/templates/produtos/transferencias.html
++++ b/produtos/templates/produtos/transferencias.html
+@@ -863,7 +863,7 @@
+                 const response = await fetch(`/api/buscar/?q=${encodeURIComponent(String(termo).trim())}`);
+                 const data = await response.json();
+                 if (!data.produtos || data.produtos.length === 0) {
+-                    alert('Nenhum produto encontrado.');
++                    alert(data.aviso || 'Nenhum produto encontrado.');
+                     return;
+                 }
+                 const p = data.produtos[0];
+@@ -1636,7 +1636,7 @@
+                 tfResultados = lista;
+                 tfHighlightIdx = lista.length ? 0 : -1;
+                 if (elStatus) {
+-                    elStatus.textContent = lista.length ? (lista.length + '') : '0';
++                    elStatus.textContent = lista.length ? (lista.length + '') : (data.aviso || '0');
+                 }
+                 const qDigits = q.replace(/\s+/g, '');
+                 if (lista.length === 1) {
+@@ -1977,7 +1977,7 @@
+                 const data = await response.json();
+ 
+                 if (!data.produtos || data.produtos.length === 0) {
+-                    alert("Nenhum produto encontrado com esse termo."); return;
++                    alert(data.aviso || "Nenhum produto encontrado com esse termo."); return;
+                 }
+                 const p = data.produtos[0];
+                 editarRegras(p.id, p.nome, '', '');
+@@ -1995,7 +1995,7 @@
+                 const data = await response.json();
+ 
+                 if (!data.produtos || data.produtos.length === 0) {
+-                    alert("Nenhum produto encontrado."); return;
++                    alert(data.aviso || "Nenhum produto encontrado."); return;
+                 }
+                 const p = data.produtos[0];
+ 
+diff --git a/produtos/tests_cadastro_busca_gm_variante.py b/produtos/tests_cadastro_busca_gm_variante.py
+index c138f4e6..24fef50c 100644
+--- a/produtos/tests_cadastro_busca_gm_variante.py
++++ b/produtos/tests_cadastro_busca_gm_variante.py
+@@ -62,6 +62,32 @@ class CadastroBuscaGmVarianteTests(SimpleTestCase):
+         out = filtrar_documentos_estilo_pdv(docs, "GM0037-1")
+         self.assertEqual(out, [])
+ 
++    def test_gm37_vira_familia_gm0037_sem_outro_gm_nem_barras(self):
++        from produtos.cadastro_busca_codigo_util import gm_base_familia
++
++        self.assertEqual(gm_base_familia("gm37"), "GM0037")
++        self.assertEqual(gm_base_familia("GM0037"), "GM0037")
++        self.assertTrue(
++            termo_bate_codigos_produto(
++                "gm37", codigo_interno=None, codigo_nfe="GM0037", codigo_barras=None
++            )
++        )
++        self.assertTrue(
++            termo_bate_codigos_produto(
++                "gm37", codigo_interno=None, codigo_nfe="GM0037-1", codigo_barras=None
++            )
++        )
++        self.assertFalse(
++            termo_bate_codigos_produto(
++                "gm37", codigo_interno=None, codigo_nfe="GM3700", codigo_barras=None
++            )
++        )
++        self.assertFalse(
++            termo_bate_codigos_produto(
++                "gm37", codigo_interno=None, codigo_nfe="GM8800", codigo_barras="0037"
++            )
++        )
++
+     def test_gm0037_1_nao_bate_gm0037_10(self):
+         self.assertFalse(
+             termo_bate_codigos_produto(
+diff --git a/produtos/tests_inativo_fora_das_telas.py b/produtos/tests_inativo_fora_das_telas.py
+new file mode 100644
+index 00000000..1e9c8734
+--- /dev/null
++++ b/produtos/tests_inativo_fora_das_telas.py
+@@ -0,0 +1,96 @@
++"""Inativo some da busca. Gestão com «todos» continua vendo. Código repetido continua travado."""
++from django.test import TestCase
++
++from produtos.models import Produto, ProdutoGestaoOverlayAgro
++
++
++class InativoForaDasTelasTests(TestCase):
++    def setUp(self):
++        self.ativo = Produto.objects.create(
++            produto_externo_id="inat-ativo",
++            codigo_interno="GM8801",
++            codigo_nfe="GM8801",
++            codigo_barras="7898801000001",
++            nome="Racao ativa teste",
++            ativo=True,
++            cadastro_inativo=False,
++        )
++        self.inativo = Produto.objects.create(
++            produto_externo_id="inat-off",
++            codigo_interno="GM8802",
++            codigo_nfe="GM8802",
++            codigo_barras="7898801000002",
++            nome="Racao inativa teste",
++            ativo=True,
++            cadastro_inativo=False,
++        )
++        ProdutoGestaoOverlayAgro.objects.create(
++            produto_externo_id="inat-off",
++            nome="Racao inativa teste",
++            codigo_nfe="GM8802",
++            codigo_barras="7898801000002",
++            ativo_exibicao=False,
++            cadastro_extras={"palavras_chave": "apelidoinativo"},
++        )
++        ProdutoGestaoOverlayAgro.objects.create(
++            produto_externo_id="inat-ativo",
++            nome="Racao ativa teste",
++            codigo_nfe="GM8801",
++            codigo_barras="7898801000001",
++            ativo_exibicao=True,
++            cadastro_extras={"palavras_chave": "apelidoativo"},
++        )
++
++    def _ids(self, rows):
++        return {str(r.get("id") or "") for r in rows}
++
++    def test_busca_esconde_inativo_por_nome_gm_barra_e_apelido(self):
++        from produtos.catalogo_agro import buscar
++
++        for termo in ("Racao", "GM8802", "7898801000002", "apelidoinativo"):
++            ids = self._ids(buscar(termo, limit=20, inativos=False))
++            self.assertNotIn("inat-off", ids, termo)
++        self.assertIn("inat-ativo", self._ids(buscar("GM8801", limit=10, inativos=False)))
++
++    def test_gestao_todos_ainda_acha_inativo(self):
++        from produtos.catalogo_agro import buscar
++
++        ids = self._ids(buscar("GM8802", limit=10, inativos=True))
++        self.assertIn("inat-off", ids)
++
++    def test_aviso_no_codigo_do_inativo(self):
++        from produtos.catalogo_agro import AVISO_PRODUTO_INATIVO, aviso_se_codigo_so_inativo
++
++        self.assertEqual(aviso_se_codigo_so_inativo("GM8802"), AVISO_PRODUTO_INATIVO)
++        self.assertEqual(aviso_se_codigo_so_inativo("GM8801"), "")
++
++    def test_etiqueta_nao_lista_inativo_e_avisa(self):
++        from produtos.etiquetas_fila_util import resolver_produtos_por_codigos
++
++        data = resolver_produtos_por_codigos(["GM8802", "GM8801"])
++        ids = {str(p.get("id") or "") for p in data["produtos"]}
++        self.assertNotIn("inat-off", ids)
++        self.assertIn("inat-ativo", ids)
++        self.assertTrue(data["inativos"])
++        self.assertIn("Reative na Gestão", data["inativos"][0]["aviso"])
++
++    def test_codigo_repetido_ainda_ve_inativo(self):
++        from produtos.cadastro_codigos_unicos_util import erro_gm_duplicado_novo
++
++        self.assertTrue(erro_gm_duplicado_novo("GM8802"))
++
++    def test_reativar_volta_na_busca(self):
++        from produtos.catalogo_agro import buscar
++
++        ProdutoGestaoOverlayAgro.objects.filter(produto_externo_id="inat-off").update(
++            ativo_exibicao=True
++        )
++        ids = self._ids(buscar("GM8802", limit=10, inativos=False))
++        self.assertIn("inat-off", ids)
++
++    def test_slim_nao_traz_inativo(self):
++        from produtos.catalogo_agro import listar_slim_rows_pdv
++
++        ids = {str(r.get("id") or "") for r in listar_slim_rows_pdv()}
++        self.assertIn("inat-ativo", ids)
++        self.assertNotIn("inat-off", ids)
+diff --git a/produtos/views.py b/produtos/views.py
+index 9204b24f..ba45a813 100644
+--- a/produtos/views.py
++++ b/produtos/views.py
+@@ -1603,11 +1603,14 @@ def api_pdv_cadastro_rapido_checar(request):
+         buscar_produto_por_codigo(raw) if raw != ean else None
+     )
+     if existente:
++        aviso = str(existente.get("aviso") or "")
+         return JsonResponse(
+             {
+                 "ok": True,
+                 "existe": True,
+-                "produto": existente,
++                "inativo": bool(existente.get("inativo")),
++                "aviso": aviso,
++                "produto": None if existente.get("inativo") else existente,
+                 "sugestao": {"achou": False},
+                 "gm_preview": {"codigo": "", "codigo_nfe": ""},
+             }
+@@ -1686,6 +1689,16 @@ def api_pdv_cadastro_rapido_criar(request):
+     if cb:
+         existente = buscar_produto_por_codigo(cb)
+         if existente:
++            if existente.get("inativo"):
++                return JsonResponse(
++                    {
++                        "ok": False,
++                        "erro": existente.get("aviso") or "Produto inativo. Reative na Gestão.",
++                        "existe": True,
++                        "inativo": True,
++                    },
++                    status=409,
++                )
+             return JsonResponse(
+                 {
+                     "ok": False,
+@@ -2243,7 +2256,9 @@ def _realinhar_produto_agro_id_apos_salvar_erp(
+     def _django_fks_agro_para_nativo() -> None:
+         ag64, nv64 = agro_id[:64], novo_id[:64]
+         try:
+-            ProdutoGestaoOverlayAgro.objects.filter(produto_externo_id=ag64).update(produto_externo_id=nv64)
++            ProdutoGestaoOverlayAgro.objects.filter(produto_externo_id=ag64).update(
++                produto_externo_id=nv64, atualizado_em=timezone.now()
++            )
+             ProdutoMarcaVariacaoAgro.objects.filter(produto_externo_id=ag64).update(produto_externo_id=nv64)
+             ItemVendaAgro.objects.filter(produto_id_externo=ag64).update(produto_id_externo=nv64)
+             AjusteRapidoEstoque.objects.filter(produto_externo_id=agro_id[:100]).update(
+@@ -24336,6 +24351,15 @@ def api_buscar_produtos(request):
+             if _wizard_json_row_bate_query_exata(res[0], q_strip):
+                 exact = True
+         payload = {"produtos": res, "exact_barcode_match": exact}
++        if not res and q and not contexto_cadastro:
++            try:
++                from produtos.catalogo_agro import aviso_se_codigo_so_inativo
++
++                aviso_inativo = aviso_se_codigo_so_inativo(q)
++            except Exception:
++                aviso_inativo = ""
++            if aviso_inativo:
++                payload["aviso"] = aviso_inativo
+         if getattr(request, "_motor_busca_v2", False):
+             payload["motor"] = "v2"
+         elif use_motor_unificado:
+diff --git a/produtos/views_etiquetas.py b/produtos/views_etiquetas.py
+index 0e44f257..6ce7c033 100644
+--- a/produtos/views_etiquetas.py
++++ b/produtos/views_etiquetas.py
+@@ -86,11 +86,9 @@ def api_etiquetas_resolver_codigos(request):
+         texto = body.get("codigos")
+     if texto is None:
+         texto = str(request.POST.get("texto") or "")
+-    inativos = body.get("inativos") in (True, 1, "1", "true", "yes")
+-    if request.POST.get("inativos") in ("1", "true", "yes"):
+-        inativos = True
++    # Única tela que lista inativo é a Gestão, com «Somente ativos» desmarcado.
+     try:
+-        data = resolver_produtos_por_codigos(texto, inativos=inativos)
++        data = resolver_produtos_por_codigos(texto, inativos=False)
+     except Exception as exc:
+         logger.exception("api_etiquetas_resolver_codigos")
+         return JsonResponse({"ok": False, "erro": str(exc)[:200]}, status=500)
+@@ -111,7 +109,7 @@ def api_etiquetas_mais_vendidos(request):
+         limite = 100
+     ordenar = (request.GET.get("ordenar") or "valor").strip().lower()
+     sentido = (request.GET.get("sentido") or "mais").strip().lower()
+-    inativos = request.GET.get("inativos") in ("1", "true", "yes")
++    inativos = False
+     filtros = ru.filtros_catalogo_request(request)
+     try:
+         data = produtos_mais_vendidos_para_etiquetas(
+diff --git a/produtos/views_tabela_preco_forma.py b/produtos/views_tabela_preco_forma.py
+index 00c8ea21..252d9c93 100644
+--- a/produtos/views_tabela_preco_forma.py
++++ b/produtos/views_tabela_preco_forma.py
+@@ -150,8 +150,16 @@ def api_tabelas_preco_forma_buscar_produto(request):
+         )
+     else:
+         qs = qs.filter(nome__icontains=q) | qs.filter(codigo_nfe__icontains=q)
++    from produtos.catalogo_agro import ids_produto_inativo
++
++    candidatos = list(qs.order_by("nome")[:60])
++    fora = ids_produto_inativo([ov.produto_externo_id for ov in candidatos])
+     rows = []
+-    for ov in qs.order_by("nome")[:30]:
++    for ov in candidatos:
++        if str(ov.produto_externo_id or "") in fora or ov.ativo_exibicao is False:
++            continue
++        if len(rows) >= 30:
++            break
+         rows.append(
+             {
+                 "id": str(ov.produto_externo_id),

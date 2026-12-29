@@ -1,6 +1,6 @@
 # BANANA ROTEIRO — ler isto **antes** do `banana.md`
 
-**🟡 SÓ NO TESTE (29/12 · Lista sem abrir a foto na busca):** a busca da Lista guarda o mapa dos tamanhos e só relê quando alguém grava. Vincular ou desvincular vale na hora. O pacote `35ea2a4c` não muda. Loja continua **v27.26.335**. Ver CHECKPOINT.
+**🟡 SÓ NO TESTE (29/12 · corte novo inativo, palavra-chave e Lista):** corte `1773f4be` em cima de `35ea2a4c`, v27.26.337. Conferir: `bash scripts/cutover_loja_2912_inativo_palavra_lista.sh Conferir`. Não enviado. Loja continua **v27.26.335**. Ver CHECKPOINT.
 
 **🟡 SÓ NO TESTE (29/12 · PDV palavra-chave e gm37):** o caixa acha pela palavra-chave sem nova ida ao servidor. «gm37» acha a família GM0037, sem outro GM e sem barras. O pacote `35ea2a4c` não muda. Loja continua **v27.26.335**. Ver CHECKPOINT.
 

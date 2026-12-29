@@ -1760,6 +1760,18 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### 🟡 SÓ NO TESTE — **29/12** · Lista sem abrir a foto na busca
+
+**Pedido:** tirar da busca da Lista a consulta que abre o JSON com a foto. O mapa dos tamanhos muda ao vincular ou desvincular e tem que valer na hora.
+
+**O que mudou:** a busca lê o mapa da memória. A consulta lenta só roda de novo depois de gravar. O índice de palavras-chave também deixa de reler a cada 60 s; gravação por `update` e o backfill passam a marcar `atualizado_em`. Na digitação da Lista, a resposta antiga é cancelada e ignorada. Sem índice novo, sem migração, sem tirar a foto do JSON.
+
+**Ainda aberto:** a vitrine continua lendo o JSON com a foto. Tirar a foto para outro lugar é migração e ficou fora deste pacote.
+
+**Medida local, 4.000 fichas com foto de 131 KB, 1 processo:** Lista loja 26,9 s, corte `35ea2a4c` 0,62 s, corte novo 0,31 s. Digitação «specialdog»: loja 3,0 s, corte 1,0 s, corte novo 0,68 s. Chamada leve enquanto a Lista roda: loja 27 s, corte 0,62 s, corte novo 0,32 s. Vincular e desvincular tamanho atualizou o mapa na hora.
+
+**Corte novo:** `1773f4bec56bc824e3199b999eec48303dcf1326` · base `35ea2a4c` · árvore `df991df4` · VERSION 27.26.337. Volta `9eb8732f` com a árvore de `35ea2a4c`. Script `scripts/cutover_loja_2912_inativo_palavra_lista.sh Conferir`. Não enviado.
+
 ### 🟡 SÓ NO TESTE — **29/12** · PDV palavra-chave e gm37
 
 **Pedido do Renan:** palavra-chave e «gm37» no PDV, no mesmo corte novo dos inativos. Commit separado, depois dos inativos.
