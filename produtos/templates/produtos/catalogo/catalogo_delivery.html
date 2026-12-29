@@ -392,10 +392,11 @@
 </section>
 
 {# —— LISTA de produtos —— #}
-<section id="view-produtos" class="hidden">
-  <div class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-100 px-3 py-2.5 flex items-center gap-2">
-    <button type="button" id="btn-voltar-cats" class="shrink-0 min-h-[2.5rem] px-3 rounded-xl border-2 border-slate-200 font-black text-sm">‹ Voltar</button>
-    <h2 id="titulo-cat-atual" class="font-black text-slate-900 text-base flex-1 leading-snug">Produtos</h2>
+<section id="view-produtos" class="hidden gm">
+  <div class="listView"><div class="list">
+  <div class="trail">
+    <button type="button" id="btn-voltar-cats" class="back">‹ Voltar</button>
+    <span id="titulo-cat-atual">Produtos</span>
   </div>
   <div id="trilha-prod" class="px-3 pt-3 flex flex-col gap-2"></div>
   <div id="filtro-apresentacao" class="hidden px-3 pt-3 flex flex-wrap gap-2">
@@ -403,20 +404,26 @@
     <button type="button" class="chip-sub" data-ap="granel">Granel</button>
     <button type="button" class="chip-sub" data-ap="saco">Saco fechado</button>
   </div>
-  <main class="px-3 py-4 space-y-2.5" id="grade-produtos"></main>
+  <main class="cards" id="grade-produtos"></main>
   <p id="lista-vazia-cat" class="hidden text-center text-sm text-slate-500 py-10 font-semibold">Nenhum produto nesta seleção.</p>
   <div class="px-3 pb-6">
     <button type="button" id="btn-ver-mais" class="hidden w-full min-h-[3rem] rounded-xl border-2 border-slate-200 font-black text-slate-800">Ver mais</button>
   </div>
+  </div></div>
 </section>
 
 <div id="modal-carrinho" class="fixed inset-0 z-50 hidden items-end justify-center bg-black/60" role="dialog" aria-modal="true" aria-labelledby="carrinho-titulo" aria-hidden="true">
-  <div class="bg-white w-full shell rounded-t-3xl max-h-[92dvh] overflow-y-auto p-5">
-    <h2 id="carrinho-titulo" class="text-xl font-black mb-3">Seu carrinho</h2>
-    <div id="carrinho-itens" class="space-y-3 mb-4"></div>
-    <p id="carrinho-resumo-total" class="text-right font-black text-lg text-primary mb-3"></p>
-    <button type="button" id="btn-seguir-checkout" class="w-full bg-primary text-white py-4 rounded-xl font-black text-base">Finalizar pedido</button>
-    <button type="button" id="btn-fechar-carrinho" class="w-full mt-2 py-3 border-2 rounded-xl font-bold">Continuar escolhendo</button>
+  <div class="gm w-full">
+    <div class="cart">
+      <header class="top"><button type="button" id="btn-fechar-carrinho" class="back">‹ Voltar</button><h1 id="carrinho-titulo">Meu carrinho</h1></header>
+      <div class="cartGrid">
+        <div>
+          <div id="carrinho-itens" class="cartList"></div>
+          <button type="button" id="btn-continuar-comprando" class="outline">Continuar comprando</button>
+        </div>
+        <footer class="dock"><div class="line">Total<span class="cost" id="carrinho-resumo-total" aria-live="polite"></span></div><button type="button" id="btn-seguir-checkout" class="cta">Continuar pedido</button></footer>
+      </div>
+    </div>
   </div>
 </div>
 
