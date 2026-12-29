@@ -403,9 +403,18 @@ def api_buscar_produtos(request):
         except Exception as exc:
             erro_api = f'Erro ao consultar estoque: {exc}'
 
+    aviso = ''
+    if termo and not produtos_json:
+        try:
+            from produtos.catalogo_agro import aviso_se_codigo_so_inativo
+
+            aviso = aviso_se_codigo_so_inativo(termo)
+        except Exception:
+            aviso = ''
     return JsonResponse({
         'produtos': produtos_json,
         'erro_api': erro_api,
+        'aviso': aviso,
     })
 
 

@@ -1603,11 +1603,14 @@ def api_pdv_cadastro_rapido_checar(request):
         buscar_produto_por_codigo(raw) if raw != ean else None
     )
     if existente:
+        aviso = str(existente.get("aviso") or "")
         return JsonResponse(
             {
                 "ok": True,
                 "existe": True,
-                "produto": existente,
+                "inativo": bool(existente.get("inativo")),
+                "aviso": aviso,
+                "produto": None if existente.get("inativo") else existente,
                 "sugestao": {"achou": False},
                 "gm_preview": {"codigo": "", "codigo_nfe": ""},
             }
@@ -1686,6 +1689,16 @@ def api_pdv_cadastro_rapido_criar(request):
     if cb:
         existente = buscar_produto_por_codigo(cb)
         if existente:
+            if existente.get("inativo"):
+                return JsonResponse(
+                    {
+                        "ok": False,
+                        "erro": existente.get("aviso") or "Produto inativo. Reative na Gestão.",
+                        "existe": True,
+                        "inativo": True,
+                    },
+                    status=409,
+                )
             return JsonResponse(
                 {
                     "ok": False,
@@ -24339,6 +24352,15 @@ def api_buscar_produtos(request):
             if _wizard_json_row_bate_query_exata(res[0], q_strip):
                 exact = True
         payload = {"produtos": res, "exact_barcode_match": exact}
+        if not res and q and not contexto_cadastro:
+            try:
+                from produtos.catalogo_agro import aviso_se_codigo_so_inativo
+
+                aviso_inativo = aviso_se_codigo_so_inativo(q)
+            except Exception:
+                aviso_inativo = ""
+            if aviso_inativo:
+                payload["aviso"] = aviso_inativo
         if getattr(request, "_motor_busca_v2", False):
             payload["motor"] = "v2"
         elif use_motor_unificado:

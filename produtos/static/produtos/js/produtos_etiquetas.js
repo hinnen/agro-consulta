@@ -1037,7 +1037,7 @@
       },
       body: JSON.stringify({
         texto: texto,
-        inativos: !($('etq-somente-ativos') && $('etq-somente-ativos').checked),
+        inativos: false,
       }),
     })
       .then(function (r) { return r.json(); })
@@ -1051,10 +1051,12 @@
         var prods = data.produtos || [];
         var n = adicionarProdutosNaFila(prods);
         var miss = data.nao_encontrados || [];
+        var inat = data.inativos || [];
         var msg =
           n + ' na fila' +
           (data.pedidos ? ' de ' + data.pedidos + ' código(s)' : '') +
-          (miss.length ? ' · ' + miss.length + ' não achado(s)' : '');
+          (miss.length ? ' · ' + miss.length + ' não achado(s)' : '') +
+          (inat.length ? ' · ' + inat.length + ' inativo(s), reative na Gestão' : '');
         if (resumo) {
           resumo.textContent = msg + (miss.length ? ': ' + miss.slice(0, 12).join(', ') + (miss.length > 12 ? '…' : '') : '');
         }
@@ -1111,7 +1113,6 @@
     params.set('limite', ($('etq-mv-limite') && $('etq-mv-limite').value) || '100');
     params.set('ordenar', ($('etq-mv-ordenar') && $('etq-mv-ordenar').value) || 'valor');
     params.set('sentido', ($('etq-mv-sentido') && $('etq-mv-sentido').value) || 'mais');
-    if (!($('etq-somente-ativos') && $('etq-somente-ativos').checked)) params.set('inativos', '1');
     function appendMultiLocal(key, arr) {
       (arr || []).forEach(function (v) {
         if (v) params.append(key, v);
@@ -1302,7 +1303,6 @@
     var c = !$('etq-loja-centro') || $('etq-loja-centro').checked;
     var v = !$('etq-loja-vila') || $('etq-loja-vila').checked;
     if (!(c && v)) return true;
-    if ($('etq-somente-ativos') && !$('etq-somente-ativos').checked) return true;
     return false;
   }
   function estoqueLojaParam() {
@@ -1316,9 +1316,7 @@
   function buildBuscaParams(q) {
     var params = new URLSearchParams();
     params.set('incluir_saldo', '1');
-    if (!($('etq-somente-ativos') && $('etq-somente-ativos').checked)) {
-      params.set('inativos', '1');
-    }
+    /* Inativo só aparece na Gestão, com «Somente ativos» desmarcado. */
     q = String(q || '').trim();
     if (q) {
       params.set('q', q);

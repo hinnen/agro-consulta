@@ -1760,6 +1760,18 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### 🟡 SÓ NO TESTE — **29/12** · inativo fora das telas
+
+**Regra:** inativo não aparece em tela nenhuma, salvo a Gestão com «Somente ativos» desmarcado. Vale para os dois jeitos de inativar: ficha (`cadastro_inativo`) e tela (`ativo_exibicao=False`).
+
+**Telas:** PDV, Fotos em lote, Etiquetas, cadastro rápido por código, tabela de preço por forma, NCM pendente, entrada de nota e busca de transferência/acerto. Código de inativo mostra «Produto inativo. Reative na Gestão.» e não lista o item nem abre cadastro novo com o mesmo código. Código repetido continua travado. Exportar estoque «com inativos» ficou como está.
+
+**Pacote:** o corte `35ea2a4c` não muda. `0148ba77` e `f887a77d` já estão na `teste` e entram no corte novo, junto com esta correção. Loja continua **v27.26.335**. Sem migração.
+
+**Conferido:** banco local `127.0.0.1`, produtos fictícios. Nome, GM, barras e apelido escondem o inativo nos dois jeitos. Gestão com todos ainda acha. Reativar volta na busca. Cadastro rápido, tabela de preço e NCM pendente não listam o inativo.
+
+**Não conferido:** tela no navegador da loja, bip real, venda fechada.
+
 ### 🟡 SÓ NO TESTE — **29/12** · ficha do Delivery, granel por peso e nutrição
 
 **Decisões do Renan (29/12):** compra por peso e por valor; valor só depois de provar o ciclo. Visual do cartão branco com faixa. Título pelos níveis. Dois sabores. Marca do cadastro, com junção de grafia só para gerente e com desfazer. Relatório antigo usa o nome novo; nota e venda ficam. Granel pela unidade KG. Limites 500 g a 99 kg. Lista com /kg. Carrinho com tamanho. Estoque sempre liberado no Delivery. Filtros novos ficam para depois.

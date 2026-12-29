@@ -10688,6 +10688,7 @@
     if (t.length < 2) return [];
     if (typeof fetchAgroBuscaCatalogo === 'function') {
       const j = await fetchAgroBuscaCatalogo(t, { limit: 48, compras: true, entrada_nfe: true, signal: signal });
+      window._entradaNfeAvisoBusca = (j && j.aviso) || '';
       return entradaNfeExtrairProdutosRespostaBca(j, t);
     }
     const u = new URL(URL_BUSCA, window.location.origin);
@@ -10700,6 +10701,7 @@
     const r = await fetch(u.toString(), opts);
     if (!r.ok) return [];
     const j = await r.json().catch(() => ({}));
+    window._entradaNfeAvisoBusca = (j && j.aviso) || '';
     return entradaNfeExtrairProdutosRespostaBca(j, t);
   }
 
@@ -10862,7 +10864,7 @@
       if (arr == null) return;
       if (!tr || tr.dataset.nfeLinhaModo !== 'compact') return;
       if (!arr.length) {
-        showMsg('Nenhum produto encontrado. Confira o código ou o nome.', false);
+        showMsg(window._entradaNfeAvisoBusca || 'Nenhum produto encontrado. Confira o código ou o nome.', false);
         return;
       }
       const p = entradaNfeEscolherProdutoDaBusca(arr, raw);
@@ -11008,8 +11010,8 @@
         lastArr = arr || [];
         dd.innerHTML = '';
         if (!lastArr.length) {
-          entradaNfeSentinelFeedbackSet('Nenhum produto encontrado.');
-          dd.innerHTML = '<li class="px-3 py-2 text-xs text-slate-500 font-bold">Nenhum produto.</li>';
+          entradaNfeSentinelFeedbackSet(window._entradaNfeAvisoBusca || 'Nenhum produto encontrado.');
+          dd.innerHTML = '<li class="px-3 py-2 text-xs text-slate-500 font-bold">' + (window._entradaNfeAvisoBusca || 'Nenhum produto.') + '</li>';
           entradaNfeLinhaCompactaSincDdPos(busca, dd);
           return;
         }

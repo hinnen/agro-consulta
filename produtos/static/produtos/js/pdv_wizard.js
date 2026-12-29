@@ -1052,6 +1052,8 @@
     var wizardCatalogCarimbo = '';
     var catalogLoadPromise = null;
     var WIZARD_FOCUS_DELTA_MIN_MS = 5 * 60 * 1000;
+    /* Inativo some do caixa no próximo foco, no máximo em 1 min. O pacote do servidor já é apagado ao salvar. */
+    var WIZARD_SLIM_INATIVO_MIN_MS = 60 * 1000;
     var wizardCatalogBootAt = 0;
     var wizardCatalogLastFocusDeltaAt = 0;
     var wizardCatalogFocusDeltaBusy = false;
@@ -1943,7 +1945,7 @@
         if (
             String(wizardCatalogCarimbo || '') &&
             wizardSlimReconcileAt &&
-            Date.now() - wizardSlimReconcileAt < WIZARD_FOCUS_DELTA_MIN_MS
+            Date.now() - wizardSlimReconcileAt < WIZARD_SLIM_INATIVO_MIN_MS
         ) {
             return Promise.resolve();
         }
@@ -2400,6 +2402,7 @@
                     produtos: Array.isArray(data.produtos) ? data.produtos : [],
                     exactBarcode: !!data.exact_barcode_match,
                     provaUnificada: data.prova_unificada || null,
+                    aviso: data.aviso || '',
                 };
             });
     }
@@ -12781,6 +12784,7 @@
                     remote: srv.produtos,
                     exactBarcode: srv.exactBarcode,
                     provaUnificada: srv.provaUnificada,
+                    aviso: srv.aviso || '',
                     localList: localList,
                     skuCode: skuCode,
                     mode: mode,
@@ -12791,6 +12795,7 @@
                 return {
                     remote: [],
                     exactBarcode: false,
+                    aviso: '',
                     localList: localList,
                     skuCode: skuCode,
                     mode: mode,
@@ -12867,7 +12872,7 @@
                     productSearchMayHaveMore = false;
                     renderProductResults([]);
                     dom.productSearchFeedback.textContent =
-                        'Nenhum produto para este termo (cache e servidor).';
+                        payload.aviso || 'Nenhum produto para este termo (cache e servidor).';
                 }
             });
     }
@@ -17246,6 +17251,15 @@
                     return;
                 }
                 var data = res.data;
+                if (data.inativo) {
+                    cadastroRapidoExistente = null;
+                    cadastroRapidoShowStep('existe');
+                    if (el.existeMsg) {
+                        el.existeMsg.textContent =
+                            data.aviso || 'Produto inativo. Reative na Gestão.';
+                    }
+                    return;
+                }
                 if (data.existe && data.produto) {
                     cadastroRapidoExistente = data.produto;
                     cadastroRapidoShowStep('existe');

@@ -150,8 +150,16 @@ def api_tabelas_preco_forma_buscar_produto(request):
         )
     else:
         qs = qs.filter(nome__icontains=q) | qs.filter(codigo_nfe__icontains=q)
+    from produtos.catalogo_agro import ids_produto_inativo
+
+    candidatos = list(qs.order_by("nome")[:60])
+    fora = ids_produto_inativo([ov.produto_externo_id for ov in candidatos])
     rows = []
-    for ov in qs.order_by("nome")[:30]:
+    for ov in candidatos:
+        if str(ov.produto_externo_id or "") in fora or ov.ativo_exibicao is False:
+            continue
+        if len(rows) >= 30:
+            break
         rows.append(
             {
                 "id": str(ov.produto_externo_id),

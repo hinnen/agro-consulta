@@ -491,6 +491,11 @@ def buscar_documentos_unificado(
         if best:
             filtrados = filtrar_documentos_estilo_pdv(prods, best)
     prods = filtrados
+    if not include_inactive and prods:
+        try:
+            prods = cat_agro.filtrar_rows_sem_inativos(prods)
+        except Exception:
+            logger.warning("motor_busca_unificado: filtro de inativo falhou", exc_info=True)
     prods = sorted(
         prods,
         key=lambda d: (

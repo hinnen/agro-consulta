@@ -298,6 +298,64 @@ def _ids_overlay_fora_da_listagem():
     )
 
 
+AVISO_PRODUTO_INATIVO = "Produto inativo. Reative na Gestão."
+
+
+def ids_produto_inativo(pids) -> set[str]:
+    """IDs que a Gestão trata como inativos: produto ou «Somente ativos» desligado."""
+    clean = [str(p or "").strip()[:64] for p in (pids or []) if str(p or "").strip()]
+    if not clean:
+        return set()
+    fora: set[str] = set()
+    for pid, erp, ativo, cad_inativo in Produto.objects.filter(
+        Q(produto_externo_id__in=clean) | Q(erp_produto_id__in=clean)
+    ).values_list("produto_externo_id", "erp_produto_id", "ativo", "cadastro_inativo"):
+        if cad_inativo or not ativo:
+            if pid:
+                fora.add(str(pid).strip()[:64])
+            if erp:
+                fora.add(str(erp).strip()[:64])
+    for pid in ProdutoGestaoOverlayAgro.objects.filter(
+        produto_externo_id__in=clean, ativo_exibicao=False
+    ).values_list("produto_externo_id", flat=True):
+        s = str(pid or "").strip()[:64]
+        if s:
+            fora.add(s)
+    return fora
+
+
+def filtrar_rows_sem_inativos(rows: list[dict]) -> list[dict]:
+    ids = [str(r.get("id") or r.get("Id") or r.get("_id") or "").strip() for r in (rows or [])]
+    fora = ids_produto_inativo(ids)
+    if not fora:
+        return list(rows or [])
+    out = []
+    for r in rows or []:
+        pid = str(r.get("id") or r.get("Id") or r.get("_id") or "").strip()[:64]
+        if pid and pid in fora:
+            continue
+        if r.get("inativo") is True or r.get("cadastro_inativo") is True:
+            continue
+        out.append(r)
+    return out
+
+
+def aviso_se_codigo_so_inativo(termo: str) -> str:
+    """Código exato de item inativo: aviso, sem devolver o produto."""
+    from produtos.cadastro_busca_codigo_util import parece_codigo_cadastro
+
+    t = str(termo or "").strip()
+    if not t or not parece_codigo_cadastro(t):
+        return ""
+    achou_ativo = buscar(t, limit=8, inativos=False)
+    if achou_ativo:
+        return ""
+    achou = buscar(t, limit=8, inativos=True)
+    if achou:
+        return AVISO_PRODUTO_INATIVO
+    return ""
+
+
 def queryset_catalogo_ativos(*, inativos: bool = False):
     from produtos.cadastro_overlay_orfao_util import queryset_produto_sem_fantasmas_agro_vn
 
@@ -595,7 +653,10 @@ def buscar(q: str, *, limit: int = 80, inativos: bool = False) -> list[dict]:
             rows = filtrar_rows_api_estilo_pdv(rows, termo)
             rows = ordenar_rows_api_estilo_pdv(rows, termo)
             if rows:
-                return rows[:lim]
+                if not inativos:
+                    rows = filtrar_rows_sem_inativos(rows)
+                if rows:
+                    return rows[:lim]
             from produtos.cadastro_busca_codigo_util import (
                 overlay_pids_por_palavras_busca,
                 overlay_pids_union_por_tokens_apelido,
@@ -616,7 +677,10 @@ def buscar(q: str, *, limit: int = 80, inativos: bool = False) -> list[dict]:
                     rows_pk = filtrar_rows_api_estilo_pdv(rows_pk, termo)
                     rows_pk = ordenar_rows_api_estilo_pdv(rows_pk, termo)
                     if rows_pk:
-                        return rows_pk[:lim]
+                        if not inativos:
+                            rows_pk = filtrar_rows_sem_inativos(rows_pk)
+                        if rows_pk:
+                            return rows_pk[:lim]
 
     if parece_codigo_cadastro(termo):
         try:
@@ -664,7 +728,10 @@ def buscar(q: str, *, limit: int = 80, inativos: bool = False) -> list[dict]:
 
                             rows = filtrar_rows_api_estilo_pdv(rows, termo)
                             rows = ordenar_rows_api_estilo_pdv(rows, termo)
-                            return rows[:lim]
+                            if not inativos:
+                                rows = filtrar_rows_sem_inativos(rows)
+                            if rows:
+                                return rows[:lim]
         except Exception:
             pass
 
@@ -694,8 +761,14 @@ def buscar(q: str, *, limit: int = 80, inativos: bool = False) -> list[dict]:
                 rows_solo = filtrar_rows_api_estilo_pdv(rows_solo, termo)
                 rows_solo = ordenar_rows_api_estilo_pdv(rows_solo, termo)
                 if rows_solo:
-                    return rows_solo[:lim]
-                return _rows_de_produtos(chunk_solo)[:lim]
+                    if not inativos:
+                        rows_solo = filtrar_rows_sem_inativos(rows_solo)
+                    if rows_solo:
+                        return rows_solo[:lim]
+                rows_fb = _rows_de_produtos(chunk_solo)[:lim]
+                if not inativos:
+                    rows_fb = filtrar_rows_sem_inativos(rows_fb)
+                return rows_fb
 
     return []
 

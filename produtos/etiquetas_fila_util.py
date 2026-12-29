@@ -70,7 +70,11 @@ def _rows_por_pids(pids: list[str], *, inativos: bool = True) -> dict[str, dict]
         Q(produto_externo_id__in=clean) | Q(erp_produto_id__in=clean)
     )
     if not inativos:
-        qs = qs.filter(cadastro_inativo=False, ativo=True)
+        from produtos.catalogo_agro import queryset_catalogo_ativos
+
+        qs = queryset_catalogo_ativos(inativos=False).filter(
+            Q(produto_externo_id__in=clean) | Q(erp_produto_id__in=clean)
+        )
     by_pid: dict[str, Produto] = {}
     for p in qs:
         for key in (
@@ -124,7 +128,7 @@ def _candidatos_por_token(tok: str) -> list[str]:
         try:
             from produtos import catalogo_agro
 
-            chunk = catalogo_agro.buscar(t, limit=5, inativos=True) or []
+            chunk = catalogo_agro.buscar(t, limit=5, inativos=False) or []
             for row in chunk:
                 _add(str(row.get("id") or ""))
         except Exception:
@@ -135,7 +139,7 @@ def _candidatos_por_token(tok: str) -> list[str]:
 def resolver_produtos_por_codigos(
     texto_ou_lista: str | list[str],
     *,
-    inativos: bool = True,
+    inativos: bool = False,
 ) -> dict[str, Any]:
     if isinstance(texto_ou_lista, list):
         tokens = []
@@ -157,6 +161,7 @@ def resolver_produtos_por_codigos(
     encontrados: list[dict] = []
     nao_encontrados: list[str] = []
     ambiguos: list[dict] = []
+    inativos_aviso: list[dict] = []
     seen_pid: set[str] = set()
 
     for tok in tokens:
@@ -164,7 +169,13 @@ def resolver_produtos_por_codigos(
         if not cands:
             nao_encontrados.append(tok)
             continue
-        rows_map = _rows_por_pids(cands, inativos=inativos)
+        rows_map = _rows_por_pids(cands, inativos=False)
+        if not rows_map:
+            from produtos.catalogo_agro import AVISO_PRODUTO_INATIVO, ids_produto_inativo
+
+            if ids_produto_inativo(cands):
+                inativos_aviso.append({"codigo": tok, "aviso": AVISO_PRODUTO_INATIVO})
+                continue
         # preferir 1º candidato que hidratou
         escolhido = None
         for pid in cands:
@@ -186,6 +197,7 @@ def resolver_produtos_por_codigos(
         "produtos": encontrados,
         "nao_encontrados": nao_encontrados,
         "ambiguos": ambiguos,
+        "inativos": inativos_aviso,
         "pedidos": len(tokens),
         "achados": len(encontrados),
     }
@@ -203,7 +215,7 @@ def produtos_mais_vendidos_para_etiquetas(
     subcategoria_2: object = None,
     subcategoria_3: object = None,
     subcategoria_4: object = None,
-    inativos: bool = True,
+    inativos: bool = False,
 ) -> dict[str, Any]:
     from produtos import relatorios_vendas_util as ru
 
@@ -234,19 +246,9 @@ def produtos_mais_vendidos_para_etiquetas(
         pid = str(r.get("produto_id") or "").strip()
         prod = mapa.get(pid)
         if not prod:
-            # fallback mínimo pra não perder o ranking
-            prod = {
-                "id": pid,
-                "nome": r.get("nome") or pid,
-                "codigo_nfe": r.get("codigo") or "",
-                "codigo_gm": r.get("codigo") or "",
-                "codigo": r.get("codigo") or "",
-                "codigo_barras": "",
-                "preco_venda": 0,
-                "peso_etiqueta": "",
-            }
-        else:
-            prod = dict(prod)
+            # Inativo não entra na fila. O relatório de vendas continua com o item.
+            continue
+        prod = dict(prod)
         prod["rank_pos"] = r.get("pos")
         prod["rank_qtd"] = r.get("qtd")
         prod["rank_valor"] = r.get("valor")

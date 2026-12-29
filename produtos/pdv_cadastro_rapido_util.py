@@ -62,25 +62,40 @@ def buscar_produto_por_codigo(codigo: str) -> dict[str, Any] | None:
                 if reais:
                     p = obter_produto_model(reais[0])
                 if p is None:
-                    return {
+                    from produtos.catalogo_agro import AVISO_PRODUTO_INATIVO
+
+                    inativo = ov.ativo_exibicao is False
+                    fantasma = {
                         "id": ov.produto_externo_id,
                         "nome": (ov.nome or ov.produto_externo_id)[:200],
                         "codigo": "",
                         "codigo_nfe": (ov.codigo_nfe or "")[:64],
                         "codigo_barras": (ov.codigo_barras or ean)[:50],
                         "preco_venda": float(ov.preco_venda or 0) if ov.preco_venda is not None else 0.0,
+                        "inativo": inativo,
                     }
+                    if inativo:
+                        fantasma["aviso"] = AVISO_PRODUTO_INATIVO
+                    return fantasma
     if p is None:
         return None
     row = produto_agro_para_row(p)
-    return {
-        "id": str(row.get("id") or p.produto_externo_id),
+    pid = str(row.get("id") or p.produto_externo_id)
+    from produtos.catalogo_agro import AVISO_PRODUTO_INATIVO, ids_produto_inativo
+
+    inativo = bool(ids_produto_inativo([pid, p.produto_externo_id, p.erp_produto_id]))
+    out = {
+        "id": pid,
         "nome": str(row.get("nome") or "")[:200],
         "codigo": str(row.get("codigo") or "")[:50],
         "codigo_nfe": str(row.get("codigo_nfe") or "")[:64],
         "codigo_barras": str(row.get("codigo_barras") or "")[:50],
         "preco_venda": float(row.get("preco_venda") or 0),
+        "inativo": inativo,
     }
+    if inativo:
+        out["aviso"] = AVISO_PRODUTO_INATIVO
+    return out
 
 
 def _ncm_so_digitos(raw: Any) -> str:
