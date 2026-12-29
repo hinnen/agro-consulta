@@ -942,7 +942,7 @@ def listar_clientes_fiado(
                     g0["cliente_codigo"] = str(cli.externo_id).strip()
                 g0["limite_fiado_local"] = float(cli.limite_fiado_local or 0) if cli else g0["limite_fiado_local"]
                 g0["whatsapp_url"] = url_whatsapp_chat(getattr(cli, "whatsapp", "") if cli else "")
-            elif len((t.cliente_nome or "")) > len(g0.get("cliente_nome") or ""):
+            elif not t.cliente_agro_id and len((t.cliente_nome or "")) > len(g0.get("cliente_nome") or ""):
                 g0["cliente_nome"] = t.cliente_nome
             if not g0.get("whatsapp_url") and t.cliente_agro:
                 g0["whatsapp_url"] = url_whatsapp_chat(getattr(t.cliente_agro, "whatsapp", ""))
@@ -1369,6 +1369,21 @@ def _resolver_titulos_cobranca_pdv(
         )
         if len(titulos) != len(set(ids)):
             raise ValueError("Um ou mais títulos não estão disponíveis para baixa.")
+    elif modo_n == "cliente" and titulo_ids:
+        # A tela manda os títulos da cobrança. Nome de consumidor não pode zerar a baixa.
+        ids = [int(x) for x in titulo_ids if x]
+        titulos = list(
+            FiadoTituloAgro.objects.filter(pk__in=ids)
+            .exclude(situacao__in=excl)
+            .order_by("vencimento", "pk")
+        )
+        if len(titulos) != len(set(ids)):
+            raise ValueError("Um ou mais títulos não estão disponíveis para baixa.")
+        pks = {t.cliente_agro_id for t in titulos}
+        if len(pks) != 1:
+            raise ValueError("Os títulos não são do mesmo cliente.")
+        if cliente_agro_pk and pks != {int(cliente_agro_pk)}:
+            raise ValueError("Os títulos não são deste cliente.")
     elif modo_n == "cliente":
         filtros = _q_titulos_cliente_gestao(
             cliente_agro_pk=cliente_agro_pk,
@@ -1473,12 +1488,16 @@ def montar_cobranca_pdv_fiado(
     t0 = titulos[0]
     cliente = _cliente_pdv_de_titulo_fiado(t0)
     titulos_out = [titulo_para_dict(t) for t in titulos]
+    nome_cli = (cliente.get("nome") or t0.cliente_nome or "").strip()
+    docs = ", ".join(
+        str(t.numero_documento or "Lançamento").strip() or "Lançamento" for t in titulos
+    )
     if modo_n == "titulo":
-        resumo = f"{t0.numero_documento or 'Lançamento'} — {t0.cliente_nome}"
+        resumo = f"{t0.numero_documento or 'Lançamento'} — {nome_cli}"
     elif modo_n == "selecionados":
-        resumo = f"{t0.cliente_nome} — {len(titulos)} título(s)"
+        resumo = f"{nome_cli} — {docs}"
     else:
-        resumo = f"{t0.cliente_nome} — saldo total"
+        resumo = f"{nome_cli} — {docs}" if docs else f"{nome_cli} — saldo total"
     return {
         "ok": True,
         "modo": modo_n,

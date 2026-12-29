@@ -13608,10 +13608,17 @@
         };
         if (fc.tituloId != null) payload.titulo_id = fc.tituloId;
         if (fc.tituloIds && fc.tituloIds.length) payload.titulo_ids = fc.tituloIds.slice();
-        if (cliente.cliente_agro_pk != null && cliente.cliente_agro_pk !== '') {
+        if (fc.clientePk != null && fc.clientePk !== '') {
+            payload.cliente_agro_pk = fc.clientePk;
+        } else if (cliente.cliente_agro_pk != null && cliente.cliente_agro_pk !== '') {
             payload.cliente_agro_pk = cliente.cliente_agro_pk;
         }
-        payload.cliente_nome = currentClientNomeCadastro(state);
+        if (fc.clienteNome) {
+            payload.cliente = fc.clienteNome;
+            payload.cliente_nome = fc.clienteNome;
+        } else {
+            payload.cliente_nome = currentClientNomeCadastro(state);
+        }
         if (fc.clienteCodigo) payload.cliente_codigo = String(fc.clienteCodigo);
         else if (cliente.codigo) payload.cliente_codigo = String(cliente.codigo);
         if (pag && pag.length) payload.pagamentos = pag;

@@ -8,6 +8,7 @@ from django.test import TestCase
 
 from produtos.fiado_credito_util import resumo_credito_fiado_cliente
 from produtos.fiado_gestao_util import (
+    _resolver_titulos_cobranca_pdv,
     baixar_cliente_fiado,
     listar_clientes_fiado,
     listar_titulos,
@@ -99,6 +100,14 @@ class FiadoMesmoCadastroTest(TestCase):
             nome_sem_cartao_do_cliente("005 Antonio Chagas · 00008", self.cli),
             "005 Antonio Chagas · 00008",
         )
+        tits, total = _resolver_titulos_cobranca_pdv(
+            modo="cliente",
+            titulo_ids=[self.vencido.pk, self.em_dia.pk],
+            cliente_nome="CONSUMIDOR NÃO IDENTIFICADO...",
+            valor=Decimal("363.00"),
+        )
+        self.assertEqual({t.pk for t in tits}, {self.vencido.pk, self.em_dia.pk})
+        self.assertEqual(total, Decimal("363.00"))
 
     def test_homonimo_nao_soma_nem_baixa_o_outro(self):
         outro = ClienteAgro.objects.create(
