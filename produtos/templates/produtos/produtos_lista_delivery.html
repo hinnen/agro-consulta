@@ -332,7 +332,9 @@
       if (q) u += "&q=" + encodeURIComponent(q);
       var extra = qsFiltros().toString();
       if (extra) u += "&" + extra;
-      fetch(u, { credentials: "same-origin" })
+      if (listaAbort) { try { listaAbort.abort(); } catch (e) {} }
+      listaAbort = typeof AbortController !== "undefined" ? new AbortController() : null;
+      fetch(u, { credentials: "same-origin", signal: listaAbort ? listaAbort.signal : undefined })
         .then(respostaApi)
         .then(function (d) {
           if (seq !== carregamentoLista) return;
@@ -389,16 +391,26 @@
       acEl.classList.remove("hidden");
     }
 
+    var acSeq = 0;
+    var acAbort = null;
+    var listaAbort = null;
     function buscarAc() {
+      var seq = ++acSeq;
       var q = (qEl.value || "").trim();
+      if (acAbort) { try { acAbort.abort(); } catch (e) {} }
       if (q.length < 2) { mostrarAc([]); return; }
-      fetch("/api/buscar/?contexto=cadastro&compras=1&incluir_saldo=0&limit=12&q=" + encodeURIComponent(q), { credentials: "same-origin" })
+      acAbort = typeof AbortController !== "undefined" ? new AbortController() : null;
+      fetch("/api/buscar/?contexto=cadastro&compras=1&incluir_saldo=0&limit=12&q=" + encodeURIComponent(q), {
+        credentials: "same-origin",
+        signal: acAbort ? acAbort.signal : undefined
+      })
         .then(function (r) { return r.json(); })
         .then(function (d) {
+          if (seq !== acSeq) return;
           var rows = (d && (d.produtos || d.itens)) || [];
           mostrarAc(rows.slice(0, 12));
         })
-        .catch(function () { mostrarAc([]); });
+        .catch(function () { if (seq === acSeq) mostrarAc([]); });
     }
 
     qEl.addEventListener("input", function () {

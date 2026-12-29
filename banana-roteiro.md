@@ -1,5 +1,7 @@
 # BANANA ROTEIRO — ler isto **antes** do `banana.md`
 
+**🟡 SÓ NO TESTE (29/12 · Lista sem abrir a foto na busca):** a busca da Lista guarda o mapa dos tamanhos e só relê quando alguém grava. Vincular ou desvincular vale na hora. O pacote `35ea2a4c` não muda. Loja continua **v27.26.335**. Ver CHECKPOINT.
+
 **🟡 SÓ NO TESTE (29/12 · PDV palavra-chave e gm37):** o caixa acha pela palavra-chave sem nova ida ao servidor. «gm37» acha a família GM0037, sem outro GM e sem barras. O pacote `35ea2a4c` não muda. Loja continua **v27.26.335**. Ver CHECKPOINT.
 
 **🟡 SÓ NO TESTE (29/12 · inativo fora das telas):** produto inativo some da busca comum. Só a Gestão com «Somente ativos» desmarcado continua mostrando. Código de inativo avisa para reativar, sem listar. O pacote `35ea2a4c` não muda. Loja continua **v27.26.335**. Ver CHECKPOINT.

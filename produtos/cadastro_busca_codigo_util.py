@@ -445,8 +445,7 @@ def overlay_pids_union_por_tokens_apelido(termo: str, limit: int = 80) -> list[s
     return out
 
 
-_INDICE_TEXTO_OVERLAY: dict[str, Any] = {"chave": None, "ate": 0.0, "linhas": []}
-_INDICE_TEXTO_OVERLAY_TTL = 60.0
+_INDICE_TEXTO_OVERLAY: dict[str, Any] = {"chave": None, "linhas": []}
 
 
 def _indice_texto_overlay() -> list[tuple[str, str, str, str, str]]:
@@ -454,11 +453,8 @@ def _indice_texto_overlay() -> list[tuple[str, str, str, str, str]]:
 
     Filtrar ``cadastro_extras->>…`` no SQL descompacta o JSON inteiro (com a foto do
     Delivery) a cada citação — a busca de frase longa citava 73 vezes e levava segundos.
-    Aqui o JSON é lido uma vez por chave e reaproveitado até o overlay mudar (ou 60 s,
-    para gravações via ``.update()`` que não mexem em ``atualizado_em``).
+    O texto é lido uma vez e fica na memória até um overlay mudar (``atualizado_em``).
     """
-    import time
-
     from django.db.models import Count, Max
     from django.db.models.fields.json import KT
 
@@ -467,9 +463,8 @@ def _indice_texto_overlay() -> list[tuple[str, str, str, str, str]]:
 
     agg = ProdutoGestaoOverlayAgro.objects.aggregate(n=Count("pk"), m=Max("atualizado_em"), mx=Max("pk"))
     chave = (agg["n"], agg["m"], agg["mx"])
-    agora = time.monotonic()
     ind = _INDICE_TEXTO_OVERLAY
-    if ind["chave"] == chave and agora < ind["ate"]:
+    if ind["chave"] == chave:
         return ind["linhas"]
     linhas = [
         (str(pid or "").strip(), pal or "", idx or "", desc or "", mod or "")
@@ -481,7 +476,7 @@ def _indice_texto_overlay() -> list[tuple[str, str, str, str, str]]:
         )
         .values_list("produto_externo_id", "_pal", "_idx", "descricao", "_mod")
     ]
-    ind.update(chave=chave, ate=agora + _INDICE_TEXTO_OVERLAY_TTL, linhas=linhas)
+    ind.update(chave=chave, linhas=linhas)
     return linhas
 
 

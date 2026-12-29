@@ -47,8 +47,11 @@ class Command(BaseCommand):
                 continue
             atualizados += 1
             if not dry:
+                from django.utils import timezone
+
                 ov.cadastro_extras = novo
-                ov.save(update_fields=["cadastro_extras"])
+                ov.atualizado_em = timezone.now()
+                ov.save(update_fields=["cadastro_extras", "atualizado_em"])
         self.stdout.write(
             self.style.SUCCESS(
                 f"backfill_busca_palavras_overlay: {atualizados} overlay(s)"

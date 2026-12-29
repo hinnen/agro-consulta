@@ -2256,7 +2256,9 @@ def _realinhar_produto_agro_id_apos_salvar_erp(
     def _django_fks_agro_para_nativo() -> None:
         ag64, nv64 = agro_id[:64], novo_id[:64]
         try:
-            ProdutoGestaoOverlayAgro.objects.filter(produto_externo_id=ag64).update(produto_externo_id=nv64)
+            ProdutoGestaoOverlayAgro.objects.filter(produto_externo_id=ag64).update(
+                produto_externo_id=nv64, atualizado_em=timezone.now()
+            )
             ProdutoMarcaVariacaoAgro.objects.filter(produto_externo_id=ag64).update(produto_externo_id=nv64)
             ItemVendaAgro.objects.filter(produto_id_externo=ag64).update(produto_id_externo=nv64)
             AjusteRapidoEstoque.objects.filter(produto_externo_id=agro_id[:100]).update(
