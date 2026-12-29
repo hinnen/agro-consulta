@@ -3030,6 +3030,8 @@ def _api_produtos_gestao_overlay_salvar_core(request):
             d_del["nutricao"] = str(prev_del.get("nutricao") or "").strip()[:2000]
         if "ordem_tamanho" not in raw_del and "ordem_tamanho" in prev_del:
             d_del["ordem_tamanho"] = prev_del["ordem_tamanho"]
+        if "vender_sem_estoque" not in raw_del and "vender_sem_estoque" in prev_del:
+            d_del["vender_sem_estoque"] = prev_del["vender_sem_estoque"]
         if "imagens_extras" not in raw_del:
             if isinstance(prev_del.get("imagens_extras"), list) and prev_del.get("imagens_extras"):
                 d_del["imagens_extras"] = prev_del["imagens_extras"]

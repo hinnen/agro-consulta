@@ -1762,6 +1762,12 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### 🟡 SÓ NO TESTE — **29/12** · Delivery vende sem estoque, com escolha por produto
+
+**Pedido (13:57):** todo produto aparece e vende por padrão, mesmo com saldo zero ou negativo. A opção manual continua.
+
+**O que mudou:** o padrão ficou liberado. O falso antigo de estoque negativo não conta como escolha. Só «Vender sem estoque» desligado esgota o tamanho e o servidor recusa o pedido. A opção está na Lista e na aba Delivery da Gestão. Salvar outra coisa não muda a escolha. Sem migração. Visual do cliente, corte e estoque do PDV iguais. Loja não mudou.
+
 ### 🟡 SÓ NO TESTE — **29/12** · marca do Delivery com PIN de operador
 
 **Pedido:** o Renan, em 29/12 às 12:04 (São Paulo), trocou o «só gerente». Quem se identifica com PIN de operador ativo pode juntar ou corrigir marca.

@@ -172,11 +172,12 @@ def montar_linha_lista_delivery(
         or (getattr(pg, "codigo_nfe", "") if pg else "")
         or ""
     ).strip()
-    forcar = bool(d.get("permitir_estoque_negativo"))
+    from produtos.catalogo_delivery_util import vender_sem_estoque
+
+    forcar = vender_sem_estoque(d)
     ligado = bool(d.get("ativo"))
     cadastro_ok = cadastro_permite_vitrine_delivery(ov=ov, pg=pg)
-    esgotado = False
-    forcar = True
+    esgotado = (not forcar) and float(saldo_total or 0) <= 0
     thumb, _full = _urls_imagem_produto_catalogo(pid, d, ov)
     return {
         "id": pid,
@@ -191,6 +192,7 @@ def montar_linha_lista_delivery(
         "peso_texto": str(d.get("peso_texto") or "").strip(),
         "ordem": _int_safe(d.get("ordem")),
         "permitir_estoque_negativo": forcar,
+        "vender_sem_estoque": forcar,
         "categoria_id": int(d.get("categoria_id") or 0),
         "subcategoria_id": int(d.get("subcategoria_id") or 0),
         "subcategoria2_id": int(d.get("subcategoria2_id") or 0),
@@ -698,12 +700,12 @@ def gravar_delivery_patch(
             d["ordem"] = max(0, min(int(cfg.get("ordem") or 0), 9999))
         except (TypeError, ValueError):
             d["ordem"] = 0
-    if "permitir_estoque_negativo" in cfg:
-        raw_n = cfg.get("permitir_estoque_negativo")
-        d["permitir_estoque_negativo"] = (
-            raw_n
-            if isinstance(raw_n, bool)
-            else str(raw_n or "").strip().lower() in ("1", "true", "sim", "on", "yes", "forcar")
+    if "vender_sem_estoque" in cfg:
+        raw_v = cfg.get("vender_sem_estoque")
+        d["vender_sem_estoque"] = (
+            raw_v
+            if isinstance(raw_v, bool)
+            else str(raw_v or "").strip().lower() in ("1", "true", "sim", "on", "yes", "forcar")
         )
     for ck in _CAT_KEYS:
         if ck in cfg:

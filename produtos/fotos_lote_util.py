@@ -327,7 +327,7 @@ def _ponto_concorrencia() -> None:
 
 _CHAVES_DELIVERY_TEXTO = {
     "ativo", "obs_interna", "embalagens", "descricao", "titulo", "peso_texto",
-    "permitir_estoque_negativo", "destaque", "ordem", "categoria_id",
+    "permitir_estoque_negativo", "vender_sem_estoque", "destaque", "ordem", "categoria_id",
     "subcategoria_id", "subcategoria2_id", "subcategoria3_id", "subcategoria4_id",
     "galeria_versao", "foto_acao",
 }

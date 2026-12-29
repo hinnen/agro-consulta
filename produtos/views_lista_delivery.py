@@ -88,6 +88,7 @@ def api_lista_delivery_patch(request):
         "peso_texto",
         "ordem",
         "permitir_estoque_negativo",
+        "vender_sem_estoque",
         "categoria_id",
         "subcategoria_id",
         "subcategoria2_id",

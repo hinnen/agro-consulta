@@ -1213,11 +1213,10 @@
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <label class="block min-w-0">
-            <span class="text-[0.65rem] font-black uppercase text-slate-500 mb-0.5 block">Estoque negativo</span>
-            <select id="edit-delivery-estoque-regra" class="w-full min-h-[40px] px-2.5 rounded-lg border-2 border-slate-200 text-sm font-bold bg-white">
-              <option value="positivo">Só se estoque positivo</option>
-              <option value="forcar">Forçar mesmo negativo</option>
-            </select>
+            <label class="flex items-center gap-2 min-h-[40px] text-sm font-bold text-slate-800">
+              <input type="checkbox" id="edit-delivery-estoque-regra" class="w-5 h-5">
+              Vender sem estoque
+            </label>
           </label>
         </div>
 
@@ -3718,7 +3717,7 @@
     setVal('edit-delivery-ordem', del.ordem != null ? String(del.ordem) : '0');
     setChk('edit-delivery-destaque', !!del.destaque);
     var regraEl = document.getElementById('edit-delivery-estoque-regra');
-    if (regraEl) regraEl.value = del.permitir_estoque_negativo ? 'forcar' : 'positivo';
+    if (regraEl) regraEl.checked = del.vender_sem_estoque !== false;
     ligarBuscaDeliveryEmbalagens();
     carregarDeliveryEmbalagens(del);
     modalEdit._deliveryCatId = del.categoria_id ? String(del.categoria_id) : '';
@@ -4075,7 +4074,7 @@
         peso_texto: gv('edit-delivery-peso'),
         ordem: gv('edit-delivery-ordem') || '0',
         destaque: !!(document.getElementById('edit-delivery-destaque') || {}).checked,
-        permitir_estoque_negativo: ((document.getElementById('edit-delivery-estoque-regra') || {}).value === 'forcar'),
+        vender_sem_estoque: !!(document.getElementById('edit-delivery-estoque-regra') || {}).checked,
         categoria_id: gv('edit-delivery-categoria') || '0',
         subcategoria_id: gv('edit-delivery-subcategoria') || '0',
         subcategoria2_id: gv('edit-delivery-subcategoria2') || '0',
@@ -5453,10 +5452,7 @@
         peso_texto: gvForm('edit-delivery-peso'),
         ordem: gvForm('edit-delivery-ordem') || '0',
         destaque: chkForm('edit-delivery-destaque'),
-        permitir_estoque_negativo: (function () {
-          var r = document.getElementById('edit-delivery-estoque-regra');
-          return r && r.value === 'forcar';
-        })(),
+        vender_sem_estoque: !!(document.getElementById('edit-delivery-estoque-regra') || {}).checked,
         categoria_id: modalEdit._deliveryCatId || '',
         subcategoria_id: modalEdit._deliverySubId || '',
         subcategoria2_id: modalEdit._deliverySub2Id || '',
@@ -5608,7 +5604,7 @@
     setVal('edit-delivery-ordem', del.ordem != null ? String(del.ordem) : '0');
     setChk('edit-delivery-destaque', !!del.destaque);
     var regraEl = document.getElementById('edit-delivery-estoque-regra');
-    if (regraEl) regraEl.value = del.permitir_estoque_negativo ? 'forcar' : 'positivo';
+    if (regraEl) regraEl.checked = del.vender_sem_estoque !== false;
     ligarBuscaDeliveryEmbalagens();
     carregarDeliveryEmbalagens(del);
     modalEdit._deliveryCatId = del.categoria_id ? String(del.categoria_id) : '';

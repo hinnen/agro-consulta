@@ -766,7 +766,22 @@ def normalizar_delivery(raw: Any, *, processar_imagem: bool = False) -> dict:
         out["imagens_extras"] = imagens_extras
     if "ordem_tamanho" in d:
         out["ordem_tamanho"] = min(_int_id(d, "ordem_tamanho"), 9999)
+    # Só a escolha nova. O falso antigo de permitir_estoque_negativo não entra aqui.
+    if "vender_sem_estoque" in d:
+        raw_v = d.get("vender_sem_estoque")
+        out["vender_sem_estoque"] = (
+            raw_v
+            if isinstance(raw_v, bool)
+            else str(raw_v or "").strip().lower() in ("1", "true", "sim", "on", "yes")
+        )
     return out
+
+
+def vender_sem_estoque(d: Any) -> bool:
+    """Padrão liberado. Só desliga quando a escolha nova foi gravada como falsa."""
+    if not isinstance(d, dict) or "vender_sem_estoque" not in d:
+        return True
+    return bool(d.get("vender_sem_estoque"))
 
 
 def delivery_de_extras(cadastro_extras: Any) -> dict:
@@ -1014,7 +1029,7 @@ def _listar_itens_catalogo(*, incluir_ocultos_estoque: bool) -> list[dict]:
     for ov in overlays:
         ex = ov.cadastro_extras if isinstance(ov.cadastro_extras, dict) else {}
         d = delivery_de_extras(ex)
-        forcar_por_id[str(ov.produto_externo_id)] = bool(d.get("permitir_estoque_negativo"))
+        forcar_por_id[str(ov.produto_externo_id)] = vender_sem_estoque(d)
         if not d.get("ativo"):
             continue
         candidatos.append((ov, d))
@@ -1139,7 +1154,7 @@ def _listar_itens_catalogo(*, incluir_ocultos_estoque: bool) -> list[dict]:
         preco_f = meta["preco"]
 
         saldo_total = meta["saldo_total"]
-        forcar = True
+        forcar = vender_sem_estoque(d)
         if incluir_ocultos_estoque:
             pass
 
@@ -1180,7 +1195,7 @@ def _listar_itens_catalogo(*, incluir_ocultos_estoque: bool) -> list[dict]:
                 unidade=m["unidade"],
                 nome=m.get("nome_cadastro") or m["nome"],
             )
-            emb_forcar = True
+            emb_forcar = vender_sem_estoque(m["delivery"])
             peso_key = "kg:1" if rotulo.strip().casefold() == "granel" else (
                 parse_peso_racoes(peso) or parse_peso_racoes(rotulo) or parse_peso_racoes(
                     inferir_peso_texto_vinculo(
