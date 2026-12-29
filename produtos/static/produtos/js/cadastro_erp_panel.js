@@ -1270,13 +1270,20 @@
     var tbody = listaEl || document.getElementById('cadastro-lista');
     if (!tbody) return;
     ultimos = produtos || [];
-    tbody.innerHTML = '';
     if (!ultimos.length) {
+      tbody.innerHTML = '';
       var trEmpty = document.createElement('tr');
       trEmpty.innerHTML = '<td colspan="' + CADASTRO_LISTA_COLSPAN + '" class="p-8 text-center text-slate-500 font-semibold">Nenhum produto encontrado.</td>';
       tbody.appendChild(trEmpty);
       return;
     }
+    var antigas = {};
+    Array.prototype.forEach.call(tbody.querySelectorAll('tr[data-main="1"]'), function (r) {
+      if (r._agroLinhas) antigas[r.getAttribute('data-prod-id')] = r._agroLinhas;
+    });
+    var foco = focoDaLista(tbody);
+    var grupos = [];
+    var novas = [];
     ultimos.forEach(function (p) {
       var ajOpen = expandAj === p.id;
       var mmOpen = expandMm === p.id;
@@ -1295,6 +1302,8 @@
       var tr = document.createElement('tr');
       tr.setAttribute('data-main', '1');
       tr.setAttribute('data-prod-id', String(p.id));
+      tr._agroProduto = p;
+      var linhas = [tr];
       tr.className = 'border-b border-slate-100 cursor-pointer transition-colors' + rowHi;
       tr.innerHTML =
         htmlFotoLista(p) +
@@ -1324,7 +1333,6 @@
         '<button type="button" data-act="ajuste" class="inline-flex h-9 min-w-[2.25rem] items-center justify-center rounded-lg border border-blue-200 bg-blue-50 hover:bg-blue-100 cursor-pointer" title="Ajustar estoque">🔧</button>' +
         '<button type="button" data-act="mm" class="inline-flex h-9 min-w-[2.25rem] items-center justify-center rounded-lg border border-slate-200 bg-white hover:bg-slate-50 cursor-pointer" title="Mín / máx estoque">⚙️</button>' +
         '</span></td>';
-      tbody.appendChild(tr);
 
       if (ajOpen) {
         var trAj = document.createElement('tr');
@@ -1341,7 +1349,7 @@
           '<button type="button" data-save="aj" class="min-h-[44px] px-4 rounded-lg bg-blue-600 text-white font-bold uppercase text-xs border border-blue-700 hover:bg-blue-700">Salvar</button>' +
           '<button type="button" data-can="aj" class="min-h-[44px] px-4 rounded-lg border border-slate-300 bg-white font-bold uppercase text-xs">Cancelar</button>' +
           '</div></td>';
-        tbody.appendChild(trAj);
+        linhas.push(trAj);
       }
       if (mmOpen) {
         var trMm = document.createElement('tr');
@@ -1363,8 +1371,20 @@
           '<button type="button" data-save="mm" class="min-h-[44px] px-4 rounded-lg bg-blue-600 text-white font-bold uppercase text-xs border border-blue-700 hover:bg-blue-700">Salvar</button>' +
           '<button type="button" data-can="mm" class="min-h-[44px] px-4 rounded-lg border border-slate-300 bg-white font-bold uppercase text-xs">Cancelar</button>' +
           '</div></td>';
-        tbody.appendChild(trMm);
+        linhas.push(trMm);
       }
+
+      tr._agroAssinatura = linhas.map(function (r) { return r.className + r.innerHTML; }).join('');
+      tr._agroLinhas = linhas;
+      var antiga = antigas[String(p.id)];
+      if (antiga && antiga[0]._agroAssinatura === tr._agroAssinatura) {
+        antiga[0]._agroProduto = p;
+        grupos.push(antiga);
+        delete antigas[String(p.id)];
+        return;
+      }
+      grupos.push(linhas);
+      novas.push(tr);
 
       var btnEditModal = tr.querySelector('.cadastro-btn-edit-modal');
       if (btnEditModal) {
@@ -1372,7 +1392,7 @@
           e.preventDefault();
           e.stopPropagation();
           if (typeof window.abrirModalProduto === 'function') {
-            window.abrirModalProduto(p);
+            window.abrirModalProduto(tr._agroProduto);
           }
         });
       }
@@ -1381,22 +1401,71 @@
         btnEtq.addEventListener('click', function (e) {
           e.preventDefault();
           e.stopPropagation();
-          abrirModalEtiquetaCadastro(p);
+          abrirModalEtiquetaCadastro(tr._agroProduto);
         });
       }
-      bindCadastroEstoqueRow(tr, p);
       tr.addEventListener('click', function (e) {
         if (e.target.closest('a')) return;
         if (e.target.closest('.cadastro-acoes')) return;
         if (e.target.closest('[data-expand]')) return;
         if (typeof window.abrirModalProduto === 'function') {
-          window.abrirModalProduto(p);
+          window.abrirModalProduto(tr._agroProduto);
         } else {
           window.location.href = urlCadastroErpProduto(p.id);
         }
       });
     });
+    encaixarLinhasNaLista(tbody, grupos, antigas);
+    novas.forEach(function (tr) { bindCadastroEstoqueRow(tr, tr._agroProduto); });
     aplicarVisibilidadeColunas();
+    devolverFocoDaLista(tbody, foco);
+  }
+
+  /** Só entra e sai da tabela a linha que mudou; as outras ficam com foto, rolagem e seleção. */
+  function encaixarLinhasNaLista(tbody, grupos, antigas) {
+    grupos.forEach(function (linhas) {
+      var velha = antigas[linhas[0].getAttribute('data-prod-id')];
+      if (!velha || velha === linhas || velha[0].parentNode !== tbody) return;
+      var fotoVelha = velha[0].querySelector('img');
+      var fotoNova = linhas[0].querySelector('img');
+      if (fotoVelha && fotoNova && fotoVelha.getAttribute('src') === fotoNova.getAttribute('src')) {
+        fotoNova.parentNode.replaceChild(fotoVelha, fotoNova);
+      }
+      linhas.forEach(function (r) { tbody.insertBefore(r, velha[0]); });
+    });
+    var ficam = [];
+    grupos.forEach(function (linhas) { ficam.push.apply(ficam, linhas); });
+    var manter = new Set(ficam);
+    Array.prototype.slice.call(tbody.children).forEach(function (r) {
+      if (!manter.has(r)) tbody.removeChild(r);
+    });
+    var atual = tbody.firstChild;
+    ficam.forEach(function (r) {
+      if (r === atual) atual = atual.nextSibling;
+      else tbody.insertBefore(r, atual);
+    });
+  }
+
+  function focoDaLista(tbody) {
+    var el = document.activeElement;
+    var tr = el && tbody.contains(el) ? el.closest('tr') : null;
+    if (!tr) return null;
+    return {
+      el: el,
+      pid: tr.getAttribute('data-prod-id') || tr.getAttribute('data-pid'),
+      expand: tr.getAttribute('data-expand') || '',
+      pos: Array.prototype.indexOf.call(tr.querySelectorAll('button, input'), el)
+    };
+  }
+
+  function devolverFocoDaLista(tbody, foco) {
+    if (!foco || document.activeElement === foco.el) return;
+    var tr = Array.prototype.find.call(tbody.children, function (r) {
+      return (r.getAttribute('data-prod-id') || r.getAttribute('data-pid')) === foco.pid
+        && (r.getAttribute('data-expand') || '') === foco.expand;
+    });
+    var alvo = tr && tr.querySelectorAll('button, input')[foco.pos];
+    if (alvo) alvo.focus({ preventScroll: true });
   }
 
   function aplicarVisibilidadeColunas() {
@@ -1699,15 +1768,15 @@
     if (!patch) return;
     var pid = String(produto.id);
     for (var i = 0; i < ultimos.length; i++) {
-      if (String(ultimos[i].id) === pid) {
-        Object.assign(ultimos[i], patch);
-        try { renderLista(); } catch (eR) { /* ignore */ }
+      if (String(ultimos[i].id) === pid || String(ultimos[i].id_gravado || '') === pid) {
+        Object.assign(ultimos[i], patch, { id: ultimos[i].id });
+        try { renderLista(ultimos); } catch (eR) { /* ignore */ }
         return;
       }
     }
     /* Produto novo: aparece no topo da lista atual (antes sumia na paginação A–Z). */
     ultimos.unshift(Object.assign({ id: produto.id }, patch));
-    try { renderLista(); } catch (eR2) { /* ignore */ }
+    try { renderLista(ultimos); } catch (eR2) { /* ignore */ }
   }
   window.agroCadastroMergeProdutoCacheLocal = agroCadastroMergeProdutoCacheLocal;
   window.agroCadastroMergeLinhaLista = agroCadastroMergeLinhaLista;
@@ -1918,6 +1987,7 @@
       : (sc != null && sv != null ? sc + sv : null);
     return {
       id: p.id,
+      id_gravado: p.id_gravado || '',
       nome: p.nome,
       marca: p.marca,
       codigo: p.codigo,
@@ -1959,7 +2029,8 @@
 
   function carregarBuscaComErro(qBusca, g, sig) {
     setLoading(true);
-    if (listaEl) {
+    /* Com produtos na tela, eles ficam até a resposta chegar: limpar aqui era a piscada. */
+    if (listaEl && !listaEl.querySelector('tr[data-main="1"]')) {
       listaEl.innerHTML = '<tr><td colspan="' + CADASTRO_LISTA_COLSPAN + '" class="p-6 text-center text-slate-500 font-semibold">Buscando…</td></tr>';
     }
     if (metaEl) metaEl.textContent = 'Buscando…';

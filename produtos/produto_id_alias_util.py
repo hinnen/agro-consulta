@@ -112,6 +112,31 @@ def aliases_do_produto(pid: str) -> set[str]:
     return out
 
 
+def chaves_gravadas_por_ids(ids) -> dict[str, str]:
+    """``{ID ERP: chave gravada}`` em lote.
+
+    Só entra ID que pertence a uma única ficha e que não é a chave gravada de outra.
+    """
+    pedidos = list(dict.fromkeys(_limpo(x) for x in (ids or []) if _limpo(x)))
+    out: dict[str, str] = {}
+    for inicio in range(0, len(pedidos), 400):
+        fatia = set(pedidos[inicio : inicio + 400])
+        proprios: set[str] = set()
+        donos: dict[str, list[str]] = {}
+        for ext, erp in Produto.objects.filter(
+            Q(produto_externo_id__in=fatia) | Q(erp_produto_id__in=fatia)
+        ).values_list("produto_externo_id", "erp_produto_id"):
+            ext, erp = _limpo(ext or ""), _limpo(erp or "")
+            if ext in fatia:
+                proprios.add(ext)
+            if erp in fatia:
+                donos.setdefault(erp, []).append(ext)
+        for erp, exts in donos.items():
+            if len(exts) == 1 and exts[0] and erp not in proprios:
+                out[erp] = exts[0]
+    return out
+
+
 def id_gravado_invalido(pid: str) -> bool:
     s = _limpo(pid)
     return bool(s) and not _id_produto_planilha_valido(s)

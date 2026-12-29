@@ -1008,6 +1008,7 @@
     var productSearchPointerTimer = null;
     var productSearchSuppressDismissUntil = 0;
     var productSearchDismissedSnapshot = null;
+    var productSelectionScrolledIndex = -1;
     var MAX_LOCAL_RESULTS = 48;
     var CATALOG_STORAGE_KEY = 'agro_pdv_wizard_catalog_v13';
     /** v5: slim passa a levar palavras-chave. Cache antigo sem elas é descartado. */
@@ -1170,7 +1171,8 @@
     function escapeHtml(value) {
         var div = document.createElement('div');
         div.textContent = value == null ? '' : String(value);
-        return div.innerHTML;
+        /* Há ID de produto que começa com aspas; sem isto o atributo fica vazio. */
+        return div.innerHTML.replace(/"/g, '&quot;');
     }
 
     function stripAccents(s) {
@@ -1273,8 +1275,13 @@
     }
 
     function buscaCodigoServidorCompleta(query, remote) {
-        /* /api/buscar do PDV devolve no máximo 80. Abaixo disso a lista do código está inteira. */
-        return looksLikeSkuCode(query) && Array.isArray(remote) && remote.length < 80;
+        /* /api/buscar?wizard=1 corta em 48 (código) ou 24 (nome). No corte exato, a lista pode não estar inteira. */
+        return (
+            looksLikeSkuCode(query) &&
+            Array.isArray(remote) &&
+            remote.length < 48 &&
+            remote.length !== 24
+        );
     }
 
     function semInativosForaDoServidor(merged, remote, query, serverOk) {
@@ -1287,6 +1294,33 @@
         return lista.filter(function (p) {
             return !!vivos[String(p.id)];
         });
+    }
+
+    /**
+     * Resultado da troca «lista do caixa → servidor». Linha que já está na tela fica no mesmo lugar;
+     * a que o servidor não vende mais fica travada ali; o que veio a mais entra no fim.
+     */
+    function juntarSemMoverLinhas(naTela, confirmados, remote, query, mode, serverOk) {
+        if (!naTela || !naTela.length) return ordenarBuscaPdv(confirmados, query, mode);
+        var porId = {};
+        var vivos = {};
+        var vistos = {};
+        confirmados.forEach(function (p) { porId[String(p.id)] = p; });
+        normalizeWizardCatalogList(remote).forEach(function (p) { vivos[String(p.id)] = true; });
+        var listaInteira = serverOk && buscaCodigoServidorCompleta(query, remote);
+        var linhas = naTela.map(function (p) {
+            var id = String(p.id);
+            vistos[id] = true;
+            if (porId[id]) return porId[id];
+            return listaInteira && !vivos[id] ? Object.assign({}, p, { fora_de_venda: true }) : p;
+        });
+        return linhas.concat(
+            ordenarBuscaPdv(
+                confirmados.filter(function (p) { return !vistos[String(p.id)]; }),
+                query,
+                mode
+            )
+        );
     }
 
     function localSkuCacheSufficient(localList, ql) {
@@ -1547,6 +1581,12 @@
 
     function tryAddProductFromSearch(produto, opts) {
         opts = opts || {};
+        if (produto && produto.fora_de_venda) {
+            if (dom.productSearchFeedback) {
+                dom.productSearchFeedback.textContent = 'Este produto está fora de venda. Escolha outra linha.';
+            }
+            return false;
+        }
         if (!caixaAbertoParaVenda()) {
             showPdvAviso(MSG_CAIXA_FECHADO_VENDA, { title: 'Caixa fechado', tone: 'error' });
             atualizarUiAvisoCaixa();
@@ -1901,7 +1941,7 @@
                 });
             })
             .then(function (data) {
-                aplicarWizardCatalogRows(Array.isArray(data.produtos) ? data.produtos : [], false);
+                aplicarWizardCatalogRows(produtosComIdGravado(data.produtos), false);
                 marcarWizardCatalogCarimbo(data.catalog_updated_at || '');
                 salvarWizardCatalogSharedCache({
                     produtos: wizardProductCatalog,
@@ -2175,6 +2215,7 @@
                     return;
                 }
                 map[id] = preferIncoming ? Object.assign({}, prev, p) : Object.assign({}, p, prev);
+                if (!map[id].imagem) map[id].imagem = prev.imagem || p.imagem || '';
             });
         }
         // primary define a ordem; extra atualiza campos no mesmo id (preços / grupos vêm do servidor).
@@ -2396,6 +2437,36 @@
         return exatos.concat(chutes);
     }
 
+    /** Ordem única da busca do caixa: vale para a lista local e para o que vem do servidor. */
+    function comparadorBuscaPdv(query) {
+        var qn = stripAccents(String(query || '')).toLowerCase();
+        function soPalavra(p) {
+            var nome = stripAccents(String((p && p.nome) || '')).toLowerCase();
+            var busca = stripAccents(String((p && p.busca_texto) || '')).toLowerCase();
+            return nome.indexOf(qn) === -1 && busca.indexOf(qn) !== -1;
+        }
+        return function (a, b) {
+            var aKw = soPalavra(a.p) ? 1 : 0;
+            var bKw = soPalavra(b.p) ? 1 : 0;
+            if (aKw !== bKw) return aKw - bKw;
+            if (b.s !== a.s) return b.s - a.s;
+            return (
+                stripAccents(a.p.nome || '').localeCompare(stripAccents(b.p.nome || '')) ||
+                String(a.p.codigo_nfe || '').localeCompare(String(b.p.codigo_nfe || ''))
+            );
+        };
+    }
+
+    function ordenarBuscaPdv(list, query, mode) {
+        var q = String(query || '').trim().replace(/,/g, ' ');
+        return (list || [])
+            .map(function (p) {
+                return { p: p, s: scoreProduct(p, q, mode === 'barcode') };
+            })
+            .sort(comparadorBuscaPdv(q))
+            .map(function (x) { return x.p; });
+    }
+
     function filterCatalogLocal(query, mode) {
         var q = String(query || '').trim().replace(/,/g, ' ');
         if (!allowLocalQuery(q)) {
@@ -2421,19 +2492,7 @@
                 return { p: p, s: scoreProduct(p, q, barcodeMode) };
             })
             .filter(function (x) { return x.s > 0; })
-            .sort(function (a, b) {
-                var qn = stripAccents(q).toLowerCase();
-                function soPalavra(p) {
-                    var nome = stripAccents(String((p && p.nome) || '')).toLowerCase();
-                    var busca = stripAccents(String((p && p.busca_texto) || '')).toLowerCase();
-                    return nome.indexOf(qn) === -1 && busca.indexOf(qn) !== -1;
-                }
-                var aKw = soPalavra(a.p) ? 1 : 0;
-                var bKw = soPalavra(b.p) ? 1 : 0;
-                if (aKw !== bKw) return aKw - bKw;
-                if (b.s !== a.s) return b.s - a.s;
-                return stripAccents(a.p.nome || '').localeCompare(stripAccents(b.p.nome || ''));
-            })
+            .sort(comparadorBuscaPdv(q))
             .map(function (x) { return x.p; });
         scored = refinarListaBuscaPdv(scored, q).slice(0, MAX_LOCAL_RESULTS);
         return {
@@ -2454,6 +2513,13 @@
         salvarWizardCatalogSharedCache({ produtos: wizardProductCatalog });
     }
 
+    /** O servidor mostra o ID do ERP em ficha antiga; a lista do caixa, a venda e o estoque usam a chave gravada. */
+    function produtosComIdGravado(produtos) {
+        return (Array.isArray(produtos) ? produtos : []).map(function (p) {
+            return p && p.id_gravado ? Object.assign({}, p, { id: String(p.id_gravado) }) : p;
+        });
+    }
+
     function fetchWizardServerSearch(query) {
         var u =
             (urls.apiBuscarProdutos || '/api/buscar/') + '?wizard=1&q=' + encodeURIComponent(String(query || '').trim());
@@ -2464,7 +2530,7 @@
             })
             .then(function (data) {
                 return {
-                    produtos: Array.isArray(data.produtos) ? data.produtos : [],
+                    produtos: produtosComIdGravado(data.produtos),
                     exactBarcode: !!data.exact_barcode_match,
                     provaUnificada: data.prova_unificada || null,
                     aviso: data.aviso || '',
@@ -7601,6 +7667,7 @@
         var visibleCount = Math.min(lastProducts.length, autocompleteVisibleLimit);
         var hasLoadMore = shouldShowAutocompleteLoadMore();
         var needsScroll = visibleCount > AUTOCOMPLETE_SCROLL_THRESHOLD;
+        var rolagem = scrollEl.scrollTop;
         var measureRowCount = needsScroll ? AUTOCOMPLETE_SCROLL_THRESHOLD : visibleCount;
 
         ac.style.maxHeight = 'none';
@@ -7637,8 +7704,10 @@
         ac.style.setProperty('max-height', Math.min(totalHeight, viewportCap) + 'px', 'important');
         scrollEl.style.maxHeight = Math.ceil(scrollPart) + 'px';
         scrollEl.style.overflowY = scrollOverflow ? 'auto' : 'hidden';
+        scrollEl.scrollTop = rolagem;
 
-        if (productSelectionIndex >= 0) {
+        if (productSelectionIndex >= 0 && productSelectionIndex !== productSelectionScrolledIndex) {
+            productSelectionScrolledIndex = productSelectionIndex;
             var sel = scrollEl.querySelector(
                 '[data-autocomplete-index="' + productSelectionIndex + '"]'
             );
@@ -7692,10 +7761,12 @@
         var marca = String(produto.marca || '').trim() || '—';
         var imgUrl = String(produto.imagem || assets.placeholderProduto || '').trim();
         var pid = resolveProdutoId(produto);
+        var fora = !!produto.fora_de_venda;
         return (
             '' +
             '<button type="button" class="pdv-ac-row ' +
             (chute ? 'pdv-ac-row--chute ' : '') +
+            (fora ? 'pdv-ac-row--fora ' : '') +
             (selected ? 'pdv-ac-row-selected' : '') +
             '" data-add-product="' +
             escapeHtml(pid) +
@@ -7719,10 +7790,61 @@
             escapeHtml(gm) +
             '</span>' +
             '  <span class="pdv-ac-preco">' +
-            renderPdvPrecosVisiveis(produto) +
+            (fora ? 'Fora de venda' : renderPdvPrecosVisiveis(produto)) +
             '</span>' +
             '</button>'
         );
+    }
+
+    function mesmaFotoProduto(a, b) {
+        function semLargura(u) {
+            return String(u || '').replace(/([?&])w=\d+/, '$1').replace(/[?&]+$/, '');
+        }
+        return semLargura(a) === semLargura(b);
+    }
+
+    /** Atualiza só o que mudou na linha. A foto que já carregou não é trocada por outra largura dela mesma. */
+    function atualizarLinhaAutocomplete(row, html) {
+        var tpl = document.createElement('template');
+        tpl.innerHTML = html;
+        var nova = tpl.content.firstElementChild;
+        if (row.className !== nova.className) row.className = nova.className;
+        ['.pdv-ac-nome', '.pdv-ac-marca', '.pdv-ac-gm', '.pdv-ac-preco'].forEach(function (sel) {
+            var a = row.querySelector(sel);
+            var b = nova.querySelector(sel);
+            if (a && b && a.innerHTML !== b.innerHTML) a.innerHTML = b.innerHTML;
+        });
+        var thumbA = row.querySelector('.pdv-ac-thumb');
+        var thumbB = nova.querySelector('.pdv-ac-thumb');
+        var zoom = thumbB.getAttribute('data-pdv-photo-zoom');
+        if (thumbA.getAttribute('data-pdv-photo-zoom') !== zoom) {
+            thumbA.setAttribute('data-pdv-photo-zoom', zoom);
+        }
+        var imgA = thumbA.querySelector('img');
+        var srcB = thumbB.querySelector('img').getAttribute('src');
+        if (!mesmaFotoProduto(imgA.getAttribute('src'), srcB)) imgA.setAttribute('src', srcB);
+    }
+
+    /** true = as linhas da tela foram aproveitadas; false = precisa montar a lista inteira. */
+    function aproveitarLinhasAutocomplete(ac, visiveis, htmls, loadMoreHtml) {
+        var scroll = ac.querySelector('.pdv-ac-scroll');
+        if (!scroll || ac.classList.contains('hidden')) return false;
+        var rows = scroll.querySelectorAll('.pdv-ac-row');
+        if (!rows.length || rows.length > visiveis.length) return false;
+        var i;
+        for (i = 0; i < rows.length; i++) {
+            if (rows[i].getAttribute('data-add-product') !== resolveProdutoId(visiveis[i])) return false;
+        }
+        for (i = 0; i < rows.length; i++) atualizarLinhaAutocomplete(rows[i], htmls[i]);
+        if (htmls.length > rows.length) {
+            scroll.insertAdjacentHTML('beforeend', htmls.slice(rows.length).join(''));
+        }
+        var mais = ac.querySelector('.pdv-ac-load-more');
+        if (!mais || mais.outerHTML !== loadMoreHtml) {
+            if (mais) mais.remove();
+            if (loadMoreHtml) ac.insertAdjacentHTML('beforeend', loadMoreHtml);
+        }
+        return true;
     }
 
     function renderPdvPrecosVisiveis(produtoOuItem) {
@@ -7807,6 +7929,7 @@
             };
         }
         productSelectionIndex = -1;
+        productSelectionScrolledIndex = -1;
         lastProducts = [];
         autocompleteVisibleLimit = AUTOCOMPLETE_PAGE_SIZE;
         productSearchAwaitingServer = false;
@@ -7899,7 +8022,17 @@
         var normalized = normalizeWizardCatalogList(produtos);
         if (!opts.preserveLimit) {
             autocompleteVisibleLimit = AUTOCOMPLETE_PAGE_SIZE;
-            clearProductSearchDismissedSnapshot();
+        }
+        if (!opts.preserveLimit || opts.troca) clearProductSearchDismissedSnapshot();
+        if (opts.troca) {
+            /* A seleção é do produto, não da posição da linha. */
+            var idSelecionado = resolveProdutoId(lastProducts[productSelectionIndex]);
+            normalized.forEach(function (p, i) {
+                if (idSelecionado && p.id === idSelecionado) productSelectionIndex = i;
+            });
+        } else if (produtos !== lastProducts) {
+            productSelectionIndex = 0;
+            productSelectionScrolledIndex = -1;
         }
         lastProducts = normalized;
         var visibleCount = Math.min(lastProducts.length, autocompleteVisibleLimit);
@@ -7912,21 +8045,28 @@
         }
         if (dom.productAutocomplete) {
             if (lastProducts.length) {
-                var rowsHtml = lastProducts
-                    .slice(0, autocompleteVisibleLimit)
-                    .map(function (produto, index) {
-                        return productAutocompleteHtml(produto, index);
-                    })
-                    .join('');
+                var visiveis = lastProducts.slice(0, autocompleteVisibleLimit);
+                var rowsHtml = visiveis.map(function (produto, index) {
+                    return productAutocompleteHtml(produto, index);
+                });
                 var loadMoreHtml = shouldShowAutocompleteLoadMore()
                     ? productAutocompleteLoadMoreHtml()
                     : '';
-                dom.productAutocomplete.innerHTML =
-                    '<div class="pdv-ac-scroll">' +
-                    productAutocompleteHeaderHtml() +
-                    rowsHtml +
-                    '</div>' +
-                    loadMoreHtml;
+                if (
+                    !aproveitarLinhasAutocomplete(
+                        dom.productAutocomplete,
+                        visiveis,
+                        rowsHtml,
+                        loadMoreHtml
+                    )
+                ) {
+                    dom.productAutocomplete.innerHTML =
+                        '<div class="pdv-ac-scroll">' +
+                        productAutocompleteHeaderHtml() +
+                        rowsHtml.join('') +
+                        '</div>' +
+                        loadMoreHtml;
+                }
                 dom.productAutocomplete.classList.remove('hidden');
             } else {
                 dom.productAutocomplete.innerHTML = '';
@@ -12889,6 +13029,20 @@
                     ),
                     query
                 );
+                var linhas = merged.length
+                    ? juntarSemMoverLinhas(
+                          payload.localList,
+                          merged,
+                          remote,
+                          query,
+                          payload.mode,
+                          !!payload.serverOk
+                      )
+                    : [];
+                var opcoesTroca = {
+                    troca: true,
+                    preserveLimit: !!(payload.localList || []).length,
+                };
                 // Código de barras: tenta incluir na venda; se falhar (caixa fechado,
                 // produto incompleto), MOSTRA na lista — antes sumia e parecia "não achou".
                 if (payload.mode === 'barcode' && merged.length >= 1) {
@@ -12908,18 +13062,18 @@
                     if (hitBc && tryAutoAddBarcodeHit(hitBc)) {
                         return;
                     }
-                    productSearchMayHaveMore = merged.length > AUTOCOMPLETE_PAGE_SIZE;
+                    productSearchMayHaveMore = linhas.length > AUTOCOMPLETE_PAGE_SIZE;
                     if (remote.length) aplicarWizardPatchesProdutos(remote);
-                    renderProductResults(merged);
+                    renderProductResults(linhas, opcoesTroca);
                     dom.productSearchFeedback.textContent = hitBc
                         ? 'Código encontrado — toque para adicionar (ou abra o caixa).'
                         : merged.length + ' encontrado(s) para este código.';
                     return;
                 }
                 if (merged.length) {
-                    productSearchMayHaveMore = merged.length > AUTOCOMPLETE_PAGE_SIZE;
+                    productSearchMayHaveMore = linhas.length > AUTOCOMPLETE_PAGE_SIZE;
                     if (remote.length) aplicarWizardPatchesProdutos(remote);
-                    renderProductResults(merged);
+                    renderProductResults(linhas, opcoesTroca);
                     if (payload.provaUnificada && payload.provaUnificada.ok) {
                         dom.productSearchFeedback.textContent =
                             'Prova OK · ' + (payload.provaUnificada.mensagem || payload.provaUnificada.api);
@@ -18602,10 +18756,11 @@
                 var btn = event.target.closest('[data-add-product]');
                 if (!btn) return;
                 event.preventDefault();
-                var idx = parseInt(btn.getAttribute('data-autocomplete-index') || '-1', 10);
-                if (idx < 0 || idx >= lastProducts.length) return;
-                tryAddProductFromSearch(lastProducts[idx], {
-                    query: productRowLookupCode(lastProducts[idx])
+                var idLinha = btn.getAttribute('data-add-product');
+                var clicado = lastProducts.find(function (p) { return p.id === idLinha; });
+                if (!clicado) return;
+                tryAddProductFromSearch(clicado, {
+                    query: productRowLookupCode(clicado)
                         || (dom.productSearch ? dom.productSearch.value : ''),
                     explicitPick: true,
                 });
@@ -20159,6 +20314,18 @@
                 aplicarWizardCatalogRows(rows, true);
                 marcarWizardCatalogCarimbo(stamp || '');
             },
+            buscar: function (q, rows) {
+                aplicarWizardCatalogRows(rows, false);
+                catalogReady = true;
+                catalogLoadPromise = Promise.resolve();
+                runProductSearch(q, 'manual');
+            },
+            selecionar: function (i) {
+                productSelectionIndex = i;
+                renderProductResults(lastProducts, { preserveLimit: true });
+            },
+            escolhido: function (q) { return resolveEnterProductPick(q); },
+            lista: function () { return lastProducts; },
             salvar: salvarWizardCatalogSharedCache,
             patchLocal: agroWizardAplicarFilaPatchLocal,
             urlSlim: urlWizardCatalogSlim,
