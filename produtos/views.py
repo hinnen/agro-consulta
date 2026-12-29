@@ -3010,6 +3010,9 @@ def _api_produtos_gestao_overlay_salvar_core(request):
                 status=400,
             )
         prev_del = ex.get("delivery") if isinstance(ex.get("delivery"), dict) else {}
+        # O modal da Gestão não manda nutrição. Sem esta guarda, salvar apaga o texto.
+        if "nutricao" not in raw_del and prev_del.get("nutricao"):
+            d_del["nutricao"] = str(prev_del.get("nutricao") or "").strip()[:2000]
         if "ordem_tamanho" not in raw_del and "ordem_tamanho" in prev_del:
             d_del["ordem_tamanho"] = prev_del["ordem_tamanho"]
         if "imagens_extras" not in raw_del:
