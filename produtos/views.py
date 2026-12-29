@@ -16501,11 +16501,9 @@ def _saldo_erp_produto_deposito_mongo(db, client_m, produto_id: str, deposito: s
 
 
 def _saldo_final_agro_com_pin(produto_id: str, deposito: str, saldo_erp: Decimal) -> Decimal:
-    aj = (
-        AjusteRapidoEstoque.objects.filter(produto_externo_id=produto_id, deposito=deposito)
-        .order_by("-criado_em")
-        .first()
-    )
+    from produtos.estoque_saldo_agro_util import ajustes_mais_recentes_por_produtos
+
+    aj = ajustes_mais_recentes_por_produtos([produto_id]).get((produto_id, deposito))
     if aj is None:
         return saldo_erp.quantize(Decimal("0.001"))
     ref = Decimal(str(aj.saldo_erp_referencia))
@@ -16596,7 +16594,9 @@ def _pin_ajustes_latest_por_produtos_depositos(pids_ord: list[str]) -> dict[tupl
         key = (str(aj.produto_externo_id).strip(), str(aj.deposito).strip())
         if key not in out:
             out[key] = aj
-    return out
+    from produtos.estoque_saldo_agro_util import unificar_ajustes_mais_recentes
+
+    return unificar_ajustes_mais_recentes(out, uniq)
 
 
 OBSERVACAO_BAIXA_VENCIMENTO_LOJA = "Vencimento em Loja"

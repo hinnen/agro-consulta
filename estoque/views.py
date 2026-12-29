@@ -78,7 +78,9 @@ def _buscar_ajustes_mais_recentes(produto_ids=None):
         if chave not in mapa:
             mapa[chave] = ajuste
 
-    return mapa
+    from produtos.estoque_saldo_agro_util import unificar_ajustes_mais_recentes
+
+    return unificar_ajustes_mais_recentes(mapa, produto_ids)
 
 
 def _pedido_transferencia_extra(pedido):

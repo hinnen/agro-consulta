@@ -1768,11 +1768,11 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 **O que mudou (v27.26.371):** a busca usa a chave gravada. PDV: ordem única, linha na tela não muda de lugar, produto a mais entra no fim, fora de venda fica travado no lugar, seleção segue o produto. Gestão: só troca a linha que mudou e não limpa a lista enquanto busca. Nenhum cadastro foi regravado. Sem migração.
 
-**Corte:** `af890c7f` (v27.26.340) sobre `bcebf0a5`, volta `87097aba` com a árvore exata da loja. Kit: `internal/corte-loja-2912-piscada/enviar.sh` (Conferir, Enviar, Voltar) e o bundle. Os 68 seguem sem unidade no caixa, para o GM0110-1 (KG, pacote fechado) não passar a perguntar «Valor em R$?». Na Gestão a unidade aparece.
+**Corte (pacote único, Renan 29/12):** `74fc9a70` (v27.26.341) sobre `bcebf0a5`, volta `e5357016` com a árvore exata da loja. Kit: `internal/corte-loja-2912-piscada/` com `enviar.sh` (Conferir, Enviar, Voltar), o bundle e `JUNTAR-SALDOS-NO-RENDER.md`. Substitui o `af890c7f`. Os 68 seguem sem unidade no caixa, para o GM0110-1 não passar a perguntar «Valor em R$?».
 
-**Estoque dos 18 com saldo em duas chaves:** Gestão e lápis do PDV mostram e ajustam a chave do número do ERP, antes e depois do corte. A venda hoje baixa a chave que está na linha na hora do clique; com o corte baixa sempre a do cadastro.
+**Saldo dos 68 (chave quebrada):** vale na chave do cadastro, a mesma da venda. A conta mora em `saldos_em_duas_chaves` (`estoque_saldo_agro_util.py`): cadastro + o que a outra chave andou depois da última contagem. Todo ajuste novo grava na chave do cadastro (`AjusteRapidoEstoque.save`) e leva a marca `saldo_unificado` se já trouxe a outra. `bulk_create` não passa por isso. Produto fora dos 68 não muda.
 
-**Junção (Renan, 29/12: juntar no cadastro, sem contar):** comando `juntar_saldo_duas_chaves` (conferir, aplicar, desfazer), com teste. **Não rodada na loja e não aplicar ainda:** Gestão e lápis leem a outra chave e passariam a mostrar 0 nos 18. Antes, essas telas precisam ler e gravar na chave do cadastro.
+**Junção:** 18 produtos; nenhum tem saldo só na outra chave. Comando `juntar_saldo_duas_chaves` (conferir, aplicar, desfazer) pelo Shell do Render, depois do corte no ar. **Não rodada na loja.** Se for voltar a versão depois de juntar, desfazer antes.
 
 **Conferido no PC:** `tests_produto_id_alias` e `scripts/verify_busca_sem_piscar.py`, mais PDV e Gestão abertos com banco de teste. Não visto na loja.
 

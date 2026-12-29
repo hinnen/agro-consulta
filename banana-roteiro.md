@@ -2,7 +2,7 @@
 
 **✅ NO AR (29/12 · v27.26.339 · inativo, busca, digitação e vitrine):** loja em `bcebf0a5`, Render Live às 14:39:07 (São Paulo), deploy `dep-dcpv02jbc2fs73ag2ehg`. Sem migração nova («No migrations to apply»). `/healthz` 200, PDV v27.26.339, catálogo com preço e foto. Volta `2d974c65` (árvore de `2eb45c72`) pronta, não usada. Ver CHECKPOINT.
 
-**🟠 PRONTO PARA PRODUÇÃO, não enviado (29/12 · busca sem piscar):** corte `af890c7f`, volta `87097aba`, kit em `internal/corte-loja-2912-piscada/`. no PDV e na Gestão a linha não muda de lugar quando o servidor responde, e a lista mostra custo e unidade da ficha. Junção do saldo dobrado de 18 produtos preparada, não rodada na loja. Sem migração. Ver CHECKPOINT.
+**🟠 PRONTO PARA PRODUÇÃO, não enviado (29/12 · busca sem piscar):** corte `74fc9a70` (v27.26.341), volta `e5357016`, kit em `internal/corte-loja-2912-piscada/`. Leva junto o saldo na chave do cadastro. no PDV e na Gestão a linha não muda de lugar quando o servidor responde, e a lista mostra custo e unidade da ficha. Junção do saldo dobrado de 18 produtos preparada, não rodada na loja. Sem migração. Ver CHECKPOINT.
 
 **🟡 SÓ NO TESTE (29/12 · marca do Delivery com PIN):** qualquer operador ativo com PIN pode juntar ou corrigir marca. A trava de marca está ligada no teste. Compra por valor continua desligada. Loja continua **v27.26.335**. Ver CHECKPOINT.
 

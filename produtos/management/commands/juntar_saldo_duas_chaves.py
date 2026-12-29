@@ -1,17 +1,18 @@
-"""Junta no cadastro o saldo que 18 produtos de id quebrado têm em duas chaves.
+"""Junta no cadastro o saldo que os produtos de id quebrado têm em duas chaves.
 
     python manage.py juntar_saldo_duas_chaves conferir --arquivo /tmp/juncao.json
     python manage.py juntar_saldo_duas_chaves aplicar  --arquivo /tmp/juncao.json
     python manage.py juntar_saldo_duas_chaves desfazer
 
-Só cria ajustes novos; não apaga nem altera linha existente. Aplicar e desfazer exigem
-AGRO_LOJA_FRASE e AGRO_LOJA_SENHA na mesma chamada.
+Só cria ajustes novos; não apaga nem altera linha existente. Aplicar e desfazer pedem a
+frase e a senha (ou leem AGRO_LOJA_FRASE e AGRO_LOJA_SENHA).
 
-O que a outra chave andou antes da última contagem do cadastro já está dentro do número
-contado, por isso só entra o movimento posterior a ela.
+A conta é a mesma que as telas usam: ``saldos_em_duas_chaves``. O que a outra chave andou
+antes da última contagem do cadastro já está dentro do número contado e não soma de novo.
 """
 from __future__ import annotations
 
+import getpass
 import hashlib
 import json
 import os
@@ -23,6 +24,7 @@ from django.db import connection, transaction
 
 from estoque.models import AjusteRapidoEstoque, OrigemAjusteEstoque
 from produtos.estoque_agro_util import agro_estoque_ledger_ativo
+from produtos.estoque_saldo_agro_util import saldos_em_duas_chaves
 from produtos.models import Produto
 
 GMS = (
@@ -32,7 +34,6 @@ GMS = (
 SENHA_SHA256 = "524e368e5838e16fb35965e1fcf4a3a3b29b07cf17cd06a0d7cfbade926fb1eb"
 FEITA = "JUNCAO-SALDO-2912"
 DESFEITA = "DESFEITA-JUNCAO-SALDO-2912"
-ABSOLUTOS = (OrigemAjusteEstoque.AJUSTE_PIN, OrigemAjusteEstoque.CONTAGEM_CICLICA)
 
 
 def _linhas(chave, dep):
@@ -53,46 +54,46 @@ def _aplicada():
 
 
 def montar_plano():
+    donos, estado, _ = saldos_em_duas_chaves()
+    fichas = {
+        p.produto_externo_id: p
+        for p in Produto.objects.filter(produto_externo_id__in=donos.values())
+    }
     plano = []
-    for gm in GMS:
-        achados = list(
-            Produto.objects.filter(
-                codigo_nfe=gm, ativo=True, cadastro_inativo=False,
-                produto_externo_id__contains="PRODUTO ALTERADO",
-            ).exclude(erp_produto_id="").exclude(erp_produto_id=None)
-        )
-        if len(achados) != 1:
-            raise CommandError(f"{gm}: esperava 1 cadastro, achei {len(achados)}. Nada foi feito.")
-        p = achados[0]
-        cad, outra = p.produto_externo_id[:100], str(p.erp_produto_id)
-        for dep in ("centro", "vila"):
-            a, b = _linhas(cad, dep).first(), _linhas(outra, dep).first()
-            contagem = _linhas(cad, dep).filter(origem__in=ABSOLUTOS).first()
-            ja_contado = (
-                _saldo(_linhas(outra, dep).filter(criado_em__lte=contagem.criado_em).first())
-                if contagem
-                else Decimal("0")
-            )
-            soma = _saldo(b) - ja_contado if _saldo(b) else Decimal("0")
+    for outra, cad in donos.items():
+        p = fichas[cad]
+        gm = p.codigo_nfe
+        partes = {dep: estado.get((cad, dep)) for dep in ("centro", "vila")}
+        if gm not in GMS and not any(s and s["saldo_outra"] for s in partes.values()):
+            continue
+        for dep, s in partes.items():
+            a, b = (s["linha"], s["linha_outra"]) if s else (None, None)
             plano.append({
                 "gm": gm, "nome": p.nome, "loja": dep, "cadastro": cad, "outra": outra,
                 "linha_cadastro": a.pk if a else None, "linha_outra": b.pk if b else None,
-                "saldo_cadastro": str(_saldo(a)), "saldo_outra": str(_saldo(b)),
-                "soma": str(soma), "depois": str(_saldo(a) + soma),
+                "saldo_cadastro": str(s["saldo"] if s else 0),
+                "saldo_outra": str(s["saldo_outra"] if s else 0),
+                "soma": str(s["falta"] if s else 0),
+                "depois": str(s["saldo"] + s["falta"] if s else 0),
             })
-    return plano
+    faltam = set(GMS) - {i["gm"] for i in plano}
+    if faltam or len(plano) != 2 * len({i["gm"] for i in plano}):
+        raise CommandError(f"Os 18 esperados não bateram (faltam: {sorted(faltam)}). Nada foi feito.")
+    return sorted(plano, key=lambda i: (i["gm"], i["loja"]))
 
 
 def _gravar(chave, dep, delta, modelo, marca):
     ultimo = _linhas(chave, dep).first()
-    AjusteRapidoEstoque.objects.create(
+    ref = ultimo.saldo_erp_referencia if ultimo else Decimal("0")
+    saldo = _saldo(ultimo) + delta
+    # bulk_create não passa pelo save(), que levaria a linha da outra chave para o cadastro.
+    AjusteRapidoEstoque.objects.bulk_create([AjusteRapidoEstoque(
         empresa=modelo.empresa, loja=modelo.loja, produto_externo_id=chave, deposito=dep,
         codigo_interno=modelo.codigo_interno, nome_produto=modelo.nome_produto,
-        saldo_erp_referencia=ultimo.saldo_erp_referencia if ultimo else 0,
-        saldo_informado=_saldo(ultimo) + delta,
+        saldo_erp_referencia=ref, saldo_informado=saldo, diferenca_saldo=saldo - ref,
         origem=OrigemAjusteEstoque.OUTRO,
         observacao=f"{marca} delta={delta}",
-    )
+    )])
 
 
 class Command(BaseCommand):
@@ -127,8 +128,11 @@ class Command(BaseCommand):
         _invalidar_caches_apos_ajuste_pin()
 
     def _autorizar(self):
-        senha = os.environ.get("AGRO_LOJA_SENHA", "")
-        frase = os.environ.get("AGRO_LOJA_FRASE", "")
+        frase, senha = os.environ.get("AGRO_LOJA_FRASE"), os.environ.get("AGRO_LOJA_SENHA")
+        if frase is None:
+            frase = input("Frase: ")
+        if senha is None:
+            senha = getpass.getpass("Senha (não aparece ao digitar): ")
         if hashlib.sha256(senha.encode()).hexdigest() != SENHA_SHA256:
             raise CommandError("Senha ausente ou diferente. Nada foi feito.")
         if not re.search(r"pode.*(juntar|desfazer)", frase, re.I):
@@ -145,6 +149,8 @@ class Command(BaseCommand):
             self.stdout.write(
                 f"{i['gm']} | {i['loja']} | {i['saldo_cadastro']} | {i['saldo_outra']} | {i['depois']}"
             )
+        gms = {i["gm"] for i in plano}
+        self.stdout.write(f"Produtos: {len(gms)}. Fora dos 18 esperados: {sorted(gms - set(GMS)) or 'nenhum'}")
         self.stdout.write(f"Nada foi gravado. Antes salvo em {arquivo}")
 
     def _aplicar(self, arquivo):
