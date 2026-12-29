@@ -1762,7 +1762,7 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 🟠 PRONTO PARA PRODUÇÃO (não enviado) — **29/12** · busca sem piscar e custo certo na lista (`BUSCA-SEM-PISCAR`)
+### ✅ NO AR — **29/12** · **v27.26.341** · corte `74fc9a70` · busca sem piscar e custo certo na lista (`BUSCA-SEM-PISCAR`)
 
 **Causa:** 88 produtos ativos têm como chave um texto de mensagem do ERP («PRODUTO ALTERADO COM SUCESSO…»), e 68 deles têm também o número do ERP. A busca procurava custo e ficha pelo número e não achava: custo 0,00 e unidade «-». No PDV, lista local e servidor tratavam o mesmo produto como dois, e as linhas trocavam de lugar cerca de 1 s depois. Já era assim no `2eb45c72`.
 
@@ -1774,7 +1774,9 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 **Junção:** 18 produtos; nenhum tem saldo só na outra chave. Comando `juntar_saldo_duas_chaves` (conferir, aplicar, desfazer) pelo Shell do Render, depois do corte no ar. **Não rodada na loja.** Se for voltar a versão depois de juntar, desfazer antes.
 
-**Conferido no PC:** `tests_produto_id_alias` e `scripts/verify_busca_sem_piscar.py`, mais PDV e Gestão abertos com banco de teste. Não visto na loja.
+**Conferido no PC:** `tests_produto_id_alias` e `scripts/verify_busca_sem_piscar.py`, mais PDV e Gestão abertos com banco de teste.
+
+**Na loja (29/12):** Live às 16:36:58 (São Paulo), deploy `dep-dcq0n861egvs73bei8t0`, sem migração. Observado até 16:48: nenhum 5xx, `/healthz` 200, busca 0,4 a 0,7 s, catálogo do caixa 1,0 s, memória até 334 MB. GM6072 na busca da Gestão: Centro 3, Vila -1. Duas vendas reais baixaram certo (não eram dos 68). Volta não usada. **Não visto:** telas com operador e venda de um dos 68.
 
 ### 🟡 SÓ NO TESTE — **29/12** · Delivery vende sem estoque, com escolha por produto
 
