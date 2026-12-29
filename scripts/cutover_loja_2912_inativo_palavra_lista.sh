@@ -97,7 +97,7 @@ recriar() {
 
 producao_atual() {
   git fetch "$REMOTE" producao
-  git rev-parse "$REMOTE/producao"
+  git rev-parse FETCH_HEAD
 }
 
 conferir() {
