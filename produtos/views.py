@@ -29477,6 +29477,16 @@ def _persistir_venda_agro(
 
     cliente = (data.get("cliente") or "").strip() or "CONSUMIDOR NÃO IDENTIFICADO..."
     cid = str(data.get("cliente_id") or data.get("ClienteID") or "").strip()
+    agro_pk_nome = data.get("cliente_agro_pk")
+    if agro_pk_nome is not None and str(agro_pk_nome).strip() != "":
+        try:
+            from produtos.cliente_cartao_util import nome_sem_cartao_do_cliente
+
+            _cli_nome = ClienteAgro.objects.filter(pk=int(agro_pk_nome)).first()
+            if _cli_nome:
+                cliente = nome_sem_cartao_do_cliente(cliente, _cli_nome) or cliente
+        except (TypeError, ValueError):
+            pass
     agro_pk_raw = data.get("cliente_agro_pk")
     if agro_pk_raw is not None and str(agro_pk_raw).strip() != "":
         try:
@@ -31055,6 +31065,10 @@ def api_pdv_orcamentos(request):
     capk = _orcamento_pdv_cliente_agro_id(entry)
     if capk:
         cli_agro = ClienteAgro.objects.filter(pk=capk).first()
+    if cli_agro and cliente_nome:
+        from produtos.cliente_cartao_util import nome_sem_cartao_do_cliente
+
+        cliente_nome = nome_sem_cartao_do_cliente(cliente_nome, cli_agro)[:300]
 
     payload = dict(entry)
     payload["id"] = orc_id
@@ -33631,6 +33645,10 @@ def _sincronizar_clienteagro_desde_modal_entrega(ent: PedidoEntrega, body: dict)
     if not cli:
         return False
     nome = str(body.get("cliente_nome") or ent.cliente_nome or "").strip()[:200]
+    if nome:
+        from produtos.cliente_cartao_util import nome_sem_cartao_do_cliente
+
+        nome = nome_sem_cartao_do_cliente(nome, cli)[:200]
     nome_antes = cli.nome
     if nome:
         cli.nome = nome
@@ -33770,6 +33788,10 @@ def api_entrega_registrar(request):
     campos["data_prevista"] = dia_ent
 
     cli_obj = _cliente_agro_de_body(body)
+    if cli_obj and campos.get("cliente_nome"):
+        from produtos.cliente_cartao_util import nome_sem_cartao_do_cliente
+
+        campos["cliente_nome"] = nome_sem_cartao_do_cliente(campos["cliente_nome"], cli_obj)[:300]
 
     aguarda_pdv = bool(body.get("aguarda_pagamento_pdv"))
     pdv_state = body.get("pdv_wizard_state")

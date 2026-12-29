@@ -2757,6 +2757,13 @@
         return visivel;
     }
 
+    function currentClientNomeCadastro(state) {
+        if (state && state.cliente && state.cliente.nome) {
+            return String(state.cliente.nome).trim();
+        }
+        return currentClientName(state);
+    }
+
     function currentClientName(state) {
         if (!state || state.clienteMode === 'unset') {
             return 'Toque para escolher o cliente';
@@ -8054,7 +8061,7 @@
 
     function renderEntregaClienteCampos(state) {
         var cl = state.cliente || {};
-        setInputValueUnlessFocused(dom.entregaClienteNome, currentClientName(state));
+        setInputValueUnlessFocused(dom.entregaClienteNome, currentClientNomeCadastro(state));
         setInputValueUnlessFocused(dom.entregaClienteTelefone, cl.telefone || '');
         if (dom.clienteZapWhatsapp) {
             var tel = dom.entregaClienteTelefone
@@ -13493,7 +13500,7 @@
         var cliente = state.cliente || {};
         var draft = {
             itens: payloadItens(state),
-            cliente: currentClientName(state),
+            cliente: currentClientNomeCadastro(state),
             cliente_extra: {
                 id: cliente.id || '',
                 documento: cliente.documento || '',
@@ -13550,17 +13557,24 @@
             modo: String(fc.modo || 'cliente'),
             valor: comp.total,
             valor_total: comp.total,
-            cliente: currentClientName(state),
+            cliente: currentClientNomeCadastro(state),
             itens: payloadItens(state),
             forma_pagamento: formaPagamentoParaErp(state, comp),
             observacao: String(state.pagamento.observacaoFinal || state.venda.observacao || '').trim()
         };
         if (fc.tituloId != null) payload.titulo_id = fc.tituloId;
         if (fc.tituloIds && fc.tituloIds.length) payload.titulo_ids = fc.tituloIds.slice();
-        if (cliente.cliente_agro_pk != null && cliente.cliente_agro_pk !== '') {
+        if (fc.clientePk != null && fc.clientePk !== '') {
+            payload.cliente_agro_pk = fc.clientePk;
+        } else if (cliente.cliente_agro_pk != null && cliente.cliente_agro_pk !== '') {
             payload.cliente_agro_pk = cliente.cliente_agro_pk;
         }
-        payload.cliente_nome = currentClientName(state);
+        if (fc.clienteNome) {
+            payload.cliente = fc.clienteNome;
+            payload.cliente_nome = fc.clienteNome;
+        } else {
+            payload.cliente_nome = currentClientNomeCadastro(state);
+        }
         if (fc.clienteCodigo) payload.cliente_codigo = String(fc.clienteCodigo);
         else if (cliente.codigo) payload.cliente_codigo = String(cliente.codigo);
         if (pag && pag.length) payload.pagamentos = pag;
@@ -13620,7 +13634,7 @@
         sincronizarPrecosFormaAntesGravar(state);
         var cliente = state.cliente || {};
         var payload = {
-            cliente: currentClientName(state),
+            cliente: currentClientNomeCadastro(state),
             itens: payloadItens(state),
             forma_pagamento: formaPagamentoParaErp(state, computed || State.getComputed())
         };
@@ -13810,7 +13824,7 @@
                 ? String(extras.plus_code).trim()
                 : String(e.plusCode || cliente.plus_code || '').trim();
         var out = {
-            cliente_nome: currentClientName(state),
+            cliente_nome: currentClientNomeCadastro(state),
             telefone: cliente.telefone || '',
             endereco_linha: composeEndereco(state),
             plus_code: plus,
@@ -13902,7 +13916,7 @@
             venda_id: extras.venda_id || null,
             criado_em: dt,
             segunda_via: !!extras.segunda_via,
-            cliente_nome: currentClientName(state),
+            cliente_nome: currentClientNomeCadastro(state),
             forma_pagamento: formaTxt,
             total: computed.total,
             total_texto: formatMoney(computed.total),
@@ -16430,7 +16444,7 @@
             orc_local_id: orcId,
             retomar_codigo: 'GMORC' + String(orcId),
             criado_em: dh,
-            cliente_nome: currentClientName(state),
+            cliente_nome: currentClientNomeCadastro(state),
             telefone: c.telefone || '',
             plus_code: String(e.plusCode || c.plus_code || '').trim(),
             endereco_linha: composeEndereco(state),

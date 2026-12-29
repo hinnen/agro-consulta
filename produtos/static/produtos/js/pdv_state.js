@@ -1224,6 +1224,8 @@
             parcial: !!data.parcial,
             resumoTexto: String(data.resumo_texto || ''),
             titulos: Array.isArray(data.titulos) ? data.titulos.slice() : [],
+            clientePk: state.cliente && state.cliente.cliente_agro_pk != null ? state.cliente.cliente_agro_pk : null,
+            clienteNome: state.cliente && state.cliente.nome ? String(state.cliente.nome).trim() : '',
             emOverlay: emOverlay
         };
         if (

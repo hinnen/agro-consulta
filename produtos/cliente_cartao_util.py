@@ -28,6 +28,33 @@ def montar_ean13(seq: int) -> str:
     return corpo + digito_ean13(corpo)
 
 
+def numero_curto_cartao_ativo(cliente_pk) -> str:
+    if not cliente_pk:
+        return ""
+    codigo = (
+        ClienteCartaoAgro.objects.filter(cliente_id=cliente_pk, ativo=True)
+        .values_list("codigo", flat=True)
+        .first()
+    )
+    return numero_curto(codigo) if codigo else ""
+
+
+def nome_sem_cartao_do_cliente(nome: str, cli) -> str:
+    """Tira só o número do cartão deste cliente. Outro « · número» fica."""
+    bruto = (nome or "").strip()
+    if not bruto or cli is None:
+        return bruto
+    curto = numero_curto_cartao_ativo(getattr(cli, "pk", None))
+    if not curto:
+        return bruto
+    sufixo = " · " + curto
+    if bruto.endswith(sufixo):
+        base = bruto[: -len(sufixo)].strip()
+        if base:
+            return base
+    return bruto
+
+
 def numero_curto(codigo: str) -> str:
     """Número que a pessoa vê e pode decorar. As barras continuam com os 13 dígitos."""
     digitos = normalizar_codigo(codigo)

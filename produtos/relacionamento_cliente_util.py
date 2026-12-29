@@ -544,7 +544,7 @@ def _fiado_resumo(cli: ClienteAgro) -> dict[str, Any]:
     except Exception:
         cred = {}
     nome_cli = nome_para_consulta_fiado("", cliente_agro_pk=cli.pk)
-    filtros = _q_titulos_cliente_gestao(cliente_nome=nome_cli, cliente_agro_pk=cli.pk)
+    filtros = _q_titulos_cliente_gestao(cliente_agro_pk=cli.pk)
     qs = (
         FiadoTituloAgro.objects.filter(filtros)
         .exclude(

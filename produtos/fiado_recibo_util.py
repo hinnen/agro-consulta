@@ -44,14 +44,14 @@ def saldo_aberto_cliente_fiado(
     cliente_nome: str = "",
     cliente_codigo: str = "",
 ) -> Decimal:
-    filtros = Q()
-    if cliente_agro_pk:
-        filtros = Q(cliente_agro_id=int(cliente_agro_pk))
-    elif (cliente_nome or "").strip():
-        filtros = Q(cliente_nome__iexact=(cliente_nome or "").strip())
-        if (cliente_codigo or "").strip():
-            filtros &= Q(cliente_codigo=str(cliente_codigo).strip())
-    if not filtros:
+    from produtos.fiado_gestao_util import _q_fiado_tem_escopo, _q_titulos_cliente_gestao
+
+    filtros = _q_titulos_cliente_gestao(
+        cliente_agro_pk=cliente_agro_pk,
+        cliente_nome=cliente_nome,
+        cliente_codigo=cliente_codigo,
+    )
+    if not _q_fiado_tem_escopo(filtros):
         return Decimal("0.00")
     qs = FiadoTituloAgro.objects.filter(filtros).exclude(
         situacao__in=(
@@ -208,12 +208,15 @@ def listar_recibos_pagamento_fiado(
 ) -> list[dict[str, Any]]:
     if not cliente_agro_pk and not (cliente_nome or "").strip():
         return []
-    if cliente_agro_pk:
-        tit_filtros = Q(cliente_agro_id=int(cliente_agro_pk))
-    else:
-        tit_filtros = Q(cliente_nome__iexact=(cliente_nome or "").strip())
-        if (cliente_codigo or "").strip():
-            tit_filtros &= Q(cliente_codigo=str(cliente_codigo).strip())
+    from produtos.fiado_gestao_util import _q_fiado_tem_escopo, _q_titulos_cliente_gestao
+
+    tit_filtros = _q_titulos_cliente_gestao(
+        cliente_agro_pk=cliente_agro_pk,
+        cliente_nome=cliente_nome,
+        cliente_codigo=cliente_codigo,
+    )
+    if not _q_fiado_tem_escopo(tit_filtros):
+        return []
     titulo_ids = list(FiadoTituloAgro.objects.filter(tit_filtros).values_list("pk", flat=True)[:2000])
 
     ev_q = Q(tipo=FiadoEventoAgro.Tipo.BAIXA)
