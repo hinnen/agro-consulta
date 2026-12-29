@@ -428,13 +428,9 @@ def buscar(q: str, *, limit: int = 80, inativos: bool = False) -> list[dict]:
         if not partes:
             partes = [termo_txt]
         try:
-            # Começa filtrado (não objects.all()) — JSON icontains no overlay inteiro era lento.
-            ovs = ProdutoGestaoOverlayAgro.objects.filter(
-                cadastro_extras__modelo__icontains=partes[0][:120]
-            )
-            for pl in partes[1:]:
-                ovs = ovs.filter(cadastro_extras__modelo__icontains=pl[:120])
-            pids = list(ovs.values_list("produto_externo_id", flat=True)[:lim])
+            from produtos.cadastro_busca_codigo_util import overlay_pids_por_modelo
+
+            pids = overlay_pids_por_modelo(partes, lim)
             if not pids:
                 return
             _cadastro_pg_append_unicos(

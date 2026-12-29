@@ -580,11 +580,39 @@ def ordenar_tamanhos_delivery(tamanhos: list[dict]) -> list[dict]:
     return sorted(tamanhos, key=lambda t: (not t["ordem"], t["ordem"]))
 
 
+def id_card_delivery(pid: str) -> str:
+    """Número ERP e texto quebrado da mesma ficha viram a chave do overlay. Não grava."""
+    s = str(pid or "").strip()[:64]
+    if not s:
+        return ""
+    from produtos.produto_id_alias_util import chave_overlay_canonica
+
+    return chave_overlay_canonica(s) or s
+
+
 def embalagens_do_card_delivery(pid: str, d: dict) -> list[dict]:
     embs = list(d.get("embalagens") or [])
     if not any(e["produto_id"] == pid for e in embs):
         embs.insert(0, {"produto_id": pid, "rotulo": ""})
     return embs[:6]
+
+
+def embalagens_canonicas_delivery(pid: str, d: dict) -> list[dict]:
+    """Mesma lista do card, com cada tamanho na chave da ficha. Só leitura."""
+    dono = id_card_delivery(pid) or str(pid or "").strip()
+    out: list[dict] = []
+    seen: set[str] = set()
+    for e in embalagens_do_card_delivery(dono, d):
+        if not isinstance(e, dict):
+            continue
+        eid = id_card_delivery(e.get("produto_id") or e.get("id") or "")
+        if not eid or eid in seen:
+            continue
+        seen.add(eid)
+        out.append({**e, "produto_id": eid})
+    if not any(e["produto_id"] == dono for e in out):
+        out.insert(0, {"produto_id": dono, "rotulo": ""})
+    return out[:6]
 
 
 def _comprimir_imagem_base64_delivery(b64: str, mime: str) -> tuple[str, str]:
@@ -853,6 +881,18 @@ def mapa_pais_cards_delivery(cards: list[dict]) -> dict[str, str]:
 
 
 def mapa_pais_overlays_delivery(candidatos, overlays, produtos) -> dict[str, str]:
+    from produtos.produto_id_alias_util import memo_ids_loja, preparar_ids_loja
+
+    candidatos = list(candidatos)
+    with memo_ids_loja():
+        pids = {str(ov.produto_externo_id) for ov, _d in candidatos}
+        for _ov, d in candidatos:
+            pids.update(str(e.get("produto_id") or "").strip() for e in d.get("embalagens") or [])
+        preparar_ids_loja([p for p in pids if p])
+        return _mapa_pais_overlays_delivery(candidatos, overlays, produtos)
+
+
+def _mapa_pais_overlays_delivery(candidatos, overlays, produtos) -> dict[str, str]:
     cards = []
     for ov, d in candidatos:
         pid = str(ov.produto_externo_id)
@@ -863,8 +903,9 @@ def mapa_pais_overlays_delivery(candidatos, overlays, produtos) -> dict[str, str
         marca = (ov.marca or (pg.marca if pg else "") or "").strip()
         if item_teste_vitrine(nome, marca):
             continue
+        pid = id_card_delivery(pid) or pid
         embs = [
-            e for e in embalagens_do_card_delivery(pid, d)
+            e for e in embalagens_canonicas_delivery(pid, d)
             if cadastro_permite_vitrine_delivery(
                 ov=overlays.get(e["produto_id"]), pg=produtos.get(e["produto_id"]),
             )
@@ -878,6 +919,13 @@ def mapa_pais_overlays_delivery(candidatos, overlays, produtos) -> dict[str, str
 
 
 def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict]:
+    from produtos.produto_id_alias_util import memo_ids_loja
+
+    with memo_ids_loja():
+        return _listar_itens_catalogo(incluir_ocultos_estoque=incluir_ocultos_estoque)
+
+
+def _listar_itens_catalogo(*, incluir_ocultos_estoque: bool) -> list[dict]:
     """Produtos com delivery.ativo no overlay; aplica regra de estoque + famílias de embalagem."""
     # Sem teto silencioso: só overlays com bloco delivery (legado permanece filtrado em Python).
     overlays = list(
@@ -915,11 +963,20 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
 
     pids_cand = [str(ov.produto_externo_id) for ov, _ in candidatos]
     pids_all = list({*pids_cand, *emb_ids_extra})
+    from produtos.produto_id_alias_util import preparar_ids_loja
+
+    preparar_ids_loja(pids_all)
     overlays_by_pid = {
         str(ov.produto_externo_id): ov
         for ov, _ in candidatos
     }
     # Overlays dos irmãos que não estão em candidatos
+    from produtos.produto_id_alias_util import produtos_e_overlays_por_ids
+
+    produtos_alias, overlays_alias = produtos_e_overlays_por_ids(
+        pids_all, overlays_prontos=overlays_by_pid
+    )
+    overlays_by_pid.update(overlays_alias)
     missing = [p for p in emb_ids_extra if p not in overlays_by_pid]
     if missing:
         for ov in ProdutoGestaoOverlayAgro.objects.filter(produto_externo_id__in=missing):
@@ -929,6 +986,7 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
         str(p.produto_externo_id): p
         for p in Produto.objects.filter(produto_externo_id__in=pids_all)
     }
+    produtos_pg.update(produtos_alias)
     ativos: list[tuple[ProdutoGestaoOverlayAgro, dict]] = []
     for ov, d in candidatos:
         pid = str(ov.produto_externo_id)
@@ -1023,7 +1081,7 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
         sub3_id = sub3.pk if sub3 else 0
         sub4_id = sub4.pk if sub4 else 0
 
-        emb_raw = embalagens_do_card_delivery(pid, d)
+        emb_raw = embalagens_canonicas_delivery(pid, d)
 
         embalagens: list[dict] = []
         seen_e: set[str] = set()

@@ -65,3 +65,39 @@ class CadastroBuscaPalavrasOverlayIdTests(TestCase):
         found = list(qs_produtos_catalogo_por_ids_externos(qs, ["erp-only-id"]))
         self.assertEqual(len(found), 1)
         self.assertEqual(found[0].pk, p.pk)
+
+
+class OverlayPalavrasIndiceTests(TestCase):
+    def setUp(self):
+        from produtos import cadastro_busca_codigo_util as u
+
+        u._INDICE_TEXTO_OVERLAY.update(chave=None)
+        pk = "racao, specialdog, cachorro adulto"
+        ProdutoGestaoOverlayAgro.objects.create(
+            produto_externo_id="OV-SD",
+            descricao="Ração Specialdog Adulto Gold 15kg",
+            cadastro_extras={
+                "palavras_chave": pk,
+                "busca_palavras_agro": indice_busca_palavras_chave(pk),
+                "modelo": "Gold Performance",
+                "delivery": {"imagem_base64": "x" * 5000},
+            },
+        )
+        ProdutoGestaoOverlayAgro.objects.create(produto_externo_id="OV-OUTRO", descricao="Areia gato 4kg")
+
+    def test_frase_e_tokens_sem_ler_json_por_citacao(self):
+        from produtos.cadastro_busca_codigo_util import overlay_pids_por_palavras_busca
+
+        self.assertEqual(overlay_pids_por_palavras_busca("Ração Specialdog cachorro adulto"), ["OV-SD"])
+        self.assertEqual(overlay_pids_por_palavras_busca("specialdog gold"), ["OV-SD"])
+        self.assertEqual(overlay_pids_por_palavras_busca("specialdog areia"), [])
+
+    def test_indice_atualiza_quando_overlay_muda(self):
+        from produtos.cadastro_busca_codigo_util import overlay_pids_por_modelo, overlay_pids_por_palavras_busca
+
+        self.assertEqual(overlay_pids_por_modelo(["perform"]), ["OV-SD"])
+        self.assertEqual(overlay_pids_por_palavras_busca("sanitaria"), [])
+        ov = ProdutoGestaoOverlayAgro.objects.get(produto_externo_id="OV-OUTRO")
+        ov.cadastro_extras = {"palavras_chave": "sanitaria"}
+        ov.save()
+        self.assertEqual(overlay_pids_por_palavras_busca("sanitaria"), ["OV-OUTRO"])

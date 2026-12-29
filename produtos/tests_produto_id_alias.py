@@ -61,3 +61,19 @@ class ProdutoIdAliasTests(TestCase):
         self.assertEqual(self.overlay.produto_externo_id, "6070")
         self.assertEqual(item.produto_id_externo, "6070")
         self.assertEqual(ItemVendaAgro.objects.count(), 1)
+
+    def test_lote_de_ids_consulta_uma_vez_com_a_mesma_regra(self):
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+
+        from produtos.produto_id_alias_util import memo_ids_loja, preparar_ids_loja
+
+        Produto.objects.create(codigo_interno="D1", nome="Dup 1", produto_externo_id="X1", erp_produto_id="dup")
+        Produto.objects.create(codigo_interno="D2", nome="Dup 2", produto_externo_id="X2", erp_produto_id="dup")
+        esperado = {s: chave_overlay_canonica(s) for s in ("6070", "dup", "X1", "nada")}
+        with memo_ids_loja():
+            preparar_ids_loja(list(esperado))
+            with CaptureQueriesContext(connection) as c:
+                obtido = {s: chave_overlay_canonica(s) for s in esperado}
+        self.assertEqual(obtido, esperado)
+        self.assertEqual(len(c.captured_queries), 0)

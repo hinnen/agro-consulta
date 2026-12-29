@@ -402,50 +402,6 @@ def qs_produtos_catalogo_por_ids_externos(qs, pids: list[str]):
     return qs.filter(q_obj)
 
 
-def _q_overlay_palavras_busca(termo_txt: str) -> Q:
-    """OR: frase no índice OU todos os tokens no índice/palavras (não exige frase literal)."""
-    from integracoes.texto import normalizar
-    from produtos.medicamento_vet_taxonomia import BUSCA_PALAVRAS_AGRO_CAMPO
-
-    frase_n = normalizar(termo_txt)[:200]
-    compact = re.sub(r"\s+", "", frase_n)
-    idx = f"cadastro_extras__{BUSCA_PALAVRAS_AGRO_CAMPO}__icontains"
-    partes = tokens_termo_busca_cadastro(termo_txt) or [termo_txt]
-
-    def _campo_palavras(pl: str) -> Q:
-        q = q_campos_texto_token_busca(
-            "cadastro_extras__palavras_chave",
-            "descricao",
-            f"cadastro_extras__{BUSCA_PALAVRAS_AGRO_CAMPO}",
-            token=pl,
-        )
-        for vn in variantes_token_busca_apelido(pl):
-            q |= q_campos_texto_token_busca(
-                "cadastro_extras__palavras_chave",
-                "descricao",
-                f"cadastro_extras__{BUSCA_PALAVRAS_AGRO_CAMPO}",
-                token=vn,
-            )
-        return q
-
-    fr = termo_txt[:200]
-    match_frase = (
-        Q(cadastro_extras__palavras_chave__icontains=fr)
-        | Q(cadastro_extras__palavras_chave__icontains=frase_n)
-        | Q(**{idx: frase_n})
-        | Q(descricao__icontains=fr)
-        | Q(descricao__icontains=frase_n)
-    )
-    if compact and compact != frase_n:
-        match_frase |= Q(**{idx: compact}) | Q(cadastro_extras__palavras_chave__icontains=compact)
-
-    match_tokens = Q()
-    for pl in partes:
-        match_tokens &= _campo_palavras(pl)
-
-    return match_frase | match_tokens
-
-
 def overlay_pids_union_por_tokens_apelido(termo: str, limit: int = 80) -> list[str]:
     """
     União de overlays por token (ex. «oleo 2tempo»): apelido num token + nome no outro.
@@ -476,88 +432,138 @@ def overlay_pids_union_por_tokens_apelido(termo: str, limit: int = 80) -> list[s
     return out
 
 
-def overlay_pids_por_palavras_busca(termo: str, limit: int = 80) -> list[str]:
-    """Produtos cujo overlay tem apelido em palavras-chave (Postgres JSON + descrição)."""
-    import logging
+_INDICE_TEXTO_OVERLAY: dict[str, Any] = {"chave": None, "ate": 0.0, "linhas": []}
+_INDICE_TEXTO_OVERLAY_TTL = 60.0
 
-    from django.db import connection
 
+def _indice_texto_overlay() -> list[tuple[str, str, str, str, str]]:
+    """(pid, palavras_chave, busca_palavras_agro, descricao, modelo) de todos os overlays.
+
+    Filtrar ``cadastro_extras->>…`` no SQL descompacta o JSON inteiro (com a foto do
+    Delivery) a cada citação — a busca de frase longa citava 73 vezes e levava segundos.
+    Aqui o JSON é lido uma vez por chave e reaproveitado até o overlay mudar (ou 60 s,
+    para gravações via ``.update()`` que não mexem em ``atualizado_em``).
+    """
+    import time
+
+    from django.db.models import Count, Max
+    from django.db.models.fields.json import KT
+
+    from produtos.medicamento_vet_taxonomia import BUSCA_PALAVRAS_AGRO_CAMPO
     from produtos.models import ProdutoGestaoOverlayAgro
 
-    logger = logging.getLogger(__name__)
+    agg = ProdutoGestaoOverlayAgro.objects.aggregate(n=Count("pk"), m=Max("atualizado_em"), mx=Max("pk"))
+    chave = (agg["n"], agg["m"], agg["mx"])
+    agora = time.monotonic()
+    ind = _INDICE_TEXTO_OVERLAY
+    if ind["chave"] == chave and agora < ind["ate"]:
+        return ind["linhas"]
+    linhas = [
+        (str(pid or "").strip(), pal or "", idx or "", desc or "", mod or "")
+        for pid, pal, idx, desc, mod in ProdutoGestaoOverlayAgro.objects.order_by("pk")
+        .annotate(
+            _pal=KT("cadastro_extras__palavras_chave"),
+            _idx=KT(f"cadastro_extras__{BUSCA_PALAVRAS_AGRO_CAMPO}"),
+            _mod=KT("cadastro_extras__modelo"),
+        )
+        .values_list("produto_externo_id", "_pal", "_idx", "descricao", "_mod")
+    ]
+    ind.update(chave=chave, ate=agora + _INDICE_TEXTO_OVERLAY_TTL, linhas=linhas)
+    return linhas
+
+
+def _contem_ci(valor: str, lit: str) -> bool:
+    return bool(valor) and lit.upper() in valor.upper()
+
+
+def _rx_like_ci(padrao: str) -> re.Pattern:
+    """``ILIKE`` do Postgres (``%`` e ``_`` curingas)."""
+    rx = "".join(".*" if ch == "%" else "." if ch == "_" else re.escape(ch) for ch in padrao)
+    return re.compile(rx, re.IGNORECASE | re.DOTALL)
+
+
+def _testes_token(token: str) -> tuple[re.Pattern | None, tuple[str, ...]]:
+    """Mesma regra de ``q_campos_texto_token_busca``: iregex sem acento ou literal/sinônimo."""
+    token = str(token or "").strip()
+    if not token:
+        return None, ()
+    pat = padrao_iregex_busca_texto_pt(token)
+    rx = re.compile(pat, re.IGNORECASE) if pat else None
+    return rx, tuple(lit.upper() for lit in literais_icontains_busca_token(token) if lit)
+
+
+def _casa_testes(campos: tuple[str, ...], campos_up: tuple[str, ...], testes) -> bool:
+    rx, lits = testes
+    if rx is not None and any(v and rx.search(v) for v in campos):
+        return True
+    return any(lit in v for lit in lits for v in campos_up)
+
+
+def overlay_pids_por_palavras_busca(termo: str, limit: int = 80) -> list[str]:
+    """Produtos cujo overlay tem apelido em palavras-chave (JSON do overlay + descrição)."""
+    from integracoes.texto import normalizar
+
     termo_txt = str(termo or "").strip()
     if not termo_txt:
         return []
     lim = max(1, min(int(limit or 80), 200))
+    linhas = _indice_texto_overlay()
 
-    try:
-        pids = [
-            str(x).strip()
-            for x in ProdutoGestaoOverlayAgro.objects.filter(_q_overlay_palavras_busca(termo_txt))
-            .values_list("produto_externo_id", flat=True)[:lim]
-            if x
-        ]
-        if pids:
-            return pids
-    except Exception:
-        logger.warning("overlay_pids_por_palavras_busca ORM", exc_info=True)
+    frase_n = normalizar(termo_txt)[:200]
+    compact = re.sub(r"\s+", "", frase_n)
+    partes = tokens_termo_busca_cadastro(termo_txt) or [termo_txt]
+    fr = termo_txt[:200]
+    fr_up, frase_up, compact_up = fr.upper(), frase_n.upper(), compact.upper()
+    usa_compact = bool(compact) and compact != frase_n
+    testes_partes = [
+        [_testes_token(v) for v in (pl, *variantes_token_busca_apelido(pl))] for pl in partes
+    ]
 
-    if connection.vendor != "postgresql":
-        return []
+    def _casa(pal: str, idx: str, desc: str) -> bool:
+        pu, iu, du = pal.upper(), idx.upper(), desc.upper()
+        if fr_up in pu or frase_up in pu or frase_up in iu or fr_up in du or frase_up in du:
+            return True
+        if usa_compact and (compact_up in iu or compact_up in pu):
+            return True
+        campos, campos_up = (pal, desc, idx), (pu, du, iu)
+        return all(any(_casa_testes(campos, campos_up, t) for t in tp) for tp in testes_partes)
 
-    try:
-        from integracoes.texto import normalizar
-        from produtos.medicamento_vet_taxonomia import BUSCA_PALAVRAS_AGRO_CAMPO
+    pids = [pid for pid, pal, idx, desc, _m in linhas if pid and _casa(pal, idx, desc)][:lim]
+    if pids:
+        return pids
 
-        tbl = ProdutoGestaoOverlayAgro._meta.db_table
-        frase_n = normalizar(termo_txt)[:200]
-        compact = re.sub(r"\s+", "", frase_n)
-        partes = tokens_termo_busca_cadastro(termo_txt) or [termo_txt]
-        fr = f"%{termo_txt[:200]}%"
-        fn = f"%{frase_n}%"
-        fc = f"%{compact}%" if compact else fn
-        pal = "COALESCE(cadastro_extras->>'palavras_chave','')"
-        idx = f"COALESCE(cadastro_extras->>'{BUSCA_PALAVRAS_AGRO_CAMPO}','')"
-        desc = "COALESCE(descricao,'')"
-        match_frase = (
-            f"({pal} ILIKE %s OR {pal} ILIKE %s OR {idx} ILIKE %s OR {desc} ILIKE %s OR {desc} ILIKE %s "
-            f"OR {idx} ILIKE %s OR {pal} ILIKE %s)"
+    # Segunda chance com ILIKE simples (forma digitada e variantes), como o SQL antigo.
+    fn = f"%{frase_n}%"
+    pad_frase = [_rx_like_ci(p) for p in (f"%{fr}%", fn, f"%{compact}%" if compact else fn)]
+    pad_tok: list[list[re.Pattern]] = []
+    for pl in partes:
+        vars_tok: list[str] = [f"%{pl[:200]}%"] if pl else []
+        for vn in variantes_token_busca_apelido(pl):
+            if f"%{vn}%" not in vars_tok[1:]:
+                vars_tok.append(f"%{vn}%")
+        pad_tok.append([_rx_like_ci(p) for p in vars_tok])
+
+    def _casa_like(pal: str, idx: str, desc: str) -> bool:
+        campos = (pal, idx, desc)
+        if any(rx.fullmatch(v) for rx in pad_frase for v in campos):
+            return True
+        return bool(pad_tok) and all(
+            any(rx.fullmatch(v) for rx in vars_tok for v in campos) for vars_tok in pad_tok
         )
-        params_frase = [fr, fn, fn, fr, fn, fc, fc]
-        token_clauses: list[str] = []
-        token_params: list[object] = []
-        for pl in partes:
-            vars_tok: list[str] = []
-            seen_v: set[str] = set()
-            if pl:
-                vars_tok.append(f"%{pl[:200]}%")
-            for vn in variantes_token_busca_apelido(pl):
-                pvn = f"%{vn}%"
-                if pvn not in seen_v:
-                    seen_v.add(pvn)
-                    vars_tok.append(pvn)
-            or_bits: list[str] = []
-            for _ in vars_tok:
-                or_bits.append(
-                    f"({pal} ILIKE %s OR {idx} ILIKE %s OR {desc} ILIKE %s)"
-                )
-            token_clauses.append("(" + " OR ".join(or_bits) + ")")
-            for pvn in vars_tok:
-                token_params.extend([pvn, pvn, pvn])
-        where = f"({match_frase})"
-        if token_clauses:
-            where += " OR (" + " AND ".join(token_clauses) + ")"
-        sql = f"SELECT produto_externo_id FROM {tbl} WHERE {where} LIMIT %s"
-        with connection.cursor() as cur:
-            cur.execute(sql, [*params_frase, *token_params, lim])
-            return [
-                str(r[0]).strip()
-                for r in cur.fetchall()
-                if r and r[0]
-            ]
-    except Exception:
-        logger.warning("overlay_pids_por_palavras_busca SQL", exc_info=True)
-    return []
+
+    return [pid for pid, pal, idx, desc, _m in linhas if pid and _casa_like(pal, idx, desc)][:lim]
+
+
+def overlay_pids_por_modelo(partes: list[str], limit: int = 80) -> list[str]:
+    """Overlays cujo ``cadastro_extras.modelo`` contém todas as partes (sem caixa)."""
+    partes = [str(p)[:120] for p in partes if str(p or "")]
+    if not partes:
+        return []
+    lim = max(1, int(limit or 80))
+    return [
+        pid for pid, _p, _i, _d, mod in _indice_texto_overlay()
+        if pid and all(_contem_ci(mod, p) for p in partes)
+    ][:lim]
 
 
 def tokens_termo_busca_cadastro(termo: str) -> list[str]:
