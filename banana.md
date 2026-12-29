@@ -1794,7 +1794,11 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 **Medida local, 4.000 fichas com foto de 131 KB, 1 processo:** Lista loja 26,9 s, corte `35ea2a4c` 0,62 s, corte novo 0,31 s. Digitação «specialdog»: loja 3,0 s, corte 1,0 s, corte novo 0,68 s. Chamada leve enquanto a Lista roda: loja 27 s, corte 0,62 s, corte novo 0,32 s. Vincular e desvincular tamanho atualizou o mapa na hora.
 
-**Corte novo:** `1773f4bec56bc824e3199b999eec48303dcf1326` · base `35ea2a4c` · árvore `df991df4` · VERSION 27.26.337. Volta `28440f16` com a árvore exata da loja `2eb45c72` (VERSION 27.26.335). O commit novo faz o caixa baixar o JS de novo. Script confere que `producao` ainda é `2eb45c72` e só envia o SHA conferido. Prova em repositório local: envio e volta. `origin/producao` continua `2eb45c72`. Não enviado.
+**Corte anterior, reprovado:** `1773f4be` e a volta `28440f16` só existiam nesta máquina. Em outra máquina o script parava com «corte conferido ausente».
+
+**Corte novo:** `1a81ccdc3526cca44a654760ed7e281ccb30a39b` · base `35ea2a4c` · árvore `5be92109` · VERSION 27.26.338. Volta `c93c8cb124602425d1713e62d697a4e103ff6fa5` com a árvore exata da loja `2eb45c72` (VERSION 27.26.335). A busca do código do fornecedor fica na memória e não abre a foto a cada letra. Bundle `corte-loja-2912.bundle`. Script confere SHA e árvore e só envia o SHA conferido. `origin/producao` continua `2eb45c72`. Não enviado.
+
+**Medida nova, 4.000 fichas, foto de 131 KB, 1 worker:** Lista quente 38 ms. Digitação «specialdog» (lista e sugestão juntas) mediana 82 ms. Chamada leve no meio: mediana 43 ms, pior 84 ms. A primeira busca fria ficou em 1,2 s. Loja na mesma hora: Lista cerca de 2,9 s e chamada leve cerca de 5,4 s.
 
 ### 🟡 SÓ NO TESTE — **29/12** · PDV palavra-chave e gm37
 

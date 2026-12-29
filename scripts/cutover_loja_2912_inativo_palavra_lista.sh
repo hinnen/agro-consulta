@@ -2,11 +2,13 @@
 # Corte 29/12: 35ea2a4c + inativo + palavra-chave/gm37 + Lista sem abrir a foto.
 # A loja está em 2eb45c72. A volta devolve a árvore exata da loja.
 # O commit do caixa muda, então o navegador baixa o JS de novo. VERSION da volta fica 27.26.335.
+# Os commits do corte e da volta vêm do bundle. Sem o bundle, outra máquina não acha o SHA.
 #
 #   bash scripts/cutover_loja_2912_inativo_palavra_lista.sh Conferir
 #   bash scripts/cutover_loja_2912_inativo_palavra_lista.sh Enviar
 #   bash scripts/cutover_loja_2912_inativo_palavra_lista.sh Voltar
 #
+# Bundle: AGRO_CORTE_BUNDLE, ou corte-loja-2912.bundle na raiz, ou scripts/corte-loja-2912.bundle.
 # Enviar e Voltar exigem, na mesma chamada:
 #   AGRO_CONFIRMA=ENVIAR-LOJA-2912B   (Voltar: VOLTAR-LOJA-2912B)
 #   AGRO_LOJA_FRASE com "pode subir" / "pode ir para producao" / equivalente
@@ -23,11 +25,13 @@ REMOTE="${AGRO_GIT_REMOTE:-origin}"
 LOJA="2eb45c723321c5f2b76f820544bc746459710848"
 BASE_CORTE="35ea2a4c2e70ac3976a1db6442e43f10ba15a54d"
 PATCH="$ROOT/scripts/corte_loja_2912_inativo_palavra_lista.patch"
-ARVORE_CORTE="df991df474d122e244bfa13ee7b2d52597955919"
+ARVORE_CORTE="5be921093f52ac3afc249b34cdd71b135dc24727"
 ARVORE_LOJA="2875eea2178704179c15127c1e820d637e1291b2"
-CORTE_ESPERADO="1773f4bec56bc824e3199b999eec48303dcf1326"
-VOLTA_ESPERADA="28440f160c063b11cf7fa2deec1a3b678285d6f0"
-VER="27.26.337"
+CORTE_ESPERADO="1a81ccdc3526cca44a654760ed7e281ccb30a39b"
+VOLTA_ESPERADA="c93c8cb124602425d1713e62d697a4e103ff6fa5"
+VER="27.26.338"
+REF_CORTE="refs/cortes/loja-2912-corte"
+REF_VOLTA="refs/cortes/loja-2912-volta"
 SENHA_OK="99738595"
 DATA_CORTE="2026-12-29T12:00:00-03:00"
 DATA_VOLTA="2026-12-29T12:05:00-03:00"
@@ -42,8 +46,35 @@ pedir_autorizacao() {
     || falha "falta a frase de autorização"
 }
 
+achar_bundle() {
+  local c
+  for c in "${AGRO_CORTE_BUNDLE:-}" "$ROOT/corte-loja-2912.bundle" "$ROOT/scripts/corte-loja-2912.bundle"; do
+    if [[ -n "$c" && -f "$c" ]]; then
+      echo "$c"
+      return 0
+    fi
+  done
+  return 1
+}
+
+importar_bundle() {
+  if git cat-file -e "${CORTE_ESPERADO}^{commit}" 2>/dev/null && git cat-file -e "${VOLTA_ESPERADA}^{commit}" 2>/dev/null; then
+    return 0
+  fi
+  local bundle
+  bundle="$(achar_bundle)" || falha "corte conferido ausente e bundle não encontrado"
+  git bundle verify "$bundle" >/dev/null || falha "bundle inválido"
+  git fetch "$bundle" "${REF_CORTE}:${REF_CORTE}" "${REF_VOLTA}:${REF_VOLTA}" || falha "não importou o bundle"
+  git cat-file -e "${CORTE_ESPERADO}^{commit}" || falha "corte conferido $CORTE_ESPERADO ausente depois do bundle"
+  git cat-file -e "${VOLTA_ESPERADA}^{commit}" || falha "volta conferida $VOLTA_ESPERADA ausente depois do bundle"
+  [[ "$(git rev-parse "$REF_CORTE")" == "$CORTE_ESPERADO" ]] || falha "bundle não traz o corte conferido"
+  [[ "$(git rev-parse "$REF_VOLTA")" == "$VOLTA_ESPERADA" ]] || falha "bundle não traz a volta conferida"
+  echo "bundle importado"
+}
+
 recriar() {
   # Não recria commit: assinatura mudaria o SHA. Só aceita o SHA já conferido.
+  importar_bundle
   git cat-file -e "${CORTE_ESPERADO}^{commit}" || falha "corte conferido $CORTE_ESPERADO ausente"
   git cat-file -e "${VOLTA_ESPERADA}^{commit}" || falha "volta conferida $VOLTA_ESPERADA ausente"
   CORTE="$CORTE_ESPERADO"
