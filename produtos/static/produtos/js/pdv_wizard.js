@@ -1671,10 +1671,17 @@
                         || pickProductForQuery(srv.produtos, rowCode, { preferProduto: produto });
                 }
             }
-            var merged = picked ? mergeProductRowForAdd(produto, picked) : produto;
+            /* Servidor respondeu e não devolveu o código: o cache velho não recoloca inativo.
+               Item que já está no carrinho não é mexido. Sem rede, o catch abaixo segura. */
+            if (!picked) {
+                if (srv.aviso) tirarProdutoInativoDoCatalogoLocal(produto);
+                return failMsg(
+                    srv.aviso || 'Não foi possível adicionar este produto. Pressione F5 e busque de novo.'
+                );
+            }
+            var merged = mergeProductRowForAdd(produto, picked);
             if (tryAdd(merged)) return finishOk();
-            if (picked && picked !== merged && tryAdd(picked)) return finishOk();
-            if (explicitPick && tryAdd(produto)) return finishOk();
+            if (picked !== merged && tryAdd(picked)) return finishOk();
             return failMsg(
                 'Não foi possível adicionar este produto. Pressione F5 e busque de novo.'
             );
@@ -2433,6 +2440,18 @@
             list: scored,
             message: scored.length ? '' : 'Nenhum produto no cache para este termo.'
         };
+    }
+
+    function tirarProdutoInativoDoCatalogoLocal(produto) {
+        var id = String(resolveProdutoId(produto) || '');
+        if (!id || !wizardProductCatalog.length) return;
+        var antes = wizardProductCatalog.length;
+        wizardProductCatalog = wizardProductCatalog.filter(function (p) {
+            return String(resolveProdutoId(p) || '') !== id;
+        });
+        if (wizardProductCatalog.length === antes) return;
+        catalogReady = wizardProductCatalog.length > 0;
+        salvarWizardCatalogSharedCache({ produtos: wizardProductCatalog });
     }
 
     function fetchWizardServerSearch(query) {
@@ -12852,6 +12871,11 @@
                 if (seq !== filterSeq) return;
                 if (!payload || !Array.isArray(payload.remote)) return;
                 productSearchAwaitingServer = false;
+                if (payload.aviso && !(payload.remote || []).length) {
+                    (payload.localList || []).forEach(function (p) {
+                        if (productMatchesQueryExact(p, query)) tirarProdutoInativoDoCatalogoLocal(p);
+                    });
+                }
                 var remote = payload.remote;
                 // Ordem do cache local; servidor atualiza preço / grupos no mesmo id.
                 // Código (GM…): se o servidor respondeu a lista inteira, o que só está
