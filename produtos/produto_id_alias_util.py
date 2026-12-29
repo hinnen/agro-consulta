@@ -5,6 +5,10 @@ produto como se fosse outro cadastro.
 """
 from __future__ import annotations
 
+import threading
+from contextlib import contextmanager
+from functools import wraps
+
 from django.db.models import Q
 
 from produtos.cadastro_planilha_util import _id_produto_planilha_valido
@@ -15,18 +19,72 @@ def _limpo(pid: str) -> str:
     return str(pid or "").strip()[:64]
 
 
+_memo = threading.local()
+
+
+@contextmanager
+def memo_ids_loja():
+    """Dentro do bloco, cada ID consulta o banco no máximo uma vez (listas com centenas de cards)."""
+    if getattr(_memo, "mapa", None) is not None:
+        yield
+        return
+    _memo.mapa = {}
+    try:
+        yield
+    finally:
+        _memo.mapa = None
+
+
+def com_memo_ids_loja(fn):
+    @wraps(fn)
+    def _envolto(*args, **kwargs):
+        with memo_ids_loja():
+            return fn(*args, **kwargs)
+
+    return _envolto
+
+
+def preparar_ids_loja(pids) -> None:
+    """Resolve em uma consulta os IDs ainda não vistos, com a mesma regra de ``produto_por_id_loja``."""
+    mapa = getattr(_memo, "mapa", None)
+    if mapa is None:
+        return
+    novos = list({_limpo(x) for x in pids if _limpo(x)} - set(mapa))
+    if not novos:
+        return
+    por_ext: dict[str, Produto] = {}
+    por_erp: dict[str, list[Produto]] = {}
+    achados_q = Produto.objects.filter(Q(produto_externo_id__in=novos) | Q(erp_produto_id__in=novos))
+    for p in sorted(achados_q, key=lambda x: x.pk or 0):
+        ext = p.produto_externo_id or ""
+        if ext in novos and ext not in por_ext:
+            por_ext[ext] = p
+        erp = p.erp_produto_id or ""
+        if erp in novos:
+            por_erp.setdefault(erp, []).append(p)
+    for s in novos:
+        p = por_ext.get(s)
+        if p is None:
+            achados = por_erp.get(s) or []
+            p = achados[0] if len(achados) == 1 else None
+        mapa[s] = p
+
+
 def produto_por_id_loja(pid: str) -> Produto | None:
     """Acha a ficha pela chave gravada ou pelo ID ERP, se esse ID for de um só produto."""
     s = _limpo(pid)
     if not s:
         return None
+    mapa = getattr(_memo, "mapa", None)
+    if mapa is not None and s in mapa:
+        return mapa[s]
     p = Produto.objects.filter(produto_externo_id=s).first()
-    if p is not None:
-        return p
-    achados = list(Produto.objects.filter(erp_produto_id=s).order_by("pk")[:2])
-    if len(achados) == 1:
-        return achados[0]
-    return None
+    if p is None:
+        achados = list(Produto.objects.filter(erp_produto_id=s).order_by("pk")[:2])
+        p = achados[0] if len(achados) == 1 else None
+    if mapa is not None:
+        mapa[s] = p
+    return p
 
 
 def chave_overlay_canonica(pid: str) -> str:
@@ -59,8 +117,16 @@ def id_gravado_invalido(pid: str) -> bool:
     return bool(s) and not _id_produto_planilha_valido(s)
 
 
-def produtos_e_overlays_por_ids(pids: list[str]) -> tuple[dict[str, Produto], dict[str, ProdutoGestaoOverlayAgro]]:
-    """Indexa ficha e overlay também pelo ID ERP, sem criar cadastro novo."""
+def produtos_e_overlays_por_ids(
+    pids: list[str],
+    *,
+    com_overlays: bool = True,
+    overlays_prontos: dict[str, ProdutoGestaoOverlayAgro] | None = None,
+) -> tuple[dict[str, Produto], dict[str, ProdutoGestaoOverlayAgro]]:
+    """Indexa ficha e overlay também pelo ID ERP, sem criar cadastro novo.
+
+    ``overlays_prontos`` evita reler do banco o overlay (com foto) que a tela já carregou.
+    """
     pedidos = [_limpo(x) for x in pids if _limpo(x)]
     produtos: dict[str, Produto] = {}
     overlays: dict[str, ProdutoGestaoOverlayAgro] = {}
@@ -87,8 +153,13 @@ def produtos_e_overlays_por_ids(pids: list[str]) -> tuple[dict[str, Produto], di
         pe = _limpo(p.produto_externo_id or "")
         if pe:
             chaves.add(pe)
-    for ov in ProdutoGestaoOverlayAgro.objects.filter(produto_externo_id__in=chaves):
-        overlays[_limpo(ov.produto_externo_id)] = ov
+    for chave, ov in (overlays_prontos or {}).items():
+        if _limpo(chave) in chaves:
+            overlays[_limpo(chave)] = ov
+    faltam = chaves - set(overlays) if com_overlays else set()
+    if faltam:
+        for ov in ProdutoGestaoOverlayAgro.objects.filter(produto_externo_id__in=faltam):
+            overlays[_limpo(ov.produto_externo_id)] = ov
 
     for pedido in pedidos:
         p = produtos.get(pedido)

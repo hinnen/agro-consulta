@@ -21,6 +21,7 @@ from produtos.catalogo_delivery_util import (
 )
 from produtos.estoque_saldo_agro_util import mapa_saldos_operacionais_agro
 from produtos.models import CatalogoDeliveryCategoria, Produto, ProdutoGestaoOverlayAgro
+from produtos.produto_id_alias_util import com_memo_ids_loja, preparar_ids_loja
 
 
 def _pid(raw: Any) -> str:
@@ -233,7 +234,7 @@ def _carregar_produtos(pids: list[str]) -> dict[str, Produto]:
         return {}
     from produtos.produto_id_alias_util import produtos_e_overlays_por_ids
 
-    produtos, _overlays = produtos_e_overlays_por_ids(pids)
+    produtos, _overlays = produtos_e_overlays_por_ids(pids, com_overlays=False)
     return produtos
 
 
@@ -254,6 +255,7 @@ def _pais_com_apelidos(pais: dict[str, str]) -> dict[str, str]:
     """A busca chega com o número ERP; o mapa do card usa a chave da ficha."""
     from produtos.produto_id_alias_util import aliases_do_produto
 
+    preparar_ids_loja(pais)
     out = dict(pais)
     for filho, pai in pais.items():
         for alias in aliases_do_produto(filho):
@@ -261,6 +263,7 @@ def _pais_com_apelidos(pais: dict[str, str]) -> dict[str, str]:
     return out
 
 
+@com_memo_ids_loja
 def listar_lista_delivery(
     *,
     q: str = "",
@@ -295,6 +298,7 @@ def listar_lista_delivery(
             )
             rows = chunk_rows
         pids = [_pid(r.get("id")) for r in rows if _pid(r.get("id"))]
+        preparar_ids_loja(pids)
         ovs = _carregar_overlays(pids)
         produtos = _carregar_produtos(pids)
         vistos_ov = set()

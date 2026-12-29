@@ -94,6 +94,10 @@ class ListaDeliveryListarTests(SimpleTestCase):
         self.addCleanup(self._alias.stop)
         self.addCleanup(self._alias_cat.stop)
         self.addCleanup(self._aliases.stop)
+        for alvo in ("produtos.lista_delivery_util.preparar_ids_loja", "produtos.produto_id_alias_util.preparar_ids_loja"):
+            prep = patch(alvo)
+            prep.start()
+            self.addCleanup(prep.stop)
 
     def test_busca_usa_motor_gestao(self):
         from produtos import lista_delivery_util as u

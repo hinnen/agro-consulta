@@ -881,6 +881,18 @@ def mapa_pais_cards_delivery(cards: list[dict]) -> dict[str, str]:
 
 
 def mapa_pais_overlays_delivery(candidatos, overlays, produtos) -> dict[str, str]:
+    from produtos.produto_id_alias_util import memo_ids_loja, preparar_ids_loja
+
+    candidatos = list(candidatos)
+    with memo_ids_loja():
+        pids = {str(ov.produto_externo_id) for ov, _d in candidatos}
+        for _ov, d in candidatos:
+            pids.update(str(e.get("produto_id") or "").strip() for e in d.get("embalagens") or [])
+        preparar_ids_loja([p for p in pids if p])
+        return _mapa_pais_overlays_delivery(candidatos, overlays, produtos)
+
+
+def _mapa_pais_overlays_delivery(candidatos, overlays, produtos) -> dict[str, str]:
     cards = []
     for ov, d in candidatos:
         pid = str(ov.produto_externo_id)
@@ -907,6 +919,13 @@ def mapa_pais_overlays_delivery(candidatos, overlays, produtos) -> dict[str, str
 
 
 def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict]:
+    from produtos.produto_id_alias_util import memo_ids_loja
+
+    with memo_ids_loja():
+        return _listar_itens_catalogo(incluir_ocultos_estoque=incluir_ocultos_estoque)
+
+
+def _listar_itens_catalogo(*, incluir_ocultos_estoque: bool) -> list[dict]:
     """Produtos com delivery.ativo no overlay; aplica regra de estoque + famílias de embalagem."""
     # Sem teto silencioso: só overlays com bloco delivery (legado permanece filtrado em Python).
     overlays = list(
@@ -944,6 +963,9 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
 
     pids_cand = [str(ov.produto_externo_id) for ov, _ in candidatos]
     pids_all = list({*pids_cand, *emb_ids_extra})
+    from produtos.produto_id_alias_util import preparar_ids_loja
+
+    preparar_ids_loja(pids_all)
     overlays_by_pid = {
         str(ov.produto_externo_id): ov
         for ov, _ in candidatos
@@ -951,7 +973,9 @@ def listar_itens_catalogo(*, incluir_ocultos_estoque: bool = False) -> list[dict
     # Overlays dos irmãos que não estão em candidatos
     from produtos.produto_id_alias_util import produtos_e_overlays_por_ids
 
-    produtos_alias, overlays_alias = produtos_e_overlays_por_ids(pids_all)
+    produtos_alias, overlays_alias = produtos_e_overlays_por_ids(
+        pids_all, overlays_prontos=overlays_by_pid
+    )
     overlays_by_pid.update(overlays_alias)
     missing = [p for p in emb_ids_extra if p not in overlays_by_pid]
     if missing:
