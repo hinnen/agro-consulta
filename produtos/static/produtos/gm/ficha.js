@@ -57,7 +57,7 @@ function detail(root,p,initial,back,add){
    index=i;const e=list[i],p=cents(e.preco),ctrl=$('[data-control]');
    root.querySelectorAll('.choice').forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)));
    let mode=e.granel?'g':'un', result;
-   ctrl.innerHTML=(e.granel?'<div class="rowgm"><button type="button" class="mode">Por peso</button><button type="button" class="mode">Por valor</button></div>':'')+'<div class="rowgm qty"><span></span><div class="step"><button type="button" aria-label="Diminuir">−</button><input inputmode="decimal" maxlength="9"><button type="button" aria-label="Aumentar">+</button></div></div><small aria-live="polite"></small>';
+   ctrl.innerHTML=(e.granel&&e.por_valor?'<div class="rowgm"><button type="button" class="mode">Por peso</button><button type="button" class="mode">Por valor</button></div>':'')+'<div class="rowgm qty"><span></span><div class="step"><button type="button" aria-label="Diminuir">−</button><input inputmode="decimal" maxlength="9"><button type="button" aria-label="Aumentar">+</button></div></div><small aria-live="polite"></small>';
    const input=ctrl.querySelector('input'),msg=ctrl.querySelector('small'),buttons=ctrl.querySelectorAll('.step button');
    function update(){
      const s=input.value.trim().replace(',','.');
@@ -70,7 +70,6 @@ function detail(root,p,initial,back,add){
    }
    function set(n){input.value=mode==='brl'?(n/100).toFixed(2).replace('.',','):String(n);update()}
    function reset(m){
-     if(e.granel&&e.por_valor===false){ctrl.querySelectorAll('.mode')[1].disabled=true;}
      mode=m;ctrl.querySelectorAll('.mode').forEach((b,j)=>{b.setAttribute('aria-pressed',String(j===Number(m==='brl')));b.onclick=()=>reset(j?'brl':'g')});
      input.setAttribute('aria-label',ctrl.querySelector('.qty span').textContent=m==='brl'?'Valor (R$)':m==='g'?'Peso (g)':'Quantidade');
      set(m==='brl'?p:m==='g'?1000:1);
