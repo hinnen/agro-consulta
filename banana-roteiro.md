@@ -1,6 +1,6 @@
 # BANANA ROTEIRO — ler isto **antes** do `banana.md`
 
-**🟡 Só no teste (29/12):** fiado junta o mesmo cadastro mesmo com o número do cartão no nome. Venda nova não grava o cartão no nome. Sem migrate. Loja não mudou. Ver CHECKPOINT.
+**🟢 Pronto para produção (29/12):** corte do fiado `b79caa0b` (v27.26.342) sobre a loja `74fc9a70`. Volta `a41441e3`. Kit `internal/corte-loja-2912-fiado/`. Sem migrate. Loja ainda não mudou: falta frase e senha. Ver CHECKPOINT.
 
 **✅ NO AR (29/12 · v27.26.339 · inativo, busca, digitação e vitrine):** loja em `bcebf0a5`, Render Live às 14:39:07 (São Paulo), deploy `dep-dcpv02jbc2fs73ag2ehg`. Sem migração nova («No migrations to apply»). `/healthz` 200, PDV v27.26.339, catálogo com preço e foto. Volta `2d974c65` (árvore de `2eb45c72`) pronta, não usada. Ver CHECKPOINT.
 

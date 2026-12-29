@@ -1762,9 +1762,13 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 🟡 SÓ NO TESTE — **29/12** · fiado do mesmo cliente com dois nomes (`FIADO-CARTAO-NOME`)
+### 🟢 PRONTO PARA PRODUÇÃO — **29/12** · fiado do mesmo cliente com dois nomes (`FIADO-CARTAO-NOME`)
 
-O PDV mostrava o número do cartão junto do nome e gravava isso na venda e no título. A Gestão separava «005 Antonio Chagas» e «005 Antonio Chagas · 00009». O 12769 (R$ 138, vencido) continua em aberto. Leitura passa a juntar pelo cadastro; o cartão deste cliente também junta. Nome com outro número não junta. Limite fica um só. Venda nova grava o nome do cadastro, sem o cartão. Não reescreve nome já gravado. Sem migrate. Teste local 4/4. Loja não mudou.
+O PDV mostrava o número do cartão junto do nome e gravava isso na venda e no título. A Gestão separava «005 Antonio Chagas» e «005 Antonio Chagas · 00009». Leitura junta pelo cadastro. Venda nova grava o nome do cadastro, sem o cartão. A baixa pelo PDV usa o cadastro e os títulos da cobrança. Sem migrate.
+
+**Prova local (29/12):** lista com um Antonio (2 títulos, R$ 363) e o homônimo separado (R$ 50). Baixa de um título, parcial de R$ 50 e quitação do resto. Homônimo ficou. Recibos 138, 50 e 175. Testes 4/4 na `teste` e na árvore do corte.
+
+**Corte:** `b79caa0b` (v27.26.342) sobre a loja `74fc9a70`. Volta `a41441e3` com a árvore da loja. Kit `internal/corte-loja-2912-fiado/` (`enviar.sh` Conferir, Enviar, Voltar). **Não enviado.** Falta frase e senha. Não reescreve nome já gravado na loja.
 
 ### ✅ NO AR — **29/12** · **v27.26.341** · corte `74fc9a70` · busca sem piscar e custo certo na lista (`BUSCA-SEM-PISCAR`)
 
