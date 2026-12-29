@@ -1,6 +1,6 @@
 # BANANA ROTEIRO — ler isto **antes** do `banana.md`
 
-**🟡 SÓ NO TESTE (29/12 · corte novo inativo, palavra-chave e Lista):** corte `1a81ccdc` em cima de `35ea2a4c`, v27.26.338. Volta `c93c8cb1` devolve a árvore da loja `2eb45c72`. O bundle traz os dois commits. Conferir: `bash scripts/cutover_loja_2912_inativo_palavra_lista.sh Conferir`. Não enviado. Loja continua **v27.26.335**. Ver CHECKPOINT.
+**🟡 SÓ NO TESTE (29/12 · corte novo inativo, palavra-chave e Lista):** corte `bcebf0a5` em cima de `35ea2a4c`, v27.26.339. Volta `2d974c65` devolve a árvore da loja `2eb45c72`. O bundle traz os dois commits. Conferir: `bash scripts/cutover_loja_2912_inativo_palavra_lista.sh Conferir`. Não enviado. Loja continua **v27.26.335**. Ver CHECKPOINT.
 
 **🟡 SÓ NO TESTE (29/12 · marca do Delivery com PIN):** qualquer operador ativo com PIN pode juntar ou corrigir marca. A trava de marca está ligada no teste. Compra por valor continua desligada. Loja continua **v27.26.335**. Ver CHECKPOINT.
 
