@@ -596,7 +596,7 @@ Mesma raiz `48900774` → **mesmo certificado A1 + mesmo CSC**. Cupom segue o **
 
 **Ficha do cartão no Delivery (`DELIVERY-FICHA-V2` · 29/12 · 🟡 só no teste):** o Renan fechou as regras com o ChatGPT. Cartão branco com faixa na cor do segmento (Standard cinza, Premium azul, Especial laranja, Super roxo). Título pelos níveis, com troca manual. Dois sabores, sem abreviar. Marca vem do cadastro. Granel segue a unidade KG, com exceção manual. Lista mostra /kg quando há granel. Carrinho mostra o tamanho. Estoque do Delivery passa a ser sempre liberado: saldo zero não esgota o card. Compra por valor e correção de marca em lote nascem desligadas e o servidor recusa. Com a trava desligada, a ficha a granel não mostra «Por valor» nem «Por peso». Migração **0172** só cria tabela. Loja não mudou.
 
-**Visual do cliente (`DELIVERY-VISUAL-V3` · 29/12 · 🟡 só no teste):** a lista, a página do saco, a página a granel e o carrinho seguem o `Delivery.html`. Com granel a lista mostra só `/kg`. Sem granel e com dois tamanhos, mostra «a partir de». O granel mostra «Mín. 500 g · passos de 100 g». «Comprar por valor» fica no código e some sem deixar buraco enquanto a trava está desligada. «Continuar pedido» abre o fechamento que já existe. A margem branca da foto sai só na tela do cliente; a foto salva não muda. Loja não mudou.
+**Visual do cliente (`DELIVERY-VISUAL-V3` · 29/12 · 🟡 só no teste):** o Renan aprovou em 29/12 às 12:03 (São Paulo) a lista, a página do produto e o carrinho, com referência no `Delivery.html` do V3. Não mudar esse visual sem pedido dele. Com granel a lista mostra só `/kg`. Sem granel e com dois tamanhos, mostra «a partir de». O granel mostra «Mín. 500 g · passos de 100 g». «Comprar por valor» fica no código e some sem deixar buraco enquanto a trava está desligada. «Continuar pedido» abre o fechamento que já existe. A margem branca da foto sai só na tela do cliente; a foto salva não muda. O fundo laranja da lista começa no topo. Loja não mudou.
 
 **Duas telas â€” nÃ£o confundir:**
 
@@ -1771,6 +1771,10 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 **Conferido:** banco local, produtos fictícios iguais ao exemplo, Chrome em 390 e 1366. Lado a lado em `media/catalogo-delivery-v2/comparacao/`. Também 320, 360 e 430, nome comprido, sem foto, sem proteína e sabor secundário. Testes da ficha, da Lista, da nutrição e do catálogo: 85/85. A trava de valor foi ligada só nesta máquina para a captura e voltou a desligar.
 
 **Ajuste 29/12:** título do carrinho em negrito, «Continuar comprando» na largura toda, fundo laranja sem emenda, opção marcada no tom do exemplo. O lado a lado anterior saía menor só na montagem: fonte 16 px, selo 65 px e botão 36 px batem nos dois lados em 390. A margem branca da foto é tirada no navegador, uma vez por foto, sem gravar e sem trabalho no servidor. Foto sem margem branca fica como está. No computador a foto da lista respeita o teto de 145 px do próprio `Delivery.html`.
+
+**Aprovação 29/12 12:03 (São Paulo):** o Renan aprovou o visual da lista, da página do produto e do carrinho. Não mudar sem pedido dele.
+
+**Faixa do topo 29/12:** a faixa clara vinha da tela. A caixa vazia da busca ficava com 11 px no celular e 25 px no computador, e a trilha vazia somava 12 px. O fundo laranja agora começa no topo. Busca e cartão batem com o `Delivery.html` em 390 e 1366.
 
 ### 🟡 SÓ NO TESTE — **29/12** · Lista sem abrir a foto na busca
 
