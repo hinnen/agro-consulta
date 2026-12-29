@@ -592,7 +592,7 @@ Mesma raiz `48900774` → **mesmo certificado A1 + mesmo CSC**. Cupom segue o **
 
 **Lista do Delivery (`DELIVERY-PESO-ORDEM` · 23/12 · ✅ Live v27.26.329):** o peso digitado e a ordem dos tamanhos valem na vitrine do celular. Ordem `0` é automática, depois das posições numeradas. A busca distingue o card principal de cada tamanho vinculado e abre a configuração do principal. A aba 11 continua no mesmo cadastro Postgres e preserva a ordem dos tamanhos.
 
-**Delivery — mesmo produto com dois IDs (`DELIVERY-ID-ALIAS` · 28/12 · 🟢 pronto para envio):** corte isolado `4ed1140c` sobre a loja `2eb45c72`, **v27.26.336**. Lista, vínculo e vitrine juntam o número ERP e o texto quebrado. Busca esconde inativo. Não troca ID. Loja ainda **v27.26.335**. Ver CHECKLIST ÚNICO.
+**Delivery — mesmo produto com dois IDs + busca sem travar (29/12 · 🟢 pronto para envio):** corte `35ea2a4c` sobre a loja `2eb45c72`, **v27.26.336**. Lista, vínculo e vitrine juntam o número ERP e o texto quebrado; busca esconde inativo. A busca por palavras lê o texto do overlay uma vez (não descompacta a foto a cada citação) e os IDs dos cards saem em lote. Não troca ID. Loja ainda **v27.26.335**. Ver CHECKLIST ÚNICO 29/12.
 
 **Duas telas â€” nÃ£o confundir:**
 
@@ -1758,26 +1758,30 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 🟢 CHECKLIST ÚNICO — **28/12** · **DELIVERY-ID-ALIAS** · pronto para envio à produção
+### 🟢 CHECKLIST ÚNICO — **29/12** · **PACOTE GM0110 + BUSCA-SEM-TRAVAR** · pronto para envio à produção
 
-**Pedido:** Renan às 16:14 BRT pediu deixar pronta a correção e pôr no checklist único. Passo 2. Loja **não** sobe sem frase e senha na mesma mensagem.
+**Pedido:** Renan (29/12 09:26 BRT) autorizou corrigir a trava da busca e subir junto com o Delivery GM0110. Substitui o pacote de 28/12 (`4ed1140c` / `8b23fc91`, que ficaram só no PcRenan). Passo 2. Loja **não** sobe sem frase e senha na mesma mensagem.
 
 | Pacote | Status | Migração |
 | ------ | ------ | -------- |
-| Lista, vínculo e vitrine juntam número ERP e texto quebrado | 🟢 **pronto para envio** | **Não** |
-| Salvar vínculo não deixa os dois lados apontando | 🟢 **pronto para envio** | **Não** |
-| Linha presa mostra Desvincular deste card | 🟢 **pronto para envio** | **Não** |
-| Busca da Lista esconde inativo | 🟢 **pronto para envio** | **Não** |
+| Delivery GM0110: Lista, vínculo e vitrine juntam número ERP e texto quebrado; busca esconde inativo (`580e8999`) | 🟢 **pronto para envio** | **Não** |
+| Busca da Lista do Delivery e da Gestão não trava mais a loja (`4dda2a9d`) | 🟢 **pronto para envio** | **Não** |
 
-**Entra no corte:** `4ed1140c5e3e2baf105ae650a5c62a12fe620f87` · pai/base/volta da loja `2eb45c723321c5f2b76f820544bc746459710848` (**v27.26.335**) · árvore `626a21ef05e0098e1064e206df0503f8f07ba0af` · `VERSION` **27.26.336**. Só os 5 arquivos da correção e `VERSION`. Sem migração, sem troca de ID, sem o resto da `teste`.
+**Causa da trava (provada no log de 29/12 09:19–09:20 BRT):** cada pausa ao digitar dispara 2 pedidos (autocomplete + Lista), sem cancelar o anterior. A busca por palavras citava o JSON do overlay, com a foto do Delivery, até 73 vezes por consulta (4,5 s por frase longa). A loja tem 1 processo; tudo na fila, PDV parado até a fila andar.
 
-**Onde está:** o corte e a volta `8b23fc917aaee9d08c943abe862b92c211bdcedf` (árvore da loja atual, PDV **v27.26.335**) ficam **só neste PC**. Pasta `D:\projetos\agro-consulta-corte-delivery-gm0110-2812`. Script `.\scripts\cutover_loja_2812_delivery_gm0110.ps1` · `-Acao Conferir` deu `CONFERIR_OK` e não enviou. `-Acao Enviar` só com frase e senha. `-Acao Voltar` só com nova autorização.
+**Medido aqui (dados fictícios do tamanho da loja, 1 processo como na loja, digitando a frase longa + PDV consultando ao mesmo tempo):** antes, PDV esperou até **31 s** e a Lista **31 s**; depois, PDV **0,35 s** e a Lista **0,5 s**. Frase longa 4,5 s → 0,4 s. Lista sem busca: 5 consultas (com o GM0110 sem a correção eram 1615). Resultados iguais à busca antiga.
 
-**Prova no PC, código do corte:** overlay temporário local no formato da loja. Busca `gm0110` não listou o inativo GM0110-20. GM0110-10 ficou card com os tamanhos 10 kg e 1 kg; GM0110-1 ficou tamanho desse card. A tela da Lista abriu e traz Desvincular deste card. Leitura da vitrine: um card, preços 130 e 15. PDV 200 **v27.26.336**. Overlay temporário apagado. Testes simples 14/14. Sem gravar na loja. Sem push `producao`.
+**Corte:** `35ea2a4c2e70ac3976a1db6442e43f10ba15a54d` · base/pai loja `2eb45c723321c5f2b76f820544bc746459710848` (**v27.26.335**) · árvore `c3ffbf89601cfb26fc26a52e9a2f7a7fd130e514` · `VERSION` **27.26.336**. 10 arquivos de código/teste + `VERSION`. Sem migração, sem troca de ID, sem o resto da `teste`.
 
-**Não conferido:** tela da loja, celular da loja, salvar o vínculo de novo nesta preparação, Chrome visual, vários PCs. Catálogo local não está publicado, então a vitrine do celular não abriu neste PC.
+**Volta:** `db10b2ae0d8f7beab12f5117af4cace195841ba9` (filho do corte) · árvore `2875eea2…` = árvore da loja atual.
 
-**Fora:** título «Fato Filhote». Troca do ID da ficha. Resto da `teste`.
+**Onde está:** bundle git na nuvem (store do projeto, `internal/pacote-loja-2912/pacote-loja-2912.bundle` + `LEIA.md`). Não está em branch do GitHub. Bundle testado em clone limpo do `producao`.
+
+**Conferido:** testes de busca/Delivery/vitrine 117/118 no corte (a falha é `pdv_catalogo_slim_v9`, teste antigo que já falha na loja). Lista do Delivery e Gestão abertas no navegador daqui, digitando: trazem resultado. PDV com 2 processos: busca, abrir Caixa Teste, venda e fechar no corte.
+
+**Não conferido:** loja, PCs da loja, celular da vitrine, dados reais (só fictícios do mesmo tamanho).
+
+**2 processos no Render (decisão do Renan, não aplicado):** seguro com ressalva. Venda, NFC-e e pedido do Delivery têm trava no Postgres. Ressalva: sem Redis, cada processo guarda o próprio cache; o catálogo do PDV pode ficar até 30 min com preço/inativo antigo no outro processo, e o lote de Lançamentos só tem trava de duplo envio no cache. Sozinho não resolve a trava (código da loja com 2 processos: PDV ainda esperou 13 s); o pacote resolve.
 
 ### ✅ CHECKLIST ÚNICO — **26/12** · **CAD-TELA-ANTIGA** · **v27.26.335 no ar / Live**
 
