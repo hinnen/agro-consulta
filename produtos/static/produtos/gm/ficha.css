@@ -93,7 +93,7 @@
 .gm .cart{max-width:1080px;margin:auto;padding:0 10px}
 .gm .cartList{display:grid;gap:12px}
 .gm .cartItem{padding:14px 12px;display:grid;grid-template-columns:75px 1fr;gap:13px;align-items:center}
-.gm .cartItem h2{font-size:18px;margin:2px 0}
+.gm .cartItem h2{font-size:18px;margin:2px 0;font-weight:700}
 .gm .cartItem .cost{font-size:20px}
 .gm .cartItem .line{flex-wrap:wrap;margin-top:7px}
 .gm .cartItem .step button{min-width:36px;min-height:38px}
@@ -206,12 +206,13 @@
 .gm .card .semFoto{min-height:115px}
 .gm .hero .semFoto{min-height:180px;width:min(54%,220px)}
 /* Lista do cliente */
-body.gm-lista{background:linear-gradient(180deg,#ffc45b 0,#ffe4ae 190px,#f7f8fa 350px,#f3f7fc 100%)}
+body.gm-lista{background:#f3f7fc;padding-bottom:0}
 body.gm-lista .shell{max-width:none}
 body.gm-lista header,body.gm-lista #home-categorias{display:none}
 body.gm-lista #busca-catalogo{
   border:1px solid #a2a8b0;border-radius:19px;width:calc(100% - 12px);margin:0 6px 11px;padding:0 17px;height:45px;font-size:18px;background:white;color:#232538;box-shadow:none
 }
+body.gm-lista #view-produtos .listView{min-height:100svh}
 body.gm-lista .px-3.-mt-3{padding:11px 8px 0;margin:0}
 body.gm-ficha .shell,body.gm-carrinho .shell{max-width:none}
 body.gm-ficha header,body.gm-carrinho header,
@@ -219,6 +220,8 @@ body.gm-ficha #busca-catalogo,body.gm-carrinho #busca-catalogo,
 body.gm-ficha .px-3.-mt-3,body.gm-carrinho .px-3.-mt-3{display:none}
 #modal-racao.gm-aberto{background:#f4f8fc}
 #modal-carrinho.gm-aberto{background:#f5f8fc;align-items:stretch}
+body.gm-carrinho #barra-carrinho{display:none}
+body.gm-carrinho{padding-bottom:0}
 #modal-carrinho.gm-aberto > .gm{width:100%;max-height:100dvh;overflow:auto;background:transparent;border-radius:0;padding:0}
 #view-produtos.gm .list{padding-top:0}
 #grade-produtos.cards{display:grid}

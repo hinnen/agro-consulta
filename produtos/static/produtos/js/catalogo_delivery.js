@@ -402,8 +402,11 @@
           '<button type="button" class="qtd-mais min-h-[2.75rem] min-w-[2.75rem] rounded-xl border-2 font-black" data-id="' + k + '">+</button>' +
           "</div></div>";
       });
-      box.innerHTML = html || '<div class="box">Seu carrinho está vazio.</div>';
+      box.innerHTML = (html || '<div class="box">Seu carrinho está vazio.</div>') + '<button type="button" id="btn-continuar-comprando" class="outline">Continuar comprando</button>';
+      var btnContinua = document.getElementById("btn-continuar-comprando");
+      if (btnContinua) btnContinua.onclick = fecharCarrinho;
       if (tot) tot.textContent = GMV.money(Math.round(totalValor() * 100));
+      if (GMV.apararRaiz) GMV.apararRaiz(box);
       var segue = document.getElementById("btn-seguir-checkout");
       if (segue) segue.disabled = !Object.keys(carrinho).length;
       box.querySelectorAll("[data-remove]").forEach(function (b) {
@@ -829,6 +832,23 @@
       if (viewPesos) viewPesos.classList.add("hidden");
       if (viewProd) viewProd.classList.add("hidden");
       document.body.classList.remove("gm-lista");
+      devolverBusca();
+    }
+
+    var buscaCasa = null;
+    function porBuscaNaLista() {
+      var buscaEl = document.getElementById("busca-catalogo");
+      var lista = viewProd && viewProd.querySelector(".list");
+      if (!buscaEl || !lista) return;
+      if (!buscaCasa) buscaCasa = buscaEl.parentElement;
+      if (buscaEl.parentElement !== lista) lista.insertBefore(buscaEl, lista.firstChild);
+      buscaEl.classList.add("search");
+    }
+    function devolverBusca() {
+      var buscaEl = document.getElementById("busca-catalogo");
+      if (!buscaEl || !buscaCasa) return;
+      if (buscaEl.parentElement !== buscaCasa) buscaCasa.appendChild(buscaEl);
+      buscaEl.classList.remove("search");
     }
 
     function mostrarHome() {
@@ -947,6 +967,7 @@
       esconderTodasViews();
       if (viewProd) viewProd.classList.remove("hidden");
       document.body.classList.add("gm-lista");
+      porBuscaNaLista();
       if (tituloCat) tituloCat.textContent = titulo || "Rações";
       var filtro = document.getElementById("filtro-apresentacao");
       if (filtro) filtro.classList.add("hidden");
@@ -959,6 +980,7 @@
       esconderTodasViews();
       if (viewProd) viewProd.classList.remove("hidden");
       document.body.classList.add("gm-lista");
+      porBuscaNaLista();
       if (tituloCat) tituloCat.textContent = titulo || "Produtos";
       var filtro = document.getElementById("filtro-apresentacao");
       if (filtro) filtro.classList.add("hidden");
@@ -1451,8 +1473,6 @@
     if (btnOpen) btnOpen.addEventListener("click", abrirCarrinho);
     var btnFechaCar = document.getElementById("btn-fechar-carrinho");
     if (btnFechaCar) btnFechaCar.addEventListener("click", fecharCarrinho);
-    var btnContinua = document.getElementById("btn-continuar-comprando");
-    if (btnContinua) btnContinua.addEventListener("click", fecharCarrinho);
     var btnSegue = document.getElementById("btn-seguir-checkout");
     if (btnSegue) btnSegue.addEventListener("click", function () {
       fecharCarrinho();
