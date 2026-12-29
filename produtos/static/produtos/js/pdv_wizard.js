@@ -1009,9 +1009,9 @@
     var productSearchSuppressDismissUntil = 0;
     var productSearchDismissedSnapshot = null;
     var MAX_LOCAL_RESULTS = 48;
-    var CATALOG_STORAGE_KEY = 'agro_pdv_wizard_catalog_v12';
-    /** Mesma chave da Consulta — sobrevive fechar o navegador. v3: inclui precos_grupos no slim. */
-    var PDV_SHARED_CATALOG_LS_KEY = 'agro_pdv_catalog_cache_v4';
+    var CATALOG_STORAGE_KEY = 'agro_pdv_wizard_catalog_v13';
+    /** v5: slim passa a levar palavras-chave. Cache antigo sem elas é descartado. */
+    var PDV_SHARED_CATALOG_LS_KEY = 'agro_pdv_catalog_cache_v5';
     var PDV_PATCH_QUEUE_KEY = 'agro_pdv_catalog_patch_queue_v1';
 
     function agroPdvEnqueuePatchesRespostaVenda(data) {
@@ -1215,7 +1215,7 @@
     function pareceCodigoGmWizard(q) {
         var s = String(q || '').trim().replace(/\s/g, '');
         if (/^GMORC\d{10,20}$/i.test(s)) return false;
-        return /^GM[\dA-Za-z-]{3,}$/i.test(s);
+        return /^GM[\dA-Za-z-]{2,}$/i.test(s);
     }
 
     function pareceLeituraCodigoWizard(q) {
@@ -2109,10 +2109,34 @@
         return /^[a-zA-Z]{1,6}[\w.\-]*\d/i.test(s);
     }
 
+    function gmFamiliaCurtaPdv(q) {
+        var s = String(q || '').trim().toLowerCase().replace(/\s/g, '');
+        var m = s.match(/^gm(\d{1,3})$/);
+        if (!m) return '';
+        var dig = m[1];
+        while (dig.length < 4) dig = '0' + dig;
+        return 'gm' + dig;
+    }
+
+    function codigoEhFamiliaGm(valor, familia) {
+        var v = String(valor || '').trim().toLowerCase();
+        if (!v || !familia) return false;
+        return v === familia || v.indexOf(familia + '-') === 0;
+    }
+
     function productMatchesSkuPrefix(p, ql) {
         if (!p || !ql || ql.length < 2) return false;
+        var fam = gmFamiliaCurtaPdv(ql);
         var cod = stripAccents(String(p.codigo || '').trim().toLowerCase());
         var nfe = stripAccents(String(p.codigo_nfe || '').trim().toLowerCase());
+        if (fam) {
+            if (codigoEhFamiliaGm(cod, fam) || codigoEhFamiliaGm(nfe, fam)) return true;
+            if (!Array.isArray(p.index_codigos)) return false;
+            for (var j = 0; j < p.index_codigos.length; j++) {
+                if (codigoEhFamiliaGm(p.index_codigos[j], fam)) return true;
+            }
+            return false;
+        }
         if ((cod && cod.indexOf(ql) === 0) || (nfe && nfe.indexOf(ql) === 0)) return true;
         if (!Array.isArray(p.index_codigos)) return false;
         for (var i = 0; i < p.index_codigos.length; i++) {
@@ -2195,6 +2219,11 @@
         var eanD = onlyDigits(ean);
 
         var score = 0;
+        var famCurta = gmFamiliaCurtaPdv(qRaw);
+        if (famCurta) {
+            if (codigoEhFamiliaGm(nfe, famCurta) || codigoEhFamiliaGm(cod, famCurta)) return 1800;
+            return 0;
+        }
         if (nfe === q || cod === q || ean === q) score += 2500;
         if (qDigits.length >= 6 && eanD && eanD === qDigits) score += 2400;
         if (termoEhEanLojaBipPdv(qRaw)) {
@@ -2226,6 +2255,14 @@
                 if (nome.indexOf(t) !== -1 || (marca && marca.indexOf(t) !== -1)) hitPart++;
             });
             if (hitPart > 0) score += hitPart * 130;
+            var todosNaBusca = tokens.every(function (t) {
+                return (
+                    nome.indexOf(t) !== -1 ||
+                    (marca && marca.indexOf(t) !== -1) ||
+                    (buscaTxt && buscaTxt.indexOf(t) !== -1)
+                );
+            });
+            if (todosNaBusca) score += 160;
         } else if (tokens.length === 1 && tokens[0].length >= 2) {
             var t0 = tokens[0];
             if (nome.indexOf(t0) === 0) score += 180;
@@ -2298,7 +2335,7 @@
     }
 
     function tokensBuscaQuery(query) {
-        return stripAccents(String(query || '')).split(/\s+/).filter(function (t) {
+        return stripAccents(String(query || '').replace(/,/g, ' ')).split(/\s+/).filter(function (t) {
             return t.length > 0;
         });
     }
@@ -2353,7 +2390,7 @@
     }
 
     function filterCatalogLocal(query, mode) {
-        var q = String(query || '').trim();
+        var q = String(query || '').trim().replace(/,/g, ' ');
         if (!allowLocalQuery(q)) {
             return { list: [], message: 'Digite ao menos 2 letras ou 6+ dígitos do código.' };
         }
@@ -2378,6 +2415,15 @@
             })
             .filter(function (x) { return x.s > 0; })
             .sort(function (a, b) {
+                var qn = stripAccents(q).toLowerCase();
+                function soPalavra(p) {
+                    var nome = stripAccents(String((p && p.nome) || '')).toLowerCase();
+                    var busca = stripAccents(String((p && p.busca_texto) || '')).toLowerCase();
+                    return nome.indexOf(qn) === -1 && busca.indexOf(qn) !== -1;
+                }
+                var aKw = soPalavra(a.p) ? 1 : 0;
+                var bKw = soPalavra(b.p) ? 1 : 0;
+                if (aKw !== bKw) return aKw - bKw;
                 if (b.s !== a.s) return b.s - a.s;
                 return stripAccents(a.p.nome || '').localeCompare(stripAccents(b.p.nome || ''));
             })

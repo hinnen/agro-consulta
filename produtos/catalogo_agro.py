@@ -269,7 +269,7 @@ def produto_agro_para_row(
 
 
 # v9: URL da foto do overlay (sem base64). v8: inativo sai da lista.
-PDV_CATALOGO_SLIM_VERSAO = 10
+PDV_CATALOGO_SLIM_VERSAO = 11
 
 
 def invalidar_cache_catalogo_slim_pdv() -> None:
@@ -2276,6 +2276,16 @@ def listar_slim_rows_pdv() -> list[dict]:
             )
             if x
         ).strip()
+        # Palavras-chave curtas e já sem acento. A busca local do caixa lê busca_texto.
+        pk_txt = ""
+        if isinstance(ce, dict):
+            pk_txt = str(ce.get("busca_palavras_agro") or ce.get("palavras_chave") or "").strip()
+        if pk_txt:
+            from integracoes.texto import normalizar
+
+            pk_norm = normalizar(pk_txt)[:240]
+            if pk_norm and pk_norm not in busca.lower():
+                busca = (busca + " " + pk_norm).strip()
         # PreÃ§os A/B / por forma â€” sem isso o PDV adiciona do cache slim e a forma nÃ£o muda o valor.
         from produtos.precos_forma_pagamento_util import (
             extrair_precos_grupos_cadastro_extras,

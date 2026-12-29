@@ -1760,6 +1760,18 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### 🟡 SÓ NO TESTE — **29/12** · PDV palavra-chave e gm37
+
+**Pedido do Renan:** palavra-chave e «gm37» no PDV, no mesmo corte novo dos inativos. Commit separado, depois dos inativos.
+
+**O que mudou:** o pacote leve do caixa leva as palavras-chave em texto curto sem acento. A busca local usa esse texto. Quem casa pelo nome fica antes de quem casa só pela palavra-chave. «gm37» acha GM0037 e GM0037-1, não GM3700 e não barras. Bip de barras não muda.
+
+**Cache:** a chave do pacote no servidor subiu. O navegador do caixa guardava o pacote antigo por até 8 horas; a chave local também mudou, então o caixa baixa de novo. Caixa já aberto pode levar até 60 s para ver palavra salva ou apagada na aba.
+
+**Medida local, cerca de 4.000 produtos, Chrome com CPU 4 vezes mais lenta:** pacote 2.113.538 → 2.115.692 bytes. Carga da tela 3,2 s antes e 3,5–4,1 s depois. Busca «volume» 407 ms antes e 424–433 ms depois. Memória oscilou e não subiu de forma estável. Não piorou de forma perceptível.
+
+**Conferido:** palavra com 5 ou mais nomes locais; vírgula; acento; ordem trocada; salvar e apagar pela mesma rota da aba; inativo com palavra-chave continua fora; «milho grande» e «grande milho»; testes de busca 23/23.
+
 ### 🟡 SÓ NO TESTE — **29/12** · inativo fora das telas
 
 **Regra:** inativo não aparece em tela nenhuma, salvo a Gestão com «Somente ativos» desmarcado. Vale para os dois jeitos de inativar: ficha (`cadastro_inativo`) e tela (`ativo_exibicao=False`).

@@ -62,6 +62,32 @@ class CadastroBuscaGmVarianteTests(SimpleTestCase):
         out = filtrar_documentos_estilo_pdv(docs, "GM0037-1")
         self.assertEqual(out, [])
 
+    def test_gm37_vira_familia_gm0037_sem_outro_gm_nem_barras(self):
+        from produtos.cadastro_busca_codigo_util import gm_base_familia
+
+        self.assertEqual(gm_base_familia("gm37"), "GM0037")
+        self.assertEqual(gm_base_familia("GM0037"), "GM0037")
+        self.assertTrue(
+            termo_bate_codigos_produto(
+                "gm37", codigo_interno=None, codigo_nfe="GM0037", codigo_barras=None
+            )
+        )
+        self.assertTrue(
+            termo_bate_codigos_produto(
+                "gm37", codigo_interno=None, codigo_nfe="GM0037-1", codigo_barras=None
+            )
+        )
+        self.assertFalse(
+            termo_bate_codigos_produto(
+                "gm37", codigo_interno=None, codigo_nfe="GM3700", codigo_barras=None
+            )
+        )
+        self.assertFalse(
+            termo_bate_codigos_produto(
+                "gm37", codigo_interno=None, codigo_nfe="GM8800", codigo_barras="0037"
+            )
+        )
+
     def test_gm0037_1_nao_bate_gm0037_10(self):
         self.assertFalse(
             termo_bate_codigos_produto(

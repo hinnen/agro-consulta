@@ -103,10 +103,11 @@ def gm_base_familia(termo: str) -> str | None:
     if not t or "-" in t:
         return None
     al = somente_alnum(t)
-    m = re.match(r"^(gm\d{4})$", al, re.I)
+    # gm37 (sem zeros) vira a mesma família GM0037. gm3700 continua GM3700.
+    m = re.match(r"^gm(\d{1,4})$", al, re.I)
     if not m:
         return None
-    return m.group(1).upper()
+    return "GM" + m.group(1).zfill(4)
 
 
 _VOGAL_IREGEX_PT = {
@@ -225,12 +226,14 @@ def q_familia_gm_cadastro(termo: str) -> Q | None:
         Q(codigo_nfe__iregex=rf"^{esc}(-|$)")
         | Q(codigo_interno__iregex=rf"^{esc}(-|$)")
         | Q(codigo_barras__iregex=rf"^{esc}(-|$)")
-        | Q(codigo_nfe__istartswith=base)
-        | Q(codigo_nfe__istartswith=bl)
-        | Q(codigo_interno__istartswith=base)
-        | Q(codigo_interno__istartswith=bl)
-        | Q(codigo_nfe__icontains=base)
-        | Q(codigo_nfe__icontains=bl)
+        | Q(codigo_nfe__istartswith=base + "-")
+        | Q(codigo_nfe__istartswith=bl + "-")
+        | Q(codigo_interno__istartswith=base + "-")
+        | Q(codigo_interno__istartswith=bl + "-")
+        | Q(codigo_nfe__iexact=base)
+        | Q(codigo_nfe__iexact=bl)
+        | Q(codigo_interno__iexact=base)
+        | Q(codigo_interno__iexact=bl)
     )
 
 
@@ -244,7 +247,7 @@ def parece_codigo_cadastro(termo: str) -> bool:
     if lim.isdigit():
         return len(lim) >= 8
     if re.match(r"^gm", lim, re.I):
-        return len(lim) >= 5
+        return len(lim) >= 4
     tem_l = bool(re.search(r"[a-zA-Z]", lim))
     tem_n = bool(re.search(r"\d", lim))
     return tem_l and tem_n and len(lim) >= 3 and " " not in t
@@ -330,6 +333,16 @@ def termo_bate_valor_codigo(termo: str, val: Any) -> bool:
             for v in variantes_gm_literal(t):
                 if vn == v or va == somente_alnum(v).lower():
                     return True
+            return False
+        base = gm_base_familia(termo)
+        if base and len(somente_alnum(termo)) < 6:
+            # gm37 = família GM0037, não o prefixo GM3700 e não barras.
+            bl = base.lower()
+            if vn == bl or vn.startswith(bl + "-"):
+                return True
+            if va == bl or va.startswith(bl):
+                # va inclui o hífen já removido: gm00371 casa a variante, não barras.
+                return va.startswith(bl)
             return False
         if vn.startswith(t):
             return True
@@ -766,7 +779,7 @@ def overlay_pids_por_codigo(termo: str, *, limit: int = 80) -> list[str]:
     if not termo:
         return []
     al = somente_alnum(termo).lower()
-    if termo_eh_codigo_gm(termo) and len(al) < 5:
+    if termo_eh_codigo_gm(termo) and len(al) < 4:
         return []
     digits = digitos_somente_barras_cadastro(termo) or ""
     # PLU balança (4 dígitos, ex. 0010) e códigos curtos: match EXATO no overlay.
@@ -841,7 +854,7 @@ def overlay_pids_por_codigo(termo: str, *, limit: int = 80) -> list[str]:
         if base:
             cn = str(ov.codigo_nfe or "").strip().upper()
             cb = str(ov.codigo_barras or "").strip().upper()
-            ok_fam = cn.startswith(base) or cb.startswith(base) or termo_bate_codigos_produto(
+            ok_fam = cn == base or cn.startswith(base + "-") or cb == base or cb.startswith(base + "-") or termo_bate_codigos_produto(
                 termo, codigo_nfe=ov.codigo_nfe, codigo_barras=ov.codigo_barras, extras=extras
             )
             if not ok_fam:
