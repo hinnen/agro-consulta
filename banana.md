@@ -1762,11 +1762,11 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### ⏸️ Combinado — Catálogo telefone primeiro + visual · **30/12**
+### 🟡 Só no teste agora — Catálogo telefone e entrega · 30/12
 
 | Item | Status | Migrate | O quê |
 | ---- | ------ | ------- | ----- |
-| **CATALOGO-TEL-BUSCA** | ⏸️ **pausado** | ver catálogo V2 | Pedido pelo catálogo **funcionou** (Renan 29/12). Mesmo telefone do cadastro apareceu como nome digitado em **Pedidos online** (cadastro «Renan Hinnen 1403»). **Combinado 30/12:** tela só **telefone** — DDD **13** padrão (trocável), **55** escondido, **não** fixar o **9**; **Buscar**; busca flexível como Zap; PDV mostra nome do **cadastro** se ligado; **visual** do catálogo (parte 3) na mesma retomada. Renan renova uso (~31/12). Library `internal/catalogo-cliente-telefone-3012.md`. |
+| **CATALOGO-TEL-BUSCA** | 🟡 **só no teste** | **0173** coluna em PedidoEntrega | Buscar com DDD 13, vínculo flexível, telefone compartilhado, endereço local opcional, sugestões parciais do Centro e conferência no PDV. 67 testes passaram. [Guia, telas e ressalvas para o Grok](docs/rascunho-catalogo/README.md). Pendente prova no PC Renan. Restante ACT-107 separado. |
 
 **Não é loja.** Sem push `producao` até Renan pedir.
 

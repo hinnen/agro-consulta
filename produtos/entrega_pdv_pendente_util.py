@@ -187,7 +187,7 @@ def _estado_pdv_pedido_catalogo(ent, itens):
         "clienteMode": "cliente",
         "cliente": {
             "cliente_agro_pk": ent.cliente_agro_id,
-            "nome": ent.cliente_nome,
+            "nome": (ent.cliente_agro.nome if ent.cliente_agro_id else "") or ent.cliente_nome,
             "telefone": ent.telefone,
             "endereco": ent.endereco_linha,
             "plus_code": ent.plus_code,
@@ -284,6 +284,13 @@ def serializar_entrega_pendente_pdv(ent: PedidoEntrega, *, incluir_estado: bool 
         if getattr(ent, "data_prevista", None)
         else "",
     }
+    if eh_catalogo:
+        from .catalogo_conferencia import conferencia
+        row["recebedor"] = ent.cliente_nome
+        if ent.cliente_agro_id:
+            row["cliente_nome"] = ent.cliente_agro.nome or ent.cliente_nome
+        if ent.aguarda_pagamento_pdv:
+            row["conferencia"] = conferencia(ent)
     if incluir_estado:
         if catalogo_retomavel:
             row["pdv_wizard_state"] = _estado_pdv_pedido_catalogo(ent, itens)
@@ -304,7 +311,7 @@ def listar_entregas_pendentes_pdv(
     else:
         qs = queryset_entregas_aguardando_pagamento_pdv()
     qs = filtrar_qs_por_loja(qs, loja)
-    qs = qs.select_related("sessao_caixa", "sessao_caixa__usuario").order_by("criado_em")
+    qs = qs.select_related("cliente_agro", "sessao_caixa", "sessao_caixa__usuario").order_by("criado_em")
     out = []
     for ent in qs[:limite]:
         row = serializar_entrega_pendente_pdv(ent)
@@ -320,7 +327,7 @@ def listar_entregas_pagas_loja_pdv(
 ) -> list[dict]:
     qs = queryset_entregas_pagas_loja_pdv()
     qs = filtrar_qs_por_loja(qs, loja)
-    qs = qs.select_related("sessao_caixa", "sessao_caixa__usuario").order_by("-criado_em")
+    qs = qs.select_related("cliente_agro", "sessao_caixa", "sessao_caixa__usuario").order_by("-criado_em")
     out = []
     for ent in qs[:limite]:
         row = serializar_entrega_pendente_pdv(ent)
@@ -384,7 +391,7 @@ def listar_entregas_bloqueando_fechamento_caixa(
             )
         qs = queryset_entregas_aguardando_pagamento_pdv().filter(q)
         qs = qs_excluindo_adiadas_futuras(qs)
-        qs = qs.select_related("sessao_caixa", "sessao_caixa__usuario").order_by(
+        qs = qs.select_related("cliente_agro", "sessao_caixa", "sessao_caixa__usuario").order_by(
             "criado_em"
         )
         out = []

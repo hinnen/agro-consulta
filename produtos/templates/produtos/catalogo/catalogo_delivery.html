@@ -471,13 +471,28 @@
 <div id="modal-checkout" class="fixed inset-0 z-50 hidden items-end justify-center bg-black/60" role="dialog" aria-modal="true" aria-labelledby="checkout-titulo" aria-hidden="true">
   <div class="bg-white w-full shell rounded-t-3xl max-h-[92dvh] overflow-y-auto p-5">
     <h2 id="checkout-titulo" class="text-xl font-black mb-3">Finalizar pedido</h2>
-    <div id="checkout-itens" class="text-sm space-y-2 mb-4 max-h-36 overflow-y-auto border-b pb-3"></div>
-    <form id="form-pedido" class="space-y-3">
-      <label class="block">
-        <span class="text-sm font-bold">WhatsApp *</span>
-        <input id="checkout-telefone" inputmode="tel" required placeholder="13999999999" class="w-full mt-1 p-3 border-2 border-slate-200 rounded-xl text-base" autocomplete="tel" enterkeyhint="next">
-        <span id="checkout-cliente-hint" class="hidden text-xs font-medium mt-1 block"></span>
-      </label>
+    <form id="checkout-busca" class="space-y-3">
+      <h3 class="text-lg font-bold">Qual é o seu WhatsApp?</h3>
+      <div style="display:grid;grid-template-columns:4.75rem 1fr;gap:.65rem">
+        <label class="font-bold">DDD<input id="checkout-ddd" autocomplete="tel-area-code" value="13" inputmode="numeric" maxlength="2" required class="w-full mt-1 p-3 border-2 border-slate-200 rounded-xl text-lg text-center"></label>
+        <label class="font-bold">Telefone<input id="checkout-telefone" type="tel" required placeholder="Digite o número" class="w-full mt-1 p-3 border-2 border-slate-200 rounded-xl text-lg" autocomplete="tel-local" enterkeyhint="go"></label>
+      </div>
+      <p class="text-sm text-slate-600">Se for celular, comece pelo 9.</p>
+      <p id="checkout-cliente-hint" role="alert" class="text-sm text-red-600"></p>
+      <button class="w-full bg-primary text-white py-4 rounded-xl font-black">Buscar</button>
+    </form>
+    <form id="form-pedido" class="space-y-3" hidden>
+      <div class="flex items-center justify-between">
+        <strong id="checkout-contato"></strong>
+        <button type="button" id="checkout-editar" class="font-bold underline py-2">Alterar telefone</button>
+      </div>
+      <div id="checkout-salvo" class="p-3 rounded-xl bg-emerald-50 space-y-2" hidden>
+        <strong class="text-lg">Entregar aqui?</strong>
+        <p id="checkout-resumo" style="overflow-wrap:anywhere"></p>
+        <button type="button" id="checkout-alterar" class="font-bold py-2 underline">Alterar endereço</button>
+      </div>
+      <button type="button" id="checkout-esquecer" class="font-bold underline text-sm py-2" hidden>Trocar cliente e esquecer dados</button>
+      <div id="checkout-dados" class="space-y-3">
       <label class="block"><span class="text-sm font-bold">Nome *</span>
         <input id="checkout-nome" required class="w-full mt-1 p-3 border-2 border-slate-200 rounded-xl text-base" autocomplete="name"></label>
       <div class="block space-y-2">
@@ -501,7 +516,8 @@
         </label>
         <div id="checkout-endereco-manual" class="space-y-2">
           <label class="block"><span class="text-sm font-bold">Rua, estrada ou sítio *</span>
-            <input id="checkout-logradouro" autocomplete="street-address" class="w-full mt-1 p-3 border-2 border-slate-200 rounded-xl text-base"></label>
+            <input id="checkout-logradouro" autocomplete="off" aria-controls="checkout-ruas" maxlength="300" class="w-full mt-1 p-3 border-2 border-slate-200 rounded-xl text-base"></label>
+          <div id="checkout-ruas" aria-live="polite"></div>
           <label class="block"><span class="text-sm font-bold">Número *</span>
             <input id="checkout-numero" placeholder="S/N se não houver" class="w-full mt-1 p-3 border-2 border-slate-200 rounded-xl text-base"></label>
         </div>
@@ -509,6 +525,14 @@
         <input type="hidden" id="checkout-cidade" value="{{ cidade_catalogo }}">
         <input type="hidden" id="checkout-uf" value="{{ uf_catalogo }}">
       </div>
+      <label class="block font-bold text-sm">Complemento (opcional)
+        <input id="checkout-complemento" maxlength="200" placeholder="Apartamento, bloco ou referência" class="w-full mt-1 p-3 border-2 border-slate-200 rounded-xl text-base"></label>
+      <div id="checkout-memoria">
+        <label class="block py-2 font-bold"><input type="checkbox" id="checkout-lembrar" class="w-5 h-5"> <span id="checkout-gravar"></span></label>
+        <p class="text-xs text-slate-600">Use só em aparelho pessoal. Quem abrir este navegador poderá ver esses dados.</p>
+      </div>
+      </div>
+    <div id="checkout-itens" class="text-sm space-y-2 mb-4 max-h-36 overflow-y-auto border-b pb-3"></div>
       <p id="checkout-frete-resumo" role="status" class="text-sm font-bold text-slate-800"></p>
       <label class="block"><span class="text-sm font-bold">Pagamento *</span>
         <select id="checkout-forma" required class="w-full mt-1 p-3 border-2 border-slate-200 rounded-xl text-base font-semibold">
@@ -543,7 +567,7 @@
 {{ pesos_grade_bootstrap|json_script:"catalogo-data-pesos" }}
 <link rel="stylesheet" href="{% static 'produtos/gm/ficha.css' %}?v={{ agro_asset_v|default:agro_build.version|default:'2' }}">
 <script src="{% static 'produtos/gm/ficha.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'2' }}"></script>
-<script src="{% static 'produtos/js/catalogo_delivery.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'1' }}-frete" defer></script>
+<script src="{% static 'produtos/js/catalogo_delivery.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'1' }}-telefone-1" defer></script>
 <script>
   window.addEventListener("DOMContentLoaded", function () {
     function lerJson(id) {

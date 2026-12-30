@@ -165,6 +165,7 @@ def pdv_home(request):
         "pdv_deposito_label": dep_boot.get("depositoLabel") or "Centro",
         "pdv_estoque_ativo_label": dep_boot.get("estoqueAtivoLabel") or "Esto: Centro",
         "pdv_bootstrap": {
+            "podeAtualizarClienteCatalogo": request.user.is_staff or request.user.has_perm("produtos.change_clienteagro"),
             "csrfToken": get_token(request),
             "usuarioSalvamento": u_pdv,
             "clientePadraoNome": "CONSUMIDOR NÃO IDENTIFICADO...",
@@ -216,6 +217,9 @@ def pdv_home(request):
                 "apiPdvRelacionamentoClienteExtras": reverse("api_pdv_relacionamento_cliente_extras"),
                 "apiPdvOrcamentos": reverse("api_pdv_orcamentos"),
                 "apiPdvEntregasPendentes": reverse("api_pdv_entregas_pendentes"),
+                "apiPdvConferirCatalogo": reverse("api_pdv_conferir_catalogo", args=[0]).replace(
+                    "/0/", "/__pk__/"
+                ),
                 "apiPdvEntregaPendenteDetalhe": reverse("api_pdv_entrega_pendente_detalhe", args=[0]).replace(
                     "/0/", "/__pk__/"
                 ),

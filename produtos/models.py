@@ -1590,6 +1590,7 @@ class DevolucaoItemVendaAgro(models.Model):
 
 class PedidoEntrega(models.Model):
     """Entrega vinculada ao PDV (orçamento com entrega); painel de gestão e rotas."""
+    conferencia_catalogo = models.JSONField(default=dict, blank=True)
 
     class Status(models.TextChoices):
         PENDENTE = "pendente", "Pendente"

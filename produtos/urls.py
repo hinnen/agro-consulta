@@ -275,6 +275,7 @@ urlpatterns = [
         views.api_pdv_entregas_pendentes,
         name='api_pdv_entregas_pendentes',
     ),
+    path('api/pdv/entrega-pendente/<int:pk>/conferir/', views.api_pdv_conferir_catalogo, name='api_pdv_conferir_catalogo'),
     path(
         'api/pdv/entrega-pendente/<int:pk>/',
         views.api_pdv_entrega_pendente_detalhe,

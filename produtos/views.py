@@ -33912,6 +33912,22 @@ def api_pdv_entregas_pendentes(request):
 
 
 @login_required(login_url="/entrar/")
+@require_POST
+def api_pdv_conferir_catalogo(request, pk):
+    from .catalogo_conferencia import decidir
+    from django.core.exceptions import ObjectDoesNotExist
+    try:
+        body = json.loads(request.body)
+        if not isinstance(body, dict):
+            raise ValueError("Pedido inválido.")
+        decidir(pk, body, request.user)
+    except (ObjectDoesNotExist, KeyError, TypeError, ValueError) as exc:
+        msg = str(exc) if type(exc) is ValueError else "Atualize os pedidos e confira o cadastro."
+        return JsonResponse({"ok": False, "erro": msg}, status=409)
+    return JsonResponse({"ok": True})
+
+
+@login_required(login_url="/entrar/")
 @require_GET
 def api_pdv_entrega_pendente_detalhe(request, pk):
     ent = PedidoEntrega.objects.filter(pk=pk, aguarda_pagamento_pdv=True).first()

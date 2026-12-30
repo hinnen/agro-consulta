@@ -7,7 +7,7 @@ from typing import Any
 
 from django.db import transaction
 
-from produtos.cliente_whatsapp_util import cliente_agro_por_whatsapp, extrair_whatsapp_digits
+from produtos.cliente_whatsapp_util import extrair_whatsapp_digits
 from produtos.catalogo_frete import frete_catalogo_do_bairro
 from produtos.catalogo_geo_util import (
     CIDADE_CATALOGO,
@@ -1823,17 +1823,9 @@ def _vincular_cliente_catalogo(
     Visitante do catálogo grava nome/endereço no próprio PedidoEntrega.
     Cadastro existente só é reaproveitado para vínculo interno da loja.
     """
-    digits = extrair_whatsapp_digits(telefone)
-    if len(digits) < 10:
-        return None
-    cli = cliente_agro_por_whatsapp(digits)
-    if cli is None and len(digits) in (10, 11):
-        cli = ClienteAgro.objects.filter(ativo=True, whatsapp="55" + digits).first()
-    if cli is not None:
-        return cli
-    cli = ClienteAgro(whatsapp=digits, nome=(nome or "")[:200] or digits)
-    cli.save()
-    return cli
+    from .catalogo_conferencia import vincular
+
+    return vincular(nome, telefone)[0]
 
 
 # Compat: nome antigo usado em testes/chamadas internas.
@@ -1908,9 +1900,11 @@ def criar_pedido_catalogo_delivery(payload: dict[str, Any], *, cobertura=(), fre
         conferir_cobertura(cobertura, uf=uf, cidade=cidade, bairro=bairro)
     except ValueError as exc:
         raise ErroPedidoCatalogo(str(exc), 422) from exc
-    endereco = _montar_endereco_linha(
-        logradouro=logradouro, numero=numero, bairro=bairro, cidade=CIDADE_CATALOGO, uf=UF_CATALOGO, cep=cep,
-    )[:500]
+    destino = dict(logradouro=logradouro, numero=numero, complemento=texto("complemento", 200),
+                   bairro=bairro, cidade=CIDADE_CATALOGO, uf=UF_CATALOGO, cep=cep)
+    endereco = compor_endereco_resumo_cliente(**destino)
+    if len(endereco) > 500:
+        raise ErroPedidoCatalogo("Reduza o endereço ou o complemento.")
 
     forma = texto("forma_pagamento", 40)
     if forma not in {"PIX", "Dinheiro", "Cartão"}:
@@ -2053,10 +2047,8 @@ def criar_pedido_catalogo_delivery(payload: dict[str, Any], *, cobertura=(), fre
         obs = (nota + (" " + obs if obs else "")).strip()[:2000]
 
     with transaction.atomic():
-        cli = _vincular_cliente_catalogo(
-            nome=cliente_nome,
-            telefone=telefone,
-        )
+        from .catalogo_conferencia import vincular
+        cli, novo = vincular(cliente_nome, telefone)
         # Não reaproveitar endereço do cadastro antigo só pela coincidência do telefone:
         # o pedido usa o que a pessoa digitou nesta tentativa.
         pedido = PedidoEntrega.objects.create(
@@ -2064,6 +2056,7 @@ def criar_pedido_catalogo_delivery(payload: dict[str, Any], *, cobertura=(), fre
             origem="catalogo",
             frete_catalogo=frete,
             cliente_agro=cli,
+            conferencia_catalogo={"pedido": destino, "novo": novo},
             cliente_nome=cliente_nome,
             telefone=telefone,
             endereco_linha=endereco,

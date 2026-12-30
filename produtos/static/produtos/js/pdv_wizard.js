@@ -6389,6 +6389,70 @@
         if (btnRota) btnRota.classList.remove('hidden');
     }
 
+    function htmlConferenciaCatalogo(row) {
+        if (!row.eh_catalogo) return '';
+        var c = row.conferencia;
+        var html = row.recebedor && row.recebedor !== row.cliente_nome
+            ? '<div>Quem recebe: ' + escapeHtml(row.recebedor) + '</div>' : '';
+        if (!c) return html;
+        var rotulos = {
+            novo: 'Novo cadastro',
+            compartilhado: 'Conferir cadastro pelo telefone',
+            semelhante: 'Endereço semelhante — conferir',
+            numero: 'Atenção ao número da residência',
+            complemento: 'Confira apartamento ou complemento',
+            diferente: 'Endereço diferente do cadastro',
+            incompleto: 'Sem endereço completo para comparar',
+            confere: 'Endereço confere com o cadastro'
+        };
+        var resolvido = c.decisao || c.tipo === 'confere';
+        var cor = resolvido ? '#006747' : ['numero','complemento'].includes(c.tipo) ? '#ac2119' : '#92400e';
+        html += '<div style="font-size:.8rem;overflow-wrap:anywhere;margin-top:.3rem">' +
+            '<strong style="color:' + cor + '">' +
+            (c.decisao ? 'Entrega conferida' : rotulos[c.tipo]) + '</strong>';
+        if (resolvido) return html + '</div>';
+        function botao(acao, texto, cliente) {
+            var dados = JSON.stringify({acao:acao, cliente:cliente || c.cliente, cadastro:c.cadastro});
+            return '<button type="button" style="margin:.2rem .25rem 0 0;padding:.4rem;border:1px solid #94a3b8;' +
+                'background:white;border-radius:.5rem;font-weight:700" data-conferir="' +
+                escapeHtml(dados) + '" data-entrega-id="' + row.id + '">' + escapeHtml(texto) + '</button>';
+        }
+        if (c.tipo === 'compartilhado') {
+            html += '<div>Confirme o cliente antes de vincular.</div>';
+            c.opcoes.forEach(function (o) { html += botao('vincular', o.nome + ' (#' + o.id + ')', o.id); });
+        } else {
+            if (c.cadastro) html += '<div><b>Cadastro</b> · ' + escapeHtml(c.cadastro) + '</div>';
+            html += '<div><b>Pedido</b> · ' + escapeHtml(row.endereco_linha || 'Localização') + '</div>';
+            if (c.manual && c.tipo === 'semelhante') html += botao('cadastro', 'Usar rua do cadastro');
+            if (row.telefone) html += '<div>Conferir com cliente · ' + escapeHtml(row.telefone) + '</div>';
+            html += botao('pedido', 'Manter só neste pedido');
+            if (c.manual && bootstrap.podeAtualizarClienteCatalogo) html += botao('atualizar', 'Atualizar cadastro');
+        }
+        return html + '</div>';
+    }
+
+    function bindConferenciaCatalogo(root) {
+        root.querySelectorAll('[data-conferir]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                var dados = JSON.parse(btn.dataset.conferir);
+                if (dados.acao === 'atualizar') {
+                    if (!window.confirm('O cliente confirmou a mudança permanente? Substituir o endereço da ficha e remover o mapa e a referência rural anteriores?')) return;
+                    dados.confirmado = true;
+                } else if (dados.acao === 'vincular' && !window.confirm('Cliente confirmado: ' + btn.textContent + '?')) return;
+                var url = entregaPendenteApiUrl(urls.apiPdvConferirCatalogo, btn.dataset.entregaId);
+                btn.disabled = true;
+                jsonPost(url, dados).then(function (res) {
+                    if (!res.ok || !res.data.ok) throw new Error(res.data.erro || 'Não foi possível conferir.');
+                    invalidateEntregasPendentesCache();
+                    return refreshEntregasPendentesUi(false, true);
+                }).catch(function (err) {
+                    btn.disabled = false;
+                    showSaleDoneFeedback(err.message, 'warn');
+                });
+            });
+        });
+    }
+
     function htmlEntregaPendenteCard(row, pagasAba) {
         var id = row.id;
         var nome = escapeHtml(row.cliente_nome || '—');
@@ -6599,7 +6663,8 @@
             total +
             (forma ? ' · ' + forma : '') +
             '</div>' +
-            (end
+            htmlConferenciaCatalogo(row) +
+            (end && (!row.conferencia || row.conferencia.decisao || ['confere','compartilhado'].includes(row.conferencia.tipo))
                 ? '<div class="mt-0.5 text-[10px] font-semibold leading-snug text-slate-600">' +
                   end +
                   '</div>'
@@ -6622,6 +6687,7 @@
 
     function bindEntregaPendenteCardBtns(root) {
         if (!root) return;
+        bindConferenciaCatalogo(root);
         root.querySelectorAll('.pdv-entrega-assumir').forEach(function (btn) {
             btn.addEventListener('click', function () {
                 var pk = btn.getAttribute('data-entrega-id');

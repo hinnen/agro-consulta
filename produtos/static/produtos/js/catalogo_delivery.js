@@ -335,17 +335,8 @@
       var m = document.getElementById("modal-checkout");
       if (!m) return;
       renderCheckoutItens();
-      try {
-        var tel = document.getElementById("checkout-telefone");
-        if (tel) {
-          var salvo = localStorage.getItem("catalogo_checkout_wa_v1") || "";
-          if (!digitsTel(tel.value) && salvo.length >= 10) {
-            tel.value = salvo;
-            tel.dispatchEvent(new Event("input", { bubbles: true }));
-          }
-        }
-      } catch (e) {}
-      abrirDialogo(m, "checkout-telefone");
+      iniciarIdentificacao();
+      abrirDialogo(m, form.hidden ? "checkout-telefone" : "checkout-editar");
       if (!checkoutContado) {
         checkoutContado = true;
         salvarCarrinho();
@@ -1540,6 +1531,7 @@
 
     function limparLocalizacao() {
       localizacaoToken = "";
+      campo("memoria").hidden = false;
       var bairro = document.getElementById("checkout-bairro");
       if (bairro) bairro.disabled = false;
       setEnderecoModo(false);
@@ -1548,6 +1540,8 @@
 
     function preencherLocalizacao(data) {
       localizacaoToken = data.localizacao_token;
+      campo("lembrar").checked = false;
+      campo("memoria").hidden = true;
       setVal("checkout-bairro", data.bairro);
       renderFreteCheckout();
       var bairro = document.getElementById("checkout-bairro");
@@ -1629,42 +1623,140 @@
       });
     }
 
-    var tel = document.getElementById("checkout-telefone");
-    var telTimer = null;
+    // Somente o navegador autorizado fornece dados antes do envio.
+    var chaveEntrega = "gm_entrega_v1";
+    var contato = "";
+    var camposEntrega = ["nome", "logradouro", "numero", "bairro", "complemento"];
+    function campo(id) { return document.getElementById("checkout-" + id); }
 
-    function setClienteHint(msg, ok) {
-      var hint = document.getElementById("checkout-cliente-hint");
-      if (!hint) return;
-      if (!msg) {
-        hint.classList.add("hidden");
-        hint.textContent = "";
-        return;
-      }
-      hint.textContent = msg;
-      hint.classList.remove("hidden");
-      hint.className =
-        "text-xs font-medium mt-1 block " +
-        (ok === true ? "text-emerald-700" : ok === false ? "text-slate-500" : "text-slate-600");
+    function lerEntrega() {
+      try {
+        var d = JSON.parse(localStorage.getItem(chaveEntrega));
+        if (d && /^\d{10,11}$/.test(d.telefone) && d.nome && d.logradouro && d.numero &&
+            Array.from(campo("bairro").options).some(function (o) { return o.value === d.bairro && d.bairro; })) return d;
+      } catch (e) {}
+      return null;
     }
 
-    if (tel) {
-      tel.addEventListener("input", function () {
-        clearTimeout(telTimer);
-        telTimer = setTimeout(function () {
-          var d = digitsTel(tel.value);
-          if (d.length >= 10) {
-            try {
-              localStorage.setItem("catalogo_checkout_wa_v1", d);
-            } catch (e) {}
-          }
-          setClienteHint(
-            d.length >= 10
-              ? "Preencha nome e endereço (o celular pode sugerir sozinho)."
-              : "",
-            false
-          );
-        }, 300);
-      });
+    function guardarEntrega(p) {
+      if (!campo("lembrar").checked || p.localizacao_token) return;
+      try {
+        localStorage.setItem(chaveEntrega, JSON.stringify({
+          telefone: p.telefone, nome: p.cliente_nome, logradouro: p.logradouro,
+          numero: p.numero, complemento: p.complemento, bairro: p.bairro
+        }));
+      } catch (e) {}
+    }
+
+    function mostrarEntrega(salvo) {
+      campo("busca").hidden = true;
+      form.hidden = false;
+      campo("dados").hidden = !!salvo;
+      campo("salvo").hidden = !salvo;
+      campo("esquecer").hidden = !lerEntrega();
+      campo("gravar").textContent = lerEntrega() ? "Substituir os dados lembrados neste celular" : "Lembrar meus dados neste celular";
+      campo("contato").textContent = "(" + contato.slice(0,2) + ") " + contato.slice(2,-4) + "-" + contato.slice(-4);
+      if (salvo) {
+        campo("resumo").textContent = [salvo.nome, salvo.logradouro + ", " + salvo.numero,
+          salvo.complemento, salvo.bairro, "Jacupiranga/SP"].filter(Boolean).join(" · ");
+      }
+      renderFreteCheckout();
+    }
+
+    function mostrarBusca() {
+      form.hidden = true;
+      campo("busca").hidden = false;
+      campo("cliente-hint").textContent = "";
+      campo("telefone").focus();
+    }
+
+    function iniciarIdentificacao() {
+      if (contato && !form.hidden) return;
+      if (contato) return mostrarBusca();
+      var salvo = lerEntrega();
+      if (!salvo) return mostrarBusca();
+      contato = salvo.telefone;
+      campo("ddd").value = contato.slice(0,2);
+      campo("telefone").value = contato.slice(2);
+      camposEntrega.forEach(function (k) { campo(k).value = salvo[k] || ""; });
+      mostrarEntrega(salvo);
+    }
+
+    function limparPessoa() {
+      form.reset();
+      limparLocalizacao();
+      syncTroco();
+      setCheckoutErro("");
+      campo("ruas").replaceChildren();
+      contato = "";
+    }
+
+    function separarTelefone() {
+      var n = digitsTel(campo("telefone").value);
+      if (/^55\d{10,11}$/.test(n)) n = n.slice(2);
+      if (/^\d{10,11}$/.test(n)) {
+        campo("ddd").value = n.slice(0,2);
+        n = n.slice(2);
+      }
+      campo("telefone").value = n.length >= 8 ? n.slice(0,-4) + "-" + n.slice(-4) : n;
+      return n;
+    }
+
+    if (campo("busca")) {
+      try { localStorage.removeItem("catalogo_checkout_wa_v1"); } catch (e) {}
+      campo("telefone").onchange = separarTelefone;
+      campo("editar").onclick = mostrarBusca;
+      campo("esquecer").onclick = function () {
+        try { localStorage.removeItem(chaveEntrega); } catch (e) {}
+        limparPessoa();
+        campo("busca").reset();
+        mostrarBusca();
+      };
+      campo("alterar").onclick = function () {
+        mostrarEntrega(null);
+        campo("logradouro").focus();
+      };
+      campo("busca").onsubmit = function (ev) {
+        ev.preventDefault();
+        var numero = separarTelefone(), ddd = campo("ddd").value;
+        if (!/^[1-9]\d$/.test(ddd) || !/^(\d{8}|9\d{8})$/.test(numero)) {
+          campo("cliente-hint").textContent = "Confira o DDD e o telefone com 8 ou 9 dígitos.";
+          return;
+        }
+        if (contato !== ddd + numero) limparPessoa();
+        contato = ddd + numero;
+        mostrarEntrega(null);
+        campo("nome").focus();
+      };
+
+      // Referências do Centro em entrega_bairros_data.py. Digitação livre inclusive na zona rural.
+      var ruas = ["Adhemar de Barros", "Rui Barbosa", "Quatro de Junho", "Sete de Setembro",
+        "São Paulo", "Nove de Julho", "José Bonifácio", "João Pessoa", "Coronel José Gladiador"];
+      function chaveRua(s) {
+        return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+      }
+      campo("logradouro").oninput = function () {
+        var lista = campo("ruas");
+        lista.replaceChildren();
+        var texto = campo("logradouro").value;
+        var prefixo = texto.match(/^(rua|r\.?|avenida|av\.?)\s+/i);
+        var q = chaveRua(texto.slice(prefixo ? prefixo[0].length : 0));
+        if (q.length < 2 || (campo("bairro").value && campo("bairro").value !== "Centro")) return;
+        ruas.filter(function (r) { return chaveRua(r).includes(q); }).slice(0,5).forEach(function (r) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "w-full text-left p-3 font-bold border-b";
+          btn.textContent = r + " · Centro";
+          btn.onclick = function () {
+            campo("logradouro").value = (prefixo ? prefixo[0] : "") + r;
+            if (!campo("bairro").value) campo("bairro").value = "Centro";
+            renderFreteCheckout();
+            lista.replaceChildren();
+            campo("numero").focus();
+          };
+          lista.appendChild(btn);
+        });
+      };
     }
 
     var campoBairro = document.getElementById("checkout-bairro");
@@ -1710,7 +1802,8 @@
         var idem = chavePedido;
         var payload = {
           cliente_nome: val("checkout-nome"),
-          telefone: val("checkout-telefone"),
+          telefone: contato,
+          complemento: val("checkout-complemento"),
           cidade: val("checkout-cidade"),
           logradouro: val("checkout-logradouro"),
           numero: val("checkout-numero"),
@@ -1743,6 +1836,7 @@
             if (!res || !res.ok) {
               throw new Error((res && res.erro) || "Falha ao enviar pedido");
             }
+            guardarEntrega(payload);
             limparCarrinhoSalvo();
             window.location.href = res.redirect || "/catalogo/pedido-ok/?t=" + encodeURIComponent(res.token || "");
           })
