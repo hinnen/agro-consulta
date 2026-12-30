@@ -592,7 +592,7 @@ Mesma raiz `48900774` → **mesmo certificado A1 + mesmo CSC**. Cupom segue o **
 
 **Lista do Delivery (`DELIVERY-PESO-ORDEM` · 23/12 · ✅ Live v27.26.329):** o peso digitado e a ordem dos tamanhos valem na vitrine do celular. Ordem `0` é automática, depois das posições numeradas. A busca distingue o card principal de cada tamanho vinculado e abre a configuração do principal. A aba 11 continua no mesmo cadastro Postgres e preserva a ordem dos tamanhos.
 
-**Delivery — mesmo produto com dois IDs + busca sem travar (29/12 · 🟢 pronto para envio):** corte `35ea2a4c` sobre a loja `2eb45c72`, **v27.26.336**. Lista, vínculo e vitrine juntam o número ERP e o texto quebrado; busca esconde inativo. A busca por palavras lê o texto do overlay uma vez (não descompacta a foto a cada citação) e os IDs dos cards saem em lote. Não troca ID. Loja ainda **v27.26.335**. Ver CHECKLIST ÚNICO 29/12.
+**Delivery — mesmo produto com dois IDs + busca sem travar (29/12 · ✅ no ar v27.26.339):** o pacote `35ea2a4c` foi absorvido no corte `bcebf0a5`. Loja depois avançou até **v27.26.343**. Ver CHECKPOINT.
 
 **Ficha do cartão no Delivery (`DELIVERY-FICHA-V2` · 29/12 · 🟡 só no teste):** o Renan fechou as regras com o ChatGPT. Cartão branco com faixa na cor do segmento (Standard cinza, Premium azul, Especial laranja, Super roxo). Título pelos níveis, com troca manual. Dois sabores, sem abreviar. Marca vem do cadastro. Granel segue a unidade KG, com exceção manual. Lista mostra /kg quando há granel. Carrinho mostra o tamanho. Estoque do Delivery passa a ser sempre liberado: saldo zero não esgota o card. Compra por valor nasce desligada e o servidor recusa. Com a trava desligada, a ficha a granel não mostra «Por valor» nem «Por peso». Migração **0172** só cria tabela. Loja não mudou.
 
@@ -1762,15 +1762,27 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 🟡 SÓ NO TESTE — **30/12** · **v27.26.380** · PDV orçamento: some o botão Celular (`PDV-ORC-ZAP-UNICO`)
+### 🟢 CHECKLIST ÚNICO — **30/12** · **PDV-ORC-ZAP-UNICO** · pronto para envio à produção
 
-**Pedido do Renan (30/12):** na barra de orçamento, esconder **Celular** e deixar um botão só, **Enviar Zap**, com o ícone do WhatsApp. Temporário e fácil de voltar.
+**Pedido do Renan (30/12):** preparar para produção, isolado, a correção do botão do orçamento. Incluir no mesmo corte o que já estiver no checklist único como pronto para envio. Não enviar à loja.
 
-**O que mudou:** o botão Celular continua no código, só oculto. O envio pelo celular não foi apagado. O botão que era Loja ocupa a faixa dos dois, diz **Enviar Zap** e usa o ícone do WhatsApp. O envio pelo Zap da loja não mudou. Salvar e Imprimir continuam. Sem migração. Loja não mudou.
+| Pacote | Status | Migração |
+| ------ | ------ | -------- |
+| Botão do orçamento: some **Celular**; o da loja vira **Enviar Zap** com ícone do WhatsApp | 🟢 **pronto para envio** | **Não** |
 
-**Para voltar:** no PDV, tirar `hidden` do botão Celular e voltar a faixa para duas colunas.
+**O que entra:** só este botão. Catálogo V2/V3, Zap, dispenser antigo e o resto da `teste` ficam de fora. O pacote GM0110 de 29/12 já está na loja (v27.26.339).
 
-**Conferido no PC local:** PDV aberto, busca GM9001, Celular sumiu, Enviar Zap na largura toda, Salvar e Imprimir no lugar. Carrinho não recebeu o item porque o caixa local estava fechado.
+**Corte:** `41882c148ca12c5540ccda58affe35e4b82bcbd4` · base/pai loja `83027907d5c699f4af4a41b6613d90e3ef2dc3ee` (**v27.26.343**) · árvore `41db017c` · `VERSION` **27.26.344**. 3 arquivos de tela/prova + `VERSION`. Sem migração.
+
+**Volta:** `f442d04658937b33e2124f76fb8c9a0d21d656d2` · árvore `bb6c814f` = árvore da loja.
+
+**Onde está:** kit `internal/corte-loja-3012-orc-zap/` (`enviar.sh` Conferir / Enviar / Voltar + bundle). Conferir não envia. Enviar e Voltar exigem frase + senha. Loja **não** mudou.
+
+**O que mudou na tela:** o botão Celular continua no código, só oculto. O botão que era Loja ocupa a faixa, diz **Enviar Zap** e usa o ícone do WhatsApp. Salvar e Imprimir continuam.
+
+**Para voltar o visual no teste:** tirar `hidden` do botão Celular e voltar a faixa para duas colunas.
+
+**Conferido no corte:** arquivos do PDV da loja + prova do botão; Conferir do kit. Renan já viu no PcRenan e disse que a princípio está certo.
 
 ### ✅ NO AR — **29/12** · **v27.26.343** · fiado do PDV mais rápido (`FIADO-PDV-SALDO`)
 
