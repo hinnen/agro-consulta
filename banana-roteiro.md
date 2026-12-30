@@ -1,5 +1,7 @@
 # BANANA ROTEIRO — ler isto **antes** do `banana.md`
 
+**⏸️ Combinado (30/12):** catálogo — tela só telefone (DDD **13** padrão, **55** oculto, não fixar o **9**), botão **Buscar**; busca flexível como Zap; PDV mostrar nome do cadastro. Junto da **parte visual** do catálogo (ACT-107). Renan retoma após renovar uso (~31/12). Ver CHECKPOINT «Catálogo telefone».
+
 **✅ NO AR (30/12 · v27.26.344 · PDV Enviar Zap):** loja em `41882c14`, Live às 10:51:28 (São Paulo), deploy `dep-dcqgo8ss728c73ab6nj0`. Volta `f442d046` não usada. Ver CHECKPOINT.
 
 **✅ NO AR (29/12 · v27.26.343 · fiado do PDV mais rápido):** loja em `83027907`, Live às 21:26:20 (São Paulo), deploy `dep-dcq4uu6c6qcc73f1gfig`. Volta `bb1f77ff` não usada. Ver CHECKPOINT.

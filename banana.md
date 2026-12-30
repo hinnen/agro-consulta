@@ -1762,6 +1762,14 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### ⏸️ Combinado — Catálogo telefone primeiro + visual · **30/12**
+
+| Item | Status | Migrate | O quê |
+| ---- | ------ | ------- | ----- |
+| **CATALOGO-TEL-BUSCA** | ⏸️ **pausado** | ver catálogo V2 | Pedido pelo catálogo **funcionou** (Renan 29/12). Mesmo telefone do cadastro apareceu como nome digitado em **Pedidos online** (cadastro «Renan Hinnen 1403»). **Combinado 30/12:** tela só **telefone** — DDD **13** padrão (trocável), **55** escondido, **não** fixar o **9**; **Buscar**; busca flexível como Zap; PDV mostra nome do **cadastro** se ligado; **visual** do catálogo (parte 3) na mesma retomada. Renan renova uso (~31/12). Library `internal/catalogo-cliente-telefone-3012.md`. |
+
+**Não é loja.** Sem push `producao` até Renan pedir.
+
 ### ✅ NO AR — **30/12** · **v27.26.344** · PDV orçamento: **Enviar Zap** (`PDV-ORC-ZAP-UNICO`)
 
 Corte `41882c14` sobre `83027907`. Live às 10:51:28 (São Paulo), deploy `dep-dcqgo8ss728c73ab6nj0`. Sem migração («No migrations to apply»). Volta `f442d046` pronta, não usada. Kit `internal/corte-loja-3012-orc-zap/`.
