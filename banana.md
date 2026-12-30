@@ -1762,6 +1762,16 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### 🟡 SÓ NO TESTE — **30/12** · **v27.26.380** · PDV orçamento: some o botão Celular (`PDV-ORC-ZAP-UNICO`)
+
+**Pedido do Renan (30/12):** na barra de orçamento, esconder **Celular** e deixar um botão só, **Enviar Zap**, com o ícone do WhatsApp. Temporário e fácil de voltar.
+
+**O que mudou:** o botão Celular continua no código, só oculto. O envio pelo celular não foi apagado. O botão que era Loja ocupa a faixa dos dois, diz **Enviar Zap** e usa o ícone do WhatsApp. O envio pelo Zap da loja não mudou. Salvar e Imprimir continuam. Sem migração. Loja não mudou.
+
+**Para voltar:** no PDV, tirar `hidden` do botão Celular e voltar a faixa para duas colunas.
+
+**Conferido no PC local:** PDV aberto, busca GM9001, Celular sumiu, Enviar Zap na largura toda, Salvar e Imprimir no lugar. Carrinho não recebeu o item porque o caixa local estava fechado.
+
 ### ✅ NO AR — **29/12** · **v27.26.343** · fiado do PDV mais rápido (`FIADO-PDV-SALDO`)
 
 Corte `83027907` sobre `b79caa0b`. Live às 21:26:20 (São Paulo), deploy `dep-dcq4uu6c6qcc73f1gfig`. Volta `bb1f77ff` não usada. 5 min: healthz 200, PDV v27.26.343, nenhum 5xx, uma chamada do fiado do Antonio 189 com 200. Saldo na tela da loja não foi visto.
