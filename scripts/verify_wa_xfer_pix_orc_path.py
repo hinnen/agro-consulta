@@ -91,9 +91,9 @@ def test_arquivos() -> None:
     check("bridge_pix_legado_texto", "pix_copy" in bridge and ("legado" in bridge.lower() or "texto limpo" in bridge.lower()))
 
     # Orçamento PDV
-    check("pdv_btn_celular", 'id="pdv-step1-enviar-whatsapp"' in step and ">Celular<" in step.replace(" ", ""))
-    check("pdv_btn_loja", 'id="pdv-step1-enviar-whatsapp-loja"' in step)
-    check("pdv_row_grid", "pdv-step1-enviar-whatsapp-row" in step and "grid-cols-2" in step)
+    check("pdv_btn_celular_oculto", 'id="pdv-step1-enviar-whatsapp"' in step and "hidden" in step.split('id="pdv-step1-enviar-whatsapp"', 1)[1][:400])
+    check("pdv_btn_loja", 'id="pdv-step1-enviar-whatsapp-loja"' in step and "Enviar Zap" in step)
+    check("pdv_row_grid", "pdv-step1-enviar-whatsapp-row" in step and "grid-cols-1" in step)
     check("pdv_js_loja_fn", "function enviarOrcamentoWhatsappLojaWizard" in pdv_js)
     check("pdv_js_recurso_acao", "recurso-acao" in pdv_js and "acao: 'orcamento'" in pdv_js.replace('"', "'"))
     check("views_orcamento_tel", 'acao == "orcamento"' in views and "abrir_conversa_busca" in views)
