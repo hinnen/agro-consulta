@@ -1762,9 +1762,9 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 🟡 SÓ NO TESTE — **29/12** · fiado do PDV demorava e sumia no Alt+Tab (`FIADO-PDV-SALDO`)
+### ✅ NO AR — **29/12** · **v27.26.343** · fiado do PDV mais rápido (`FIADO-PDV-SALDO`)
 
-Na loja o número do fiado demorava e, ao voltar para a janela, virava «…». A consulta lia o cartão de cada cadastro (cerca de 1.500 idas ao banco). Agora lê os cartões de uma vez. O valor continua o mesmo: Antonio 363,00 e 137,00 livres. Ao voltar para a janela, o último valor do mesmo cliente fica. Trocar de cliente limpa na hora. Se a leitura falhar, não fica «…» para sempre. A trava da venda continua no servidor. Testes 5/5. Tela local: Alt+Tab manteve 363; troca de cliente não mostrou o saldo do outro. Loja não mudou.
+Corte `83027907` sobre `b79caa0b`. Live às 21:26:20 (São Paulo), deploy `dep-dcq4uu6c6qcc73f1gfig`. Volta `bb1f77ff` não usada. 5 min: healthz 200, PDV v27.26.343, nenhum 5xx, uma chamada do fiado do Antonio 189 com 200. Saldo na tela da loja não foi visto.
 
 ### ✅ NO AR — **29/12** · **v27.26.342** · fiado do mesmo cliente com dois nomes (`FIADO-CARTAO-NOME`)
 
