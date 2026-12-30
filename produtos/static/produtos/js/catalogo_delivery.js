@@ -345,6 +345,7 @@
     }
 
     function fecharCheckout() {
+      cancelarBuscaGeo();
       fecharDialogo(document.getElementById("modal-checkout"));
     }
 
@@ -1529,8 +1530,20 @@
       if (trocar) trocar.classList.toggle("hidden", !geo);
     }
 
+    var buscaGeo = 0;
+    var antesDoGps = null;
+    function cancelarBuscaGeo() {
+      buscaGeo++;
+      if (btnGeo && btnGeo.disabled) {
+        atualizarBotaoGeo(textoInicialGeo, false);
+        setGeoStatus("", true);
+      }
+    }
+
     function limparLocalizacao() {
+      cancelarBuscaGeo();
       localizacaoToken = "";
+      atualizarBotaoGeo(textoInicialGeo, false);
       campo("memoria").hidden = false;
       var bairro = document.getElementById("checkout-bairro");
       if (bairro) bairro.disabled = false;
@@ -1539,6 +1552,14 @@
     }
 
     function preencherLocalizacao(data) {
+      antesDoGps = {salvo: !campo("salvo").hidden};
+      camposEntrega.forEach(function (k) { antesDoGps[k] = campo(k).value; });
+      if (!campo("salvo").hidden) {
+        mostrarEntrega(null);
+        campo("complemento").value = "";
+      }
+      campo("sem-gps").textContent = antesDoGps.salvo ? "Voltar ao endereço salvo" : "Voltar ao endereço manual";
+      campo("ruas").replaceChildren();
       localizacaoToken = data.localizacao_token;
       campo("lembrar").checked = false;
       campo("memoria").hidden = true;
@@ -1546,8 +1567,8 @@
       renderFreteCheckout();
       var bairro = document.getElementById("checkout-bairro");
       if (bairro) bairro.disabled = !!data.bairro;
-      if (data.logradouro) setVal("checkout-logradouro", data.logradouro);
-      if (data.numero) setVal("checkout-numero", data.numero);
+      setVal("checkout-logradouro", data.logradouro);
+      setVal("checkout-numero", data.numero);
       setEnderecoModo(true);
     }
 
@@ -1555,32 +1576,58 @@
     var geoLabel = document.getElementById("checkout-geo-label");
     var geoSpinner = document.getElementById("checkout-geo-spinner");
     var btnTrocarManual = document.getElementById("checkout-trocar-manual");
-    var textoInicialGeo = "📍 Usar minha localização";
+    var textoInicialGeo = "Sim, usar minha localização";
 
     function atualizarBotaoGeo(texto, carregando) {
       geoLabel.textContent = texto;
       geoSpinner.hidden = !carregando;
       btnGeo.disabled = carregando;
+      btnGeo.hidden = !!localizacaoToken;
+      btnGeo.style.display = localizacaoToken ? "none" : "";
       btnGeo.setAttribute("aria-busy", String(carregando));
     }
 
     if (btnGeo && geoLabel && geoSpinner && opts.apiLocalizacao) {
+      campo("sem-gps").onclick = function () {
+        var anterior = localizacaoToken && antesDoGps;
+        if (anterior) {
+          camposEntrega.forEach(function (k) {
+            if (k !== "nome" || antesDoGps.salvo) campo(k).value = antesDoGps[k];
+          });
+        }
+        limparLocalizacao();
+        if (anterior) mostrarEntrega(anterior.salvo ? anterior : null);
+        renderFreteCheckout();
+        if (!campo("salvo").hidden) {
+          campo("alterar").focus();
+          campo("salvo").scrollIntoView({block:"nearest"});
+        } else {
+          campo("nome").focus();
+        }
+      };
+      ["bairro", "logradouro", "numero", "complemento"].forEach(function (k) {
+        campo(k).addEventListener("input", cancelarBuscaGeo);
+      });
       if (btnTrocarManual) {
         btnTrocarManual.addEventListener("click", function () {
           limparLocalizacao();
-          atualizarBotaoGeo(textoInicialGeo, false);
+          campo("sem-gps").textContent = "Não, vou informar o endereço";
+          campo("logradouro").focus();
         });
       }
       btnGeo.addEventListener("click", function () {
+        if (localizacaoToken) return;
         if (!navigator.geolocation) {
           setGeoStatus("Seu aparelho não suporta GPS.", false);
           return;
         }
         limparLocalizacao();
+        var tentativa = buscaGeo;
         atualizarBotaoGeo("Aguarde, buscando sua localização…", true);
         setGeoStatus("Se o navegador pedir permissão, permita o acesso à localização.", true);
         navigator.geolocation.getCurrentPosition(
           function (pos) {
+            if (tentativa !== buscaGeo) return;
             atualizarBotaoGeo("Aguarde, conferindo o endereço…", true);
             setGeoStatus("", true);
             fetch(opts.apiLocalizacao, {
@@ -1599,23 +1646,28 @@
                 return r.json();
               })
               .then(function (data) {
+                if (tentativa !== buscaGeo) return;
                 if (!data || !data.ok || !data.localizacao_token) throw new Error((data && data.erro) || "Erro ao localizar");
                 preencherLocalizacao(data);
-                setGeoStatus(data.bairro
-                  ? "Localização confirmada em Jacupiranga."
-                  : "Localização em Jacupiranga. Selecione seu bairro ou localidade.", true);
+                var ponto = [data.logradouro, data.numero, data.bairro].filter(Boolean).join(", ");
+                setGeoStatus((ponto || "Ponto do GPS em Jacupiranga") + ". " +
+                  (data.bairro ? "" : "Selecione o bairro ou localidade. ") +
+                  "Confira o destino. Na área rural, informe a entrada ou porteira no complemento.", true);
               })
               .catch(function (ex) {
+                if (tentativa !== buscaGeo) return;
                 setGeoStatus((ex && ex.message) || "Falha ao obter endereço.", false);
               })
               .finally(function () {
+                if (tentativa !== buscaGeo) return;
                 atualizarBotaoGeo(localizacaoToken ? "✓ Localização em Jacupiranga" : textoInicialGeo, false);
               });
           },
           function (err) {
+            if (tentativa !== buscaGeo) return;
             atualizarBotaoGeo(textoInicialGeo, false);
             var msg = "Não foi possível usar o GPS.";
-            if (err && err.code === 1) msg = "Permita o acesso à localização no navegador.";
+            if (err && err.code === 1) msg = "Localização não autorizada. Continue com o endereço abaixo.";
             setGeoStatus(msg, false);
           },
           { enableHighAccuracy: true, timeout: 20000, maximumAge: 60000 }
@@ -1653,6 +1705,9 @@
       form.hidden = false;
       campo("dados").hidden = !!salvo;
       campo("salvo").hidden = !salvo;
+      if (!localizacaoToken) {
+        campo("sem-gps").textContent = salvo ? "Não, manter o endereço abaixo" : "Não, vou informar o endereço";
+      }
       campo("esquecer").hidden = !lerEntrega();
       campo("gravar").textContent = lerEntrega() ? "Substituir os dados lembrados neste celular" : "Lembrar meus dados neste celular";
       campo("contato").textContent = "(" + contato.slice(0,2) + ") " + contato.slice(2,-4) + "-" + contato.slice(-4);
@@ -1664,6 +1719,7 @@
     }
 
     function mostrarBusca() {
+      cancelarBuscaGeo();
       form.hidden = true;
       campo("busca").hidden = false;
       campo("cliente-hint").textContent = "";
@@ -1685,6 +1741,7 @@
     function limparPessoa() {
       form.reset();
       limparLocalizacao();
+      antesDoGps = null;
       syncTroco();
       setCheckoutErro("");
       campo("ruas").replaceChildren();
@@ -1713,6 +1770,7 @@
         mostrarBusca();
       };
       campo("alterar").onclick = function () {
+        cancelarBuscaGeo();
         mostrarEntrega(null);
         campo("logradouro").focus();
       };
@@ -1726,7 +1784,8 @@
         if (contato !== ddd + numero) limparPessoa();
         contato = ddd + numero;
         mostrarEntrega(null);
-        campo("nome").focus();
+        if (localizacaoToken) campo("nome").focus();
+        else btnGeo.focus();
       };
 
       // Referências do Centro em entrega_bairros_data.py. Digitação livre inclusive na zona rural.
@@ -1742,12 +1801,24 @@
         var prefixo = texto.match(/^(rua|r\.?|avenida|av\.?)\s+/i);
         var q = chaveRua(texto.slice(prefixo ? prefixo[0].length : 0));
         if (q.length < 2 || (campo("bairro").value && campo("bairro").value !== "Centro")) return;
-        ruas.filter(function (r) { return chaveRua(r).includes(q); }).slice(0,5).forEach(function (r) {
+        var opcoes = ruas.filter(function (r) { return chaveRua(r).includes(q); }).slice(0,5);
+        if (!opcoes.length) return;
+        var titulo = document.createElement("p");
+        titulo.textContent = opcoes.length === 1 ? "Rua sugerida · Toque para escolher"
+          : opcoes.length + " ruas sugeridas · Escolha a sua";
+        lista.appendChild(titulo);
+        opcoes.forEach(function (r) {
           var btn = document.createElement("button");
           btn.type = "button";
-          btn.className = "w-full text-left p-3 font-bold border-b";
-          btn.textContent = r + " · Centro";
+          btn.setAttribute("aria-label", "Escolher " + r + ", Centro");
+          var nome = document.createElement("span");
+          nome.textContent = r;
+          var bairro = document.createElement("small");
+          bairro.textContent = "Centro";
+          nome.appendChild(bairro);
+          btn.appendChild(nome);
           btn.onclick = function () {
+            cancelarBuscaGeo();
             campo("logradouro").value = (prefixo ? prefixo[0] : "") + r;
             if (!campo("bairro").value) campo("bairro").value = "Centro";
             renderFreteCheckout();
@@ -1756,17 +1827,25 @@
           };
           lista.appendChild(btn);
         });
+        lista.scrollIntoView({block:"nearest"});
       };
     }
 
     var campoBairro = document.getElementById("checkout-bairro");
-    if (campoBairro) campoBairro.addEventListener("change", renderFreteCheckout);
+    if (campoBairro) campoBairro.addEventListener("change", function () {
+      campo("ruas").replaceChildren();
+      renderFreteCheckout();
+    });
 
     var form = document.getElementById("form-pedido");
     if (form) {
       form.addEventListener("submit", function (ev) {
         ev.preventDefault();
         setCheckoutErro("");
+        if (btnGeo && btnGeo.disabled) {
+          setCheckoutErro("Aguarde o GPS ou escolha continuar sem localização.");
+          return;
+        }
         if (totalQtd() <= 0) {
           setCheckoutErro("Carrinho vazio.");
           return;

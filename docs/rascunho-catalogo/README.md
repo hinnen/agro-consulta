@@ -2,6 +2,15 @@
 
 Entrega para revisão do Grok/Cursor na branch `teste`, a partir de `a6199135`. A implementação está nos arquivos do sistema. O [brief anterior](../BRIEF-CATALOGO-TELEFONE-VISUAL-CHATGPT.md) registra a proposta inicial. Renan autorizou aplicar no teste e deixar a revisão para o Grok. Produção intacta.
 
+## Revisão de ruas e GPS após 58671cf9
+
+Em cada compra, inclusive com endereço lembrado, o catálogo pergunta “Você está no local da entrega?”. Apenas “Sim, usar minha localização” pede o GPS. O navegador controla a permissão e pode lembrar a escolha anterior. Usar HTTPS ou localhost. Recusar permite preencher manualmente ou manter o destino salvo. Não é obrigatório responder para concluir manualmente.
+
+- No Centro, digite “José” para ver duas opções, depois “José B” para ver uma. Confira o título, o bairro e o botão Escolher. Ao escolher, o foco vai para o número. Alterar o bairro descarta as opções. A lista continua parcial.
+- Simule permissão negada, demora enquanto o cliente digita e mudança de ideia. A resposta antiga deve ser ignorada. Verifique se o botão de voltar restaura o endereço anterior e recalcula o frete.
+- Com GPS, confira o destino exibido. Se faltar bairro, selecione a localidade. Em sítio, informe a entrada ou a porteira no complemento. GPS não garante a posição da entrada. O ponto vale para aquele pedido e não substitui a memória do navegador.
+- Alterações no template e JS do catálogo, sem migração adicional. 34 testes Django de conferência, operação e auditoria passaram. Simulação de celular em Chromium com GPS e API simulados passou para escolha de rua, recusa, resposta atrasada, retorno ao destino anterior, envio com ponto e recompra. Pendente validar permissão e precisão em celular físico, inclusive na zona rural.
+
 ## Como testar em poucos minutos
 
 1. Use o banco PostgreSQL local de teste. Confira a branch, rode `python manage.py migrate --plan`, depois `python manage.py migrate` e `python manage.py runserver`. Nunca aponte para o banco da loja. Precisa haver catálogo publicado com produto disponível e um usuário do PDV.
@@ -22,7 +31,7 @@ Entrega para revisão do Grok/Cursor na branch `teste`, a partir de `a6199135`. 
 | Bairro ou rua diferente | Comparar os dois destinos, manter apenas no pedido ou confirmar mudança permanente |
 | GPS ou legado sem dados estruturados | Conferir manualmente. Sem copiar a ficha para o pedido |
 
-![Telefone](telefone.png) ![Sugestão](sugestao.png) ![Recompra](recompra.png)
+![Telefone](telefone.png) ![Sugestão](sugestao.png) ![Duas opções](varias-ruas.png) ![Recompra](recompra.png)
 
 Imagens do template de teste com carrinho fictício, 360 × 780. Valores ilustrativos. O fluxo conserva frete por bairro, pagamento, troco e observação existentes.
 

@@ -1,6 +1,6 @@
 # BANANA ROTEIRO — ler isto **antes** do `banana.md`
 
-**🟡 Só no teste · Catálogo telefone e entrega** — DDD 13, lembrar neste aparelho, sugestões parciais do Centro e conferência no caixa. Migração 0173. Grok revisa [guia e telas](docs/rascunho-catalogo/README.md). Provar no PC Renan. Visual restante ACT-107 separado.
+**🟡 Só no teste · Catálogo telefone e entrega** — DDD 13, lembrar neste aparelho, sugestões do Centro com botão Escolher, GPS opcional em toda compra e conferência no caixa. Migração 0173. Grok revisa [guia e telas](docs/rascunho-catalogo/README.md). Provar no PC Renan. Visual restante ACT-107 separado.
 
 **✅ NO AR (30/12 · v27.26.344 · PDV Enviar Zap):** loja em `41882c14`, Live às 10:51:28 (São Paulo), deploy `dep-dcqgo8ss728c73ab6nj0`. Volta `f442d046` não usada. Ver CHECKPOINT.
 

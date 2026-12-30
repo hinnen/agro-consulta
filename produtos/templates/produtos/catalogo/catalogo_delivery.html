@@ -238,6 +238,26 @@
       color: #065f46;
       border-color: var(--cat-primary);
     }
+    #checkout-ruas:not(:empty) {
+      border: 2px solid #0f766e;
+      border-radius: .85rem;
+      overflow: hidden;
+      background: #ecfdf5;
+      color: #134e4a;
+      box-shadow: 0 .25rem .65rem #064e3b15;
+    }
+    #checkout-ruas p { padding: .55rem .7rem; font-weight: 800; font-size: .9rem; }
+    #checkout-ruas button {
+      display: flex; width: 100%; align-items: center; gap: .65rem; justify-content: space-between;
+      border-top: 1px solid #99d6c6; background: white; padding: .7rem; text-align: left;
+      font-weight: 750; line-height: 1.3; color: #0f172a;
+    }
+    #checkout-ruas small { display: block; margin-top: .15rem; color: #475569; font-weight: 500; }
+    #checkout-ruas button::after {
+      content: "Escolher"; padding: .5rem .65rem; background: #047857; color: white;
+      font-size: .875rem; border-radius: .55rem;
+    }
+    #checkout-ruas button:is(:hover,:focus-visible,:active) { background: #ccfbf1; }
     .checkout-geo-spinner {
       width: 1rem;
       height: 1rem;
@@ -486,6 +506,15 @@
         <strong id="checkout-contato"></strong>
         <button type="button" id="checkout-editar" class="font-bold underline py-2">Alterar telefone</button>
       </div>
+      <div id="checkout-geo" class="space-y-2">
+        <strong class="block">Você está no local da entrega?</strong>
+        <button type="button" id="btn-usar-localizacao" class="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl border-2 border-primary text-primary font-bold text-sm bg-primary/5">
+          <span id="checkout-geo-spinner" class="checkout-geo-spinner" aria-hidden="true" hidden></span>
+          <span id="checkout-geo-label">Sim, usar minha localização</span>
+        </button>
+        <p id="checkout-geo-status" role="status" class="hidden text-xs font-medium"></p>
+        <button type="button" id="checkout-sem-gps" class="w-full py-2 rounded-xl font-bold text-sm underline">Não, vou informar o endereço</button>
+      </div>
       <div id="checkout-salvo" class="p-3 rounded-xl bg-emerald-50 space-y-2" hidden>
         <strong class="text-lg">Entregar aqui?</strong>
         <p id="checkout-resumo" style="overflow-wrap:anywhere"></p>
@@ -497,11 +526,6 @@
         <input id="checkout-nome" required class="w-full mt-1 p-3 border-2 border-slate-200 rounded-xl text-base" autocomplete="name"></label>
       <div class="block space-y-2">
         <span class="text-sm font-bold">Endereço de entrega *</span>
-        <button type="button" id="btn-usar-localizacao" class="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl border-2 border-primary text-primary font-bold text-sm bg-primary/5">
-          <span id="checkout-geo-spinner" class="checkout-geo-spinner" aria-hidden="true" hidden></span>
-          <span id="checkout-geo-label">📍 Usar minha localização</span>
-        </button>
-        <p id="checkout-geo-status" role="status" class="hidden text-xs font-medium"></p>
         <p class="text-sm font-semibold">Entregas em {{ cidade_catalogo }} · {{ uf_catalogo }}</p>
         <label class="block"><span class="text-sm font-bold">Bairro ou localidade *</span>
           <select id="checkout-bairro" required autocomplete="address-level3" class="w-full mt-1 p-3 border-2 border-slate-200 rounded-xl text-base">
@@ -525,8 +549,8 @@
         <input type="hidden" id="checkout-cidade" value="{{ cidade_catalogo }}">
         <input type="hidden" id="checkout-uf" value="{{ uf_catalogo }}">
       </div>
-      <label class="block font-bold text-sm">Complemento (opcional)
-        <input id="checkout-complemento" maxlength="200" placeholder="Apartamento, bloco ou referência" class="w-full mt-1 p-3 border-2 border-slate-200 rounded-xl text-base"></label>
+      <label class="block font-bold text-sm">Complemento ou referência (opcional)
+        <input id="checkout-complemento" maxlength="200" placeholder="Apartamento, porteira, km da estrada" class="w-full mt-1 p-3 border-2 border-slate-200 rounded-xl text-base"></label>
       <div id="checkout-memoria">
         <label class="block py-2 font-bold"><input type="checkbox" id="checkout-lembrar" class="w-5 h-5"> <span id="checkout-gravar"></span></label>
         <p class="text-xs text-slate-600">Use só em aparelho pessoal. Quem abrir este navegador poderá ver esses dados.</p>
@@ -567,7 +591,7 @@
 {{ pesos_grade_bootstrap|json_script:"catalogo-data-pesos" }}
 <link rel="stylesheet" href="{% static 'produtos/gm/ficha.css' %}?v={{ agro_asset_v|default:agro_build.version|default:'2' }}">
 <script src="{% static 'produtos/gm/ficha.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'2' }}"></script>
-<script src="{% static 'produtos/js/catalogo_delivery.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'1' }}-telefone-1" defer></script>
+<script src="{% static 'produtos/js/catalogo_delivery.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'1' }}-ruas-gps-3" defer></script>
 <script>
   window.addEventListener("DOMContentLoaded", function () {
     function lerJson(id) {
