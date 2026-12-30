@@ -490,7 +490,7 @@
 
 <div id="modal-checkout" class="fixed inset-0 z-50 hidden items-end justify-center bg-black/60" role="dialog" aria-modal="true" aria-labelledby="checkout-titulo" aria-hidden="true">
   <div class="bg-white w-full shell rounded-t-3xl max-h-[92dvh] overflow-y-auto p-5">
-    <h2 id="checkout-titulo" class="text-xl font-black mb-3">Finalizar pedido</h2>
+    <h2 id="checkout-titulo" tabindex="-1" class="text-xl font-black mb-3">Finalizar pedido</h2>
     <form id="checkout-busca" class="space-y-3">
       <h3 class="text-lg font-bold">Qual é o seu WhatsApp?</h3>
       <div style="display:grid;grid-template-columns:4.75rem 1fr;gap:.65rem">
@@ -501,20 +501,21 @@
       <p id="checkout-cliente-hint" role="alert" class="text-sm text-red-600"></p>
       <button class="w-full bg-primary text-white py-4 rounded-xl font-black">Buscar</button>
     </form>
+      <div id="checkout-geo" class="space-y-3" hidden>
+        <p class="text-sm text-slate-600">Use o GPS se estiver onde quer receber o pedido. Isso ajuda o entregador a encontrar a entrada.</p>
+        <button type="button" id="btn-usar-localizacao" class="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-primary text-white font-bold text-base">
+          <span id="checkout-geo-spinner" class="checkout-geo-spinner" aria-hidden="true" hidden></span>
+          <span id="checkout-geo-label">Sim, usar minha localização</span>
+        </button>
+        <p id="checkout-geo-status" role="status" class="hidden text-xs font-medium"></p>
+        <button type="button" id="checkout-sem-gps" class="w-full py-3 rounded-xl border-2 font-bold text-base">Não, vou informar o endereço</button>
+      </div>
     <form id="form-pedido" class="space-y-3" hidden>
       <div class="flex items-center justify-between">
         <strong id="checkout-contato"></strong>
         <button type="button" id="checkout-editar" class="font-bold underline py-2">Alterar telefone</button>
       </div>
-      <div id="checkout-geo" class="space-y-2">
-        <strong class="block">Você está no local da entrega?</strong>
-        <button type="button" id="btn-usar-localizacao" class="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl border-2 border-primary text-primary font-bold text-sm bg-primary/5">
-          <span id="checkout-geo-spinner" class="checkout-geo-spinner" aria-hidden="true" hidden></span>
-          <span id="checkout-geo-label">Sim, usar minha localização</span>
-        </button>
-        <p id="checkout-geo-status" role="status" class="hidden text-xs font-medium"></p>
-        <button type="button" id="checkout-sem-gps" class="w-full py-2 rounded-xl font-bold text-sm underline">Não, vou informar o endereço</button>
-      </div>
+      <p id="checkout-ponto" class="text-sm font-bold text-emerald-700" hidden></p>
       <div id="checkout-salvo" class="p-3 rounded-xl bg-emerald-50 space-y-2" hidden>
         <strong class="text-lg">Entregar aqui?</strong>
         <p id="checkout-resumo" style="overflow-wrap:anywhere"></p>
@@ -591,7 +592,7 @@
 {{ pesos_grade_bootstrap|json_script:"catalogo-data-pesos" }}
 <link rel="stylesheet" href="{% static 'produtos/gm/ficha.css' %}?v={{ agro_asset_v|default:agro_build.version|default:'2' }}">
 <script src="{% static 'produtos/gm/ficha.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'2' }}"></script>
-<script src="{% static 'produtos/js/catalogo_delivery.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'1' }}-ruas-gps-3" defer></script>
+<script src="{% static 'produtos/js/catalogo_delivery.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'1' }}-etapas-4" defer></script>
 <script>
   window.addEventListener("DOMContentLoaded", function () {
     function lerJson(id) {

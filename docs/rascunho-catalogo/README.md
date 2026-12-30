@@ -2,6 +2,12 @@
 
 Entrega para revisão do Grok/Cursor na branch `teste`, a partir de `a6199135`. A implementação está nos arquivos do sistema. O [brief anterior](../BRIEF-CATALOGO-TELEFONE-VISUAL-CHATGPT.md) registra a proposta inicial. Renan autorizou aplicar no teste e deixar a revisão para o Grok. Produção intacta.
 
+## Finalização em três telas após 37aa550b
+
+WhatsApp → localização → endereço e pagamento. São etapas exclusivas do mesmo diálogo. Na recompra com dados lembrados, começa na localização. O formulário de endereço fica oculto até a escolha. A permissão é pedida apenas ao tocar em Sim. Em caso de recusa, use a opção Não. Voltar na entrega reabre a localização e restaura os dados anteriores ao GPS. Voltar novamente permite corrigir o telefone. Trocar o número limpa os dados da outra pessoa.
+
+Prova na nuvem com Chromium em 360 × 780, GPS e respostas simulados. Conferidos os dois caminhos, recusa, resposta atrasada após escolher Não, navegação de volta, envio, recompra e esquecimento. 34 testes Django passaram. Sem nova migração. Repetir no celular físico e no PC Renan.
+
 ## Revisão de ruas e GPS após 58671cf9
 
 Em cada compra, inclusive com endereço lembrado, o catálogo pergunta “Você está no local da entrega?”. Apenas “Sim, usar minha localização” pede o GPS. O navegador controla a permissão e pode lembrar a escolha anterior. Usar HTTPS ou localhost. Recusar permite preencher manualmente ou manter o destino salvo. Não é obrigatório responder para concluir manualmente.
@@ -15,7 +21,7 @@ Em cada compra, inclusive com endereço lembrado, o catálogo pergunta “Você 
 
 1. Use o banco PostgreSQL local de teste. Confira a branch, rode `python manage.py migrate --plan`, depois `python manage.py migrate` e `python manage.py runserver`. Nunca aponte para o banco da loja. Precisa haver catálogo publicado com produto disponível e um usuário do PDV.
 2. Em uma ficha de teste, cadastre o nome Renan 1403, telefone fictício 13 9900-0001, Rua José Bonifácio, 1403, Centro, Jacupiranga/SP. Em janela limpa, abra `/catalogo/`, adicione produto e avance para o pedido.
-3. Cole +55 (13) 99900-0001. Veja o 13 editável e o número sem código do país. Buscar abre o formulário sem revelar cadastro. Digite Renan, “Jose Bon”, selecione a sugestão, confira bairro e número, marque Lembrar e conclua. O telefone não comprova identidade. Nunca usá-lo como autorização para fiado, crédito ou acesso a dados.
+3. Cole +55 (13) 99900-0001. Veja o 13 editável e o número sem código do país. Buscar abre a pergunta de localização. Escolha Não para preencher manualmente. Digite Renan, “Jose Bon”, selecione a sugestão, confira bairro e número, marque Lembrar e conclua. O telefone não comprova identidade. Nunca usá-lo como autorização para fiado, crédito ou acesso a dados.
 4. Em Pedidos online, confira nome da ficha e recebedor separado. Assuma a entrega e teste Retomar. Compare nome, endereço, frete, pagamento e impressão. O recebedor original fica em cliente_nome.
 5. Mesmo navegador, nova compra. Confira o resumo, altere para 1430 sem marcar Substituir. Reabra e confira que 1403 continua lembrado. Repita marcando Substituir, depois teste Trocar cliente e esquecer dados. Verifique também GPS, área rural, correção do telefone e navegador sem armazenamento.
 6. Teste as linhas da tabela abaixo com dados fictícios. A conferência é um aviso operacional. Não bloqueia a venda. Faça a conferência antes de retomar/imprimir. Se já retomou, reabra o pedido para obter os dados atuais.
@@ -31,7 +37,7 @@ Em cada compra, inclusive com endereço lembrado, o catálogo pergunta “Você 
 | Bairro ou rua diferente | Comparar os dois destinos, manter apenas no pedido ou confirmar mudança permanente |
 | GPS ou legado sem dados estruturados | Conferir manualmente. Sem copiar a ficha para o pedido |
 
-![Telefone](telefone.png) ![Sugestão](sugestao.png) ![Duas opções](varias-ruas.png) ![Recompra](recompra.png)
+![Telefone](telefone.png) ![Localização](localizacao.png) ![Sugestão](sugestao.png) ![Duas opções](varias-ruas.png) ![Recompra](recompra.png)
 
 Imagens do template de teste com carrinho fictício, 360 × 780. Valores ilustrativos. O fluxo conserva frete por bairro, pagamento, troco e observação existentes.
 

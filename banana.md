@@ -1766,7 +1766,7 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 | Item | Status | Migrate | O quê |
 | ---- | ------ | ------- | ----- |
-| **CATALOGO-TEL-BUSCA** | 🟡 **só no teste** | **0173** coluna em PedidoEntrega | Buscar com DDD 13, vínculo flexível, telefone compartilhado, endereço local opcional, sugestões do Centro com botão Escolher, GPS opcional em toda compra e conferência no PDV. 67 testes passaram. [Guia, telas e ressalvas para o Grok](docs/rascunho-catalogo/README.md). Pendente prova no PC Renan. Restante ACT-107 separado. |
+| **CATALOGO-TEL-BUSCA** | 🟡 **só no teste** | **0173** coluna em PedidoEntrega | Buscar com DDD 13, vínculo flexível, telefone compartilhado, endereço local opcional, sugestões do Centro com botão Escolher, GPS opcional em tela separada entre WhatsApp e endereço e conferência no PDV. 67 testes passaram. [Guia, telas e ressalvas para o Grok](docs/rascunho-catalogo/README.md). Pendente prova no PC Renan. Restante ACT-107 separado. |
 
 **Não é loja.** Sem push `producao` até Renan pedir.
 
