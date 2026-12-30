@@ -4,7 +4,9 @@ from __future__ import annotations
 from datetime import date, timedelta
 from decimal import Decimal
 
+from django.db import connection
 from django.test import TestCase
+from django.test.utils import CaptureQueriesContext
 
 from produtos.fiado_credito_util import resumo_credito_fiado_cliente
 from produtos.fiado_gestao_util import (
@@ -162,3 +164,36 @@ class FiadoMesmoCadastroTest(TestCase):
         ClienteAgro.objects.create(nome="005 Antonio Chagas", externo_id="cli-antonio-3", ativo=True)
         tits2 = listar_titulos(cliente_agro_pk=self.cli.pk, situacao="abertos")
         self.assertNotIn(solto.pk, {t["id"] for t in tits2})
+
+    def test_consulta_do_pdv_nao_le_cartao_de_cada_cadastro(self):
+        from produtos.cliente_cartao_util import montar_ean13
+
+        for i in range(30):
+            outro = ClienteAgro.objects.create(
+                nome=f"Cliente volume {i}",
+                externo_id=f"cli-vol-{i}",
+                ativo=True,
+            )
+            ClienteCartaoAgro.objects.create(
+                cliente=outro,
+                codigo=montar_ean13(100 + i),
+                token=f"tok-vol-{i}",
+                ativo=True,
+            )
+        with CaptureQueriesContext(connection) as ctx:
+            cred = resumo_credito_fiado_cliente(
+                self.cli.externo_id,
+                cliente_agro_pk=self.cli.pk,
+                cliente_nome="005 Antonio Chagas · 00009",
+            )
+        self.assertEqual(cred["usado"], 363.0)
+        self.assertEqual(cred["disponivel"], 137.0)
+        cartao_por_cadastro = [
+            q["sql"]
+            for q in ctx.captured_queries
+            if "produtos_clientecartaoagro" in q["sql"].lower()
+            and "cliente_id" in q["sql"].lower()
+            and " IN " not in q["sql"].upper()
+        ]
+        self.assertLessEqual(len(ctx.captured_queries), 40)
+        self.assertLessEqual(len(cartao_por_cadastro), 2)
