@@ -700,22 +700,55 @@ def _cadastro_unico_por_codigo_fiado(codigo: str) -> ClienteAgro | None:
     return None
 
 
+def _cartoes_curtos_ativos() -> dict[int, str]:
+    """Um mapa só. A consulta do PDV não pode ler o cartão de cada cadastro."""
+    from produtos.cliente_cartao_util import numero_curto
+    from produtos.models import ClienteCartaoAgro
+
+    out: dict[int, str] = {}
+    for cliente_id, codigo in ClienteCartaoAgro.objects.filter(
+        ativo=True, cliente_id__isnull=False
+    ).values_list("cliente_id", "codigo"):
+        pk = int(cliente_id)
+        if pk not in out and codigo:
+            out[pk] = numero_curto(codigo)
+    return out
+
+
+def _nome_sem_cartao_no_mapa(nome: str, cli, cartoes: dict[int, str]) -> str:
+    """Mesma regra de nome_sem_cartao_do_cliente, com o cartão já lido."""
+    bruto = (nome or "").strip()
+    if not bruto or cli is None:
+        return bruto
+    curto = cartoes.get(int(getattr(cli, "pk", 0) or 0), "")
+    if not curto:
+        return bruto
+    sufixo = " · " + curto
+    if bruto.endswith(sufixo):
+        base = bruto[: -len(sufixo)].strip()
+        if base:
+            return base
+    return bruto
+
+
 def _cadastros_com_nome_fiado(nome: str) -> list[ClienteAgro]:
     from produtos.fiado_import_util import _norm_nome_fiado_match
-
-    from produtos.cliente_cartao_util import nome_sem_cartao_do_cliente
 
     key = _norm_nome_fiado_match(nome or "")
     if not key:
         return []
+    cartoes = None
     achados = []
+    bruto = (nome or "").strip()
     for cli in ClienteAgro.objects.filter(ativo=True).only("pk", "nome", "externo_id"):
         if _norm_nome_fiado_match(cli.nome or "") == key:
             achados.append(cli)
             continue
         # Só o cartão deste cadastro. Não corta qualquer « · número».
-        limpo = nome_sem_cartao_do_cliente(nome, cli)
-        if limpo != (nome or "").strip() and _norm_nome_fiado_match(limpo) == _norm_nome_fiado_match(cli.nome or ""):
+        if cartoes is None:
+            cartoes = _cartoes_curtos_ativos()
+        limpo = _nome_sem_cartao_no_mapa(bruto, cli, cartoes)
+        if limpo != bruto and _norm_nome_fiado_match(limpo) == _norm_nome_fiado_match(cli.nome or ""):
             achados.append(cli)
     return achados
 

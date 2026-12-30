@@ -1,6 +1,6 @@
 # BANANA ROTEIRO — ler isto **antes** do `banana.md`
 
-**✅ NO AR (29/12 · v27.26.342 · fiado do mesmo cadastro):** loja em `b79caa0b`, Live às 20:58:29 (São Paulo), deploy `dep-dcq4hqvf3r2c73btbr90`, sem migração. Volta `a41441e3` pronta, não usada. Ver CHECKPOINT.
+**🟡 Só no teste (29/12):** o fiado do PDV lia o cartão de cada cadastro e, ao voltar para a janela, apagava o número até a resposta. Consulta mais curta; o último valor do mesmo cliente fica na tela. Sem migrate. Loja continua **v27.26.342**. Ver CHECKPOINT.
 
 **✅ NO AR (29/12 · v27.26.339 · inativo, busca, digitação e vitrine):** loja em `bcebf0a5`, Render Live às 14:39:07 (São Paulo), deploy `dep-dcpv02jbc2fs73ag2ehg`. Sem migração nova («No migrations to apply»). `/healthz` 200, PDV v27.26.339, catálogo com preço e foto. Volta `2d974c65` (árvore de `2eb45c72`) pronta, não usada. Ver CHECKPOINT.
 

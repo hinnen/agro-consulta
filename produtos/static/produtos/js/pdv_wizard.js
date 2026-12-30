@@ -1076,6 +1076,10 @@
     var creditoFiadoCliente = null;
     var creditoFiadoClienteId = '';
     var creditoFiadoValorKey = '';
+    var creditoFiadoReqSeq = 0;
+    var creditoFiadoEmVoo = null;
+    var creditoFiadoEmVooKey = '';
+    var creditoFiadoFalhouKey = '';
     var fiadoVencidosAlertShownKey = '';
 
     function entregaPendenteApiUrl(template, pk) {
@@ -4209,11 +4213,14 @@
                 dom.fiadoLimiteOpen.title = 'Limite total ' + formatMoney(limiteTotal) + ' · clique para alterar';
             }
         } else {
-            var carregando = clientePodeFiado(state);
-            var zero = carregando ? '…' : 'R$ 0,00';
+            var carregando = clientePodeFiado(state) && creditoFiadoFalhouKey !== cidKey;
+            var falhou = clientePodeFiado(state) && creditoFiadoFalhouKey === cidKey;
+            var zero = falhou ? '—' : carregando ? '…' : 'R$ 0,00';
             if (dom.productFiadoBalance) {
                 dom.productFiadoBalance.textContent = zero;
-                dom.productFiadoBalance.title = carregando
+                dom.productFiadoBalance.title = falhou
+                    ? 'Não deu para ler o fiado. Volte nesta janela para tentar de novo.'
+                    : carregando
                     ? 'Carregando saldo fiado…'
                     : 'Sem cliente · clique para abrir o fiado';
             }
@@ -4224,7 +4231,9 @@
                 dom.fiadoGestaoOpen.title = dom.productFiadoBalance.title;
             }
             if (dom.fiadoLimiteOpen) {
-                dom.fiadoLimiteOpen.title = carregando
+                dom.fiadoLimiteOpen.title = falhou
+                    ? 'Não deu para ler o limite. Volte nesta janela para tentar de novo.'
+                    : carregando
                     ? 'Carregando limite…'
                     : 'Sem cliente · clique abre o fiado';
             }
@@ -4315,6 +4324,10 @@
             creditoFiadoCliente = null;
             creditoFiadoClienteId = '';
             creditoFiadoValorKey = '';
+            creditoFiadoFalhouKey = '';
+            creditoFiadoReqSeq += 1;
+            creditoFiadoEmVoo = null;
+            creditoFiadoEmVooKey = '';
             fiadoVencidosAlertShownKey = '';
             return Promise.resolve();
         }
@@ -4331,9 +4344,16 @@
         ) {
             return Promise.resolve();
         }
+        if (creditoFiadoEmVoo && creditoFiadoEmVooKey === cidKey && creditoFiadoValorKey === valorKey) {
+            return creditoFiadoEmVoo;
+        }
+        var mesmoCliente = creditoFiadoClienteId === cidKey && !!creditoFiadoCliente;
+        if (!mesmoCliente) {
+            creditoFiadoCliente = null;
+            creditoFiadoFalhouKey = '';
+        }
         creditoFiadoClienteId = cidKey;
         creditoFiadoValorKey = valorKey;
-        creditoFiadoCliente = null;
         renderProductFiadoBalance(state);
         var q = url + (url.indexOf('?') >= 0 ? '&' : '?');
         if (c.cliente_agro_pk != null) {
@@ -4352,29 +4372,40 @@
         }
         /* Sempre evita cache HTTP — limite alterado em outra tela deve entrar na hora. */
         q += '&_t=' + encodeURIComponent(String(Date.now()));
-        return jsonGet(q)
+        var meu = ++creditoFiadoReqSeq;
+        var pedido = jsonGet(q)
             .then(function (res) {
+                if (meu !== creditoFiadoReqSeq) return;
                 if (clienteFiadoQueryKey(State.getState()) !== cidKey) {
                     return;
                 }
                 if (res.ok && res.data && res.data.ok !== false) {
                     creditoFiadoCliente = res.data;
+                    creditoFiadoFalhouKey = '';
                     if (valorNum > 0.009 && creditoFiadoCliente) {
                         creditoFiadoCliente.valor_fiado_texto = formatMoney(valorNum);
                     }
-                } else {
-                    creditoFiadoCliente = null;
+                } else if (!creditoFiadoCliente) {
+                    creditoFiadoFalhouKey = cidKey;
                 }
                 maybeShowFiadoVencidosAlert(State.getState(), opts);
             })
             .catch(function () {
-                if (clienteFiadoQueryKey(State.getState()) === cidKey) {
-                    creditoFiadoCliente = null;
-                }
+                if (meu !== creditoFiadoReqSeq) return;
+                if (clienteFiadoQueryKey(State.getState()) !== cidKey) return;
+                if (!creditoFiadoCliente) creditoFiadoFalhouKey = cidKey;
             })
             .then(function () {
+                if (meu !== creditoFiadoReqSeq) return;
+                if (creditoFiadoEmVoo === pedido) {
+                    creditoFiadoEmVoo = null;
+                    creditoFiadoEmVooKey = '';
+                }
                 renderProductFiadoBalance(State.getState());
             });
+        creditoFiadoEmVoo = pedido;
+        creditoFiadoEmVooKey = cidKey;
+        return pedido;
     }
 
     function valorFiadoNosLancamentos(state) {
@@ -5209,7 +5240,8 @@
         if (
             clientePodeFiado(state) &&
             cidKeyNow &&
-            (cidKeyNow !== creditoFiadoClienteId || !creditoFiadoCliente)
+            (cidKeyNow !== creditoFiadoClienteId ||
+                (!creditoFiadoCliente && creditoFiadoFalhouKey !== cidKeyNow))
         ) {
             refreshCreditoFiadoCliente(valorFiadoNosLancamentos(state), {
                 force: !creditoFiadoCliente,
@@ -10773,6 +10805,10 @@
         creditoFiadoCliente = null;
         creditoFiadoClienteId = '';
         creditoFiadoValorKey = '';
+        creditoFiadoFalhouKey = '';
+        creditoFiadoReqSeq += 1;
+        creditoFiadoEmVoo = null;
+        creditoFiadoEmVooKey = '';
         if (usouValePagamento || eraCompraVale) {
             loadWizardClientesCache(true);
         }
