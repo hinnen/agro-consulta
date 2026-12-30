@@ -1,6 +1,6 @@
 # BANANA ROTEIRO — ler isto **antes** do `banana.md`
 
-**🟢 PRONTO PARA ENVIO (30/12 · PDV Enviar Zap):** corte `41882c14` em cima da loja `83027907`, só o botão do orçamento (Celular oculto, **Enviar Zap** com ícone do WhatsApp), **v27.26.344**. Volta `f442d046`. Kit `internal/corte-loja-3012-orc-zap/`. Ainda não subiu; loja continua **v27.26.343**. Ver CHECKLIST ÚNICO.
+**✅ NO AR (30/12 · v27.26.344 · PDV Enviar Zap):** loja em `41882c14`, Live às 10:51:28 (São Paulo), deploy `dep-dcqgo8ss728c73ab6nj0`. Volta `f442d046` não usada. Ver CHECKPOINT.
 
 **✅ NO AR (29/12 · v27.26.343 · fiado do PDV mais rápido):** loja em `83027907`, Live às 21:26:20 (São Paulo), deploy `dep-dcq4uu6c6qcc73f1gfig`. Volta `bb1f77ff` não usada. Ver CHECKPOINT.
 

@@ -1762,27 +1762,13 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 🟢 CHECKLIST ÚNICO — **30/12** · **PDV-ORC-ZAP-UNICO** · pronto para envio à produção
+### ✅ NO AR — **30/12** · **v27.26.344** · PDV orçamento: **Enviar Zap** (`PDV-ORC-ZAP-UNICO`)
 
-**Pedido do Renan (30/12):** preparar para produção, isolado, a correção do botão do orçamento. Incluir no mesmo corte o que já estiver no checklist único como pronto para envio. Não enviar à loja.
+Corte `41882c14` sobre `83027907`. Live às 10:51:28 (São Paulo), deploy `dep-dcqgo8ss728c73ab6nj0`. Sem migração («No migrations to apply»). Volta `f442d046` pronta, não usada. Kit `internal/corte-loja-3012-orc-zap/`.
 
-| Pacote | Status | Migração |
-| ------ | ------ | -------- |
-| Botão do orçamento: some **Celular**; o da loja vira **Enviar Zap** com ícone do WhatsApp | 🟢 **pronto para envio** | **Não** |
+**O que subiu:** só o botão do orçamento. Celular oculto; o da loja diz **Enviar Zap** com ícone do WhatsApp. Catálogo V2/V3, Zap e o resto da `teste` ficaram de fora.
 
-**O que entra:** só este botão. Catálogo V2/V3, Zap, dispenser antigo e o resto da `teste` ficam de fora. O pacote GM0110 de 29/12 já está na loja (v27.26.339).
-
-**Corte:** `41882c148ca12c5540ccda58affe35e4b82bcbd4` · base/pai loja `83027907d5c699f4af4a41b6613d90e3ef2dc3ee` (**v27.26.343**) · árvore `41db017c` · `VERSION` **27.26.344**. 3 arquivos de tela/prova + `VERSION`. Sem migração.
-
-**Volta:** `f442d04658937b33e2124f76fb8c9a0d21d656d2` · árvore `bb6c814f` = árvore da loja.
-
-**Onde está:** kit `internal/corte-loja-3012-orc-zap/` (`enviar.sh` Conferir / Enviar / Voltar + bundle). Conferir não envia. Enviar e Voltar exigem frase + senha. Loja **não** mudou.
-
-**O que mudou na tela:** o botão Celular continua no código, só oculto. O botão que era Loja ocupa a faixa, diz **Enviar Zap** e usa o ícone do WhatsApp. Salvar e Imprimir continuam.
-
-**Para voltar o visual no teste:** tirar `hidden` do botão Celular e voltar a faixa para duas colunas.
-
-**Conferido no corte:** arquivos do PDV da loja + prova do botão; Conferir do kit. Renan já viu no PcRenan e disse que a princípio está certo.
+**Observado ~5 min, só leitura:** `/healthz` 200, PDV HTTP 200 com **v27.26.344**, nenhum 5xx. O HTML do PDV já traz **Enviar Zap**. Tela da loja com operador **não** foi vista.
 
 ### ✅ NO AR — **29/12** · **v27.26.343** · fiado do PDV mais rápido (`FIADO-PDV-SALDO`)
 
