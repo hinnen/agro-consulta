@@ -1762,13 +1762,13 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 🟢 PRONTO PARA PRODUÇÃO — **29/12** · fiado do mesmo cliente com dois nomes (`FIADO-CARTAO-NOME`)
+### ✅ NO AR — **29/12** · **v27.26.342** · fiado do mesmo cliente com dois nomes (`FIADO-CARTAO-NOME`)
 
-O PDV mostrava o número do cartão junto do nome e gravava isso na venda e no título. A Gestão separava «005 Antonio Chagas» e «005 Antonio Chagas · 00009». Leitura junta pelo cadastro. Venda nova grava o nome do cadastro, sem o cartão. A baixa pelo PDV usa o cadastro e os títulos da cobrança. Sem migrate.
+Corte `b79caa0b` sobre `74fc9a70`. Live às 20:58:29 (São Paulo), deploy `dep-dcq4hqvf3r2c73btbr90`. Sem migração («No migrations to apply»). Volta `a41441e3` pronta, não usada. Kit `internal/corte-loja-2912-fiado/`.
 
-**Prova local (29/12):** lista com um Antonio (2 títulos, R$ 363) e o homônimo separado (R$ 50). Baixa de um título, parcial de R$ 50 e quitação do resto. Homônimo ficou. Recibos 138, 50 e 175. Testes 4/4 na `teste` e na árvore do corte.
+**Observado 10 min, só leitura:** `/healthz` 200, PDV v27.26.342, nenhum 5xx, memória cerca de 183 MB. PDV 0,2 a 0,7 s. `/fiado/` sem login redireciona em 0,1 a 0,3 s.
 
-**Corte:** `b79caa0b` (v27.26.342) sobre a loja `74fc9a70`. Volta `a41441e3` com a árvore da loja. Kit `internal/corte-loja-2912-fiado/` (`enviar.sh` Conferir, Enviar, Voltar). **Não enviado.** Falta frase e senha. Não reescreve nome já gravado na loja.
+**Não visto:** lista da Gestão com operador, saldo do Antonio (cadastro 189) e total em aberto da loja. Sem login não dá para ler. Nenhuma baixa, nome ou estoque foi mexido.
 
 ### ✅ NO AR — **29/12** · **v27.26.341** · corte `74fc9a70` · busca sem piscar e custo certo na lista (`BUSCA-SEM-PISCAR`)
 
