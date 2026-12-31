@@ -1762,13 +1762,19 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### 🟡 Só no teste agora — Catálogo telefone e entrega · 30/12
+### 🟢 PRONTO PARA ENVIO — **31/12** · Catálogo telefone e entrega (`CATALOGO-TEL-BUSCA`)
 
 | Item | Status | Migrate | O quê |
 | ---- | ------ | ------- | ----- |
-| **CATALOGO-TEL-BUSCA** | 🟡 **só no teste** | **0173** coluna em PedidoEntrega | Buscar com DDD 13, vínculo flexível, telefone compartilhado, endereço local opcional, GPS em tela separada e conferência no PDV. CEP da ficha preservado. Ruas: 651 nomes locais. ACT-107: Adicionar sem colar na borda, unidade leve no carrinho, foto na lista/ficha; ficha granel com folga para o aviso de mínimo. [Guia](docs/rascunho-catalogo/README.md). Pendente prova no PC Renan. Não é loja. |
+| **CATALOGO-TEL-BUSCA** | 🟢 **pronto para produção** | **0173** coluna em PedidoEntrega | Buscar com DDD 13, lembrar neste aparelho, ruas locais, GPS opcional, recompra e conferência no PDV. CEP da ficha preservado. Provado no PC Renan em `afc41a97` (v27.26.385). [Guia](docs/rascunho-catalogo/README.md). |
 
-**Não é loja.** Sem push `producao` até Renan pedir.
+**Corte:** `e75e55906c3adfbde0b7b8c75a762869b00dfcbf` · pai/loja `41882c148ca12c5540ccda58affe35e4b82bcbd4` (**v27.26.344**) · árvore `75498889c8f1a2019add10edcb97cb2d834cbd06` · `VERSION` **27.26.345**. Volta `d6093bfd9bc480d48f51c105cf1bb8573d9f93b4` com a árvore da loja. Kit `internal/corte-loja-3112-catalogo/` (`enviar.sh` Conferir / Enviar / Voltar + bundle). Sem merge da `teste`. Sem Zap. Sem visual V2 do Delivery. Sem **0172**.
+
+**0173 na loja:** a `teste` encadeia 0173 depois da 0172 (ficha V2, ainda fora da loja). No corte a 0173 depende da **0171**, que já está na loja. Sobe a coluna `conferencia_catalogo`. Voltar o código não apaga a coluna.
+
+**Risco da divergência:** a loja ainda usa a lista e o carrinho antigos. O telefone, as ruas e a conferência foram postos nesse visual da loja. A folga do granel (`afc41a97`) é do CSS da ficha V2, que a loja não tem — ficou de fora. Conferido no banco local: migrate 0173, 9 testes do pacote, ruas 651. A falha antiga do caixa teste no overlay já existe no código da loja.
+
+**Ainda não é loja.** Sem push `producao` até frase + senha.
 
 ### ✅ NO AR — **30/12** · **v27.26.344** · PDV orçamento: **Enviar Zap** (`PDV-ORC-ZAP-UNICO`)
 

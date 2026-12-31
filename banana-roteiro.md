@@ -1,6 +1,6 @@
 # BANANA ROTEIRO — ler isto **antes** do `banana.md`
 
-**🟡 Só no teste · Catálogo telefone e entrega** — DDD 13, lembrar neste aparelho, ruas locais, GPS opcional e conferência no caixa. Migração 0173. Visual ACT-107 conferido; ficha granel com folga no celular. [Guia e telas](docs/rascunho-catalogo/README.md). Provar no PC Renan. Não é loja.
+**🟢 PRONTO PARA ENVIO (31/12 · Catálogo telefone e entrega):** corte `e75e5590` em cima da loja `41882c14`, **v27.26.345**. Volta `d6093bfd`. Migração **0173** (coluna; na loja depende da 0171). Kit `internal/corte-loja-3112-catalogo/`. Conferir: `bash internal/corte-loja-3112-catalogo/enviar.sh Conferir`. Ainda não subiu; loja continua **v27.26.344**. Ver CHECKPOINT.
 
 **✅ NO AR (30/12 · v27.26.344 · PDV Enviar Zap):** loja em `41882c14`, Live às 10:51:28 (São Paulo), deploy `dep-dcqgo8ss728c73ab6nj0`. Volta `f442d046` não usada. Ver CHECKPOINT.
 
