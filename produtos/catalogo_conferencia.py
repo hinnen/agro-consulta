@@ -125,8 +125,12 @@ def decidir(pk, body, user):
             info["anterior"] = {k: getattr(cli, k) for k in (
                 *CAMPOS, "endereco", "plus_code", "maps_url_manual", "referencia_rural"
             )}
+            cep_ficha = cli.cep
             for campo in CAMPOS:
                 setattr(cli, campo, dados[campo])
+            # Pedido manual do catálogo não traz CEP. Só troca se o pedido tiver.
+            if not str(dados.get("cep") or "").strip():
+                cli.cep = cep_ficha
             cli.plus_code = cli.maps_url_manual = cli.referencia_rural = ""
             cli.save(update_fields=[*CAMPOS, "plus_code", "maps_url_manual", "referencia_rural"])
         elif acao != "pedido":

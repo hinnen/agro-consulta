@@ -83,3 +83,15 @@ class ConferenciaTests(TestCase):
         self.cli.refresh_from_db()
         self.assertEqual(self.cli.logradouro, "Outra rua")
         self.assertEqual(self.agir("pedido").status_code, 409)
+
+    def test_atualizar_preserva_cep_quando_pedido_nao_traz(self):
+        self.cli.cep = "11940-000"
+        self.cli.save()
+        self.cli.refresh_from_db()
+        self.pedido(logradouro="Outra rua")
+        self.user.is_staff = True
+        self.user.save()
+        self.assertEqual(self.agir("atualizar", confirmado=True).status_code, 200)
+        self.cli.refresh_from_db()
+        self.assertEqual(self.cli.logradouro, "Outra rua")
+        self.assertEqual(self.cli.cep, "11940-000")
