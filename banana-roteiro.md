@@ -1,6 +1,6 @@
 # BANANA ROTEIRO — ler isto **antes** do `banana.md`
 
-**🟠 PARADO (31/12 · cartão sem ficha):** no PcRenan as tabelas da ficha estão com 0 linhas. O print com proteína, Premium e «Gato castrado» é o rascunho do zip V3, não o catálogo vivo. Com a tabela vazia a tela usa o cartão antigo: nome, marca e foto do cadastro. Loja continua **v27.26.344**. Ver CHECKPOINT.
+**🟡 SÓ NO TESTE (31/12 · cartão V3):** a Lista do Delivery já edita sabor, segmento e proteína em Configurar Delivery. O catálogo usa o cartão do zip. Sabor e proteína só aparecem se preenchidos. Não gravei ficha. Loja continua **v27.26.344**. Ver CHECKPOINT.
 
 **✅ NO AR (30/12 · v27.26.344 · PDV Enviar Zap):** loja em `41882c14`, Live às 10:51:28 (São Paulo), deploy `dep-dcqgo8ss728c73ab6nj0`. Volta `f442d046` não usada. Ver CHECKPOINT.
 

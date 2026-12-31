@@ -168,10 +168,14 @@ def aplicar(itens):
         if disponiveis:
             x['preco_lista']=min(e['preco'] for e in (soltos or disponiveis))
         f=fs.get(str(x['id']))
-        if not f:
-            continue
         niveis=[x.get(k+'_nome') for k in ('subcategoria','subcategoria2','subcategoria3','subcategoria4')]
-        titulo=f.titulo_manual or ' · '.join(filter(None,niveis)) or x.get('categoria_nome') or x['nome']
+        titulo_auto=' · '.join(filter(None,niveis)) or x.get('categoria_nome') or x['nome']
+        if not f:
+            # Só desenho. Não grava ficha. Sabor e proteína vazios o cartão esconde.
+            x['ficha']=dict(marca=x.get('marca') or '',linha='',sabor='',complementar='',
+                            segmento=None,cor=CORES[0],proteina=None,titulo=titulo_auto)
+            continue
+        titulo=f.titulo_manual or titulo_auto
         x['ficha']=dict(marca=x['marca'],linha=f.linha,sabor=f.sabor,complementar=f.complementar,
                         segmento=f.segmento,cor=paleta[f.segmento-1],proteina=f.proteina,titulo=titulo)
         x['nome']=' | '.join(filter(None,[' '.join(filter(None,[x['marca'],f.linha])),titulo,f.sabor,f.complementar]))

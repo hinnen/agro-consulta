@@ -1766,7 +1766,7 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 | Item | Status | Migrate | O quê |
 | ---- | ------ | ------- | ----- |
-| **CATALOGO-TEL-BUSCA** | 🟠 **parado** | **0172** tabelas vazias · **0173** coluna | No PcRenan as duas tabelas da ficha estão com 0 linhas. O print com proteína, cor, sabor, Premium e «Gato castrado» é o rascunho `aprovadas/lista.png` do zip V3. Com a tabela vazia o catálogo vivo não monta esse cartão: usa nome, marca e foto do cadastro. A Gestão só sugere texto lido do nome, e só depois de salvar vira ficha. Loja não mudou. |
+| **CATALOGO-TEL-BUSCA** | 🟡 **só no teste** | **0172** · **0173** | Configurar Delivery edita sabor principal, sabor secundário, segmento e proteína. O catálogo usa o cartão do zip. Sabor e proteína só aparecem se preenchidos. Sem gravar ficha. Sem corte de loja. |
 
 **Corte:** `45e5dd92fa90f3d26e7807979d586c1788f2fa0b` · pai/loja `41882c148ca12c5540ccda58affe35e4b82bcbd4` (**v27.26.344**) · árvore `9870a020419eec415dd0be3e1f538a879070c554` · `VERSION` **27.26.345**. Volta `272fedad8426a156abf81bf6d0bbe5c000a758ab` com a árvore da loja. Kit `internal/corte-loja-3112-catalogo/`. Substitui `e75e5590` / `d6093bfd`, que tinham posto o fluxo novo na lista antiga. Sem merge da `teste`. Sem Zap. Sem busca do PDV, sem PIN de marca, sem Gestão da ficha.
 
@@ -1774,7 +1774,7 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 **Migração:** **0172** cria as tabelas da ficha (vazias na loja). **0173** acrescenta a coluna e depende da 0172. Voltar o código não apaga tabela nem coluna.
 
-**Parado em 31/12:** as tabelas no PcRenan estão vazias. O cartão com proteína só aparece se existir linha em `produtos_deliveryficha`. O cadastro da loja não tem esses campos. O zip V3 proíbe importar o exemplo. Sem fichas gravadas o corte não mostra o print. Sem push `producao`.
+**31/12 cartão:** sem ficha gravada o catálogo mostra o cartão do zip com marca, título, foto e preço. Sabor, proteína e segmento ficam ocultos até o Renan preencher na Lista. Não é loja.
 
 ### ✅ NO AR — **30/12** · **v27.26.344** · PDV orçamento: **Enviar Zap** (`PDV-ORC-ZAP-UNICO`)
 

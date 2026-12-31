@@ -1138,7 +1138,7 @@
     }
 
     function montarCard(p) {
-      if(p.ficha){
+      if(window.GMV && p.ficha){
         var novo=document.createElement('article');
         novo.dataset.id=p.id;novo.className='produto-linha';
         GMV.card(novo,p,()=>abrirPainel(p.id));return novo;

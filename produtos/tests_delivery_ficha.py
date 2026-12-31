@@ -83,6 +83,18 @@ class FichaCardTest(TestCase):
         self.assertTrue(x["preco_desde"])
         self.assertEqual(x["preco_lista"], 9)
 
+    def test_sem_ficha_cartao_esconde_sabor_e_proteina(self):
+        x = dict(
+            id="sem", nome="Ração", marca="Luckcat", subcategoria_nome="Adulto",
+            embalagens=[dict(id="sem", unidade="UN", preco=10)],
+        )
+        aplicar([x])
+        self.assertEqual(x["ficha"]["sabor"], "")
+        self.assertIsNone(x["ficha"]["proteina"])
+        self.assertIsNone(x["ficha"]["segmento"])
+        self.assertEqual(x["nome"], "Ração")
+        self.assertFalse(DeliveryFicha.objects.filter(pk="sem").exists())
+
     def test_transferir_troca_a_chave(self):
         DeliveryFicha.objects.create(produto_id="pai", sabor="Carne", segmento=2, revisao=1)
         transferir("pai", "filho")
