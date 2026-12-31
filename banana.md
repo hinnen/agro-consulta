@@ -1301,6 +1301,18 @@ Rotas: `backup-completo.xlsx` Â· `backup-abertos.zip` Â· `congelamento-statu
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### Zap loja — conversas de volta · 31/12/2026
+
+| | |
+|---|---|
+| **Onde** | PC2-Centro · banco `agro_wa`. Código continua `98ccbce7`. |
+| **O que voltou** | 334 conversas e 11.150 mensagens. Resolvidas no banco: 331. |
+| **Novas** | Conversas 392, 393, 394, 396 e 397 ficaram, com as 20 mensagens de depois das 14:56:40. |
+| **Junção** | Mesmo cliente: antiga 1 na 394, 191 na 396, 300 na 393, 251 na 397, 391 na 392. A conversa nova não foi apagada. |
+| **Hoje até 14:56:40** | 143 mensagens de volta, todas com texto. |
+| **Não subiu** | Pacote da reação de grupo. Pasta do PC Renan invisível no PC2. Commit `4b4b7ae9` não está neste PC nem no GitHub. |
+| **Smoke** | healthz local e público 200 · `/entrar/` 200 · banco `agro_wa`. Django não reiniciado. |
+
 ### Zap loja — nota da passagem · ✅ Live · 21/12/2026
 
 | | |
