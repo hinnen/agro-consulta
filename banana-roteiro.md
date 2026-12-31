@@ -1,6 +1,6 @@
 # BANANA ROTEIRO — ler isto **antes** do `banana.md`
 
-**🟢 PRONTO PARA ENVIO (31/12 · Catálogo com o visual provado):** corte `45e5dd92` em cima da loja `41882c14`, **v27.26.345**. Volta `272fedad`. Migrações **0172** (tabelas da ficha) e **0173** (coluna). Kit `internal/corte-loja-3112-catalogo/`. Substitui o corte `e75e5590`, que tinha deixado o visual de fora. Ainda não subiu; loja continua **v27.26.344**. Ver CHECKPOINT.
+**🟠 PARADO (31/12 · cartão sem ficha):** o corte `45e5dd92` leva o desenho, mas a tabela da ficha sobe vazia. Sem proteína, cor, sabor, linha e título. Os dados estão no Postgres da `teste` no PcRenan, não no Git. O zip V3 é só desenho e manda não importar o exemplo. Falta a cópia dessas tabelas do PcRenan. Loja continua **v27.26.344**. Ver CHECKPOINT.
 
 **✅ NO AR (30/12 · v27.26.344 · PDV Enviar Zap):** loja em `41882c14`, Live às 10:51:28 (São Paulo), deploy `dep-dcqgo8ss728c73ab6nj0`. Volta `f442d046` não usada. Ver CHECKPOINT.
 
