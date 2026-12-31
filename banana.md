@@ -1766,7 +1766,7 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 | Item | Status | Migrate | O quê |
 | ---- | ------ | ------- | ----- |
-| **CATALOGO-TEL-BUSCA** | 🟠 **parado** | **0172** tabelas vazias · **0173** coluna | O desenho do cartão entrou no corte `45e5dd92`, mas proteína, cor, sabor, linha e título não. Esses dados estão em `produtos_deliveryficha` e `produtos_deliverytermo` no Postgres da `teste` do PcRenan. Não estão no Git. O zip V3 é demonstração e proíbe importar o exemplo. Sem a cópia dessas tabelas o corte não adianta. Loja não mudou. |
+| **CATALOGO-TEL-BUSCA** | 🟠 **parado** | **0172** tabelas vazias · **0173** coluna | No PcRenan as duas tabelas da ficha estão com 0 linhas. O print com proteína, cor, sabor, Premium e «Gato castrado» é o rascunho `aprovadas/lista.png` do zip V3. Com a tabela vazia o catálogo vivo não monta esse cartão: usa nome, marca e foto do cadastro. A Gestão só sugere texto lido do nome, e só depois de salvar vira ficha. Loja não mudou. |
 
 **Corte:** `45e5dd92fa90f3d26e7807979d586c1788f2fa0b` · pai/loja `41882c148ca12c5540ccda58affe35e4b82bcbd4` (**v27.26.344**) · árvore `9870a020419eec415dd0be3e1f538a879070c554` · `VERSION` **27.26.345**. Volta `272fedad8426a156abf81bf6d0bbe5c000a758ab` com a árvore da loja. Kit `internal/corte-loja-3112-catalogo/`. Substitui `e75e5590` / `d6093bfd`, que tinham posto o fluxo novo na lista antiga. Sem merge da `teste`. Sem Zap. Sem busca do PDV, sem PIN de marca, sem Gestão da ficha.
 
@@ -1774,7 +1774,7 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 **Migração:** **0172** cria as tabelas da ficha (vazias na loja). **0173** acrescenta a coluna e depende da 0172. Voltar o código não apaga tabela nem coluna.
 
-**Parado em 31/12:** Renan pediu o cartão com proteína, cor da borda, sabor, linha e título. O corte `45e5dd92` não mostra isso porque a migração 0172 só cria tabela vazia. Não há comando nem arquivo no Git com as fichas. A cópia precisa sair do banco local do PcRenan (`127.0.0.1`), só leitura, das duas tabelas. Não ler o banco da loja. Sem push `producao`.
+**Parado em 31/12:** as tabelas no PcRenan estão vazias. O cartão com proteína só aparece se existir linha em `produtos_deliveryficha`. O cadastro da loja não tem esses campos. O zip V3 proíbe importar o exemplo. Sem fichas gravadas o corte não mostra o print. Sem push `producao`.
 
 ### ✅ NO AR — **30/12** · **v27.26.344** · PDV orçamento: **Enviar Zap** (`PDV-ORC-ZAP-UNICO`)
 
