@@ -158,6 +158,8 @@ class CatalogoJsSmokeTests(SimpleTestCase):
             ROOT / "produtos/templates/produtos/catalogo/catalogo_delivery.html"
         ).read_text(encoding="utf-8")
         self.assertNotIn("cdn.tailwindcss.com", html)
+        self.assertNotIn("fonts.googleapis.com", html)
+        self.assertNotIn("fonts.gstatic.com", html)
         self.assertIn("catalogo_tailwind.css", html)
         self.assertIn("json_script", html)
         self.assertIn("defer", html)
@@ -166,6 +168,21 @@ class CatalogoJsSmokeTests(SimpleTestCase):
         css = ROOT / "produtos/static/produtos/css/catalogo_tailwind.css"
         self.assertTrue(css.is_file())
         self.assertGreater(css.stat().st_size, 5000)
+
+    def test_fonte_selawik_local_sem_cdn(self):
+        css = (ROOT / "produtos/static/produtos/gm/ficha.css").read_text(encoding="utf-8")
+        self.assertIn('@font-face{font-family:"Selawik"', css)
+        self.assertIn('url("fonts/selawk.woff2")', css)
+        self.assertIn('"Selawik",Arial,sans-serif', css)
+        self.assertNotIn("Segoe UI", css)
+        self.assertNotIn("fonts.googleapis.com", css)
+        self.assertNotIn("fonts.gstatic.com", css)
+        pasta = ROOT / "produtos/static/produtos/gm/fonts"
+        for nome in ("selawk.woff2", "selawksb.woff2", "selawkb.woff2"):
+            arq = pasta / nome
+            self.assertTrue(arq.is_file(), nome)
+            self.assertGreater(arq.stat().st_size, 1000)
+            self.assertEqual(arq.read_bytes()[:4], b"wOF2")
 
     def test_saldo_view_decorada_staff(self):
         from produtos import views_catalogo_delivery as v

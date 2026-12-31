@@ -1,7 +1,10 @@
 
+@font-face{font-family:"Selawik";src:url("fonts/selawk.woff2") format("woff2"),url("fonts/selawk.woff") format("woff");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Selawik";src:url("fonts/selawksb.woff2") format("woff2"),url("fonts/selawksb.woff") format("woff");font-weight:500 650;font-style:normal;font-display:swap}
+@font-face{font-family:"Selawik";src:url("fonts/selawkb.woff2") format("woff2"),url("fonts/selawkb.woff") format("woff");font-weight:700 900;font-style:normal;font-display:swap}
 .gm{--green:#00863b;--money:#007936;--ink:#0a0d22;--line:#c6cbd3;--paper:#f5f8fc;--muted:#474b50;--accent:#008a54}
 .gm, .gm *{box-sizing:border-box}
-.gm{font-family:"Segoe UI",Arial,sans-serif;color:var(--ink);background:var(--paper);font-size:16px;-webkit-text-size-adjust:100%}
+.gm{font-family:"Selawik",Arial,sans-serif;color:var(--ink);background:var(--paper);font-size:16px;-webkit-text-size-adjust:100%}
 .gm,.gm h1,.gm h2,.gm h3,.gm p,.gm figure{margin:0}
 .gm button,.gm select,.gm input,.gm textarea{font:inherit;color:inherit;min-width:0}
 .gm button,.gm a{-webkit-tap-highlight-color:transparent;cursor:pointer;touch-action:manipulation}
@@ -199,7 +202,7 @@
 }
 
 /* Isolamento: o catálogo antigo não entra no cartão, na ficha nem no carrinho. */
-.gm{font-family:"Segoe UI",Arial,sans-serif;color:var(--ink);font-size:16px;line-height:normal;text-align:left}
+.gm{font-family:"Selawik",Arial,sans-serif;color:var(--ink);font-size:16px;line-height:normal;text-align:left}
 .gm img{max-width:none}
 .gm .customPhoto{max-width:100%}
 .gm .semFoto{display:flex;align-items:center;justify-content:center;min-height:115px;color:#81858b;font-size:14px;font-weight:650}

@@ -1,6 +1,6 @@
 # BANANA ROTEIRO — ler isto **antes** do `banana.md`
 
-**🟡 SÓ NO TESTE (31/12 · cartão V3):** a Lista do Delivery já edita sabor, segmento e proteína em Configurar Delivery. O catálogo usa o cartão do zip. Sabor e proteína só aparecem se preenchidos. Não gravei ficha. Loja continua **v27.26.344**. Ver CHECKPOINT.
+**🟡 SÓ NO TESTE (31/12 · fonte do catálogo):** o cartão usa Selawik, parecida com a do zip, servida pelo próprio sistema. O cliente não busca fonte na internet. Foto do cartão continua com teto de 145 px. Loja continua **v27.26.344**. Ver CHECKPOINT.
 
 **✅ NO AR (30/12 · v27.26.344 · PDV Enviar Zap):** loja em `41882c14`, Live às 10:51:28 (São Paulo), deploy `dep-dcqgo8ss728c73ab6nj0`. Volta `f442d046` não usada. Ver CHECKPOINT.
 
