@@ -6,7 +6,9 @@ Vale no Cursor da nuvem e no Cursor instalado. Renan chama o detalhe com `@Zap-d
 
 Atualizado **31/12/2026**.
 
-31/12: conversas apagadas às 14:56:40 voltaram no `agro_wa`. Ficaram 334 conversas e 11.150 mensagens. As 5 conversas nascidas depois do apagão (392, 393, 394, 396 e 397) continuam, com as mensagens novas. Cinco conversas antigas do mesmo cliente foram juntadas nessas novas, sem apagar a nova. Django não reiniciado. Código continua `98ccbce7`. O pacote da reação de grupo não subiu: a pasta do PC Renan não aparece neste PC e o commit `4b4b7ae9` não está aqui nem no GitHub.
+31/12: conversas apagadas às 14:56:40 voltaram no `agro_wa`. Ficaram 334 conversas e 11.150 mensagens. As 5 conversas nascidas depois do apagão (392, 393, 394, 396 e 397) continuam, com as mensagens novas. Cinco conversas antigas do mesmo cliente foram juntadas nessas novas, sem apagar a nova.
+
+31/12: reação de grupo. Vieram só os 3 arquivos Python do commit `4b4b7ae9` (base `8d370493`): `atendimento_whatsapp_util.py`, `views_atendimento_whatsapp.py` e `tests_atendimento_whatsapp.py`. Reação de grupo não vira status. Sem migrate. Django reiniciado (`--noreload`) no `agro_wa`. healthz 200. Tela de entrar abre. Conversas continuam. Ponte não mexida.
 
 21/12: PC2 em `8d370493`, correção do ensaio `030700bf`. A nota da passagem aparece dentro da conversa, no momento da passagem. A prévia da lista mostra a última mensagem. Só os 5 arquivos desse pacote. Sem migrate. Django reiniciado (`--noreload`) no `agro_wa`. healthz 200. Tela de entrar abre. Ponte não mexida. Ensaio do PC Renan não mexido. Rollback: `c228bcdc`.
 

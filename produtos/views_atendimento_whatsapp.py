@@ -1444,7 +1444,9 @@ def api_atendimento_whatsapp_bridge_reacao(request):
         telefone=str(data.get("telefone") or ""),
         jid_lid=str(data.get("jid_lid") or ""),
     )
-    if m is None and data.get("de_status") and not from_me:
+    alvo_jid = str(data.get("target_jid") or data.get("chat_jid") or data.get("remote_jid") or "")
+    de_grupo = bool(data.get("de_grupo")) or "@g.us" in alvo_jid.lower()
+    if m is None and data.get("de_status") and not from_me and not de_grupo:
         from produtos.atendimento_whatsapp_util import gravar_reacao_de_status
 
         m = gravar_reacao_de_status(
