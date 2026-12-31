@@ -1,0 +1,3263 @@
+{
+  "fonte": "IBGE CNEFE Censo 2022 + grafia OSM + extras da lista antiga do Centro",
+  "cnefe": "https://ftp.ibge.gov.br/Cadastro_Nacional_de_Enderecos_para_Fins_Estatisticos/Censo_Demografico_2022/Arquivos_CNEFE/CSV/Municipio/35_SP/3524600_JACUPIRANGA.zip",
+  "osm_relacao": 298383,
+  "gerado_em": "2026-12-31",
+  "ruas": [
+    {
+      "n": "Alameda Cajamar",
+      "b": "Novo Botujuru",
+      "l": "Novo Botujuru"
+    },
+    {
+      "n": "Alameda Jacana",
+      "b": "Botujuru / Botuquara",
+      "l": "Botuquara"
+    },
+    {
+      "n": "Alameda Jacana",
+      "b": "Novo Botujuru",
+      "l": "Novo Botujuru"
+    },
+    {
+      "n": "Alameda Jacuma",
+      "b": "Botujuru / Botuquara",
+      "l": "Botuquara"
+    },
+    {
+      "n": "Alameda Jacuma",
+      "b": "Flor da Vila",
+      "l": "Flor da Vila"
+    },
+    {
+      "n": "Alameda Jacuma",
+      "b": "",
+      "l": "Jardim Botujuru"
+    },
+    {
+      "n": "Alameda Jacuma",
+      "b": "Novo Botujuru",
+      "l": "Novo Botujuru"
+    },
+    {
+      "n": "Alameda Japui",
+      "b": "",
+      "l": "Jardim Botujuru"
+    },
+    {
+      "n": "Alameda Jurema",
+      "b": "Novo Botujuru",
+      "l": "Novo Botujuru"
+    },
+    {
+      "n": "Alameda Jurutaí",
+      "b": "",
+      "l": "Jardim Botujuru"
+    },
+    {
+      "n": "Alameda Jussara",
+      "b": "Vila Elias",
+      "l": "Vila Elias"
+    },
+    {
+      "n": "Alameda Pajau",
+      "b": "Novo Botujuru",
+      "l": "Novo Botujuru"
+    },
+    {
+      "n": "Alameda Pirajá",
+      "b": "Novo Botujuru",
+      "l": "Novo Botujuru"
+    },
+    {
+      "n": "Alameda Sambaqui",
+      "b": "Botujuru / Botuquara",
+      "l": "Botuquara"
+    },
+    {
+      "n": "Avenida Ademar de Barros",
+      "b": "Centro",
+      "l": "Centro"
+    },
+    {
+      "n": "Avenida Hilda Mohring de Macedo",
+      "b": "Vila Elias",
+      "l": "Vila Elias"
+    },
+    {
+      "n": "Avenida Hildebrando de Macedo",
+      "b": "Centro",
+      "l": "Centro"
+    },
+    {
+      "n": "Avenida Interlagos",
+      "b": "Vila Elias",
+      "l": "Vila Elias"
+    },
+    {
+      "n": "Avenida Jacarandá",
+      "b": "",
+      "l": "Jardim Botujuru"
+    },
+    {
+      "n": "Avenida Jaraguá",
+      "b": "Botujuru / Botuquara",
+      "l": "Botuquara"
+    },
+    {
+      "n": "Avenida Jaraguá",
+      "b": "Novo Botujuru",
+      "l": "Novo Botujuru"
+    },
+    {
+      "n": "Avenida Jatobá",
+      "b": "Botujuru / Botuquara",
+      "l": "Botuquara"
+    },
+    {
+      "n": "Avenida Jatobá",
+      "b": "",
+      "l": "Jardim Botujuru"
+    },
+    {
+      "n": "Avenida Jatobá",
+      "b": "Novo Botujuru",
+      "l": "Novo Botujuru"
+    },
+    {
+      "n": "Avenida Marginal Vitorio Ongaratto",
+      "b": "Centro",
+      "l": "Centro"
+    },
+    {
+      "n": "Avenida Marginal Vitorio Ongaratto",
+      "b": "",
+      "l": "Chacara das Rosas"
+    },
+    {
+      "n": "Avenida Marginal Vitorio Ongaratto",
+      "b": "Cidade Nova",
+      "l": "Cidade Nova"
+    },
+    {
+      "n": "Avenida Pacarai",
+      "b": "Novo Botujuru",
+      "l": "Novo Botujuru"
+    },
+    {
+      "n": "Avenida Presidente Kennedy",
+      "b": "Centro",
+      "l": "Centro"
+    },
+    {
+      "n": "Avenida Presidente Kennedy",
+      "b": "",
+      "l": "Chacara das Rosas"
+    },
+    {
+      "n": "Avenida Silvio Carneiro Braga",
+      "b": "Centro",
+      "l": "Centro"
+    },
+    {
+      "n": "Avenida Tancredo Carravieri",
+      "b": "Flor da Vila",
+      "l": "Flor da Vila"
+    },
+    {
+      "n": "Avenida Tancredo Carravieri",
+      "b": "Vila Elias",
+      "l": "Vila Elias"
+    },
+    {
+      "n": "Avenida Vinte e Tres de Junho",
+      "b": "Vila Elias",
+      "l": "Vila Elias"
+    },
+    {
+      "n": "Avenida Vitório Ongarato",
+      "b": "",
+      "l": ""
+    },
+    {
+      "n": "Chacara Angelo Pasquini",
+      "b": "",
+      "l": "Quilombo"
+    },
+    {
+      "n": "Chacara Banespinha",
+      "b": "Canha",
+      "l": "Canha"
+    },
+    {
+      "n": "Chacara Boa Esperanca",
+      "b": "Canha",
+      "l": "Canha"
+    },
+    {
+      "n": "Chacara do Manuel",
+      "b": "Barra do Soldado",
+      "l": "Barra do Soldado"
+    },
+    {
+      "n": "Chacara Foinhas",
+      "b": "Barro Branco",
+      "l": "Barro Branco"
+    },
+    {
+      "n": "Chacara Margarida",
+      "b": "Canha",
+      "l": "Canha"
+    },
+    {
+      "n": "Chacara Noroeste",
+      "b": "Canha",
+      "l": "Canha"
+    },
+    {
+      "n": "Chacara Nova Alianca",
+      "b": "Canha",
+      "l": "Canha"
+    },
+    {
+      "n": "Chacara Nova Uniao",
+      "b": "Canha",
+      "l": "Canha"
+    },
+    {
+      "n": "Chacara Paraiso",
+      "b": "Canha",
+      "l": "Canha"
+    },
+    {
+      "n": "Chacara Pereira",
+      "b": "Barra do Soldado",
+      "l": "Barra do Soldado"
+    },
+    {
+      "n": "Chacara Santa Angelina",
+      "b": "Pindaúba",
+      "l": "Pindauba"
+    },
+    {
+      "n": "Chacara Triangulo Verde",
+      "b": "Canha",
+      "l": "Canha"
+    },
+    {
+      "n": "Chacara Vale do Cacique",
+      "b": "Canha",
+      "l": "Canha"
+    },
+    {
+      "n": "Coronel José Gladiador",
+      "b": "Centro",
+      "l": "Centro"
+    },
+    {
+      "n": "Estancia Cedrinho",
+      "b": "Ribeirão da Batata",
+      "l": "Ribeirao da Batata"
+    },
+    {
+      "n": "Estrada 222",
+      "b": "",
+      "l": "Rodovia Sp 222"
+    },
+    {
+      "n": "Estrada 222",
+      "b": "",
+      "l": "Sitio Gouveia"
+    },
+    {
+      "n": "Estrada A Fazenda Jesus de Nazare",
+      "b": "Lençol",
+      "l": "Lencol"
+    },
+    {
+      "n": "Estrada A Fazenda Sagrada Familia",
+      "b": "Barro Branco",
+      "l": "Barro Branco"
+    },
+    {
+      "n": "Estrada Acampamento Batista",
+      "b": "Canha",
+      "l": "Canha"
+    },
+    {
+      "n": "Estrada Agua Clara",
+      "b": "Guaraú",
+      "l": "Guarau"
+    },
+    {
+      "n": "Estrada Agua Clara",
+      "b": "Ribeirão da Batata",
+      "l": "Ribeirao da Batata"
+    },
+    {
+      "n": "Estrada Antiga Estr Jac Eldorado",
+      "b": "",
+      "l": "Padre Andre"
+    },
+    {
+      "n": "Estrada Antônio Domingues Chagas",
+      "b": "",
+      "l": ""
+    },
+    {
+      "n": "Estrada Ao Bairro do Turvo",
+      "b": "Pedreira",
+      "l": "Pedreira"
+    },
+    {
+      "n": "Estrada Ao Bairro Ribeirao da Batata",
+      "b": "Guaraú",
+      "l": "Guarau"
+    },
+    {
+      "n": "Estrada Ao Bairro Ribeirao da Batata",
+      "b": "",
+      "l": "Laudo Natel"
+    },
+    {
+      "n": "Estrada Ao Bairro Rio Turvo",
+      "b": "",
+      "l": "Jacupiranga"
+    },
+    {
+      "n": "Estrada Ao Bairro Rio Turvo",
+      "b": "",
+      "l": "Turvo"
+    },
+    {
+      "n": "Estrada Ao Bairro Vamiranga Pesqueiros",
+      "b": "Barro Branco",
+      "l": "Barro Branco"
+    },
+    {
+      "n": "Estrada Ao Sitio Carneiro",
+      "b": "Canha",
+      "l": "Canha"
+    },
+    {
+      "n": "Estrada Ao Sitio da Vaporunga",
+      "b": "Barro Branco",
+      "l": "Barro Branco"
+    },
+    {
+      "n": "Estrada Ao Sitio do Issao",
+      "b": "Barro Branco",
+      "l": "Barro Branco"
+    },
+    {
+      "n": "Estrada Ao Sitio Guarau",
+      "b": "Guaraú",
+      "l": "Guarau"
+    },
+    {
+      "n": "Estrada Ao Sitio Itapuvucu",
+      "b": "Barro Branco",
+      "l": "Barro Branco"
+    },
+    {
+      "n": "Estrada Ao Sitio Marines",
+      "b": "Canha",
+      "l": "Canha"
+    },
+    {
+      "n": "Estrada Ao Sitio Pedreira",
+      "b": "Pedreira",
+      "l": "Pedreira"
+    },
+    {
+      "n": "Estrada Ao Sitio Santa Helena",
+      "b": "Canha",
+      "l": "Canha"
+    },
+    {
+      "n": "Estrada Ao Sitio Terra Nova",
+      "b": "Barro Branco",
+      "l": "Barro Branco"
+    },
+    {
+      "n": "Estrada Bairro Branco",
+      "b": "Barro Branco",
+      "l": "Barro Branco"
+    },
+    {
+      "n": "Estrada Bairro Canha",
+      "b": "",
+      "l": "Barbozinha"
+    },
+    {
+      "n": "Estrada Barra do Pindauba",
+      "b": "",
+      "l": "Braco do Pindauba"
+    },
+    {
+      "n": "Estrada Barra do Pindauba",
+      "b": "Guaraú",
+      "l": "Guarau"
+    },
+    {
+      "n": "Estrada Barra do Pindauba",
+      "b": "Pindaúba",
+      "l": "Pindauba"
+    },
+    {
+      "n": "Estrada Barra do Soldado",
+      "b": "Barra do Soldado",
+      "l": "Barra do Soldado"
+    },
+    {
+      "n": "Estrada Barra do Soldado",
+      "b": "Pindaúba",
+      "l": "Pindauba"
+    },
+    {
+      "n": "Estrada Barra do Soldado",
+      "b": "",
+      "l": "Sitio Benoi"
+    },
+    {
+      "n": "Estrada Barro Branco",
+      "b": "Barro Branco",
+      "l": "Barro Branco"
+    },
+    {
+      "n": "Estrada Br 116",
+      "b": "Guaracuí",
+      "l": "Guaracui"
+    },
+    {
+      "n": "Estrada Br 116",
+      "b": "",
+      "l": "Jacupiranga"
+    },
+    {
+      "n": "Estrada Br 116",
+      "b": "",
+      "l": "Rodovia Regis Bittencourt"
+    },
+    {
+      "n": "Estrada Br 116",
+      "b": "",
+      "l": "Rua Guara"
+    },
+    {
+      "n": "Estrada Br 116 Norte",
+      "b": "",
+      "l": "Jacupiranga"
+    },
+    {
+      "n": "Estrada Braco do Gado",
+      "b": "",
+      "l": ""
+    },
+    {
+      "n": "Estrada Braco do Gado",
+      "b": "",
+      "l": "Jacupiranga"
+    },
+    {
+      "n": "Estrada Braco do Gado",
+      "b": "",
+      "l": "Morro Grande"
+    },
+    {
+      "n": "Estrada Braco do Pindauba",
+      "b": "",
+      "l": "Braco do Pindauba"
+    },
+    {
+      "n": "Estrada Braco do Pindauba",
+      "b": "Pindaúba",
+      "l": "Pindauba"
+    },
+    {
+      "n": "Estrada Braco do Pndauba",
+      "b": "",
+      "l": "Braco do Pindauba"
+    },
+    {
+      "n": "Estrada Braco do Pndauba",
+      "b": "Pindaúba",
+      "l": "Pindauba"
+    },
+    {
+      "n": "Estrada Canha",
+      "b": "Canha",
+      "l": "Canha"
+    },
+    {
+      "n": "Estrada Capinzal Cheia Grande",
+      "b": "",
+      "l": "Cheia Grande"
+    },
+    {
+      "n": "Estrada Capinzal de Cima",
+      "b": "",
+      "l": "Capinzal"
+    },
+    {
+      "n": "Estrada Capinzal de Cima",
+      "b": "",
+      "l": "Capinzal de Cima"
+    },
+    {
+      "n": "Estrada Capoava Turvo",
+      "b": "Barro Branco",
+      "l": "Barro Branco"
+    },
+    {
+      "n": "Estrada da Cheia Grande",
+      "b": "",
+      "l": ""
+    },
+    {
+      "n": "Estrada da Fepasa",
+      "b": "",
+      "l": "Fazenda Rosali"
+    },
+    {
+      "n": "Estrada da Fepasa",
+      "b": "Morangaba",
+      "l": "Morangaba"
+    },
+    {
+      "n": "Estrada da Moangaba",
+      "b": "",
+      "l": "Fazenda Rosali"
+    },
+    {
+      "n": "Estrada da Moangaba",
+      "b": "Morangaba",
+      "l": "Morangaba"
+    },
+    {
+      "n": "Estrada das Pedrinhas",
+      "b": "",
+      "l": "Jacupiranga"
+    },
+    {
+      "n": "Estrada do Canha Sp 193",
+      "b": "Canha",
+      "l": "Canha"
+    },
+    {
+      "n": "Estrada do Canha Sp 193",
+      "b": "Vila Elias",
+      "l": "Vila Elias"
+    },
+    {
+      "n": "Estrada do Capinzal",
+      "b": "",
+      "l": "Cheia Grande"
+    },
+    {
+      "n": "Estrada do Capinzal",
+      "b": "",
+      "l": "Sitio Capinsal"
+    },
+    {
+      "n": "Estrada do Indaiatuba",
+      "b": "",
+      "l": ""
+    },
+    {
+      "n": "Estrada do Lençol",
+      "b": "",
+      "l": "Fazenda"
+    },
+    {
+      "n": "Estrada do Lençol",
+      "b": "Lençol",
+      "l": "Lencol"
+    },
+    {
+      "n": "Estrada do Lençol",
+      "b": "Morangaba",
+      "l": "Morangaba"
+    },
+    {
+      "n": "Estrada do Lençol",
+      "b": "Padre André I",
+      "l": "Padre Andre I"
+    },
+    {
+      "n": "Estrada do Lençol",
+      "b": "Pedreira",
+      "l": "Pedreira"
+    },
+    {
+      "n": "Estrada do Serrote",
+      "b": "Canha",
+      "l": "Canha"
+    },
+    {
+      "n": "Estrada do Turvo",
+      "b": "Barro Branco",
+      "l": "Barro Branco"
+    },
+    {
+      "n": "Estrada Entrada do Lencol",
+      "b": "Lençol",
+      "l": "Lencol"
+    },
+    {
+      "n": "Estrada Goiabal",
+      "b": "Barro Branco",
+      "l": "Barro Branco"
+    },
+    {
+      "n": "Estrada Guaraú",
+      "b": "Guaraú",
+      "l": "Guarau"
+    },
+    {
+      "n": "Estrada Guaraú",
+      "b": "Pindaúba",
+      "l": "Pindauba"
+    },
+    {
+      "n": "Estrada Guaraú",
+      "b": "Ribeirão da Batata",
+      "l": "Ribeirao da Batata"
+    },
+    {
+      "n": "Estrada Guarau Natel",
+      "b": "",
+      "l": "Cheia Grande"
+    },
+    {
+      "n": "Estrada Guarau Natel",
+      "b": "Guaraú",
+      "l": "Guarau"
+    },
+    {
+      "n": "Estrada Guarau Natel",
+      "b": "",
+      "l": "Guarau Laudo Natel"
+    },
+    {
+      "n": "Estrada Guarau Natel",
+      "b": "",
+      "l": "Laudo Natel"
+    },
+    {
+      "n": "Estrada Guarau Natel",
+      "b": "Pindaúba",
+      "l": "Pindauba"
+    },
+    {
+      "n": "Estrada Guarau Pindauba",
+      "b": "Guaraú",
+      "l": "Guarau"
+    },
+    {
+      "n": "Estrada Guarau Pindauba",
+      "b": "Pindaúba",
+      "l": "Pindauba"
+    },
+    {
+      "n": "Estrada Guarau Sitio",
+      "b": "Guaraú",
+      "l": "Guarau"
+    },
+    {
+      "n": "Estrada Imbauva",
+      "b": "Guaraú",
+      "l": "Guarau"
+    },
+    {
+      "n": "Estrada Imbauva",
+      "b": "",
+      "l": "Ribeirao do Salto"
+    },
+    {
+      "n": "Estrada Iroshi",
+      "b": "Barro Branco",
+      "l": "Barro Branco"
+    },
+    {
+      "n": "Estrada Itapitangui",
+      "b": "",
+      "l": ""
+    },
+    {
+      "n": "Estrada Jac 146",
+      "b": "Lençol",
+      "l": "Lencol"
+    },
+    {
+      "n": "Estrada Jac 146",
+      "b": "Padre André I",
+      "l": "Padre Andre I"
+    },
+    {
+      "n": "Estrada Jac 146 Pa",
+      "b": "",
+      "l": "Cheia Grande"
+    },
+    {
+      "n": "Estrada Jac 146 Pa",
+      "b": "Lençol",
+      "l": "Lencol"
+    },
+    {
+      "n": "Estrada Jac 146 Pa",
+      "b": "Padre André I",
+      "l": "Padre Andre I"
+    },
+    {
+      "n": "Estrada Jac 148",
+      "b": "",
+      "l": "Capinzal de Cima"
+    },
+    {
+      "n": "Estrada Jac 148",
+      "b": "",
+      "l": "Cheia Grande"
+    },
+    {
+      "n": "Estrada Jac 148",
+      "b": "",
+      "l": "Fazenda"
+    },
+    {
+      "n": "Estrada Jac 148",
+      "b": "Lençol",
+      "l": "Lencol"
+    },
+    {
+      "n": "Estrada Jac 148",
+      "b": "Padre André I",
+      "l": "Padre Andre I"
+    },
+    {
+      "n": "Estrada Jac 464",
+      "b": "Barra do Soldado",
+      "l": "Barra do Soldado"
+    },
+    {
+      "n": "Estrada Jac 464",
+      "b": "",
+      "l": "Estrada do Pindauba"
+    },
+    {
+      "n": "Estrada Jac 464",
+      "b": "Pindaúba",
+      "l": "Pindauba"
+    },
+    {
+      "n": "Estrada Jacupiranga A Cananeia",
+      "b": "Canha",
+      "l": "Canha"
+    },
+    {
+      "n": "Estrada Jacupiranga A Cananeia",
+      "b": "",
+      "l": "Quilombo"
+    },
+    {
+      "n": "Estrada Jacupiranga Eldorado",
+      "b": "",
+      "l": "Jacupiranga"
+    },
+    {
+      "n": "Estrada Jacupiranga Eldorado",
+      "b": "Lageado",
+      "l": "Lageado"
+    },
+    {
+      "n": "Estrada Laudo Natel",
+      "b": "Guaraú",
+      "l": "Guarau"
+    },
+    {
+      "n": "Estrada Laudo Natel",
+      "b": "",
+      "l": "Laudo Natel"
+    },
+    {
+      "n": "Estrada Laudo Natel",
+      "b": "",
+      "l": "Ribeirao Feital"
+    },
+    {
+      "n": "Estrada Lencois",
+      "b": "Lençol",
+      "l": "Lencol"
+    },
+    {
+      "n": "Estrada Lencois",
+      "b": "Padre André I",
+      "l": "Padre Andre I"
+    },
+    {
+      "n": "Estrada Morangaba",
+      "b": "",
+      "l": "Cheia Grande"
+    },
+    {
+      "n": "Estrada Morangaba",
+      "b": "",
+      "l": "Fazenda"
+    },
+    {
+      "n": "Estrada Morangaba",
+      "b": "",
+      "l": "Fazenda Rosali"
+    },
+    {
+      "n": "Estrada Morangaba",
+      "b": "Morangaba",
+      "l": "Morangaba"
+    },
+    {
+      "n": "Estrada Morangaba",
+      "b": "Rosali",
+      "l": "Rosali"
+    },
+    {
+      "n": "Estrada Morangaba",
+      "b": "",
+      "l": "Turvo"
+    },
+    {
+      "n": "Estrada Municipal do Guarau",
+      "b": "Guaraú",
+      "l": "Guarau"
+    },
+    {
+      "n": "Estrada Municipal do Guarau",
+      "b": "Pindaúba",
+      "l": "Pindauba"
+    },
+    {
+      "n": "Estrada Municipal do Guarau",
+      "b": "Ribeirão da Batata",
+      "l": "Ribeirao da Batata"
+    },
+    {
+      "n": "Estrada Municipal do Guarau",
+      "b": "",
+      "l": "Rodeio"
+    },
+    {
+      "n": "Estrada Municipal do Pindaúba",
+      "b": "",
+      "l": "Braco do Pindauba"
+    },
+    {
+      "n": "Estrada Municipal do Pindaúba",
+      "b": "Guaraú",
+      "l": "Guarau"
+    },
+    {
+      "n": "Estrada Municipal do Pindaúba",
+      "b": "Pindaúba",
+      "l": "Pindauba"
+    },
+    {
+      "n": "Estrada Municipal do Pindaúba",
+      "b": "",
+      "l": "Sitio Benoi"
+    },
+    {
+      "n": "Estrada Natel",
+      "b": "Guaraú",
+      "l": "Guarau"
+    },
+    {
+      "n": "Estrada Natel",
+      "b": "",
+      "l": "Laudo Natel"
+    },
+    {
+      "n": "Estrada Nova Aurora",
+      "b": "",
+      "l": "Rodovia Sp 222"
+    },
+    {
+      "n": "Estrada Padre Andre 2",
+      "b": "Padre André II",
+      "l": "Padre Andre Ii"
+    },
+    {
+      "n": "Estrada para Cananeia",
+      "b": "",
+      "l": "Divisa Cananeia"
+    },
+    {
+      "n": "Estrada Parada Ceci",
+      "b": "",
+      "l": "Usina Osvaldo"
+    },
+    {
+      "n": "Estrada Pariquera",
+      "b": "Canha",
+      "l": "Canha"
+    },
+    {
+      "n": "Estrada Pariquera",
+      "b": "",
+      "l": "Rodovia Sp 222"
+    },
+    {
+      "n": "Estrada Pariquera Acu",
+      "b": "",
+      "l": "Rodovia Sp 222"
+    },
+    {
+      "n": "Estrada Pe da Serra",
+      "b": "",
+      "l": "Desemboque"
+    },
+    {
+      "n": "Estrada Pe da Serra",
+      "b": "Guaraú",
+      "l": "Guarau"
+    },
+    {
+      "n": "Estrada Pe da Serra",
+      "b": "",
+      "l": "Laudo Natel"
+    },
+    {
+      "n": "Estrada Pedreira",
+      "b": "Lençol",
+      "l": "Lencol"
+    },
+    {
+      "n": "Estrada Pedreira",
+      "b": "Pedreira",
+      "l": "Pedreira"
+    },
+    {
+      "n": "Estrada Pedreira Morangaba",
+      "b": "Lençol",
+      "l": "Lencol"
+    },
+    {
+      "n": "Estrada Pedreira Morangaba",
+      "b": "Pedreira",
+      "l": "Pedreira"
+    },
+    {
+      "n": "Estrada Pindaúba",
+      "b": "",
+      "l": "Braco do Pindauba"
+    },
+    {
+      "n": "Estrada Pindaúba",
+      "b": "",
+      "l": "Estrada do Pindauba"
+    },
+    {
+      "n": "Estrada Pindaúba",
+      "b": "Pindaúba",
+      "l": "Pindauba"
+    },
+    {
+      "n": "Estrada Pindauba Cananeia",
+      "b": "Guaraú",
+      "l": "Guarau"
+    },
+    {
+      "n": "Estrada Pindauba Cananeia",
+      "b": "Pindaúba",
+      "l": "Pindauba"
+    },
+    {
+      "n": "Estrada Pindaúba/Barra do Soldado",
+      "b": "",
+      "l": ""
+    },
+    {
+      "n": "Estrada Piririca",
+      "b": "Guaraú",
+      "l": "Guarau"
+    },
+    {
+      "n": "Estrada Poca",
+      "b": "",
+      "l": ""
+    },
+    {
+      "n": "Estrada Poca",
+      "b": "Lageado",
+      "l": "Lageado"
+    },
+    {
+      "n": "Estrada Poca",
+      "b": "",
+      "l": "Ribeirao da Poca"
+    },
+    {
+      "n": "Estrada Poca Ao Lageado",
+      "b": "Poça",
+      "l": "Poca"
+    },
+    {
+      "n": "Estrada Poca Congrecao do Brasil",
+      "b": "",
+      "l": ""
+    },
+    {
+      "n": "Estrada Poca Igreja Catolica",
+      "b": "",
+      "l": ""
+    },
+    {
+      "n": "Estrada Principal Barro Branco",
+      "b": "Barro Branco",
+      "l": "Barro Branco"
+    },
+    {
+      "n": "Estrada Principal - Guaraú",
+      "b": "",
+      "l": ""
+    },
+    {
+      "n": "Estrada Rgt 347",
+      "b": "",
+      "l": "Capinzal"
+    },
+    {
+      "n": "Estrada Ribeirao da Batata",
+      "b": "Ribeirão da Batata",
+      "l": "Ribeirao da Batata"
+    },
+    {
+      "n": "Estrada Rio Turvo",
+      "b": "",
+      "l": "Turvo"
+    },
+    {
+      "n": "Estrada Rodeio",
+      "b": "",
+      "l": "Desemboque"
+    },
+    {
+      "n": "Estrada Rodeio",
+      "b": "Guaraú",
+      "l": "Guarau"
+    },
+    {
+      "n": "Estrada Rodeio",
+      "b": "",
+      "l": "Ribeirao do Salto"
+    },
+    {
+      "n": "Estrada Rodeio",
+      "b": "",
+      "l": "Rodeio"
+    },
+    {
+      "n": "Estrada Rosali",
+      "b": "Rosali",
+      "l": "Rosali"
+    },
+    {
+      "n": "Estrada Santa Rita de Cassia",
+      "b": "Carravieri",
+      "l": "Carravieri"
+    },
+    {
+      "n": "Estrada Serrote",
+      "b": "Canha",
+      "l": "Canha"
+    },
+    {
+      "n": "Estrada Serrote 2",
+      "b": "Canha",
+      "l": "Canha"
+    },
+    {
+      "n": "Estrada Serrote 3",
+      "b": "Canha",
+      "l": "Canha"
+    },
+    {
+      "n": "Estrada Sp 193",
+      "b": "Canha",
+      "l": "Canha"
+    },
+    {
+      "n": "Estrada Sp 193",
+      "b": "Pedreira",
+      "l": "Pedreira"
+    },
+    {
+      "n": "Estrada Sp 193",
+      "b": "",
+      "l": "Quilombo"
+    },
+    {
+      "n": "Estrada Sp 193",
+      "b": "",
+      "l": "Triangulo"
+    },
+    {
+      "n": "Estrada Sp 193",
+      "b": "",
+      "l": "Turvo"
+    },
+    {
+      "n": "Estrada Sp 222",
+      "b": "Carravieri",
+      "l": "Carravieri"
+    },
+    {
+      "n": "Estrada Sp 222",
+      "b": "",
+      "l": "Estrada da Vila Josefa"
+    },
+    {
+      "n": "Estrada Sp 222",
+      "b": "",
+      "l": "Rodovia Sp 222"
+    },
+    {
+      "n": "Estrada Treze de Maio",
+      "b": "Carravieri",
+      "l": "Carravieri"
+    },
+    {
+      "n": "Estrada Turvo",
+      "b": "",
+      "l": "Turvo"
+    },
+    {
+      "n": "Fazenda Alto do Berrador",
+      "b": "Guaraú",
+      "l": "Guarau"
+    },
+    {
+      "n": "Fazenda Alto do Berrador",
+      "b": "",
+      "l": "Laudo Natel"
+    },
+    {
+      "n": "Fazenda Boa Esperanca",
+      "b": "Canha",
+      "l": "Canha"
+    },
+    {
+      "n": "Fazenda Boa Vista",
+      "b": "Guaraú",
+      "l": "Guarau"
+    },
+    {
+      "n": "Fazenda Bracui",
+      "b": "Pindaúba",
+      "l": "Pindauba"
+    },
+    {
+      "n": "Fazenda da Raposa",
+      "b": "Canha",
+      "l": "Canha"
+    },
+    {
+      "n": "Fazenda Dan",
+      "b": "Guaraú",
+      "l": "Guarau"
+    },
+    {
+      "n": "Fazenda Dan",
+      "b": "",
+      "l": "Laudo Natel"
+    },
+    {
+      "n": "Fazenda de Eucalipto",
+      "b": "",
+      "l": "Estrada Municipal"
+    },
+    {
+      "n": "Fazenda do Rene Mariano",
+      "b": "Pindaúba",
+      "l": "Pindauba"
+    },
+    {
+      "n": "Fazenda dos Medicos",
+      "b": "Guaraú",
+      "l": "Guarau"
+    },
+    {
+      "n": "Fazenda dos Medicos",
+      "b": "",
+      "l": "Laudo Natel"
+    },
+    {
+      "n": "Fazenda Elpadro",
+      "b": "Morangaba",
+      "l": "Morangaba"
+    },
+    {
+      "n": "Fazenda Fazendinha Placa 43",
+      "b": "Canha",
+      "l": "Canha"
+    },
+    {
+      "n": "Fazenda Guaracui",
+      "b": "",
+      "l": "Rodovia Regis Bittencourt"
+    },
+    {
+      "n": "Fazenda Guararema",
+      "b": "",
+      "l": "Jacupiranga"
+    },
+    {
+      "n": "Fazenda Hanashiro",
+      "b": "Pindaúba",
+      "l": "Pindauba"
+    },
+    {
+      "n": "Fazenda Iraci",
+      "b": "",
+      "l": "Rodovia Regis Bittencourt"
+    },
+    {
+      "n": "Fazenda Itororo",
+      "b": "",
+      "l": "Jacupiranga"
+    },
+    {
+      "n": "Fazenda Lurema",
+      "b": "Canha",
+      "l": "Canha"
+    },
+    {
+      "n": "Fazenda Maeda",
+      "b": "",
+      "l": "Jacupiranga"
+    },
+    {
+      "n": "Fazenda Massaqueu",
+      "b": "",
+      "l": "Rio do Salto"
+    },
+    {
+      "n": "Fazenda Menka",
+      "b": "Canha",
+      "l": "Canha"
+    },
+    {
+      "n": "Fazenda Nacional",
+      "b": "",
+      "l": "Laudo Natel"
+    },
+    {
+      "n": "Fazenda Nossa Senhora da Penha",
+      "b": "",
+      "l": "Estrada do Pindauba"
+    },
+    {
+      "n": "Fazenda Nova",
+      "b": "Canha",
+      "l": "Canha"
+    },
+    {
+      "n": "Fazenda Pedreira de Cubas",
+      "b": "Pedreira",
+      "l": "Pedreira"
+    },
+    {
+      "n": "Fazenda Rebeca",
+      "b": "Barra do Soldado",
+      "l": "Barra do Soldado"
+    },
+    {
+      "n": "Fazenda Recanto das Aguas",
+      "b": "Barro Branco",
+      "l": "Barro Branco"
+    },
+    {
+      "n": "Fazenda Recreio",
+      "b": "",
+      "l": "Estrada do Pindauba"
+    },
+    {
+      "n": "Fazenda Redencao",
+      "b": "",
+      "l": "Quilombo"
+    },
+    {
+      "n": "Fazenda Rene Mariano",
+      "b": "Canha",
+      "l": "Canha"
+    },
+    {
+      "n": "Fazenda Ribeirao Feijao Frito",
+      "b": "Canha",
+      "l": "Canha"
+    },
+    {
+      "n": "Fazenda Sally",
+      "b": "",
+      "l": "Estrada da Fazenda Coroado"
+    },
+    {
+      "n": "Fazenda Santa Adelia",
+      "b": "Carravieri",
+      "l": "Carravieri"
+    },
+    {
+      "n": "Fazenda Santa Adelia",
+      "b": "",
+      "l": "Estrada da Vila Josefa"
+    },
+    {
+      "n": "Fazenda Santa Cruz",
+      "b": "",
+      "l": "Quilombo"
+    },
+    {
+      "n": "Fazenda Santa Fe",
+      "b": "Canha",
+      "l": "Canha"
+    },
+    {
+      "n": "Fazenda Santa Isabel",
+      "b": "Canha",
+      "l": "Canha"
+    },
+    {
+      "n": "Fazenda Santa Luzia",
+      "b": "Canha",
+      "l": "Canha"
+    },
+    {
+      "n": "Fazenda Santa Maria",
+      "b": "Guaraú",
+      "l": "Guarau"
+    },
+    {
+      "n": "Fazenda Sao Luiz",
+      "b": "Canha",
+      "l": "Canha"
+    },
+    {
+      "n": "Fazenda Sattva",
+      "b": "Canha",
+      "l": "Canha"
+    },
+    {
+      "n": "Fazenda Serraria do Cirano",
+      "b": "Barra do Soldado",
+      "l": "Barra do Soldado"
+    },
+    {
+      "n": "Fazenda Teimosia",
+      "b": "",
+      "l": "Jacupiranga"
+    },
+    {
+      "n": "Fazenda Teimosia",
+      "b": "",
+      "l": "Turvo"
+    },
+    {
+      "n": "Fazenda Triangulo",
+      "b": "Canha",
+      "l": "Canha"
+    },
+    {
+      "n": "João Pessoa",
+      "b": "Centro",
+      "l": "Centro"
+    },
+    {
+      "n": "Ladeira Capitao Jorge J de Lima",
+      "b": "Centro",
+      "l": "Centro"
+    },
+    {
+      "n": "Ladeira Corifeu de Azevedo Marques",
+      "b": "Centro",
+      "l": "Centro"
+    },
+    {
+      "n": "Nove de Julho",
+      "b": "Centro",
+      "l": "Centro"
+    },
+    {
+      "n": "Parque Industrial",
+      "b": "",
+      "l": "Rodovia Regis Bittencourt"
+    },
+    {
+      "n": "Parque Industrial",
+      "b": "Vila Josefa",
+      "l": "Vila Josefa"
+    },
+    {
+      "n": "Praca Bernardo Ferreira Machado",
+      "b": "Centro",
+      "l": "Centro"
+    },
+    {
+      "n": "Praca Coronel Mesquita",
+      "b": "Centro",
+      "l": "Centro"
+    },
+    {
+      "n": "Praca Gaspar Paulo Mayer",
+      "b": "Centro",
+      "l": "Centro"
+    },
+    {
+      "n": "Praca Tenente Coronel Mesquita",
+      "b": "Centro",
+      "l": "Centro"
+    },
+    {
+      "n": "Prefeito Artur José",
+      "b": "Centro",
+      "l": "Centro"
+    },
+    {
+      "n": "Quatro de Junho",
+      "b": "Centro",
+      "l": "Centro"
+    },
+    {
+      "n": "Rodovia 193",
+      "b": "",
+      "l": "Jacupiranga"
+    },
+    {
+      "n": "Rodovia Br 116",
+      "b": "Barra do Soldado",
+      "l": "Barra do Soldado"
+    },
+    {
+      "n": "Rodovia Br 116",
+      "b": "Guaracuí",
+      "l": "Guaracui"
+    },
+    {
+      "n": "Rodovia Br 116",
+      "b": "",
+      "l": "Jacupiranga"
+    },
+    {
+      "n": "Rodovia Br 116",
+      "b": "",
+      "l": "Rodovia Regis Bittencourt"
+    },
+    {
+      "n": "Rodovia Br 116",
+      "b": "",
+      "l": "Rua Guara"
+    },
+    {
+      "n": "Rodovia Br 116 Sul",
+      "b": "",
+      "l": "Jacupiranga"
+    },
+    {
+      "n": "Rodovia José Edgard Carneiro dos Santos",
+      "b": "",
+      "l": ""
+    },
+    {
+      "n": "Rodovia José Redis",
+      "b": "",
+      "l": ""
+    },
+    {
+      "n": "Rodovia Prefeito Manoel de Lima",
+      "b": "",
+      "l": ""
+    },
+    {
+      "n": "Rodovia Prefeito Manoel de Lima Sp 193",
+      "b": "Jardim Brasília",
+      "l": "Jardim Brasilia"
+    },
+    {
+      "n": "Rodovia Prefeito Manoel de Lima Sp 193",
+      "b": "Vila Elias",
+      "l": "Vila Elias"
+    },
+    {
+      "n": "Rodovia Régis Bittencourt",
+      "b": "Flor da Vila",
+      "l": "Flor da Vila"
+    },
+    {
+      "n": "Rodovia Sp 193",
+      "b": "Canha",
+      "l": "Canha"
+    },
+    {
+      "n": "Rodovia Sp 193",
+      "b": "",
+      "l": "Estrada da Fazenda Coroado"
+    },
+    {
+      "n": "Rodovia Sp 193",
+      "b": "",
+      "l": "Jacupiranga"
+    },
+    {
+      "n": "Rodovia Sp 193",
+      "b": "Lageado",
+      "l": "Lageado"
+    },
+    {
+      "n": "Rodovia Sp 193",
+      "b": "Morangaba",
+      "l": "Morangaba"
+    },
+    {
+      "n": "Rodovia Sp 193",
+      "b": "Padre André II",
+      "l": "Padre Andre Ii"
+    },
+    {
+      "n": "Rodovia Sp 193",
+      "b": "Pedreira",
+      "l": "Pedreira"
+    },
+    {
+      "n": "Rodovia Sp 193",
+      "b": "",
+      "l": "Quilombo"
+    },
+    {
+      "n": "Rodovia Sp 193",
+      "b": "",
+      "l": "Triangulo"
+    },
+    {
+      "n": "Rodovia Sp 193",
+      "b": "",
+      "l": "Turvo"
+    },
+    {
+      "n": "Rodovia Sp 193",
+      "b": "Vila Elias",
+      "l": "Vila Elias"
+    },
+    {
+      "n": "Rodovia Sp 222 Jacupiranga A Pariquera",
+      "b": "",
+      "l": "Rodovia Sp 222"
+    },
+    {
+      "n": "Rua 23 de Junho",
+      "b": "",
+      "l": ""
+    },
+    {
+      "n": "Rua 7 de Setembro",
+      "b": "",
+      "l": ""
+    },
+    {
+      "n": "Rua Acácia",
+      "b": "Flor da Vila",
+      "l": "Flor da Vila"
+    },
+    {
+      "n": "Rua Acapu",
+      "b": "",
+      "l": "Jardim Botujuru"
+    },
+    {
+      "n": "Rua Acaua",
+      "b": "",
+      "l": "Jardim Botujuru"
+    },
+    {
+      "n": "Rua Álamo",
+      "b": "Flor da Vila",
+      "l": "Flor da Vila"
+    },
+    {
+      "n": "Rua Almeida Agostinho",
+      "b": "Vila Elias",
+      "l": "Vila Elias"
+    },
+    {
+      "n": "Rua Almeida Augostinho",
+      "b": "",
+      "l": ""
+    },
+    {
+      "n": "Rua Aluminio",
+      "b": "Cidade Nova",
+      "l": "Cidade Nova"
+    },
+    {
+      "n": "Rua Alves da Costa",
+      "b": "Vila Elias",
+      "l": "Vila Elias"
+    },
+    {
+      "n": "Rua Amor Perfeito",
+      "b": "Centro",
+      "l": "Centro"
+    },
+    {
+      "n": "Rua Amor Perfeito",
+      "b": "",
+      "l": "Chacara das Rosas"
+    },
+    {
+      "n": "Rua Ângelo Giglio",
+      "b": "",
+      "l": ""
+    },
+    {
+      "n": "Rua Antônio Batista da Costa",
+      "b": "Centro",
+      "l": "Centro"
+    },
+    {
+      "n": "Rua Antônio Ribeiro da Cunha",
+      "b": "Vila Elias",
+      "l": "Vila Elias"
+    },
+    {
+      "n": "Rua Apatita",
+      "b": "Cidade Nova",
+      "l": "Cidade Nova"
+    },
+    {
+      "n": "Rua Araçá",
+      "b": "",
+      "l": "Jardim Botujuru"
+    },
+    {
+      "n": "Rua Araponga",
+      "b": "",
+      "l": "Jardim Botujuru"
+    },
+    {
+      "n": "Rua Arapongas",
+      "b": "",
+      "l": ""
+    },
+    {
+      "n": "Rua Araucária",
+      "b": "Flor da Vila",
+      "l": "Flor da Vila"
+    },
+    {
+      "n": "Rua Argila",
+      "b": "Cidade Nova",
+      "l": "Cidade Nova"
+    },
+    {
+      "n": "Rua Arthur Carravieri",
+      "b": "Vila Elias",
+      "l": "Vila Elias"
+    },
+    {
+      "n": "Rua Augusto José de Macedo",
+      "b": "Centro",
+      "l": "Centro"
+    },
+    {
+      "n": "Rua Aureo José de Lima",
+      "b": "Vila Elias",
+      "l": "Vila Elias"
+    },
+    {
+      "n": "Rua Avelino Alves da Silva",
+      "b": "Centro",
+      "l": "Centro"
+    },
+    {
+      "n": "Rua Babacu",
+      "b": "",
+      "l": "Jardim Botujuru"
+    },
+    {
+      "n": "Rua Bacuri",
+      "b": "",
+      "l": "Jardim Botujuru"
+    },
+    {
+      "n": "Rua Baobá",
+      "b": "Flor da Vila",
+      "l": "Flor da Vila"
+    },
+    {
+      "n": "Rua Baracu",
+      "b": "",
+      "l": ""
+    },
+    {
+      "n": "Rua Barão Geraldo",
+      "b": "Vila Elias",
+      "l": "Vila Elias"
+    },
+    {
+      "n": "Rua Beija Flor",
+      "b": "",
+      "l": ""
+    },
+    {
+      "n": "Rua Bom Pastor",
+      "b": "Jardim Brasília",
+      "l": "Jardim Brasilia"
+    },
+    {
+      "n": "Rua Boto",
+      "b": "",
+      "l": "Jardim Botujuru"
+    },
+    {
+      "n": "Rua Brauna",
+      "b": "",
+      "l": "Jardim Botujuru"
+    },
+    {
+      "n": "Rua Buri",
+      "b": "",
+      "l": "Jardim Botujuru"
+    },
+    {
+      "n": "Rua Buriti",
+      "b": "",
+      "l": "Jardim Botujuru"
+    },
+    {
+      "n": "Rua Cabo Vidal",
+      "b": "Jardim Brasília",
+      "l": "Jardim Brasilia"
+    },
+    {
+      "n": "Rua Caetê",
+      "b": "",
+      "l": "Jardim Botujuru"
+    },
+    {
+      "n": "Rua Calcário",
+      "b": "Cidade Nova",
+      "l": "Cidade Nova"
+    },
+    {
+      "n": "Rua Caminho do Lameu",
+      "b": "",
+      "l": ""
+    },
+    {
+      "n": "Rua Capitão Alberto Mendes Junior",
+      "b": "Centro",
+      "l": "Centro"
+    },
+    {
+      "n": "Rua Capitão Jorge José de Lima",
+      "b": "",
+      "l": ""
+    },
+    {
+      "n": "Rua Capitão Santana Ferreira",
+      "b": "Centro",
+      "l": "Centro"
+    },
+    {
+      "n": "Rua Capoã",
+      "b": "",
+      "l": "Jardim Botujuru"
+    },
+    {
+      "n": "Rua Carnaúba",
+      "b": "Flor da Vila",
+      "l": "Flor da Vila"
+    },
+    {
+      "n": "Rua Carnaúba",
+      "b": "",
+      "l": "Jardim Botujuru"
+    },
+    {
+      "n": "Rua Cauim",
+      "b": "Botujuru / Botuquara",
+      "l": "Botuquara"
+    },
+    {
+      "n": "Rua Cauim",
+      "b": "",
+      "l": "Jardim Botujuru"
+    },
+    {
+      "n": "Rua Cedro",
+      "b": "Vila Elias",
+      "l": "Vila Elias"
+    },
+    {
+      "n": "Rua Cleci Terezinha Bonamigo",
+      "b": "Vila Vital",
+      "l": "Vila Vital"
+    },
+    {
+      "n": "Rua Clovis Noronha",
+      "b": "Vila Elias",
+      "l": "Vila Elias"
+    },
+    {
+      "n": "Rua Coqueiro",
+      "b": "Flor da Vila",
+      "l": "Flor da Vila"
+    },
+    {
+      "n": "Rua Coronel Antonio Avelino Cunha",
+      "b": "",
+      "l": ""
+    },
+    {
+      "n": "Rua Coronel Antonio Avelino da Cunha",
+      "b": "Centro",
+      "l": "Centro"
+    },
+    {
+      "n": "Rua Cravo",
+      "b": "Centro",
+      "l": "Centro"
+    },
+    {
+      "n": "Rua Cromo",
+      "b": "Cidade Nova",
+      "l": "Cidade Nova"
+    },
+    {
+      "n": "Rua da Conceicao",
+      "b": "Centro",
+      "l": "Centro"
+    },
+    {
+      "n": "Rua da Saudade",
+      "b": "Centro",
+      "l": "Centro"
+    },
+    {
+      "n": "Rua Daniel Lustroso",
+      "b": "Vila Vital",
+      "l": "Vila Vital"
+    },
+    {
+      "n": "Rua das Begônias",
+      "b": "Centro",
+      "l": "Centro"
+    },
+    {
+      "n": "Rua das Begônias",
+      "b": "",
+      "l": "Chacara das Rosas"
+    },
+    {
+      "n": "Rua das Camélias",
+      "b": "Centro",
+      "l": "Centro"
+    },
+    {
+      "n": "Rua das Camélias",
+      "b": "",
+      "l": "Chacara das Rosas"
+    },
+    {
+      "n": "Rua das Camélias",
+      "b": "Cidade Nova",
+      "l": "Cidade Nova"
+    },
+    {
+      "n": "Rua das Margaridas",
+      "b": "",
+      "l": "Chacara das Rosas"
+    },
+    {
+      "n": "Rua das Margaridas",
+      "b": "Cidade Nova",
+      "l": "Cidade Nova"
+    },
+    {
+      "n": "Rua das Rosas",
+      "b": "Centro",
+      "l": "Centro"
+    },
+    {
+      "n": "Rua Dirceu da Silva Pinto",
+      "b": "Cidade Nova",
+      "l": "Cidade Nova"
+    },
+    {
+      "n": "Rua do Lavapés - Pindaúba",
+      "b": "",
+      "l": ""
+    },
+    {
+      "n": "Rua do Morro Grande",
+      "b": "",
+      "l": ""
+    },
+    {
+      "n": "Rua Dois",
+      "b": "",
+      "l": ""
+    },
+    {
+      "n": "Rua dos Expedicionarios",
+      "b": "Centro",
+      "l": "Centro"
+    },
+    {
+      "n": "Rua dos Expedicionários Jacupiranguenses",
+      "b": "",
+      "l": ""
+    },
+    {
+      "n": "Rua Doutor Dário P. Cordeiro",
+      "b": "",
+      "l": ""
+    },
+    {
+      "n": "Rua Doutor Dario Pulim Cordeiro",
+      "b": "Vila Elias",
+      "l": "Vila Elias"
+    },
+    {
+      "n": "Rua Doutor Phidias de Barros Monteiro",
+      "b": "Centro",
+      "l": "Centro"
+    },
+    {
+      "n": "Rua Dracena",
+      "b": "Flor da Vila",
+      "l": "Flor da Vila"
+    },
+    {
+      "n": "Rua Dracena",
+      "b": "Novo Botujuru",
+      "l": "Novo Botujuru"
+    },
+    {
+      "n": "Rua Duarte Cadete",
+      "b": "Vila Elias",
+      "l": "Vila Elias"
+    },
+    {
+      "n": "Rua Durvalino Martins",
+      "b": "Vila Elias",
+      "l": "Vila Elias"
+    },
+    {
+      "n": "Rua Eduardo Brasil de Macedo",
+      "b": "Vila Elias",
+      "l": "Vila Elias"
+    },
+    {
+      "n": "Rua Eduardo Vicente Macedo",
+      "b": "Vila Elias",
+      "l": "Vila Elias"
+    },
+    {
+      "n": "Rua Elias Felisbino",
+      "b": "",
+      "l": ""
+    },
+    {
+      "n": "Rua Emboaba",
+      "b": "",
+      "l": "Jardim Botujuru"
+    },
+    {
+      "n": "Rua Erminia Felisbino",
+      "b": "Canha",
+      "l": "Canha"
+    },
+    {
+      "n": "Rua Erminia Felisbino",
+      "b": "Vila Elias",
+      "l": "Vila Elias"
+    },
+    {
+      "n": "Rua Ermíria de Camargo Felisbino",
+      "b": "",
+      "l": ""
+    },
+    {
+      "n": "Rua Estados Unidos",
+      "b": "Novo Botujuru",
+      "l": "Novo Botujuru"
+    },
+    {
+      "n": "Rua Estados Unidos",
+      "b": "Vila Vital",
+      "l": "Vila Vital"
+    },
+    {
+      "n": "Rua Eucalipto",
+      "b": "Flor da Vila",
+      "l": "Flor da Vila"
+    },
+    {
+      "n": "Rua Eunice Carneiro de Paula",
+      "b": "Centro",
+      "l": "Centro"
+    },
+    {
+      "n": "Rua Fausto de Camargo",
+      "b": "Vila Elias",
+      "l": "Vila Elias"
+    },
+    {
+      "n": "Rua Fausto Grothe",
+      "b": "Vila Elias",
+      "l": "Vila Elias"
+    },
+    {
+      "n": "Rua Fausto Zurquini Grotti",
+      "b": "",
+      "l": ""
+    },
+    {
+      "n": "Rua Fazenda Raposa",
+      "b": "Canha",
+      "l": "Canha"
+    },
+    {
+      "n": "Rua Fernando de Lima",
+      "b": "",
+      "l": ""
+    },
+    {
+      "n": "Rua Fernando M de Lima",
+      "b": "Centro",
+      "l": "Centro"
+    },
+    {
+      "n": "Rua Figueira",
+      "b": "Flor da Vila",
+      "l": "Flor da Vila"
+    },
+    {
+      "n": "Rua Fosforita",
+      "b": "Cidade Nova",
+      "l": "Cidade Nova"
+    },
+    {
+      "n": "Rua Francisco José de Lima",
+      "b": "Centro",
+      "l": "Centro"
+    },
+    {
+      "n": "Rua Francisco Laureano Franco",
+      "b": "Centro",
+      "l": "Centro"
+    },
+    {
+      "n": "Rua Frederico David Fogliatto",
+      "b": "",
+      "l": ""
+    },
+    {
+      "n": "Rua Frutuoso Moreira de Lima",
+      "b": "Centro",
+      "l": "Centro"
+    },
+    {
+      "n": "Rua Gago Coutinho",
+      "b": "Centro",
+      "l": "Centro"
+    },
+    {
+      "n": "Rua Gentil Brasil de Macedo",
+      "b": "Vila Elias",
+      "l": "Vila Elias"
+    },
+    {
+      "n": "Rua Geranio",
+      "b": "Centro",
+      "l": "Centro"
+    },
+    {
+      "n": "Rua Geranio",
+      "b": "",
+      "l": "Chacara das Rosas"
+    },
+    {
+      "n": "Rua Girassol",
+      "b": "Centro",
+      "l": "Centro"
+    },
+    {
+      "n": "Rua Guapiara",
+      "b": "Novo Botujuru",
+      "l": "Novo Botujuru"
+    },
+    {
+      "n": "Rua Guará",
+      "b": "Flor da Vila",
+      "l": "Flor da Vila"
+    },
+    {
+      "n": "Rua Guaraná",
+      "b": "Novo Botujuru",
+      "l": "Novo Botujuru"
+    },
+    {
+      "n": "Rua Guarani",
+      "b": "Novo Botujuru",
+      "l": "Novo Botujuru"
+    },
+    {
+      "n": "Rua Guarapiranga",
+      "b": "Novo Botujuru",
+      "l": "Novo Botujuru"
+    },
+    {
+      "n": "Rua Guaruaçu",
+      "b": "Novo Botujuru",
+      "l": "Novo Botujuru"
+    },
+    {
+      "n": "Rua Guarulhos",
+      "b": "Novo Botujuru",
+      "l": "Novo Botujuru"
+    },
+    {
+      "n": "Rua Guatambu",
+      "b": "Novo Botujuru",
+      "l": "Novo Botujuru"
+    },
+    {
+      "n": "Rua Guatambu",
+      "b": "",
+      "l": "Rodovia Regis Bittencourt"
+    },
+    {
+      "n": "Rua Heitor Heleno da Mata",
+      "b": "Vila Vital",
+      "l": "Vila Vital"
+    },
+    {
+      "n": "Rua Hilomiti Okuyama",
+      "b": "",
+      "l": ""
+    },
+    {
+      "n": "Rua Hiloniti Hokuiama",
+      "b": "Vila Elias",
+      "l": "Vila Elias"
+    },
+    {
+      "n": "Rua Honiti Okuyama",
+      "b": "",
+      "l": ""
+    },
+    {
+      "n": "Rua Hum",
+      "b": "",
+      "l": ""
+    },
+    {
+      "n": "Rua Ilomiti Okuyama",
+      "b": "Flor da Vila",
+      "l": "Flor da Vila"
+    },
+    {
+      "n": "Rua Ilomiti Okuyama",
+      "b": "Vila Elias",
+      "l": "Vila Elias"
+    },
+    {
+      "n": "Rua Imbuzeiro",
+      "b": "Flor da Vila",
+      "l": "Flor da Vila"
+    },
+    {
+      "n": "Rua Ipê",
+      "b": "Botujuru / Botuquara",
+      "l": "Botuquara"
+    },
+    {
+      "n": "Rua Irajá",
+      "b": "Botujuru / Botuquara",
+      "l": "Botuquara"
+    },
+    {
+      "n": "Rua Irapuru",
+      "b": "Botujuru / Botuquara",
+      "l": "Botuquara"
+    },
+    {
+      "n": "Rua Irauna",
+      "b": "Botujuru / Botuquara",
+      "l": "Botuquara"
+    },
+    {
+      "n": "Rua Itaipava",
+      "b": "Botujuru / Botuquara",
+      "l": "Botuquara"
+    },
+    {
+      "n": "Rua Itapuã",
+      "b": "Botujuru / Botuquara",
+      "l": "Botuquara"
+    },
+    {
+      "n": "Rua Itapuã",
+      "b": "Novo Botujuru",
+      "l": "Novo Botujuru"
+    },
+    {
+      "n": "Rua Jair Braz",
+      "b": "",
+      "l": "Chacara das Rosas"
+    },
+    {
+      "n": "Rua Jamar de Oliveira",
+      "b": "Centro",
+      "l": "Centro"
+    },
+    {
+      "n": "Rua Januario Lisboa",
+      "b": "Vila Elias",
+      "l": "Vila Elias"
+    },
+    {
+      "n": "Rua Jeremias Junior",
+      "b": "Centro",
+      "l": "Centro"
+    },
+    {
+      "n": "Rua João Berangel Martins",
+      "b": "Centro",
+      "l": "Centro"
+    },
+    {
+      "n": "Rua Joao Camargo dos Santos",
+      "b": "Cidade Nova",
+      "l": "Cidade Nova"
+    },
+    {
+      "n": "Rua Joaquim Anago Trigo",
+      "b": "Vila Elias",
+      "l": "Vila Elias"
+    },
+    {
+      "n": "Rua Joaquim Mauricio Grothe",
+      "b": "Vila Elias",
+      "l": "Vila Elias"
+    },
+    {
+      "n": "Rua Joaquim Trigo",
+      "b": "Vila Elias",
+      "l": "Vila Elias"
+    },
+    {
+      "n": "Rua Jorge de Almeida",
+      "b": "Centro",
+      "l": "Centro"
+    },
+    {
+      "n": "Rua Jorge Salim Zaidan",
+      "b": "",
+      "l": ""
+    },
+    {
+      "n": "Rua Jorge Salin Zaidan",
+      "b": "Centro",
+      "l": "Centro"
+    },
+    {
+      "n": "Rua Jose Alves Azevedo",
+      "b": "Centro",
+      "l": "Centro"
+    },
+    {
+      "n": "Rua José Alves de Azevedo",
+      "b": "",
+      "l": ""
+    },
+    {
+      "n": "Rua José Antonio Batista",
+      "b": "",
+      "l": ""
+    },
+    {
+      "n": "Rua José Bonifácio",
+      "b": "Centro",
+      "l": "Centro"
+    },
+    {
+      "n": "Rua José Cândido",
+      "b": "Vila Elias",
+      "l": "Vila Elias"
+    },
+    {
+      "n": "Rua José Colares Vidal",
+      "b": "Jardim Brasília",
+      "l": "Jardim Brasilia"
+    },
+    {
+      "n": "Rua José Miguel Abu Yaghi",
+      "b": "Centro",
+      "l": "Centro"
+    },
+    {
+      "n": "Rua José Pereira de Oliveira",
+      "b": "Vila Elias",
+      "l": "Vila Elias"
+    },
+    {
+      "n": "Rua José Rodrigues",
+      "b": "Centro",
+      "l": "Centro"
+    },
+    {
+      "n": "Rua Jurema",
+      "b": "",
+      "l": ""
+    },
+    {
+      "n": "Rua Jurutai",
+      "b": "",
+      "l": ""
+    },
+    {
+      "n": "Rua Juvenal Sales",
+      "b": "",
+      "l": ""
+    },
+    {
+      "n": "Rua Juvencio Mariano de Sales",
+      "b": "Vila Elias",
+      "l": "Vila Elias"
+    },
+    {
+      "n": "Rua Limoeiro",
+      "b": "Flor da Vila",
+      "l": "Flor da Vila"
+    },
+    {
+      "n": "Rua Limoeiro",
+      "b": "Vila Elias",
+      "l": "Vila Elias"
+    },
+    {
+      "n": "Rua Lírio",
+      "b": "",
+      "l": "Chacara das Rosas"
+    },
+    {
+      "n": "Rua Luiz Gonzaga Cagalle Bonadia",
+      "b": "Vila Elias",
+      "l": "Vila Elias"
+    },
+    {
+      "n": "Rua Lupércio Antunes de Oliveira",
+      "b": "Jardim Brasília",
+      "l": "Jardim Brasilia"
+    },
+    {
+      "n": "Rua Luzia Pereira Lobo",
+      "b": "Centro",
+      "l": "Centro"
+    },
+    {
+      "n": "Rua Macieira",
+      "b": "Flor da Vila",
+      "l": "Flor da Vila"
+    },
+    {
+      "n": "Rua Mangueira",
+      "b": "Flor da Vila",
+      "l": "Flor da Vila"
+    },
+    {
+      "n": "Rua Mangueira",
+      "b": "Vila Elias",
+      "l": "Vila Elias"
+    },
+    {
+      "n": "Rua Marechal Floriano Peixoto",
+      "b": "Centro",
+      "l": "Centro"
+    },
+    {
+      "n": "Rua Maria das Neves Olegário Zanon",
+      "b": "Cidade Nova",
+      "l": "Cidade Nova"
+    },
+    {
+      "n": "Rua Miguel Abu Yaghi Neto",
+      "b": "",
+      "l": ""
+    },
+    {
+      "n": "Rua Miguel Abu Yagui Neto",
+      "b": "Cidade Nova",
+      "l": "Cidade Nova"
+    },
+    {
+      "n": "Rua Miguel Arcanjo de Camargo",
+      "b": "Vila Elias",
+      "l": "Vila Elias"
+    },
+    {
+      "n": "Rua Miguel Camargo",
+      "b": "",
+      "l": ""
+    },
+    {
+      "n": "Rua Morro Grande",
+      "b": "Guaraú",
+      "l": "Guarau"
+    },
+    {
+      "n": "Rua Morro Grande",
+      "b": "Pindaúba",
+      "l": "Pindauba"
+    },
+    {
+      "n": "Rua Níquel",
+      "b": "Cidade Nova",
+      "l": "Cidade Nova"
+    },
+    {
+      "n": "Rua Norberto da Guia Franco",
+      "b": "Centro",
+      "l": "Centro"
+    },
+    {
+      "n": "Rua Norberto da Guia Franco",
+      "b": "",
+      "l": "Chacara das Rosas"
+    },
+    {
+      "n": "Rua Nossa Senhora da Conceição",
+      "b": "",
+      "l": ""
+    },
+    {
+      "n": "Rua Orquídeas",
+      "b": "",
+      "l": "Chacara das Rosas"
+    },
+    {
+      "n": "Rua Ouro",
+      "b": "Cidade Nova",
+      "l": "Cidade Nova"
+    },
+    {
+      "n": "Rua Oxford",
+      "b": "",
+      "l": ""
+    },
+    {
+      "n": "Rua Padre Anchieta",
+      "b": "Vila Elias",
+      "l": "Vila Elias"
+    },
+    {
+      "n": "Rua Padre José de Anchieta",
+      "b": "",
+      "l": ""
+    },
+    {
+      "n": "Rua Pajaí",
+      "b": "",
+      "l": ""
+    },
+    {
+      "n": "Rua Pajau",
+      "b": "Novo Botujuru",
+      "l": "Novo Botujuru"
+    },
+    {
+      "n": "Rua Paraguaçu",
+      "b": "Novo Botujuru",
+      "l": "Novo Botujuru"
+    },
+    {
+      "n": "Rua Pastor Mario Belchior",
+      "b": "",
+      "l": ""
+    },
+    {
+      "n": "Rua Pedro Alvares Cabral",
+      "b": "Vila Elias",
+      "l": "Vila Elias"
+    },
+    {
+      "n": "Rua Pedro Cabral",
+      "b": "",
+      "l": ""
+    },
+    {
+      "n": "Rua Pedro Pasquini",
+      "b": "Centro",
+      "l": "Centro"
+    },
+    {
+      "n": "Rua Pindorama",
+      "b": "Flor da Vila",
+      "l": "Flor da Vila"
+    },
+    {
+      "n": "Rua Pinhão",
+      "b": "Flor da Vila",
+      "l": "Flor da Vila"
+    },
+    {
+      "n": "Rua Pinheiro",
+      "b": "Canha",
+      "l": "Canha"
+    },
+    {
+      "n": "Rua Pinheiro",
+      "b": "Flor da Vila",
+      "l": "Flor da Vila"
+    },
+    {
+      "n": "Rua Pinto Almeida",
+      "b": "Centro",
+      "l": "Centro"
+    },
+    {
+      "n": "Rua Piraquara",
+      "b": "",
+      "l": ""
+    },
+    {
+      "n": "Rua Pitangá",
+      "b": "Novo Botujuru",
+      "l": "Novo Botujuru"
+    },
+    {
+      "n": "Rua Porto Lameu",
+      "b": "Centro",
+      "l": "Centro"
+    },
+    {
+      "n": "Rua Projetada",
+      "b": "Flor da Vila",
+      "l": "Flor da Vila"
+    },
+    {
+      "n": "Rua Projetada 1",
+      "b": "Jardim Brasília",
+      "l": "Jardim Brasilia"
+    },
+    {
+      "n": "Rua Rouxinol",
+      "b": "",
+      "l": ""
+    },
+    {
+      "n": "Rua Sabia",
+      "b": "Novo Botujuru",
+      "l": "Novo Botujuru"
+    },
+    {
+      "n": "Rua Sabiaçu",
+      "b": "",
+      "l": ""
+    },
+    {
+      "n": "Rua Sagarama",
+      "b": "Novo Botujuru",
+      "l": "Novo Botujuru"
+    },
+    {
+      "n": "Rua Salgueiro",
+      "b": "Flor da Vila",
+      "l": "Flor da Vila"
+    },
+    {
+      "n": "Rua Sanhaço",
+      "b": "",
+      "l": ""
+    },
+    {
+      "n": "Rua Santo Salette",
+      "b": "",
+      "l": ""
+    },
+    {
+      "n": "Rua Santo Saletti",
+      "b": "Vila Elias",
+      "l": "Vila Elias"
+    },
+    {
+      "n": "Rua Sem Denominacao",
+      "b": "Vila Elias",
+      "l": "Vila Elias"
+    },
+    {
+      "n": "Rua Sem Denominacao 1",
+      "b": "Jardim Brasília",
+      "l": "Jardim Brasilia"
+    },
+    {
+      "n": "Rua Sem Denominacao 1",
+      "b": "Vila Elias",
+      "l": "Vila Elias"
+    },
+    {
+      "n": "Rua Sem Denominacao 2",
+      "b": "Jardim Brasília",
+      "l": "Jardim Brasilia"
+    },
+    {
+      "n": "Rua Sem Denominacao 2",
+      "b": "Vila Elias",
+      "l": "Vila Elias"
+    },
+    {
+      "n": "Rua Sem Denominacao 2",
+      "b": "Vila Vital",
+      "l": "Vila Vital"
+    },
+    {
+      "n": "Rua Sem Denominacao 4",
+      "b": "Vila Vital",
+      "l": "Vila Vital"
+    },
+    {
+      "n": "Rua Sem Denominacao 6",
+      "b": "Vila Vital",
+      "l": "Vila Vital"
+    },
+    {
+      "n": "Rua Sete de Setembro",
+      "b": "Centro",
+      "l": "Centro"
+    },
+    {
+      "n": "Rua Sobreiro",
+      "b": "Flor da Vila",
+      "l": "Flor da Vila"
+    },
+    {
+      "n": "Rua Sussuki",
+      "b": "",
+      "l": ""
+    },
+    {
+      "n": "Rua Talco",
+      "b": "Cidade Nova",
+      "l": "Cidade Nova"
+    },
+    {
+      "n": "Rua Tenri",
+      "b": "Vila Elias",
+      "l": "Vila Elias"
+    },
+    {
+      "n": "Rua Titânio",
+      "b": "Cidade Nova",
+      "l": "Cidade Nova"
+    },
+    {
+      "n": "Rua Tulipa",
+      "b": "",
+      "l": "Chacara das Rosas"
+    },
+    {
+      "n": "Rua Uamiri",
+      "b": "Botujuru / Botuquara",
+      "l": "Botuquara"
+    },
+    {
+      "n": "Rua Uamiri",
+      "b": "Novo Botujuru",
+      "l": "Novo Botujuru"
+    },
+    {
+      "n": "Rua Uantuia",
+      "b": "Botujuru / Botuquara",
+      "l": "Botuquara"
+    },
+    {
+      "n": "Rua Uarequena",
+      "b": "Botujuru / Botuquara",
+      "l": "Botuquara"
+    },
+    {
+      "n": "Rua Ubá",
+      "b": "Botujuru / Botuquara",
+      "l": "Botuquara"
+    },
+    {
+      "n": "Rua Uruca",
+      "b": "Botujuru / Botuquara",
+      "l": "Botuquara"
+    },
+    {
+      "n": "Rua Vila Braz",
+      "b": "",
+      "l": "Jacupiranga"
+    },
+    {
+      "n": "Rua Xanxerê",
+      "b": "Botujuru / Botuquara",
+      "l": "Botuquara"
+    },
+    {
+      "n": "Rua Xapeco",
+      "b": "Botujuru / Botuquara",
+      "l": "Botuquara"
+    },
+    {
+      "n": "Rua Xavante",
+      "b": "Botujuru / Botuquara",
+      "l": "Botuquara"
+    },
+    {
+      "n": "Rua Xavantes",
+      "b": "",
+      "l": ""
+    },
+    {
+      "n": "Rua Xaxim",
+      "b": "",
+      "l": ""
+    },
+    {
+      "n": "Rua Xui",
+      "b": "Botujuru / Botuquara",
+      "l": "Botuquara"
+    },
+    {
+      "n": "Rui Barbosa",
+      "b": "Centro",
+      "l": "Centro"
+    },
+    {
+      "n": "São Paulo",
+      "b": "Centro",
+      "l": "Centro"
+    },
+    {
+      "n": "Sitio 2 Irmaos",
+      "b": "Pindaúba",
+      "l": "Pindauba"
+    },
+    {
+      "n": "Sitio 3 Irma0s",
+      "b": "Canha",
+      "l": "Canha"
+    },
+    {
+      "n": "Sitio Agua Parada",
+      "b": "",
+      "l": "Jacupiranga"
+    },
+    {
+      "n": "Sitio Antigo Sitio Barbozinha",
+      "b": "",
+      "l": "Antigo Sitio Barbozinha"
+    },
+    {
+      "n": "Sitio Antonio Januario da Silva",
+      "b": "",
+      "l": "Rodovia Regis Bittencourt"
+    },
+    {
+      "n": "Sitio Augusto Sbrisse",
+      "b": "",
+      "l": "Estrada da Vila Josefa"
+    },
+    {
+      "n": "Sitio Barra Fria",
+      "b": "Ribeirão da Batata",
+      "l": "Ribeirao da Batata"
+    },
+    {
+      "n": "Sitio Barranco Alto",
+      "b": "",
+      "l": "Barranco Alto"
+    },
+    {
+      "n": "Sitio Boa Esperanca",
+      "b": "Pindaúba",
+      "l": "Pindauba"
+    },
+    {
+      "n": "Sitio Cadete",
+      "b": "Guaraú",
+      "l": "Guarau"
+    },
+    {
+      "n": "Sitio Capivari",
+      "b": "",
+      "l": "Ribeirao Feital"
+    },
+    {
+      "n": "Sitio Capoava",
+      "b": "",
+      "l": "Laudo Natel"
+    },
+    {
+      "n": "Sitio da Flavia",
+      "b": "",
+      "l": "Quilombo"
+    },
+    {
+      "n": "Sitio da Flavia Gleba 2",
+      "b": "",
+      "l": "Quilombo"
+    },
+    {
+      "n": "Sitio da Tabua",
+      "b": "Canha",
+      "l": "Canha"
+    },
+    {
+      "n": "Sitio Davi Sobral",
+      "b": "",
+      "l": "Ribeirao do Salto"
+    },
+    {
+      "n": "Sitio do Adauto",
+      "b": "",
+      "l": "Estrada do Pindauba"
+    },
+    {
+      "n": "Sitio do Curio",
+      "b": "Canha",
+      "l": "Canha"
+    },
+    {
+      "n": "Sitio do Evaristo",
+      "b": "",
+      "l": "Jacupiranga"
+    },
+    {
+      "n": "Sitio do Mauricio",
+      "b": "Canha",
+      "l": "Canha"
+    },
+    {
+      "n": "Sitio do Nivaldo",
+      "b": "",
+      "l": "Estrada do Pindauba"
+    },
+    {
+      "n": "Sitio do Paraiso",
+      "b": "Canha",
+      "l": "Canha"
+    },
+    {
+      "n": "Sitio do Pinho",
+      "b": "",
+      "l": "Laudo Natel"
+    },
+    {
+      "n": "Sitio do Quati",
+      "b": "",
+      "l": "Estrada do Pindauba"
+    },
+    {
+      "n": "Sitio do Rainha",
+      "b": "Canha",
+      "l": "Canha"
+    },
+    {
+      "n": "Sitio do Ribeirao",
+      "b": "",
+      "l": "Estrada do Pindauba"
+    },
+    {
+      "n": "Sitio do Ribeirao",
+      "b": "",
+      "l": "Estrada Municipal"
+    },
+    {
+      "n": "Sitio do Ribeirao",
+      "b": "",
+      "l": "Estrada Serrote"
+    },
+    {
+      "n": "Sitio do Valdeci",
+      "b": "",
+      "l": "Ribeirao Feital"
+    },
+    {
+      "n": "Sitio Dois Irmaos",
+      "b": "Canha",
+      "l": "Canha"
+    },
+    {
+      "n": "Sitio Dona Ursulina",
+      "b": "",
+      "l": "Laudo Natel"
+    },
+    {
+      "n": "Sitio dos Pereiras",
+      "b": "Canha",
+      "l": "Canha"
+    },
+    {
+      "n": "Sitio Elson Correia",
+      "b": "",
+      "l": "Laudo Natel"
+    },
+    {
+      "n": "Sitio Estrada de Pariquera",
+      "b": "",
+      "l": "Estrada da Vila Josefa"
+    },
+    {
+      "n": "Sitio Estrada de Pariquera",
+      "b": "",
+      "l": "Rodovia Sp 222"
+    },
+    {
+      "n": "Sitio Francisco Cordeiro",
+      "b": "",
+      "l": "Jacupiranga"
+    },
+    {
+      "n": "Sitio Fugiwara",
+      "b": "",
+      "l": "Rodovia Regis Bittencourt"
+    },
+    {
+      "n": "Sitio Guaimbe",
+      "b": "",
+      "l": ""
+    },
+    {
+      "n": "Sitio Guaimbe",
+      "b": "",
+      "l": "Jacupiranga"
+    },
+    {
+      "n": "Sitio Guaracui",
+      "b": "",
+      "l": "Rodovia Regis Bittencourt"
+    },
+    {
+      "n": "Sitio Guaracui Sombril",
+      "b": "Guaracuí",
+      "l": "Guaracui"
+    },
+    {
+      "n": "Sitio Guaracui Sombril",
+      "b": "",
+      "l": "Rodovia Regis Bittencourt"
+    },
+    {
+      "n": "Sitio Inga",
+      "b": "Canha",
+      "l": "Canha"
+    },
+    {
+      "n": "Sitio Januario",
+      "b": "Guaracuí",
+      "l": "Guaracui"
+    },
+    {
+      "n": "Sitio Jesus Amai",
+      "b": "Ribeirão da Batata",
+      "l": "Ribeirao da Batata"
+    },
+    {
+      "n": "Sitio Joao da Antartica",
+      "b": "Guaraú",
+      "l": "Guarau"
+    },
+    {
+      "n": "Sitio Joao da Antartica",
+      "b": "",
+      "l": "Laudo Natel"
+    },
+    {
+      "n": "Sitio Km 5",
+      "b": "Canha",
+      "l": "Canha"
+    },
+    {
+      "n": "Sitio Lagoa",
+      "b": "",
+      "l": "Sitio Lagoa"
+    },
+    {
+      "n": "Sitio Lavapes",
+      "b": "",
+      "l": "Barra do Lavapes"
+    },
+    {
+      "n": "Sitio Lavapes",
+      "b": "Novo Botujuru",
+      "l": "Novo Botujuru"
+    },
+    {
+      "n": "Sitio Lourenco",
+      "b": "Ribeirão da Batata",
+      "l": "Ribeirao da Batata"
+    },
+    {
+      "n": "Sitio Margaridas",
+      "b": "",
+      "l": "Ribeirao Feital"
+    },
+    {
+      "n": "Sitio Massaqueu",
+      "b": "",
+      "l": "Rio do Salto"
+    },
+    {
+      "n": "Sitio Monte das Oliveiras",
+      "b": "Guaraú",
+      "l": "Guarau"
+    },
+    {
+      "n": "Sitio Morro do Guarau",
+      "b": "Guaraú",
+      "l": "Guarau"
+    },
+    {
+      "n": "Sitio Morro do Guarau",
+      "b": "Pindaúba",
+      "l": "Pindauba"
+    },
+    {
+      "n": "Sitio Morro do Talavasco",
+      "b": "",
+      "l": "Rodovia Regis Bittencourt"
+    },
+    {
+      "n": "Sitio Nelson Aranha",
+      "b": "",
+      "l": "Jacupiranga"
+    },
+    {
+      "n": "Sitio Nossa Senhora das Dores",
+      "b": "",
+      "l": "Ribeirao Feital"
+    },
+    {
+      "n": "Sitio Novo Horizonte",
+      "b": "",
+      "l": "Rodovia Regis Bittencourt"
+    },
+    {
+      "n": "Sitio Paraiso",
+      "b": "",
+      "l": "Estrada Municipal"
+    },
+    {
+      "n": "Sitio Paraiso 2",
+      "b": "Barra do Soldado",
+      "l": "Barra do Soldado"
+    },
+    {
+      "n": "Sitio Pedro Silva",
+      "b": "Ribeirão da Batata",
+      "l": "Ribeirao da Batata"
+    },
+    {
+      "n": "Sitio Pesk e Pague",
+      "b": "",
+      "l": "Rodovia Regis Bittencourt"
+    },
+    {
+      "n": "Sitio Pinheirinho",
+      "b": "Canha",
+      "l": "Canha"
+    },
+    {
+      "n": "Sitio Pirraca",
+      "b": "",
+      "l": "Jacupiranga"
+    },
+    {
+      "n": "Sitio Quilombinho",
+      "b": "Canha",
+      "l": "Canha"
+    },
+    {
+      "n": "Sitio Ribeirao Bonito",
+      "b": "",
+      "l": "Ribeirao Feital"
+    },
+    {
+      "n": "Sitio Ribeirao da Batata",
+      "b": "Guaraú",
+      "l": "Guarau"
+    },
+    {
+      "n": "Sitio Ribeirao da Batata",
+      "b": "Ribeirão da Batata",
+      "l": "Ribeirao da Batata"
+    },
+    {
+      "n": "Sitio Ribeirao do Pedro",
+      "b": "Guaraú",
+      "l": "Guarau"
+    },
+    {
+      "n": "Sitio Ribeiro",
+      "b": "",
+      "l": "Estrada do Pindauba"
+    },
+    {
+      "n": "Sitio Santa Cristina",
+      "b": "",
+      "l": "Quilombo"
+    },
+    {
+      "n": "Sitio Santa Filomena",
+      "b": "",
+      "l": "Jacupiranga"
+    },
+    {
+      "n": "Sitio Santa Luzia",
+      "b": "Guaraú",
+      "l": "Guarau"
+    },
+    {
+      "n": "Sitio Santa Maria",
+      "b": "Canha",
+      "l": "Canha"
+    },
+    {
+      "n": "Sitio Santa Maria",
+      "b": "Ribeirão da Batata",
+      "l": "Ribeirao da Batata"
+    },
+    {
+      "n": "Sitio Santa Nossa Senhora de Lurdes",
+      "b": "",
+      "l": "Sitio Nossa Senhora de Lourdes"
+    },
+    {
+      "n": "Sitio Santo Antonio",
+      "b": "Guaraú",
+      "l": "Guarau"
+    },
+    {
+      "n": "Sitio Santo Expedito",
+      "b": "Barra do Soldado",
+      "l": "Barra do Soldado"
+    },
+    {
+      "n": "Sitio Sao Domingues",
+      "b": "Ribeirão da Batata",
+      "l": "Ribeirao da Batata"
+    },
+    {
+      "n": "Sitio Sao Francisco",
+      "b": "Canha",
+      "l": "Canha"
+    },
+    {
+      "n": "Sitio Sao Francisco",
+      "b": "",
+      "l": "Quilombo"
+    },
+    {
+      "n": "Sitio Sao Jorge",
+      "b": "Canha",
+      "l": "Canha"
+    },
+    {
+      "n": "Sitio Sao Luiz",
+      "b": "Guaraú",
+      "l": "Guarau"
+    },
+    {
+      "n": "Sitio Sao Tarcisio",
+      "b": "Canha",
+      "l": "Canha"
+    },
+    {
+      "n": "Sitio Schnaider",
+      "b": "Guaraú",
+      "l": "Guarau"
+    },
+    {
+      "n": "Sitio Schnaider",
+      "b": "",
+      "l": "Pindauba do Meio"
+    },
+    {
+      "n": "Sitio Searinha",
+      "b": "",
+      "l": "Rodovia Regis Bittencourt"
+    },
+    {
+      "n": "Sitio Sonho Meu",
+      "b": "",
+      "l": "Jacupiranga"
+    },
+    {
+      "n": "Sitio Teco",
+      "b": "",
+      "l": "Rodovia Regis Bittencourt"
+    },
+    {
+      "n": "Sitio Tres Irmaos 2",
+      "b": "Canha",
+      "l": "Canha"
+    },
+    {
+      "n": "Sitio Varykino",
+      "b": "Canha",
+      "l": "Canha"
+    },
+    {
+      "n": "Sitio Vista Alegre",
+      "b": "Canha",
+      "l": "Canha"
+    },
+    {
+      "n": "Sitio Vista do Morro",
+      "b": "",
+      "l": "Ribeirao do Salto"
+    },
+    {
+      "n": "Sitio Vitoria",
+      "b": "Pindaúba",
+      "l": "Pindauba"
+    },
+    {
+      "n": "Sitio Wildmur",
+      "b": "Canha",
+      "l": "Canha"
+    },
+    {
+      "n": "Sitio Wp",
+      "b": "Barro Branco",
+      "l": "Barro Branco"
+    },
+    {
+      "n": "Sitio Ze Luiz Correia",
+      "b": "Guaraú",
+      "l": "Guarau"
+    },
+    {
+      "n": "Sitio Ze Luiz Correia",
+      "b": "",
+      "l": "Ribeirao Feital"
+    },
+    {
+      "n": "Sitio Zeca Cogrer",
+      "b": "Guaraú",
+      "l": "Guarau"
+    },
+    {
+      "n": "Travessa Km 7",
+      "b": "Padre André I",
+      "l": "Padre Andre I"
+    },
+    {
+      "n": "Viela Sete",
+      "b": "Flor da Vila",
+      "l": "Flor da Vila"
+    }
+  ]
+}

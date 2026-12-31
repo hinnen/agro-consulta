@@ -53,6 +53,7 @@ from produtos.catalogo_geo_util import (
     interpretar_cobertura,
     localizacao_de_latlng,
 )
+from produtos.catalogo_ruas import lista_ruas_jacupiranga
 from produtos.entrega_bairros_data import BAIRROS_JACUPI_RURAIS, BAIRROS_JACUPI_URBANOS
 from produtos.catalogo_operacao import (
     EVENTOS,
@@ -195,6 +196,7 @@ def catalogo_delivery_view(request):
             "uf_catalogo": UF_CATALOGO,
             "bairros_urbanos": BAIRROS_JACUPI_URBANOS,
             "bairros_rurais": BAIRROS_JACUPI_RURAIS,
+            "ruas_bootstrap": lista_ruas_jacupiranga(),
             "catalogo_vazio": not itens and not home_cats,
             "eh_staff": _staff(request.user),
             **og,

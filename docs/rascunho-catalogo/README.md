@@ -12,7 +12,7 @@ Prova na nuvem com Chromium em 360 × 780, GPS e respostas simulados. Conferidos
 
 Em cada compra, inclusive com endereço lembrado, o catálogo pergunta “Você está no local da entrega?”. Apenas “Sim, usar minha localização” pede o GPS. O navegador controla a permissão e pode lembrar a escolha anterior. Usar HTTPS ou localhost. Recusar permite preencher manualmente ou manter o destino salvo. Não é obrigatório responder para concluir manualmente.
 
-- No Centro, digite “José” para ver duas opções, depois “José B” para ver uma. Confira o título, o bairro e o botão Escolher. Ao escolher, o foco vai para o número. Alterar o bairro descarta as opções. A lista continua parcial.
+- Digite “José” para ver ruas com esse nome, inclusive José Bonifácio no Centro. Digite “Cajamar” para ver rua fora do Centro. Confira o título, o bairro e o botão Escolher. Ao escolher, o foco vai para o número. Alterar o bairro atualiza as opções. Lista local: [ruas-jacupiranga.md](ruas-jacupiranga.md).
 - Simule permissão negada, demora enquanto o cliente digita e mudança de ideia. A resposta antiga deve ser ignorada. Verifique se o botão de voltar restaura o endereço anterior e recalcula o frete.
 - Com GPS, confira o destino exibido. Se faltar bairro, selecione a localidade. Em sítio, informe a entrada ou a porteira no complemento. GPS não garante a posição da entrada. O ponto vale para aquele pedido e não substitui a memória do navegador.
 - Alterações no template e JS do catálogo, sem migração adicional. 34 testes Django de conferência, operação e auditoria passaram. Simulação de celular em Chromium com GPS e API simulados passou para escolha de rua, recusa, resposta atrasada, retorno ao destino anterior, envio com ponto e recompra. Pendente validar permissão e precisão em celular físico, inclusive na zona rural.
@@ -46,7 +46,7 @@ Imagens do template de teste com carrinho fictício, 360 × 780. Valores ilustra
 - `produtos/templates/produtos/catalogo/catalogo_delivery.html` e `produtos/static/produtos/js/catalogo_delivery.js` separam telefone e entrega. Buscar valida localmente. Nenhuma consulta pública retorna nome, endereço ou existência do cadastro. A API pública de consulta segue manual. Sem código pelo WhatsApp.
 - Só após sucesso, com opção marcada e endereço manual, `gm_entrega_v1` no localStorage guarda nome, telefone, rua, número, bairro e complemento. Não guarda GPS, pagamento, observação ou identificador da ficha. Não há expiração automática. Em aparelho compartilhado não marcar. Quem usa o navegador pode ver. Falha de armazenamento não impede venda. O telefone salvo pelo fluxo antigo é removido.
 - Decisão de interface adotada para revisão de Renan. Se ele pedir para a mãe, a próxima compra sugere a casa habitual. Substituir é opcional e desmarcado. Esquecer limpa a memória local. Não altera a ficha da loja.
-- As nove sugestões iniciais usam trechos do Centro de `produtos/entrega_bairros_data.py`. São referências parciais, sem numeração de moradores. O campo aceita texto livre. A consulta externa ao IBGE retornou 403. Validar grafias, tipos de via e bairros com fonte municipal antes de ampliar. Evitar usar dados privados de clientes. O tipo da via digitado é preservado. Sem prefixo pode haver aviso por diferença com “Rua ...”.
+- As sugestões de rua vêm da lista local em `produtos/data/jacupiranga_ruas.json` (IBGE CNEFE 2022, grafia OSM, extras antigos do Centro). Sem numeração de moradores. O campo aceita texto livre. Fonte, data e limites: [ruas-jacupiranga.md](ruas-jacupiranga.md).
 - `produtos/catalogo_delivery_util.py` chama `produtos/catalogo_conferencia.py` ao enviar. Compatibilidade com máscara, 55 e celulares antigos iniciados em 6–9, preservando DDD. Não usar só sufixos nem escolher o primeiro exato em conflito. A função do Zap fica intacta. Trava transacional PostgreSQL por telefone normalizado entre pedidos do catálogo. Avaliar custo das expressões regulares na base grande.
 - `produtos/models.py` e migração `0173_conferencia_catalogo` após 0172 acrescentam uma coluna JSON a PedidoEntrega, sem tabela nova. Preserva destino inicial, indicador de novo cadastro, decisões, IDs dos operadores e ficha de endereço anterior quando substituída. Registro antigo recebe objeto vazio. Não reverter a migração com dados sem backup, pois a reversão elimina a coluna.
 - `produtos/entrega_pdv_pendente_util.py` prepara cartão e retomada. `pdv/views.py` fornece URL e permissão ao PDV. `produtos/templates/produtos/pdv_wizard.html` atualiza a versão do JS. `produtos/static/produtos/js/pdv_wizard.js` monta os avisos e botões. Similaridade de rua a partir de 0,85 só orienta. Número e complemento são conferidos separadamente.
@@ -55,10 +55,11 @@ Imagens do template de teste com carrinho fictício, 360 × 780. Valores ilustra
 ## Evidências da nuvem e pendências
 
 ```sh
-python manage.py test produtos.tests_catalogo_conferencia produtos.tests_catalogo_operacao produtos.tests_catalogo_auditoria produtos.tests_delivery_estoque produtos.tests_delivery_ficha produtos.tests_entrega_pdv_overlay --keepdb --noinput
+python manage.py test produtos.tests_catalogo_conferencia produtos.tests_catalogo_operacao produtos.tests_catalogo_auditoria produtos.tests_delivery_estoque produtos.tests_delivery_ficha produtos.tests_entrega_pdv_overlay produtos.tests_catalogo_ruas --keepdb --noinput
 node --check produtos/static/produtos/js/catalogo_delivery.js
 node --check produtos/static/produtos/js/pdv_wizard.js
 node scripts/verify_pdv_catalogo_carimbo.js
+node scripts/verify_catalogo_ruas.js
 ```
 
 68 testes Django passaram, incluindo os sete de `produtos/tests_catalogo_conferencia.py`. Sintaxe JS e as 10 verificações de carimbo passaram. Chromium com template renderizado, arquivos locais e respostas simuladas confirmou telefone, sugestão, compra, entrega ocasional, recompra e esquecimento. Quatro ações do cartão foram exercitadas isoladamente com POST simulado. Os testes Django exercitam o servidor e PostgreSQL separado. Não houve prova integral com o caixa real, impressora ou PC Renan.

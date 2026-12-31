@@ -1801,20 +1801,43 @@
         mostrarLocalizacao();
       };
 
-      // Referências do Centro em entrega_bairros_data.py. Digitação livre inclusive na zona rural.
-      var ruas = ["Adhemar de Barros", "Rui Barbosa", "Quatro de Junho", "Sete de Setembro",
-        "São Paulo", "Nove de Julho", "José Bonifácio", "João Pessoa", "Coronel José Gladiador"];
+      // Lista local IBGE/OSM. Sem consulta na hora. Digitação livre inclusive na zona rural.
+      var ruas = Array.isArray(opts.ruas) ? opts.ruas : [];
       function chaveRua(s) {
-        return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+        return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+      }
+      function notaRua(nome, q) {
+        var k = chaveRua(nome);
+        var miolo = k.replace(/^(rua|avenida|alameda|travessa|estrada municipal|estrada|rodovia|praca|ladeira|viela)\s+/, "");
+        if (miolo.indexOf(q) === 0 || k.indexOf(q) === 0) return 0;
+        if (miolo.split(" ").some(function (t) { return t.indexOf(q) === 0; })) return 1;
+        if (k.indexOf(q) >= 0) return 2;
+        return 9;
+      }
+      function buscarRuas(q, bairro) {
+        function filtrar(base) {
+          return base.map(function (r) {
+            return {r: r, n: notaRua(r.n, q)};
+          }).filter(function (x) { return x.n < 9; })
+            .sort(function (a, b) { return a.n - b.n || chaveRua(a.r.n).localeCompare(chaveRua(b.r.n)); })
+            .slice(0, 6)
+            .map(function (x) { return x.r; });
+        }
+        if (bairro) {
+          var doBairro = ruas.filter(function (r) { return r.b === bairro; });
+          var locais = filtrar(doBairro);
+          if (locais.length) return locais;
+        }
+        return filtrar(ruas);
       }
       campo("logradouro").oninput = function () {
         var lista = campo("ruas");
         lista.replaceChildren();
         var texto = campo("logradouro").value;
-        var prefixo = texto.match(/^(rua|r\.?|avenida|av\.?)\s+/i);
+        var prefixo = texto.match(/^(rua|r\.?|avenida|av\.?|alameda|travessa|estrada|rodovia|pra[cç]a)\s+/i);
         var q = chaveRua(texto.slice(prefixo ? prefixo[0].length : 0));
-        if (q.length < 2 || (campo("bairro").value && campo("bairro").value !== "Centro")) return;
-        var opcoes = ruas.filter(function (r) { return chaveRua(r).includes(q); }).slice(0,5);
+        if (q.length < 2) return;
+        var opcoes = buscarRuas(q, campo("bairro").value);
         if (!opcoes.length) return;
         var titulo = document.createElement("p");
         titulo.textContent = opcoes.length === 1 ? "Rua sugerida · Toque para escolher"
@@ -1823,17 +1846,20 @@
         opcoes.forEach(function (r) {
           var btn = document.createElement("button");
           btn.type = "button";
-          btn.setAttribute("aria-label", "Escolher " + r + ", Centro");
+          var onde = r.b || r.l || "Jacupiranga";
+          btn.setAttribute("aria-label", "Escolher " + r.n + ", " + onde);
           var nome = document.createElement("span");
-          nome.textContent = r;
+          nome.textContent = r.n;
           var bairro = document.createElement("small");
-          bairro.textContent = "Centro";
+          bairro.textContent = onde;
           nome.appendChild(bairro);
           btn.appendChild(nome);
           btn.onclick = function () {
             cancelarBuscaGeo();
-            campo("logradouro").value = (prefixo ? prefixo[0] : "") + r;
-            if (!campo("bairro").value) campo("bairro").value = "Centro";
+            campo("logradouro").value = r.n;
+            if (r.b && Array.from(campo("bairro").options).some(function (o) { return o.value === r.b; })) {
+              campo("bairro").value = r.b;
+            }
             renderFreteCheckout();
             lista.replaceChildren();
             campo("numero").focus();

@@ -590,9 +590,10 @@
 {{ catalogo_bootstrap|json_script:"catalogo-data-catalogo" }}
 {{ arvore_bootstrap|json_script:"catalogo-data-arvore" }}
 {{ pesos_grade_bootstrap|json_script:"catalogo-data-pesos" }}
+{{ ruas_bootstrap|json_script:"catalogo-data-ruas" }}
 <link rel="stylesheet" href="{% static 'produtos/gm/ficha.css' %}?v={{ agro_asset_v|default:agro_build.version|default:'2' }}">
 <script src="{% static 'produtos/gm/ficha.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'2' }}"></script>
-<script src="{% static 'produtos/js/catalogo_delivery.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'1' }}-etapas-4" defer></script>
+<script src="{% static 'produtos/js/catalogo_delivery.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'1' }}-ruas-1" defer></script>
 <script>
   window.addEventListener("DOMContentLoaded", function () {
     function lerJson(id) {
@@ -606,6 +607,7 @@
       catalogo: lerJson("catalogo-data-catalogo") || [],
       arvore: lerJson("catalogo-data-arvore") || [],
       pesosGrade: lerJson("catalogo-data-pesos") || [],
+      ruas: lerJson("catalogo-data-ruas") || [],
       apiVitrine: "{% url 'api_catalogo_vitrine' %}",
       apiEvento: {% if eh_staff %}null{% else %}"{% url 'api_catalogo_evento' %}"{% endif %},
       apiPedido: "{% url 'api_catalogo_pedido' %}",

@@ -1,6 +1,6 @@
 # BANANA ROTEIRO — ler isto **antes** do `banana.md`
 
-**🟡 Só no teste · Catálogo telefone e entrega** — DDD 13, lembrar neste aparelho, sugestões do Centro com botão Escolher, GPS opcional em tela separada entre WhatsApp e endereço e conferência no caixa. Migração 0173. Revisão 31/12: CEP da ficha preservado ao atualizar cadastro. [Guia e telas](docs/rascunho-catalogo/README.md). Provar no PC Renan. Visual restante ACT-107 separado. Não é loja.
+**🟡 Só no teste · Catálogo telefone e entrega** — DDD 13, lembrar neste aparelho, sugestão de rua pela lista local de Jacupiranga, GPS opcional em tela separada e conferência no caixa. Migração 0173. CEP da ficha preservado. [Guia e telas](docs/rascunho-catalogo/README.md). Provar no PC Renan. Visual restante ACT-107 separado. Não é loja.
 
 **✅ NO AR (30/12 · v27.26.344 · PDV Enviar Zap):** loja em `41882c14`, Live às 10:51:28 (São Paulo), deploy `dep-dcqgo8ss728c73ab6nj0`. Volta `f442d046` não usada. Ver CHECKPOINT.
 
