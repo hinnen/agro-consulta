@@ -1766,15 +1766,15 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 | Item | Status | Migrate | O quê |
 | ---- | ------ | ------- | ----- |
-| **CATALOGO-TEL-BUSCA** | 🟢 **pronto para produção** | **0173** coluna em PedidoEntrega | Buscar com DDD 13, lembrar neste aparelho, ruas locais, GPS opcional, recompra e conferência no PDV. CEP da ficha preservado. Provado no PC Renan em `afc41a97` (v27.26.385). [Guia](docs/rascunho-catalogo/README.md). |
+| **CATALOGO-TEL-BUSCA** | 🟢 **pronto para produção** | **0172** tabelas da ficha · **0173** coluna | Visual do catálogo igual ao da `teste`, telefone, ruas, recompra e conferência no PDV. Provado no PC Renan em `afc41a97` (v27.26.385). [Guia](docs/rascunho-catalogo/README.md). |
 
-**Corte:** `e75e55906c3adfbde0b7b8c75a762869b00dfcbf` · pai/loja `41882c148ca12c5540ccda58affe35e4b82bcbd4` (**v27.26.344**) · árvore `75498889c8f1a2019add10edcb97cb2d834cbd06` · `VERSION` **27.26.345**. Volta `d6093bfd9bc480d48f51c105cf1bb8573d9f93b4` com a árvore da loja. Kit `internal/corte-loja-3112-catalogo/` (`enviar.sh` Conferir / Enviar / Voltar + bundle). Sem merge da `teste`. Sem Zap. Sem visual V2 do Delivery. Sem **0172**.
+**Corte:** `45e5dd92fa90f3d26e7807979d586c1788f2fa0b` · pai/loja `41882c148ca12c5540ccda58affe35e4b82bcbd4` (**v27.26.344**) · árvore `9870a020419eec415dd0be3e1f538a879070c554` · `VERSION` **27.26.345**. Volta `272fedad8426a156abf81bf6d0bbe5c000a758ab` com a árvore da loja. Kit `internal/corte-loja-3112-catalogo/`. Substitui `e75e5590` / `d6093bfd`, que tinham posto o fluxo novo na lista antiga. Sem merge da `teste`. Sem Zap. Sem busca do PDV, sem PIN de marca, sem Gestão da ficha.
 
-**0173 na loja:** a `teste` encadeia 0173 depois da 0172 (ficha V2, ainda fora da loja). No corte a 0173 depende da **0171**, que já está na loja. Sobe a coluna `conferencia_catalogo`. Voltar o código não apaga a coluna.
+**Visual:** HTML, JS, `ficha.css` e `ficha.js` do catálogo iguais aos de `afc41a97`. Entram botão sem colar na borda, unidade leve no carrinho, foto e folga da granel. A página local `/catalogo/` abriu com esses arquivos.
 
-**Risco da divergência:** a loja ainda usa a lista e o carrinho antigos. O telefone, as ruas e a conferência foram postos nesse visual da loja. A folga do granel (`afc41a97`) é do CSS da ficha V2, que a loja não tem — ficou de fora. Conferido no banco local: migrate 0173, 9 testes do pacote, ruas 651. A falha antiga do caixa teste no overlay já existe no código da loja.
+**Migração:** **0172** cria as tabelas da ficha (vazias na loja). **0173** acrescenta a coluna e depende da 0172. Voltar o código não apaga tabela nem coluna.
 
-**Ainda não é loja.** Sem push `producao` até frase + senha.
+**Não fica igual ao PC em dois pontos:** a loja continua com a regra antiga de estoque (`permitir_estoque_negativo`); a `teste` vende sem estoque por padrão. E as fichas de marca/sabor gravadas no banco da `teste` não vão junto — a tabela sobe vazia, e o cartão usa nome e foto do cadastro. Conferido: 24 testes, ruas 651, página 200. Sem push `producao`.
 
 ### ✅ NO AR — **30/12** · **v27.26.344** · PDV orçamento: **Enviar Zap** (`PDV-ORC-ZAP-UNICO`)
 
