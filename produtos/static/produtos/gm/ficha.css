@@ -54,6 +54,7 @@
 .gm .photo{display:block;position:relative;overflow:hidden;flex:none;max-width:100%;width:100%;aspect-ratio:var(--w)/var(--h)}
 .gm .photo img{position:absolute;display:block;max-width:none;width:calc(100% * var(--iw) / var(--w));height:auto;left:calc(-100% * var(--x) / var(--w));top:calc(-100% * var(--y) / var(--h))}
 .gm .customPhoto{display:block;width:100%;object-fit:contain;max-height:145px}
+.gm .card .customPhoto{width:100%;height:auto;aspect-ratio:201/302;max-height:none;object-fit:contain;object-position:center}
 .gm .product{max-width:1120px;margin:auto;background:linear-gradient(#fff 0%,#f4f8fc 88%);padding:0 7px;color:var(--ink);min-height:100svh}
 .gm .top{min-height:60px;padding:9px 4px 12px;gap:11px}
 .gm .top h1{font-size:19px;line-height:1.16;letter-spacing:-.65px;font-weight:850}
@@ -206,7 +207,7 @@
 .gm img{max-width:none}
 .gm .customPhoto{max-width:100%}
 .gm .semFoto{display:flex;align-items:center;justify-content:center;min-height:115px;color:#81858b;font-size:14px;font-weight:650}
-.gm .card .semFoto{min-height:115px}
+.gm .card .semFoto{min-height:115px;width:100%;aspect-ratio:201/302}
 .gm .hero .semFoto{min-height:180px;width:min(54%,220px)}
 /* Lista do cliente */
 body.gm-lista{background:#f3f7fc;padding-bottom:0}

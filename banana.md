@@ -1778,6 +1778,8 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 **31/12 fonte:** o cartão usa Selawik, cópia aberta parecida com a Segoe UI do zip. Os arquivos ficam no sistema. O cliente não busca fonte na internet. Foto do cartão continua com teto de 145 px. O corte `45e5dd92` não leva esta fonte.
 
+**31/12 foto:** a caixa da foto na lista segue o `Delivery.html` (cerca de 82×124 no celular). Arquivo largo não achata mais o cartão. A foto real fica dentro, sem esticar. Só no teste.
+
 ### ✅ NO AR — **30/12** · **v27.26.344** · PDV orçamento: **Enviar Zap** (`PDV-ORC-ZAP-UNICO`)
 
 Corte `41882c14` sobre `83027907`. Live às 10:51:28 (São Paulo), deploy `dep-dcqgo8ss728c73ab6nj0`. Sem migração («No migrations to apply»). Volta `f442d046` pronta, não usada. Kit `internal/corte-loja-3012-orc-zap/`.

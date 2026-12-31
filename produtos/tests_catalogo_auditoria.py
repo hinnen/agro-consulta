@@ -174,6 +174,7 @@ class CatalogoJsSmokeTests(SimpleTestCase):
         self.assertIn('@font-face{font-family:"Selawik"', css)
         self.assertIn('url("fonts/selawk.woff2")', css)
         self.assertIn('"Selawik",Arial,sans-serif', css)
+        self.assertIn("aspect-ratio:201/302", css)
         self.assertNotIn("Segoe UI", css)
         self.assertNotIn("fonts.googleapis.com", css)
         self.assertNotIn("fonts.gstatic.com", css)

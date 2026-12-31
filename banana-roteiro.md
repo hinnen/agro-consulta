@@ -1,6 +1,6 @@
 # BANANA ROTEIRO — ler isto **antes** do `banana.md`
 
-**🟡 SÓ NO TESTE (31/12 · fonte do catálogo):** o cartão usa Selawik, parecida com a do zip, servida pelo próprio sistema. O cliente não busca fonte na internet. Foto do cartão continua com teto de 145 px. Loja continua **v27.26.344**. Ver CHECKPOINT.
+**🟡 SÓ NO TESTE (31/12 · foto do cartão):** a área da foto na lista ficou alta como no `Delivery.html`, mesmo com arquivo largo. A foto real cabe dentro, sem esticar. Loja continua **v27.26.344**. Ver CHECKPOINT.
 
 **✅ NO AR (30/12 · v27.26.344 · PDV Enviar Zap):** loja em `41882c14`, Live às 10:51:28 (São Paulo), deploy `dep-dcqgo8ss728c73ab6nj0`. Volta `f442d046` não usada. Ver CHECKPOINT.
 
