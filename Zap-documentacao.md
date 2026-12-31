@@ -4,7 +4,9 @@ Detalhe do Zap. A leitura de todo chat é o **`Zap.md`** (roteiro). Este arquivo
 
 Vale no Cursor da nuvem e no Cursor instalado. Renan chama o detalhe com `@Zap-documentacao`. Ao fechar o assunto, atualizar este arquivo sem perguntar se mudou algo que precisa continuar valendo.
 
-Atualizado **25/12/2026**.
+Atualizado **31/12/2026**.
+
+31/12 ~17:38 · Ensaio alinhado ao código da loja `f612a34e`. A pasta da loja no fim ficou em `7685938b`, branch `whatsapp`. O programa do ensaio já tinha a reação de grupo. O teste ficou igual ao da loja. Ficaram o lançador do ensaio e a ponte `index.js`, que a loja não recebeu. 8011 não religada: o código em execução do ensaio não mudou. `https://wa-teste.zapsistvale.online` respondeu 200. Loja e PC2 não mexidos. Sem patch novo.
 
 25/12 ~14:35 · Ensaio alinhado ao código da loja `8d370493`, que veio do ensaio `030700bf`. A tela e o programa do ensaio já eram iguais. Ficaram o lançador do ensaio e a ponte `index.js`, que a loja não recebeu. 8011 não religada: o código do ensaio não mudou. A porta 8011 estava parada e `https://wa-teste.zapsistvale.online` não respondeu. Loja e PC2 não mexidos. Sem patch novo.
 

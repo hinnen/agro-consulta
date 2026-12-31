@@ -744,6 +744,7 @@ Env opcional: `AGRO_NOVO_PRODUTO_COD_MIN` (piso da sequÃªncia; padrÃ£o **401
 ### 4.16 WhatsApp lojas (`/atendimento-whatsapp/`)
 
 - Uso próprio · **QR no celular** (não API Meta) · 1 número · bot pergunta **Centro ou Vila** · duas filas no Agro.
+- **31/12 na loja (`f612a34e`):** reação de grupo não vira status. Reação de status de verdade continua. Pasta da loja no fim `7685938b`. Sem migrate. Ponte da loja não mexida.
 - **21/12 na loja (`8d370493`):** nota da passagem dentro da conversa, no momento certo, e prévia da lista com a última mensagem, não a nota. Código do ensaio `030700bf`. Sem migrate. Ponte não mexida.
 - **21/12 na loja (`1d6cb81e`):** fila, horário, som só no aviso, junção sem nome parecido, envio e reabrir com texto igual. Código do ensaio `90de8de5`. Sem migrate. Ponte não mexida.
 - **20/12 na loja (`a59a80e1`):** foto de perfil quando chega ou sai mensagem, uma por vez. Tela só com o arquivo guardado. Se o arquivo sumiu, pede de novo. Sem lote. Ponte não mexida.
@@ -1300,6 +1301,10 @@ Rotas: `backup-completo.xlsx` Â· `backup-abertos.zip` Â· `congelamento-statu
 ---
 
 ## CHECKPOINT DE ATUALIZAÇÃO
+
+### Zap ensaio — alinhado à loja · 31/12/2026
+
+- Loja em `f612a34e`, pasta no fim `7685938b`, branch `whatsapp`. Programa do ensaio já tinha a reação de grupo. Teste igual ao da loja. Ficaram o lançador `run_zap_teste.py` e a ponte do ensaio. Sem patch novo. 8011 não religada: o código do ensaio não mudou. `https://wa-teste.zapsistvale.online` respondeu 200. Loja e PC2 não mexidos.
 
 ### Zap ensaio — alinhado à loja · 25/12/2026
 

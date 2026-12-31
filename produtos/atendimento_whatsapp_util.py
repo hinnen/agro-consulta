@@ -1250,6 +1250,52 @@ def gravar_reacao_de_status(
     return msg
 
 
+def _texto_parece_grupo(valor) -> bool:
+    s = str(valor or "").strip().lower()
+    if not s:
+        return False
+    return "@g.us" in s or s.endswith("-group") or "-group@" in s
+
+
+def aviso_e_de_grupo_zapi(corpo: dict) -> bool:
+    """Reação ou aviso veio de grupo. Não é status da loja."""
+    if not isinstance(corpo, dict):
+        return False
+    pilha = [corpo]
+    vistos = 0
+    while pilha and vistos < 80:
+        item = pilha.pop()
+        vistos += 1
+        if isinstance(item, list):
+            pilha.extend(item)
+            continue
+        if not isinstance(item, dict):
+            continue
+        if item.get("isGroup") or item.get("is_group") or item.get("fromGroup") or item.get("group_id"):
+            return True
+        info = item.get("internal_information")
+        if isinstance(info, dict) and info.get("group_id"):
+            return True
+        for chave in (
+            "phone",
+            "chatId",
+            "chat_id",
+            "jid",
+            "remoteJid",
+            "from",
+            "to",
+            "chat",
+            "group_id",
+            "groupId",
+        ):
+            if _texto_parece_grupo(item.get(chave)):
+                return True
+        for valor in item.values():
+            if isinstance(valor, (dict, list)):
+                pilha.append(valor)
+    return False
+
+
 def receber_reacoes_zapi(corpo: dict) -> int:
     """Grava reação de conversa ou de status. Não manda WhatsApp."""
     avisos = list(reacoes_de_zapi(corpo))
@@ -1260,6 +1306,7 @@ def receber_reacoes_zapi(corpo: dict) -> int:
         return 0
     quem = _quem_avisou_zapi(corpo)
     cit = citacao_de_zapi(corpo)
+    de_grupo = aviso_e_de_grupo_zapi(corpo)
     previa_b64 = ""
     if cit.get("reply_url"):
         bruto = _baixar_https_bytes(str(cit.get("reply_url") or ""))
@@ -1279,7 +1326,7 @@ def receber_reacoes_zapi(corpo: dict) -> int:
             )
             n += 1
             continue
-        if quem.get("de_mim"):
+        if quem.get("de_mim") or de_grupo:
             n += 1
             continue
         status_id = ids[0] if ids else ""

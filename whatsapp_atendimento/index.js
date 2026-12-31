@@ -847,6 +847,27 @@ function ehStatusBroadcast(jid) {
   return j === "status@broadcast" || j.includes("status@");
 }
 
+function ehGrupoJid(jid) {
+  const j = String(jid || "").toLowerCase();
+  return j.includes("@g.us") || isJidGroup(jid);
+}
+
+function jidAlvoReacao(m) {
+  const reac = conteudoDe(m) && conteudoDe(m).reactionMessage;
+  return String((reac && reac.key && reac.key.remoteJid) || "");
+}
+
+function reacaoEhDeGrupo(m) {
+  const orig = String((m && m.key && m.key.remoteJid) || "");
+  return ehGrupoJid(orig) || ehGrupoJid(jidAlvoReacao(m));
+}
+
+function reacaoEhDeStatus(m) {
+  if (reacaoEhDeGrupo(m)) return false;
+  const orig = String((m && m.key && m.key.remoteJid) || "");
+  return ehStatusBroadcast(orig) || ehStatusBroadcast(jidAlvoReacao(m));
+}
+
 function ehStatusOuGrupo(jid) {
   const j = String(jid || "").toLowerCase();
   return (
@@ -1287,6 +1308,7 @@ async function enviarReacaoStatus(m) {
   const c = conteudoDe(m);
   const reac = c && c.reactionMessage;
   if (!reac) return;
+  if (reacaoEhDeGrupo(m) || !reacaoEhDeStatus(m)) return;
   if (key.fromMe) return;
   const targetId = String((reac.key && reac.key.id) || "").slice(0, 80);
   if (!targetId) return;
@@ -1327,7 +1349,28 @@ async function enviarReacao(m) {
   if (!targetId) return;
   const emoji = String(reac.text || "");
   const orig = String(key.remoteJid || "");
-  if (ehStatusBroadcast(orig)) {
+  if (reacaoEhDeGrupo(m)) {
+    let jid = autorDeStatus(m);
+    const lid = String(key.participant || "").endsWith("@lid") ? String(key.participant) : "";
+    if (jid.endsWith("@lid")) {
+      const pn = pnDeLid(jid);
+      if (pn) jid = pn;
+    }
+    const tel = telefoneDeJid(jid) || telefoneDeJid(telefoneDeKey(key));
+    await post("/api/atendimento-whatsapp/bridge/reacao/", {
+      jid,
+      jid_lid: lid,
+      telefone: tel,
+      target_wa_id: targetId,
+      target_jid: jidAlvoReacao(m) || orig,
+      emoji,
+      de_mim: !!(key && key.fromMe),
+      de_grupo: true,
+      de_status: false,
+    });
+    return;
+  }
+  if (reacaoEhDeStatus(m) || ehStatusBroadcast(orig)) {
     await enviarReacaoStatus(m);
     return;
   }
@@ -1808,11 +1851,17 @@ async function ligar() {
         const raw = String((m && m.key && m.key.remoteJid) || "");
         if (ehStatusBroadcast(raw)) {
           const cStatus = conteudoDe(m);
-          if (cStatus && cStatus.reactionMessage) await enviarReacaoStatus(m);
-          else await enviarStatus(m);
+          if (cStatus && cStatus.reactionMessage) {
+            if (reacaoEhDeGrupo(m)) await enviarReacao(m);
+            else await enviarReacaoStatus(m);
+          } else await enviarStatus(m);
           continue;
         }
-        if (ehStatusOuGrupo(raw)) continue;
+        if (ehStatusOuGrupo(raw)) {
+          const cGrupo = conteudoDe(m);
+          if (cGrupo && cGrupo.reactionMessage) await enviarReacao(m);
+          continue;
+        }
         const jid = jidDaMensagem(m);
         const fromMe = !!(m.key && m.key.fromMe);
         const stub = (m.messageStubParameters || []).join(" ");
