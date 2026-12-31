@@ -1318,6 +1318,7 @@ Rotas: `backup-completo.xlsx` Â· `backup-abertos.zip` Â· `congelamento-statu
 |---|---|
 | **Onde** | PC2-Centro · branch `whatsapp` · `C:\AgroWhatsApp\repo`. |
 | **Pacote** | Só 3 arquivos Python do commit `4b4b7ae9`, base `8d370493`. Reação de grupo não vira status. |
+| **Commit** | `f612a34e` sobre `33b9b36d`. |
 | **Conversas** | Volta anterior mantida: 334 conversas e 11.150 mensagens. Novas 392, 393, 394, 396 e 397 ficaram. |
 | **Parado** | Django 8000 reiniciado `--noreload`. Ponte pid 3812 intacta. Sem migrate. |
 | **Smoke** | healthz local e público 200 · `/entrar/` local e público 200 · banco `agro_wa`. |
