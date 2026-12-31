@@ -2447,6 +2447,109 @@ class ReacaoStatusEConversaTests(TestCase):
         self.assertEqual(gravada.reply_texto, "Status")
         self.assertEqual(gravada.texto, "🙏")
 
+    def test_reacao_de_grupo_nao_vira_status(self):
+        from produtos.atendimento_whatsapp_util import receber_reacoes_zapi
+
+        conv = WhatsAppConversaAgro.objects.create(
+            telefone="5511999990005",
+            jid="5511999990005@s.whatsapp.net",
+            loja=WhatsAppConversaAgro.LOJA_CENTRO,
+        )
+        corpo = {
+            "message": {
+                "_id": "reac-grupo-1",
+                "metadata": {"from_me": False},
+                "sender": {"identifier": "5511999990005", "name": "Luana"},
+                "contents": [
+                    {
+                        "type": "REACTION",
+                        "value": "❤️",
+                        "message_id_reply": "FOTOGRUPO0800",
+                        "internal_information": {"group_id": "120363292344348053"},
+                    }
+                ],
+            }
+        }
+        self.assertEqual(receber_reacoes_zapi(corpo), 1)
+        self.assertFalse(
+            WhatsAppMensagemAgro.objects.filter(conversa=conv, reply_texto__startswith="Status").exists()
+        )
+        self.assertEqual(WhatsAppMensagemAgro.objects.filter(conversa=conv).count(), 0)
+
+    def test_reacao_de_grupo_fica_na_mensagem_se_ela_existir(self):
+        from produtos.atendimento_whatsapp_util import receber_reacoes_zapi
+
+        conv = WhatsAppConversaAgro.objects.create(
+            telefone="5511999990006",
+            jid="5511999990006@s.whatsapp.net",
+            loja=WhatsAppConversaAgro.LOJA_CENTRO,
+        )
+        foto = WhatsAppMensagemAgro.objects.create(
+            conversa=conv,
+            direcao=WhatsAppMensagemAgro.DIRECAO_OUT,
+            texto="[imagem]",
+            tipo_midia="image",
+            wa_id="FOTOGRUPO0800B",
+        )
+        corpo = {
+            "isGroup": True,
+            "phone": "120363292344348053-group",
+            "message": {
+                "_id": "reac-grupo-2",
+                "metadata": {"from_me": False},
+                "sender": {"identifier": "5511999990006", "name": "Luana"},
+                "contents": [
+                    {
+                        "type": "REACTION",
+                        "value": "❤️",
+                        "message_id_reply": "FOTOGRUPO0800B",
+                    }
+                ],
+            },
+        }
+        self.assertEqual(receber_reacoes_zapi(corpo), 1)
+        foto.refresh_from_db()
+        self.assertEqual(foto.reacoes, [{"emoji": "❤️", "from_me": False}])
+        self.assertEqual(WhatsAppMensagemAgro.objects.filter(conversa=conv).count(), 1)
+        self.assertFalse(
+            WhatsAppMensagemAgro.objects.filter(conversa=conv, reply_texto__startswith="Status").exists()
+        )
+
+    def test_bridge_reacao_de_grupo_nao_vira_status(self):
+        from django.test import override_settings
+
+        conv = WhatsAppConversaAgro.objects.create(
+            telefone="5511999990007",
+            jid="5511999990007@s.whatsapp.net",
+            nome="Luana",
+            loja=WhatsAppConversaAgro.LOJA_CENTRO,
+        )
+        with override_settings(AGRO_WA_BRIDGE_TOKEN="token-ensaio-reacao-grupo"):
+            r = Client().post(
+                reverse("api_atendimento_whatsapp_bridge_reacao"),
+                data={
+                    "jid": conv.jid,
+                    "telefone": conv.telefone,
+                    "nome": "Luana",
+                    "target_wa_id": "FOTOGRUPO0800C",
+                    "target_jid": "120363292344348053@g.us",
+                    "emoji": "❤️",
+                    "de_mim": False,
+                    "de_status": True,
+                    "de_grupo": True,
+                    "evento_wa_id": "reac-grupo-bridge-1",
+                },
+                content_type="application/json",
+                HTTP_HOST="127.0.0.1",
+                HTTP_X_AGRO_WA_TOKEN="token-ensaio-reacao-grupo",
+            )
+        self.assertEqual(r.status_code, 200)
+        self.assertFalse(r.json().get("achou"))
+        self.assertEqual(WhatsAppMensagemAgro.objects.filter(conversa=conv).count(), 0)
+        self.assertFalse(
+            WhatsAppMensagemAgro.objects.filter(reply_texto__startswith="Status").exists()
+        )
+
 
 class FotoPerfilZapiTests(TransactionTestCase):
     def _jpeg(self):
