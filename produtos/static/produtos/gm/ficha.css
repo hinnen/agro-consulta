@@ -65,7 +65,7 @@
 .gm .detailFrame .segment{font-size:21px;margin-top:3px}
 .gm .detailFrame .bars{height:21px;gap:2.5px}
 .gm .detailFrame .bars i{width:5px}
-.gm .purchase{padding:0 1px}
+.gm .purchase{padding:0 1px 7.5rem}
 .gm .purchase h2{font-size:21px;letter-spacing:-.45px;line-height:1.2;margin:20px 2px 13px;font-weight:850}
 .gm .option{border:1.5px solid #b9c1cc;border-radius:13px;width:100%;text-align:left;background:white;padding:9px 12px;gap:10px;min-height:51px;margin-bottom:8px;font-size:19px;font-weight:800;letter-spacing:-.5px}
 .gm .option strong{margin-left:auto;color:var(--money);font-size:20px;font-weight:850;white-space:nowrap}

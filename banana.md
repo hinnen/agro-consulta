@@ -1766,7 +1766,7 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 | Item | Status | Migrate | O quê |
 | ---- | ------ | ------- | ----- |
-| **CATALOGO-TEL-BUSCA** | 🟡 **só no teste** | **0173** coluna em PedidoEntrega | Buscar com DDD 13, vínculo flexível, telefone compartilhado, endereço local opcional, GPS em tela separada e conferência no PDV. CEP da ficha preservado ao atualizar cadastro. Ruas: lista local com 651 nomes (IBGE CNEFE 2022 + OSM + extras do Centro), sem consulta na hora. [Guia](docs/rascunho-catalogo/README.md) · [ruas](docs/rascunho-catalogo/ruas-jacupiranga.md). Pendente prova no PC Renan. Restante ACT-107 separado. Não é loja. |
+| **CATALOGO-TEL-BUSCA** | 🟡 **só no teste** | **0173** coluna em PedidoEntrega | Buscar com DDD 13, vínculo flexível, telefone compartilhado, endereço local opcional, GPS em tela separada e conferência no PDV. CEP da ficha preservado. Ruas: 651 nomes locais. ACT-107: Adicionar sem colar na borda, unidade leve no carrinho, foto na lista/ficha; ficha granel com folga para o aviso de mínimo. [Guia](docs/rascunho-catalogo/README.md). Pendente prova no PC Renan. Não é loja. |
 
 **Não é loja.** Sem push `producao` até Renan pedir.
 
