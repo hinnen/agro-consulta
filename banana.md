@@ -586,9 +586,9 @@ Mesma raiz `48900774` → **mesmo certificado A1 + mesmo CSC**. Cupom segue o **
 
 **Delivery — mesmo produto com dois IDs + busca sem travar (29/12 · ✅ no ar v27.26.339):** o pacote `35ea2a4c` foi absorvido no corte `bcebf0a5`. Loja depois avançou até **v27.26.343**. Ver CHECKPOINT.
 
-**Ficha do cartão no Delivery (`DELIVERY-FICHA-V2` · 29/12 · 🟡 só no teste):** o Renan fechou as regras com o ChatGPT. Cartão branco com faixa na cor do segmento (Standard cinza, Premium azul, Especial laranja, Super roxo). Título pelos níveis, com troca manual. Dois sabores, sem abreviar. Marca vem do cadastro. Granel segue a unidade KG, com exceção manual. Lista mostra /kg quando há granel. Carrinho mostra o tamanho. Estoque do Delivery passa a ser sempre liberado: saldo zero não esgota o card. Compra por valor nasce desligada e o servidor recusa. Com a trava desligada, a ficha a granel não mostra «Por valor» nem «Por peso». Migração **0172** só cria tabela. Loja não mudou.
+**Ficha do cartão no Delivery (`DELIVERY-FICHA-V2` · 29/12 · ✅ no ar v27.26.345 · 01/01):** o Renan fechou as regras com o ChatGPT. Cartão branco com faixa na cor do segmento (Standard cinza, Premium azul, Especial laranja, Super roxo). Título pelos níveis, com troca manual. Dois sabores, sem abreviar. Marca vem do cadastro. Granel segue a unidade KG, com exceção manual. Lista mostra /kg quando há granel. Carrinho mostra o tamanho. Estoque do Delivery passa a ser sempre liberado: saldo zero não esgota o card. Compra por valor nasce desligada e o servidor recusa. Com a trava desligada, a ficha a granel não mostra «Por valor» nem «Por peso». Migração **0172** aplicada no deploy da loja. Corte `96eb9b8b`.
 
-**Visual do cliente (`DELIVERY-VISUAL-V3` · 29/12 · 🟡 só no teste):** o Renan aprovou em 29/12 às 12:03 (São Paulo) a lista, a página do produto e o carrinho, com referência no `Delivery.html` do V3. Não mudar esse visual sem pedido dele. Com granel a lista mostra só `/kg`. Sem granel e com dois tamanhos, mostra «a partir de». O granel mostra «Mín. 500 g · passos de 100 g». «Comprar por valor» fica no código e some sem deixar buraco enquanto a trava está desligada. «Continuar pedido» abre o fechamento que já existe. A margem branca da foto sai só na tela do cliente; a foto salva não muda. O fundo laranja da lista começa no topo. Loja não mudou.
+**Visual do cliente (`DELIVERY-VISUAL-V3` · 29/12 · ✅ no ar v27.26.345 · 01/01):** o Renan aprovou em 29/12 às 12:03 (São Paulo) a lista, a página do produto e o carrinho, com referência no `Delivery.html` do V3. Não mudar esse visual sem pedido dele. Com granel a lista mostra só `/kg`. Sem granel e com dois tamanhos, mostra «a partir de». O granel mostra «Mín. 500 g · passos de 100 g». «Comprar por valor» fica no código e some sem deixar buraco enquanto a trava está desligada. «Continuar pedido» abre o fechamento que já existe. A margem branca da foto sai só na tela do cliente; a foto salva não muda. O fundo laranja da lista começa no topo. Corte `96eb9b8b`.
 
 **Duas telas â€” nÃ£o confundir:**
 
@@ -1756,12 +1756,12 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ### Índice do aberto (01/01/2027)
 
-Só o que está aberto agora. Item que fechou sai no mesmo dia. Detalhe no bloco citado. Loja: **v27.26.344**.
+Só o que está aberto agora. Item que fechou sai no mesmo dia. Detalhe no bloco citado. Loja: **v27.26.345**.
 
 | Estado | Item |
 | ------ | ---- |
-| 🟢 pronto para produção | Catálogo telefone, entrega, cartão, fonte, foto, preço ao lado, Essencial, fotos extras e Lista do Delivery. Corte `96eb9b8b` sobre a loja `41882c14`. Ainda não enviado. GPS em HTTP não foi testado no celular. |
-| 🟡 só no teste | 29/12 Delivery: vende sem estoque; marca com PIN; visual aprovado; ficha/granel/nutrição |
+| 🟠 pendência | GPS do catálogo: ensaio em HTTP pode não liberar a localização do celular. Não foi testado no aparelho. |
+| 🟡 só no teste | 29/12 Delivery: PIN de marca em lote ficou de fora do corte. Visual e ficha foram no `96eb9b8b`. |
 | 🟡 só no teste | 29/12 PDV palavra-chave e gm37; trava do banco da loja |
 | 🟡 só no teste | Conferir no bloco: inativo fora das telas; Lista sem abrir a foto — parte já foi no ar em cortes seguintes |
 | 🟠 pendência | Junção de saldo das 18 chaves **não rodada na loja** |
@@ -1769,19 +1769,17 @@ Só o que está aberto agora. Item que fechou sai no mesmo dia. Detalhe no bloco
 | 🟠 pendência | Vitrine ainda lê o JSON com a foto |
 | 🟡 só no teste | 01/01 leitura enxuta: roteiro, cartão, índice, rules (esta entrega) |
 
-### 🟢 PRONTO PARA PRODUÇÃO — **01/01** · Catálogo (`96eb9b8b`)
+### ✅ NO AR — **01/01** · **v27.26.345** · Catálogo (`96eb9b8b`)
 
-Renan pediu o corte isolado. **Não enviado.** Loja continua **v27.26.344** (`41882c14`). Sem frase e senha, sem push em `producao`.
+Corte `96eb9b8b786f02a4f3c84794257ed56a865706db` sobre `41882c148ca12c5540ccda58affe35e4b82bcbd4`. Árvore `3c8bd0954f21778786580a19ac3ef018a982d43d`. Live às **17:05:55 (São Paulo)**, deploy `dep-dcs0dme7bikc73f6pl10`. Sem merge da `teste`. Volta `41882c14` pronta, não usada. Kit `internal/corte-loja-0101-catalogo/`.
 
-- Corte `96eb9b8b786f02a4f3c84794257ed56a865706db` · pai `41882c148ca12c5540ccda58affe35e4b82bcbd4` · árvore `3c8bd0954f21778786580a19ac3ef018a982d43d` · VERSION **27.26.345**. Volta `41882c14`. Kit `internal/corte-loja-0101-catalogo/`. Sem merge da `teste`.
-- Entra: telefone, entrega, ruas, cartão, fonte Selawik, foto, preço «a partir de» com «quilo e saco» ao lado, selo da proteína na cor da categoria, Essencial no cartão, pedido em passos, Lista do Delivery, colar foto, fotos extras, ficha. Migrações **0172** e **0173**. Não rodadas na loja.
-- Fora: Zap, busca do PDV, o resto da `teste`.
-- Conferido no banco local: salvar título, categoria, foto principal, foto extra, ficha e manter a extra. Testes da ficha, Lista, conferência e vitrine: 53/53 no `teste`.
-- Não visto: tela do ensaio no Chrome, GPS no celular, loja.
+- Entra: telefone, entrega, ruas, cartão, fonte Selawik, foto, preço «a partir de» com «quilo e saco» ao lado, selo da proteína na cor da categoria, Essencial no cartão, pedido em passos, Lista do Delivery, colar foto, fotos extras, ficha. Fora: Zap, busca do PDV, o resto da `teste`.
+- Migrações no build da loja: **0172** OK e **0173** OK. Sem migrate manual.
+- Leitura pública: `/healthz` 200 `ok` em `www.sistvale.com.br` e `agro-consulta.onrender.com`. `/pdv/` HTTP 200 com **v27.26.345**. `/catalogo/` HTTP 200. Tela da loja com operador **não** foi vista. GPS no celular **não** foi testado.
 
 ### 🟡 SÓ NO TESTE — **01/01** · Catálogo e Lista do Delivery (retorno do ensaio)
 
-Renan autorizou os ajustes no `teste`. Commit `220eb81f` · **v27.26.395**. Sem loja. Sem corte novo. Catálogo continua só no teste.
+Renan autorizou os ajustes no `teste`. Commit `220eb81f` · **v27.26.395**. Esses ajustes entraram no corte `96eb9b8b` e estão **no ar** em **v27.26.345**.
 
 | Item | O quê |
 | ---- | ----- |
@@ -1809,11 +1807,11 @@ Renan aprovou gravar a seção 6 do plano de trabalho econômico. Sem código de
 
 **01/01 correção do índice:** o catálogo **não** está pronto. Depois do corte `45e5dd92` entraram cartão, fonte Selawik e caixa da foto; esse corte não leva isso. Continua **só no teste**, sem corte válido para a loja. Sem corte novo.
 
-### 🟡 SÓ NO TESTE — **31/12** · Catálogo telefone e entrega (`CATALOGO-TEL-BUSCA`)
+### ✅ NO AR — **31/12** · Catálogo telefone e entrega (`CATALOGO-TEL-BUSCA`) · **v27.26.345** em 01/01
 
 | Item | Status | Migrate | O quê |
 | ---- | ------ | ------- | ----- |
-| **CATALOGO-TEL-BUSCA** | 🟡 **só no teste** | **0172** · **0173** | Configurar Delivery edita sabor principal, sabor secundário, segmento e proteína. O catálogo usa o cartão do zip, com fonte Selawik no próprio sistema. Sabor e proteína só aparecem se preenchidos. Sem gravar ficha. Sem corte de loja. |
+| **CATALOGO-TEL-BUSCA** | ✅ **no ar v27.26.345** | **0172** · **0173** | Configurar Delivery edita sabor principal, sabor secundário, segmento e proteína. O catálogo usa o cartão do zip, com fonte Selawik no próprio sistema. Sabor e proteína só aparecem se preenchidos. Subiu no corte `96eb9b8b` em 01/01. |
 
 **Corte velho (não vale para a loja):** `45e5dd92fa90f3d26e7807979d586c1788f2fa0b` · pai/loja `41882c148ca12c5540ccda58affe35e4b82bcbd4` (**v27.26.344**) · árvore `9870a020419eec415dd0be3e1f538a879070c554` · `VERSION` **27.26.345**. Volta `272fedad8426a156abf81bf6d0bbe5c000a758ab`. Kit `internal/corte-loja-3112-catalogo/`. Depois desse corte entraram cartão, fonte Selawik e caixa da foto; ele não leva isso. Sem corte novo. Sem merge da `teste`. Sem Zap. Sem busca do PDV, sem PIN de marca, sem Gestão da ficha.
 
