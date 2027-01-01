@@ -97,6 +97,7 @@ def api_lista_delivery_patch(request):
         "imagem_base64",
         "imagem_mime",
         "foto_acao",
+        "imagens_extras",
     )
     config = {k: body[k] for k in cfg_keys if k in body}
     inner = body.get("delivery") if isinstance(body.get("delivery"), dict) else None

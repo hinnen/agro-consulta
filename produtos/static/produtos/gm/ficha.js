@@ -3,7 +3,8 @@ window.GMV=(()=>{
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const money=c=>'R$ '+(Number(c)/100).toFixed(2).replace('.',',');
 const cents=n=>Math.round(Number(n)*100);
-const labels=['Standard','Premium','Premium Especial','Super Premium'];
+const labels=['Essencial','Premium','Premium Especial','Super Premium'];
+const labelsCadastro=['Standard','Premium','Premium Especial','Super Premium'];
 const colors=['#657180','#075cf5','#de5a00','#7937ac'];
 const kg=g=>g<1000?g+' g':(g/1000).toLocaleString('pt-BR',{maximumFractionDigits:3})+' kg';
 const peso=g=>g<1000?g+' g':(g/1000).toLocaleString('pt-BR')+' kg';
@@ -19,7 +20,7 @@ function calc(mode,n,p){
 }
 function cor(v){return colors[(v&&v.segmento)-1]||colors[0]}
 function theme(v){let c=cor(v);return 'style="--cat:'+c+';--tone:'+c+'"'}
-function seal(v){return v&&v.proteina?'<span class="seal"><b>'+esc(v.proteina)+'%</b>proteína</span>':''}
+function seal(v){return v&&v.proteina?'<span class="seal" style="border-color:'+cor(v)+';color:'+cor(v)+'"><b>'+esc(v.proteina)+'%</b>proteína</span>':''}
 function marca(v){return [v&&v.marca,v&&v.linha].filter(Boolean).join(' ')}
 function info(v,mini){
  v=v||{};
@@ -64,6 +65,11 @@ function photo(p,full){
  let u=p.imagem_full||p.imagem;
  return u?'<img class="customPhoto" alt="'+esc(marca(p.ficha)||p.nome||'')+'" src="'+esc(u)+'">':'<span class="customPhoto semFoto">Sem foto</span>';
 }
+function fotosExtras(p){
+ let fotos=Array.isArray(p.fotos)?p.fotos.filter(Boolean):[];
+ if(fotos.length<2)return '';
+ return '<div class="fotosMais">'+fotos.map((u,i)=>'<button type="button" class="fotoMais" data-foto="'+esc(u)+'" aria-label="Foto '+(i+1)+'"><img alt="" src="'+esc(u)+'"></button>').join('')+'</div>';
+}
 function apararRaiz(root){root.querySelectorAll('img.customPhoto').forEach(apararFoto)}
 function variosTamanhos(p){
  return (Array.isArray(p.embalagens)&&p.embalagens.length>1)||!!p.preco_desde;
@@ -71,7 +77,7 @@ function variosTamanhos(p){
 function precoLista(p){
  if(p.preco_lista==null&&p.preco==null)return '—';
  const varios=variosTamanhos(p);
- return (varios?'<small>a partir de</small>':'')+money(cents(p.preco_lista??p.preco))+(p.por_kg?'<span class="suffix">/kg</span>':'')+(varios&&p.por_kg?'<small class="depois">quilo e saco</small>':'');
+ return (varios?'<small>a partir de</small>':'')+'<span class="precoLinha">'+money(cents(p.preco_lista??p.preco))+(p.por_kg?'<span class="suffix">/kg</span>':'')+(varios&&p.por_kg?'<span class="lado">quilo e saco</span>':'')+'</span>';
 }
 function card(root,p,open){
  let v=p.ficha||{marca:p.marca,titulo:p.nome};
@@ -85,7 +91,8 @@ function detail(root,p,initial,back,add){
  let v=p.ficha||{marca:p.marca,titulo:p.nome}, list=p.embalagens||[], index=Math.max(0,list.findIndex(e=>String(e.id)===String(initial)));
  let mode,n,result;
  root.classList.add('gm','screen');
- root.innerHTML='<div class="product"><header class="top"><button type="button" class="back">‹ Voltar</button><h1>'+esc(v.titulo||p.nome||'')+'</h1></header><div class="productGrid"><section class="frame detailFrame" '+theme(v)+'><div class="hero">'+photo(p,true)+seal(v)+'</div>'+info(v,false)+'</section><section class="purchase"><h2>Escolha o tamanho</h2><div data-options></div><div class="controls"><label for="qtd">Quantidade</label><div class="step"><button type="button" data-step="-1" aria-label="Diminuir">−</button><input id="qtd" inputmode="decimal" autocomplete="off" maxlength="11"><button type="button" data-step="1" aria-label="Aumentar">+</button></div></div><div class="mode"><span class="note" aria-live="polite"></span><button type="button" class="link" id="toggle" hidden></button></div>'+(p.descricao?'<details class="info"><summary>Descrição</summary>'+esc(p.descricao)+'</details>':'')+(p.nutricao?'<details class="info"><summary>Informações nutricionais</summary>'+esc(p.nutricao)+'</details>':'')+'<footer class="dock"><div class="line">Total<span class="cost" aria-live="polite"></span></div><button type="button" class="cta" data-buy>'+icon('cart')+'Adicionar ao carrinho</button></footer></section></div></div>';
+ root.innerHTML='<div class="product"><header class="top"><button type="button" class="back">‹ Voltar</button><h1>'+esc(v.titulo||p.nome||'')+'</h1></header><div class="productGrid"><section class="frame detailFrame" '+theme(v)+'><div class="hero">'+photo(p,true)+seal(v)+'</div>'+fotosExtras(p)+info(v,false)+'</section><section class="purchase"><h2>Escolha o tamanho</h2><div data-options></div><div class="controls"><label for="qtd">Quantidade</label><div class="step"><button type="button" data-step="-1" aria-label="Diminuir">−</button><input id="qtd" inputmode="decimal" autocomplete="off" maxlength="11"><button type="button" data-step="1" aria-label="Aumentar">+</button></div></div><div class="mode"><span class="note" aria-live="polite"></span><button type="button" class="link" id="toggle" hidden></button></div>'+(p.descricao?'<details class="info"><summary>Descrição</summary>'+esc(p.descricao)+'</details>':'')+(p.nutricao?'<details class="info"><summary>Informações nutricionais</summary>'+esc(p.nutricao)+'</details>':'')+'<footer class="dock"><div class="line">Total<span class="cost" aria-live="polite"></span></div><button type="button" class="cta" data-buy>'+icon('cart')+'Adicionar ao carrinho</button></footer></section></div></div>';
+ root.querySelectorAll('.fotoMais').forEach(b=>b.onclick=()=>{let img=root.querySelector('.hero img.customPhoto'); if(img){img.src=b.getAttribute('data-foto'); apararFoto(img)}});
  const q=sel=>root.querySelector(sel);
  q('.back').onclick=back;
  list.forEach((e,i)=>{
@@ -140,5 +147,5 @@ function cartItem(p,e,qtd,medida){
  let total=medida?medida.total:cents(e&&e.preco)*qtd;
  return '<article class="frame cartItem" '+theme(v)+'>'+photo(p,false)+'<div><span class="brand">'+esc(marca(v))+'</span><h2>'+esc(v.titulo||p.nome||'')+'</h2><div class="taste">'+esc([v.sabor,v.complementar].filter(Boolean).join(', '))+'</div><div class="line"><b>'+esc(texto)+'</b><span class="cost">'+(e&&e.preco!=null?money(total):'—')+'</span></div><div class="line"><button type="button" class="link" data-edit>Alterar</button><button type="button" class="link" style="color:#a23125" data-remove>Remover</button></div></div></article>';
 }
-return {card,detail,cartItem,apararRaiz,calc,labels,colors,esc,money,kg,peso};
+return {card,detail,cartItem,apararRaiz,calc,labels,labelsCadastro,colors,esc,money,kg,peso};
 })();

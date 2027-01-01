@@ -42,14 +42,18 @@
 .gm .bars{height:16px;display:inline-flex;align-items:end;gap:2px;flex:none}
 .gm .bars i{display:block;width:4px;background:#c5c7cb;border-radius:1px}
 .gm .bars .on{background:var(--cat)}
-.gm .seal{display:flex;flex:none;flex-direction:column;align-items:center;justify-content:center;border-radius:50%;background:linear-gradient(145deg,#e7fff1,#f9fffb);border:3px double #007044;box-shadow:inset 0 0 0 1px white;color:#005421;width:65px;height:65px;line-height:1;font-size:11.5px;font-weight:800;letter-spacing:-.23px}
+.gm .seal{display:flex;flex:none;flex-direction:column;align-items:center;justify-content:center;border-radius:50%;background:linear-gradient(145deg,#fff,#f8fafc);border:3px double var(--cat,#657180);box-shadow:inset 0 0 0 1px white;color:var(--cat,#657180);width:65px;height:65px;line-height:1;font-size:11.5px;font-weight:800;letter-spacing:-.23px}
 .gm .seal b{font-size:22px;letter-spacing:-.85px;font-weight:900;margin-bottom:2px}
 .gm .card .seal{float:right;margin:-2px -2px 0 6px}
 .gm .actions{margin-top:8px;align-items:end;clear:both;gap:4px;flex-wrap:wrap}
 .gm .cost{white-space:nowrap;line-height:1.02;font-size:24px;font-weight:900;color:var(--money);letter-spacing:-.75px}
 .gm .cost small{display:block;font-size:14px;color:#51565f;line-height:1.1;font-weight:600;letter-spacing:-.35px;margin-bottom:2px}
-.gm .cost small.depois{margin:3px 0 0;font-size:12px;color:#334155}
+.gm .cost .precoLinha{display:flex;align-items:baseline;gap:.4rem;flex-wrap:wrap}
+.gm .cost .lado{font-size:14px;font-weight:700;color:#334155;letter-spacing:-.2px;white-space:nowrap}
 .gm .cost .suffix{font-size:16px;letter-spacing:-.4px}
+.gm .fotosMais{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.gm .fotoMais{padding:0;border:1px solid var(--line);border-radius:8px;background:#fff;width:52px;height:52px;overflow:hidden}
+.gm .fotoMais img{width:100%;height:100%;object-fit:contain}
 .gm .card .cta{min-height:36px;font-size:15px;letter-spacing:-.35px;padding:8px 12px;border-radius:9px}
 .gm .card .photoBtn{display:flex;justify-content:center;width:100%;align-items:center;min-height:115px}
 .gm .photo{display:block;position:relative;overflow:hidden;flex:none;max-width:100%;width:100%;aspect-ratio:var(--w)/var(--h)}

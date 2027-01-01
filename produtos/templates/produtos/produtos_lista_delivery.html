@@ -160,9 +160,17 @@
                 <div class="min-w-0 flex-1 space-y-2">
                   <label class="block"><span class="dl-cfg-rotulo">Título no cartão</span>
                     <input id="cfg-titulo" class="dl-cfg-campo" maxlength="200" placeholder="Vazio = nome das categorias"></label>
-                  <div class="flex flex-wrap gap-2">
-                    <input type="file" id="cfg-foto" accept="image/*" class="text-sm font-semibold">
-                    <button type="button" id="cfg-foto-limpar" class="min-h-[44px] px-3 rounded-lg border-2 border-red-300 text-sm font-black text-red-700">Remover foto</button>
+                  <div id="cfg-foto-zona" tabindex="0" class="rounded-lg border-2 border-dashed border-emerald-400 bg-emerald-50 px-2 py-2">
+                    <p class="text-xs font-bold text-emerald-900 mb-1">Clique aqui e cole a foto (Ctrl+V), ou escolha o arquivo.</p>
+                    <div class="flex flex-wrap gap-2">
+                      <input type="file" id="cfg-foto" accept="image/*" class="text-sm font-semibold">
+                      <button type="button" id="cfg-foto-limpar" class="min-h-[44px] px-3 rounded-lg border-2 border-red-300 text-sm font-black text-red-700">Remover foto</button>
+                    </div>
+                  </div>
+                  <div>
+                    <span class="dl-cfg-rotulo">Fotos seguintes</span>
+                    <p class="text-xs font-semibold text-slate-700 mb-1">Secundária, terciária e a próxima. Cole com Ctrl+V no quadro da foto escolhida.</p>
+                    <div id="cfg-fotos-extras" class="grid grid-cols-3 gap-2"></div>
                   </div>
                 </div>
               </div>
@@ -244,9 +252,9 @@
     </div>
   </div>
 
-<link rel="stylesheet" href="{% static 'produtos/gm/ficha.css' %}?v={{ agro_asset_v|default:agro_build.version|default:'2' }}-cfg">
-<script src="{% static 'produtos/gm/ficha.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'2' }}-preco"></script>
-<script src="{% static 'produtos/gm/gestao.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'2' }}-cfg"></script>
+<link rel="stylesheet" href="{% static 'produtos/gm/ficha.css' %}?v={{ agro_asset_v|default:agro_build.version|default:'2' }}-selo">
+<script src="{% static 'produtos/gm/ficha.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'2' }}-selo"></script>
+<script src="{% static 'produtos/gm/gestao.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'2' }}-selo"></script>
 <script>GMAdmin.marcas(document.getElementById('gm-marcas')).catch(()=>{});</script>
   <script>
   (function () {
@@ -274,6 +282,12 @@
     var cfgFotoB64 = "";
     var cfgFotoMime = "image/jpeg";
     var cfgFotoAcao = "MANTER";
+    var cfgFotosExtras = [
+      { acao: "MANTER", b64: "", mime: "image/jpeg", url: "" },
+      { acao: "MANTER", b64: "", mime: "image/jpeg", url: "" },
+      { acao: "MANTER", b64: "", mime: "image/jpeg", url: "" }
+    ];
+    var cfgFotoAlvo = 0;
     var catsTree = [];
     var cargaCats;
     var cfgSeq = 0;
@@ -909,12 +923,17 @@
           document.getElementById("cfg-estoque").checked = cfgItem.vender_sem_estoque !== false;
           cfgFotoB64 = "";
           cfgFotoAcao = "MANTER";
+          cfgFotoAlvo = 0;
+          cfgFotosExtras = [0, 1, 2].map(function (i) {
+            return { acao: "MANTER", b64: "", mime: "image/jpeg", url: (cfgItem.fotos_extras && cfgItem.fotos_extras[i]) || "" };
+          });
           fotoSeq++;
           fotoPendente = false;
           document.getElementById("cfg-foto").value = "";
           var prev = document.getElementById("cfg-foto-prev");
           if (cfgItem.foto) { prev.src = cfgItem.foto; prev.classList.remove("hidden"); }
           else { prev.removeAttribute("src"); prev.classList.add("hidden"); }
+          pintarFotosExtras();
           var keep = {
             categoria_id: cfgItem.categoria_id,
             subcategoria_id: cfgItem.subcategoria_id,
@@ -938,8 +957,33 @@
     }
     document.getElementById("dl-cfg-x").addEventListener("click", fecharCfg);
     document.getElementById("dl-cfg-x2").addEventListener("click", fecharCfg);
-    document.getElementById("cfg-foto").addEventListener("change", function () {
-      var f = this.files && this.files[0];
+    function pintarFotosExtras() {
+      var box = document.getElementById("cfg-fotos-extras");
+      if (!box) return;
+      box.innerHTML = cfgFotosExtras.map(function (slot, i) {
+        var img = slot.url ? '<img src="' + esc(slot.url) + '" alt="" class="h-16 w-full object-contain bg-white rounded border border-slate-400">' : '<div class="h-16 rounded border-2 border-dashed border-slate-400 bg-white"></div>';
+        return '<div class="space-y-1"><button type="button" class="w-full text-left" data-extra-alvo="' + i + '">' + img + '<span class="block text-[10px] font-black uppercase text-slate-600 mt-1">Foto ' + (i + 2) + '</span></button>' +
+          '<input type="file" accept="image/*" data-extra-file="' + i + '" class="w-full text-xs">' +
+          '<button type="button" data-extra-limpar="' + i + '" class="text-xs font-bold text-red-700 underline">Remover</button></div>';
+      }).join("");
+      box.querySelectorAll("[data-extra-alvo]").forEach(function (btn) {
+        btn.addEventListener("click", function () { cfgFotoAlvo = Number(btn.getAttribute("data-extra-alvo")) + 1; });
+      });
+      box.querySelectorAll("[data-extra-file]").forEach(function (inp) {
+        inp.addEventListener("change", function () {
+          var f = inp.files && inp.files[0];
+          if (f) aplicarArquivoFoto(f, Number(inp.getAttribute("data-extra-file")) + 1);
+        });
+      });
+      box.querySelectorAll("[data-extra-limpar]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var i = Number(btn.getAttribute("data-extra-limpar"));
+          cfgFotosExtras[i] = { acao: "REMOVER", b64: "", mime: "image/jpeg", url: "" };
+          pintarFotosExtras();
+        });
+      });
+    }
+    function aplicarArquivoFoto(f, alvo) {
       if (!f) return;
       var seq = ++fotoSeq;
       fotoPendente = true;
@@ -968,16 +1012,57 @@
           ctx.fillRect(0, 0, c.width, c.height);
           ctx.drawImage(img, 0, 0, c.width, c.height);
           var data = c.toDataURL("image/jpeg", 0.8);
-          cfgFotoB64 = data.split(",")[1] || "";
-          cfgFotoMime = "image/jpeg";
-          cfgFotoAcao = "SUBSTITUIR";
-          var prev = document.getElementById("cfg-foto-prev");
-          prev.src = data;
-          prev.classList.remove("hidden");
+          if (!alvo) {
+            cfgFotoB64 = data.split(",")[1] || "";
+            cfgFotoMime = "image/jpeg";
+            cfgFotoAcao = "SUBSTITUIR";
+            var prev = document.getElementById("cfg-foto-prev");
+            prev.src = data;
+            prev.classList.remove("hidden");
+          } else {
+            cfgFotosExtras[alvo - 1] = { acao: "SUBSTITUIR", b64: data.split(",")[1] || "", mime: "image/jpeg", url: data };
+            pintarFotosExtras();
+          }
         };
         img.src = reader.result;
       };
       reader.readAsDataURL(f);
+    }
+    function arquivoDoClipboard(e) {
+      var cd = e.clipboardData;
+      if (!cd) return null;
+      var i;
+      if (cd.files && cd.files.length) {
+        for (i = 0; i < cd.files.length; i++) {
+          if (!cd.files[i].type || String(cd.files[i].type).indexOf("image/") === 0) return cd.files[i];
+        }
+      }
+      var items = cd.items;
+      if (items) {
+        for (i = 0; i < items.length; i++) {
+          var it = items[i];
+          if (!it || it.kind !== "file") continue;
+          if (String(it.type || "").indexOf("image/") !== 0) continue;
+          var f = it.getAsFile();
+          if (f) return f;
+        }
+      }
+      return null;
+    }
+    document.getElementById("cfg-foto-zona").addEventListener("click", function () { cfgFotoAlvo = 0; });
+    document.getElementById("cfg-foto").addEventListener("change", function () {
+      var f = this.files && this.files[0];
+      if (f) aplicarArquivoFoto(f, 0);
+    });
+    document.addEventListener("paste", function (e) {
+      var modal = document.getElementById("dl-cfg");
+      if (!modal || modal.classList.contains("hidden")) return;
+      var f = arquivoDoClipboard(e);
+      if (!f) return;
+      var t = e.target;
+      if (t && t.closest && t.closest("input:not([type=file]), textarea, select")) return;
+      e.preventDefault();
+      aplicarArquivoFoto(f, cfgFotoAlvo);
     });
     document.getElementById("cfg-foto-limpar").addEventListener("click", function () {
       fotoSeq++;
@@ -1022,6 +1107,13 @@
       if (cfgFotoAcao === "SUBSTITUIR" && cfgFotoB64) {
         body.imagem_base64 = cfgFotoB64;
         body.imagem_mime = cfgFotoMime;
+      }
+      if (cfgFotosExtras.some(function (s) { return s.acao !== "MANTER"; })) {
+        body.imagens_extras = cfgFotosExtras.map(function (s) {
+          if (s.acao === "SUBSTITUIR" && s.b64) return { imagem_base64: s.b64, imagem_mime: s.mime || "image/jpeg" };
+          if (s.acao === "REMOVER") return { imagem_base64: "", imagem_mime: "image/jpeg" };
+          return { manter: true };
+        });
       }
       btn.disabled = true;
       patch(item.id, body).then(function () {

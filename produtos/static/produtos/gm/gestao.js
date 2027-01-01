@@ -1,5 +1,6 @@
 window.GMAdmin=(()=>{
-const {esc,labels,colors,card,detail}=GMV,$=id=>document.getElementById(id);
+const {esc,labelsCadastro,colors,card,detail}=GMV,$=id=>document.getElementById(id);
+const labels=labelsCadastro||GMV.labels;
 const api='/api/produtos/gestao/delivery/opcoes/';
 async function request(data){
  const res=await fetch(data?.tipo==='marca'?'/api/produtos/cadastro/faceta-nova/':api,data?{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':document.querySelector('[name=csrfmiddlewaretoken]').value},body:JSON.stringify(data)}:{});
@@ -98,7 +99,7 @@ function mount(item,opts,demo=false){
   let img=$('cfg-foto-prev');
   let prices=list.map(x=>x.preco).filter(x=>x!=null);
   if(kg.length)prices=kg;
-  let p={nome:v.marca+' '+v.linha,imagem:img?img.getAttribute('src'):item.foto,descricao:$('cfg-desc')?.value,ficha:v,embalagens:list,preco_lista:prices.length?Math.min(...prices):null,por_kg:!!kg.length,preco_desde:list.length>1};
+  let p={nome:v.marca+' '+v.linha,imagem:img?img.getAttribute('src'):item.foto,fotos:item.fotos||[],descricao:$('cfg-desc')?.value,ficha:v,embalagens:list,preco_lista:prices.length?Math.min(...prices):null,por_kg:!!kg.length,preco_desde:list.length>1};
   pre.querySelectorAll('.mode:not(.detail *)').forEach((b,i)=>{b.setAttribute('aria-pressed',String(!!i===page));b.onclick=()=>{page=!!i;draw()}});
   if(page)detail(box,p,list[0].id,()=>{page=false;draw()},(e,r)=>alert('Simulação · '+GMV.money(r.total)));
   else card(box,p,()=>{page=true;draw()});

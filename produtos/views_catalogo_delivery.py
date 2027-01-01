@@ -106,6 +106,7 @@ def _item_publico(i: dict) -> dict:
         "esgotado": bool(i.get("esgotado")),
         "imagem": i.get("imagem") or "",
         "imagem_full": i.get("imagem_full") or i.get("imagem") or "",
+        "fotos": [u for u in (i.get("fotos") or []) if u],
         "categoria_slug": i.get("categoria_slug") or "",
         "subcategoria_slug": i.get("subcategoria_slug") or "",
         "path": i.get("path") or "",

@@ -1184,7 +1184,7 @@
       var variosPreco = Array.isArray(p.embalagens) && p.embalagens.length > 1;
       preco.textContent = p.esgotado
         ? "Esgotado"
-        : (variosPreco || p.preco_desde ? "a partir de " : "") + fmt(p.preco_lista != null ? p.preco_lista : p.preco) + (p.por_kg ? "/kg" : "") + (variosPreco && p.por_kg ? " · quilo e saco" : "");
+        : (variosPreco || p.preco_desde ? "a partir de " : "") + fmt(p.preco_lista != null ? p.preco_lista : p.preco) + (p.por_kg ? "/kg" : "") + (variosPreco && p.por_kg ? " quilo e saco" : "");
       var btn = document.createElement("button");
       btn.type = "button";
       btn.className = "btn-add text-sm font-black px-3.5 py-2.5 rounded-xl min-h-[2.75rem]";

@@ -827,7 +827,27 @@ def _overlays_catalogo_sem_foto(*, ids: list[str] | None = None, somente_ativos:
                  WHEN cadastro_extras ? 'delivery' THEN
                    (cadastro_extras - 'delivery') || jsonb_build_object(
                      'delivery',
-                     ((cadastro_extras -> 'delivery') - 'imagem_base64' - 'imagens_extras')
+                     (
+                       ((cadastro_extras -> 'delivery') - 'imagem_base64' - 'imagens_extras')
+                       || jsonb_build_object(
+                         'imagens_extras',
+                         COALESCE((
+                           SELECT jsonb_agg(
+                             jsonb_build_object(
+                               'imagem_base64',
+                               CASE WHEN COALESCE(elem->>'imagem_base64', '') <> '' THEN '1' ELSE '' END
+                             )
+                           )
+                           FROM jsonb_array_elements(
+                             CASE
+                               WHEN jsonb_typeof(cadastro_extras -> 'delivery' -> 'imagens_extras') = 'array'
+                               THEN cadastro_extras -> 'delivery' -> 'imagens_extras'
+                               ELSE '[]'::jsonb
+                             END
+                           ) elem
+                         ), '[]'::jsonb)
+                       )
+                     )
                    )
                  ELSE cadastro_extras
                END,
@@ -905,6 +925,26 @@ def _urls_imagem_produto_catalogo(pid: str, d: dict, ov=None) -> tuple[str, str]
     except Exception:
         u = _imagem_data_url(d)
         return u, u
+
+
+def urls_galeria_catalogo(pid: str, d: dict, ov=None) -> list[str]:
+    """URLs leves da foto principal e das extras. Sem base64."""
+    _thumb, full = _urls_imagem_produto_catalogo(pid, d, ov)
+    fotos = [full] if full else []
+    extras = d.get("imagens_extras") if isinstance(d.get("imagens_extras"), list) else []
+    if not extras:
+        return fotos
+    try:
+        from produtos.fotos_produto_util import url_foto_produto, versao_galeria
+
+        v = versao_galeria(d, getattr(ov, "atualizado_em", None) if ov else None)
+        pid = str(pid or "").strip()[:64]
+        for i, item in enumerate(extras[:3], start=1):
+            if isinstance(item, dict) and str(item.get("imagem_base64") or "").strip():
+                fotos.append(url_foto_produto(pid, i, v=v, w=1200))
+    except Exception:
+        pass
+    return fotos
 
 
 def _url_imagem_produto_leve(pid: str, d: dict, ov=None) -> str:
@@ -1279,6 +1319,7 @@ def _listar_itens_catalogo(*, incluir_ocultos_estoque: bool) -> list[dict]:
             "esgotado": all(bool(e.get("esgotado")) for e in embalagens) if embalagens else ((not forcar) and saldo_total <= 0),
             "imagem": thumb_u or fallback_http,
             "imagem_full": full_u or thumb_u or fallback_http,
+            "fotos": urls_galeria_catalogo(pid, d, ov),
             "unidade": unidade,
             "embalagens": ordenar_tamanhos_delivery(embalagens),
         }
