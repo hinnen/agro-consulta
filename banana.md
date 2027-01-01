@@ -1771,7 +1771,7 @@ Só o que está aberto agora. Item que fechou sai no mesmo dia. Detalhe no bloco
 
 ### 🟡 SÓ NO TESTE — **01/01** · Catálogo e Lista do Delivery (retorno do ensaio)
 
-Renan autorizou os ajustes no `teste`. Sem loja. Sem corte novo. Catálogo continua só no teste.
+Renan autorizou os ajustes no `teste`. Commit `220eb81f` · **v27.26.395**. Sem loja. Sem corte novo. Catálogo continua só no teste.
 
 | Item | O quê |
 | ---- | ----- |
