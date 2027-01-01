@@ -105,7 +105,7 @@
       position: fixed;
       right: max(0.9rem, env(safe-area-inset-right, 0px));
       bottom: calc(5.75rem + env(safe-area-inset-bottom, 0px));
-      z-index: 45;
+      z-index: 46;
       width: 3.75rem;
       height: 3.75rem;
       border-radius: 999px;
@@ -117,6 +117,7 @@
       box-shadow: 0 8px 24px rgb(22 163 74 / 0.45);
       border: 3px solid #fff;
     }
+    body:not(.catalogo-modal) .fab-wa { visibility: visible; }
     body.catalogo-modal .fab-wa { visibility: hidden; }
     .fab-wa:active { transform: scale(0.94); }
     .fab-wa svg { width: 1.85rem; height: 1.85rem; display: block; }
@@ -503,6 +504,7 @@
     </form>
       <div id="checkout-geo" class="space-y-3" hidden>
         <p class="text-sm text-slate-600">Use o GPS se estiver onde quer receber o pedido. Isso ajuda o entregador a encontrar a entrada.</p>
+        <p class="text-xs font-semibold text-slate-600">No ensaio em HTTP o celular pode não liberar a localização. Se o GPS falhar, informe o endereço.</p>
         <button type="button" id="btn-usar-localizacao" class="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-primary text-white font-bold text-base">
           <span id="checkout-geo-spinner" class="checkout-geo-spinner" aria-hidden="true" hidden></span>
           <span id="checkout-geo-label">Sim, usar minha localização</span>
@@ -515,6 +517,7 @@
         <strong id="checkout-contato"></strong>
         <button type="button" id="checkout-editar" class="font-bold underline py-2">Alterar telefone</button>
       </div>
+      <div id="checkout-passo-endereco" class="space-y-3">
       <p id="checkout-ponto" class="text-sm font-bold text-emerald-700" hidden></p>
       <div id="checkout-salvo" class="p-3 rounded-xl bg-emerald-50 space-y-2" hidden>
         <strong class="text-lg">Entregar aqui?</strong>
@@ -524,12 +527,12 @@
       <button type="button" id="checkout-esquecer" class="font-bold underline text-sm py-2" hidden>Trocar cliente e esquecer dados</button>
       <div id="checkout-dados" class="space-y-3">
       <label class="block"><span class="text-sm font-bold">Nome *</span>
-        <input id="checkout-nome" required class="w-full mt-1 p-3 border-2 border-slate-200 rounded-xl text-base" autocomplete="name"></label>
+        <input id="checkout-nome" class="w-full mt-1 p-3 border-2 border-slate-200 rounded-xl text-base" autocomplete="name"></label>
       <div class="block space-y-2">
         <span class="text-sm font-bold">Endereço de entrega *</span>
         <p class="text-sm font-semibold">Entregas em {{ cidade_catalogo }} · {{ uf_catalogo }}</p>
         <label class="block"><span class="text-sm font-bold">Bairro ou localidade *</span>
-          <select id="checkout-bairro" required autocomplete="address-level3" class="w-full mt-1 p-3 border-2 border-slate-200 rounded-xl text-base">
+          <select id="checkout-bairro" autocomplete="address-level3" class="w-full mt-1 p-3 border-2 border-slate-200 rounded-xl text-base">
             <option value="">Selecione o bairro ou localidade</option>
             <optgroup label="Zona urbana">
               {% for bairro in bairros_urbanos %}<option>{{ bairro }}</option>{% endfor %}
@@ -557,10 +560,15 @@
         <p class="text-xs text-slate-600">Use só em aparelho pessoal. Quem abrir este navegador poderá ver esses dados.</p>
       </div>
       </div>
+      <p id="checkout-erro-endereco" role="alert" class="hidden text-red-600 text-sm font-medium"></p>
+      <button type="button" id="btn-seguir-pedido" class="w-full bg-primary text-white py-4 rounded-xl font-black text-base shadow-lg">Continuar para o pedido</button>
+      </div>
+      <div id="checkout-passo-pedido" class="space-y-3" hidden>
+      <p id="checkout-resumo-entrega" class="text-sm font-semibold text-slate-700" style="overflow-wrap:anywhere"></p>
     <div id="checkout-itens" class="text-sm space-y-2 mb-4 max-h-36 overflow-y-auto border-b pb-3"></div>
       <p id="checkout-frete-resumo" role="status" class="text-sm font-bold text-slate-800"></p>
       <label class="block"><span class="text-sm font-bold">Pagamento *</span>
-        <select id="checkout-forma" required class="w-full mt-1 p-3 border-2 border-slate-200 rounded-xl text-base font-semibold">
+        <select id="checkout-forma" class="w-full mt-1 p-3 border-2 border-slate-200 rounded-xl text-base font-semibold">
           <option value="">Escolha…</option>
           <option value="PIX">PIX</option>
           <option value="Dinheiro">Dinheiro</option>
@@ -579,6 +587,7 @@
         <textarea id="checkout-obs" rows="2" class="w-full mt-1 p-3 border-2 border-slate-200 rounded-xl text-base" placeholder="Ponto de referência…"></textarea></label>
       <p id="checkout-erro" role="alert" class="hidden text-red-600 text-sm font-medium"></p>
       <button type="submit" id="btn-enviar-pedido" class="w-full bg-primary text-white py-4 rounded-xl font-black text-base shadow-lg">Enviar pedido</button>
+      </div>
     </form>
     <button type="button" id="btn-fechar-checkout" class="w-full mt-2 py-3 border-2 rounded-xl font-bold">Voltar</button>
   </div>
@@ -591,9 +600,9 @@
 {{ arvore_bootstrap|json_script:"catalogo-data-arvore" }}
 {{ pesos_grade_bootstrap|json_script:"catalogo-data-pesos" }}
 {{ ruas_bootstrap|json_script:"catalogo-data-ruas" }}
-<link rel="stylesheet" href="{% static 'produtos/gm/ficha.css' %}?v={{ agro_asset_v|default:agro_build.version|default:'2' }}-foto">
-<script src="{% static 'produtos/gm/ficha.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'2' }}"></script>
-<script src="{% static 'produtos/js/catalogo_delivery.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'1' }}-ruas-1-cartao" defer></script>
+<link rel="stylesheet" href="{% static 'produtos/gm/ficha.css' %}?v={{ agro_asset_v|default:agro_build.version|default:'2' }}-foto-preco">
+<script src="{% static 'produtos/gm/ficha.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'2' }}-preco"></script>
+<script src="{% static 'produtos/js/catalogo_delivery.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'1' }}-pedido-2" defer></script>
 <script>
   window.addEventListener("DOMContentLoaded", function () {
     function lerJson(id) {

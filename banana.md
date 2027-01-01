@@ -1760,7 +1760,7 @@ Só o que está aberto agora. Item que fechou sai no mesmo dia. Detalhe no bloco
 
 | Estado | Item |
 | ------ | ---- |
-| 🟡 só no teste | Catálogo telefone e entrega, cartão, fonte Selawik e caixa da foto. Sem corte válido para a loja (`45e5dd92` ficou velho: não leva cartão, fonte nem foto). |
+| 🟡 só no teste | Catálogo telefone e entrega, cartão, fonte Selawik, caixa da foto, preço com vários tamanhos, Zap, pedido em passos e Lista do Delivery. Sem corte válido para a loja (`45e5dd92` ficou velho). GPS em HTTP não foi testado no celular. |
 | 🟡 só no teste | 29/12 Delivery: vende sem estoque; marca com PIN; visual aprovado; ficha/granel/nutrição |
 | 🟡 só no teste | 29/12 PDV palavra-chave e gm37; trava do banco da loja |
 | 🟡 só no teste | Conferir no bloco: inativo fora das telas; Lista sem abrir a foto — parte já foi no ar em cortes seguintes |
@@ -1768,6 +1768,20 @@ Só o que está aberto agora. Item que fechou sai no mesmo dia. Detalhe no bloco
 | 🟠 pendência | Compra por valor do Delivery continua desligada |
 | 🟠 pendência | Vitrine ainda lê o JSON com a foto |
 | 🟡 só no teste | 01/01 leitura enxuta: roteiro, cartão, índice, rules (esta entrega) |
+
+### 🟡 SÓ NO TESTE — **01/01** · Catálogo e Lista do Delivery (retorno do ensaio)
+
+Renan autorizou os ajustes no `teste`. Sem loja. Sem corte novo. Catálogo continua só no teste.
+
+| Item | O quê |
+| ---- | ----- |
+| Preço do cartão | Com mais de um tamanho, o cartão mostra «a partir de». Se também vende no quilo, mostra «quilo e saco». O valor de cada tamanho continua em Ver tamanhos. |
+| Zap | O botão verde continua no código e aponta para o WhatsApp da Gestão. Só aparece se o número estiver preenchido. |
+| Pedido | Telefone e local continuam. Depois: nome e endereço; em seguida produtos, pagamento, observação e enviar. |
+| GPS | Não foi testado no celular. Ensaio em HTTP pode não liberar a localização. |
+| Lista do Delivery | Popup da loja no lugar da caixinha do navegador. Dá para cadastrar categoria nessa tela. PIN no teclado da loja. Foto e título sobem. Título preenchido vale no cartão do cliente. |
+
+**Não visto nesta máquina:** tela do ensaio no Chrome, número da Gestão, GPS no aparelho. Banco local SQLite não fechou a migração antiga da NFC-e.
 
 ### 🟡 SÓ NO TESTE — **01/01** · leitura enxuta (roteiro, cartão, rules)
 

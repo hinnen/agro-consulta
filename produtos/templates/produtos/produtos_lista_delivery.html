@@ -52,6 +52,12 @@
       max-height: 16rem; overflow-y: auto; border-radius: 0.75rem; border: 1.5px solid #a7f3d0;
       background: #fff; box-shadow: 0 12px 28px rgba(15,23,42,.14);
     }
+    .dl-bloco { border: 2px solid #0f766e; border-radius: 0.9rem; background: #fff; padding: 0.75rem 0.85rem; }
+    .dl-bloco h3 { font-size: 0.72rem; font-weight: 900; letter-spacing: 0.04em; text-transform: uppercase; color: #064e3b; margin: 0 0 0.55rem; }
+    .dl-cfg-campo { width: 100%; min-height: 44px; padding: 0.4rem 0.65rem; border-radius: 0.55rem; border: 2px solid #64748b; font-weight: 700; color: #0f172a; background: #fff; }
+    .dl-cfg-rotulo { display: block; font-size: 0.65rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.04em; color: #334155; margin-bottom: 0.2rem; }
+    .dl-cat-linha { display: grid; grid-template-columns: 1fr auto; gap: 0.35rem; align-items: end; }
+    .dl-cat-mais { min-height: 44px; min-width: 44px; border-radius: 0.55rem; border: 2px solid #047857; background: #ecfdf5; color: #065f46; font-weight: 900; font-size: 1.15rem; }
   </style>
 </head>
 <body class="min-h-screen bg-[#f7fafc] text-slate-800 flex flex-col">
@@ -144,51 +150,86 @@
         </div>
         <button type="button" id="dl-cfg-x" class="min-h-[44px] min-w-[44px] rounded-lg border border-slate-300 bg-white font-black">✕</button>
       </div>
-      <div class="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 py-4">
-        <div class="grid grid-cols-1 xl:grid-cols-2 gap-6 items-start">
+      <div class="flex-1 min-h-0 overflow-y-auto px-3 sm:px-4 py-3">
+        <div class="grid grid-cols-1 xl:grid-cols-2 gap-3 items-start">
           <div class="min-w-0 space-y-3">
-            <label class="flex items-center gap-2 min-h-[44px]"><input type="checkbox" id="cfg-ativo" class="w-5 h-5"><span class="font-bold">Ligado no celular</span></label>
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-              <label class="block"><span class="text-[10px] font-bold uppercase text-slate-500">Categoria</span><select id="cfg-cat" class="w-full min-h-[40px] px-2 rounded-lg border"></select></label>
-              <label class="block"><span class="text-[10px] font-bold uppercase text-slate-500">Nível 2</span><select id="cfg-sub" class="w-full min-h-[40px] px-2 rounded-lg border"></select></label>
-              <label class="block"><span class="text-[10px] font-bold uppercase text-slate-500">Nível 3</span><select id="cfg-sub2" class="w-full min-h-[40px] px-2 rounded-lg border"></select></label>
-              <label class="block"><span class="text-[10px] font-bold uppercase text-slate-500">Nível 4</span><select id="cfg-sub3" class="w-full min-h-[40px] px-2 rounded-lg border"></select></label>
-              <label class="block"><span class="text-[10px] font-bold uppercase text-slate-500">Nível 5</span><select id="cfg-sub4" class="w-full min-h-[40px] px-2 rounded-lg border"></select></label>
-              <label class="flex items-center gap-2 min-h-[44px]"><input type="checkbox" id="cfg-estoque" class="w-5 h-5"><span class="font-bold">Vender sem estoque</span></label>
-            </div>
-            <div class="gm" id="gm-fields"></div>
-            <label class="block"><span class="text-[10px] font-bold uppercase text-slate-500">Título na vitrine</span>
-              <input id="cfg-titulo" class="w-full min-h-[40px] px-3 rounded-lg border" placeholder="Vazio = nome do cadastro"></label>
-            <label class="block"><span class="text-[10px] font-bold uppercase text-slate-500">Descrição na vitrine</span>
-              <textarea id="cfg-desc" rows="3" class="w-full px-3 py-2 rounded-lg border"></textarea></label>
-            <div>
-              <span class="text-[10px] font-bold uppercase text-slate-500 block">Foto do produto</span>
-              <img id="cfg-foto-prev" alt="" class="mt-1 max-h-28 rounded-lg border hidden object-contain bg-slate-50">
-              <input type="file" id="cfg-foto" accept="image/*" class="mt-1 text-xs">
-              <button type="button" id="cfg-foto-limpar" class="mt-1 text-xs font-bold text-red-700 underline">Remover foto</button>
-            </div>
+            <section class="dl-bloco">
+              <h3>Foto e título no cartão</h3>
+              <div class="flex gap-3 items-start">
+                <img id="cfg-foto-prev" alt="" class="h-20 w-20 shrink-0 rounded-lg border-2 border-slate-400 object-contain bg-white hidden">
+                <div class="min-w-0 flex-1 space-y-2">
+                  <label class="block"><span class="dl-cfg-rotulo">Título no cartão</span>
+                    <input id="cfg-titulo" class="dl-cfg-campo" maxlength="200" placeholder="Vazio = nome das categorias"></label>
+                  <div class="flex flex-wrap gap-2">
+                    <input type="file" id="cfg-foto" accept="image/*" class="text-sm font-semibold">
+                    <button type="button" id="cfg-foto-limpar" class="min-h-[44px] px-3 rounded-lg border-2 border-red-300 text-sm font-black text-red-700">Remover foto</button>
+                  </div>
+                </div>
+              </div>
+            </section>
+            <section class="dl-bloco">
+              <h3>Vitrine</h3>
+              <div class="flex flex-wrap gap-3 mb-2">
+                <label class="flex items-center gap-2 min-h-[44px]"><input type="checkbox" id="cfg-ativo" class="w-5 h-5"><span class="font-bold">Ligado no celular</span></label>
+                <label class="flex items-center gap-2 min-h-[44px]"><input type="checkbox" id="cfg-estoque" class="w-5 h-5"><span class="font-bold">Vender sem estoque</span></label>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <label class="block"><span class="dl-cfg-rotulo">Categoria</span><span class="dl-cat-linha"><select id="cfg-cat" class="dl-cfg-campo"></select><button type="button" class="dl-cat-mais" data-cat-nivel="1" title="Cadastrar categoria">+</button></span></label>
+                <label class="block"><span class="dl-cfg-rotulo">Nível 2</span><span class="dl-cat-linha"><select id="cfg-sub" class="dl-cfg-campo"></select><button type="button" class="dl-cat-mais" data-cat-nivel="2" title="Cadastrar nível 2">+</button></span></label>
+                <label class="block"><span class="dl-cfg-rotulo">Nível 3</span><span class="dl-cat-linha"><select id="cfg-sub2" class="dl-cfg-campo"></select><button type="button" class="dl-cat-mais" data-cat-nivel="3" title="Cadastrar nível 3">+</button></span></label>
+                <label class="block"><span class="dl-cfg-rotulo">Nível 4</span><span class="dl-cat-linha"><select id="cfg-sub3" class="dl-cfg-campo"></select><button type="button" class="dl-cat-mais" data-cat-nivel="4" title="Cadastrar nível 4">+</button></span></label>
+                <label class="block"><span class="dl-cfg-rotulo">Nível 5</span><span class="dl-cat-linha"><select id="cfg-sub4" class="dl-cfg-campo"></select><button type="button" class="dl-cat-mais" data-cat-nivel="5" title="Cadastrar nível 5">+</button></span></label>
+              </div>
+              <label class="block mt-2"><span class="dl-cfg-rotulo">Descrição na vitrine</span>
+                <textarea id="cfg-desc" rows="2" class="dl-cfg-campo"></textarea></label>
+            </section>
+            <section class="dl-bloco">
+              <h3>Ficha do cartão</h3>
+              <div class="gm" id="gm-fields"></div>
+            </section>
           </div>
-          <div class="min-w-0">
-            <p class="text-xs font-bold uppercase text-slate-500 mb-1">Tamanhos deste card</p>
-            <p class="text-xs text-slate-600 mb-2">Peso vazio usa o padrão do cadastro. Ordem: 1 primeiro; 0 deixa a ordem automática.</p>
-            <table class="w-full text-sm">
-              <thead>
-                <tr>
-                  <th class="text-left py-1 pr-2">Nome</th>
-                  <th class="text-right py-1 w-24 whitespace-nowrap">GM</th>
-                  <th class="text-left py-1 px-2 w-28">Peso</th>
-                  <th class="text-left py-1 w-20">Ordem</th>
-                </tr>
-              </thead>
-              <tbody id="cfg-tams"></tbody>
-            </table>
-            <div class="gm" id="gm-preview"></div>
+          <div class="min-w-0 space-y-3">
+            <section class="dl-bloco">
+              <h3>Tamanhos deste card</h3>
+              <p class="text-xs font-semibold text-slate-700 mb-2">Peso vazio usa o padrão do cadastro. Ordem: 1 primeiro; 0 deixa a ordem automática.</p>
+              <table class="w-full text-sm">
+                <thead>
+                  <tr>
+                    <th class="text-left py-1 pr-2">Nome</th>
+                    <th class="text-right py-1 w-24 whitespace-nowrap">GM</th>
+                    <th class="text-left py-1 px-2 w-28">Peso</th>
+                    <th class="text-left py-1 w-20">Ordem</th>
+                  </tr>
+                </thead>
+                <tbody id="cfg-tams"></tbody>
+              </table>
+            </section>
+            <section class="dl-bloco">
+              <h3>Prévia do cartão</h3>
+              <div class="gm" id="gm-preview"></div>
+            </section>
           </div>
         </div>
       </div>
-      <div class="shrink-0 flex justify-end gap-2 px-4 sm:px-6 py-3 border-t border-slate-200 bg-white">
-        <button type="button" id="dl-cfg-x2" class="min-h-[44px] px-4 rounded-lg border font-bold">Cancelar</button>
-        <button type="button" id="dl-cfg-salvar" class="min-h-[44px] px-5 rounded-lg bg-emerald-600 text-white font-black uppercase">Salvar</button>
+      <div class="shrink-0 flex justify-end gap-2 px-4 sm:px-6 py-3 border-t-2 border-slate-200 bg-white">
+        <button type="button" id="dl-cfg-x2" class="min-h-[48px] px-4 rounded-lg border-2 border-slate-400 font-bold">Cancelar</button>
+        <button type="button" id="dl-cfg-salvar" class="min-h-[48px] px-5 rounded-lg bg-emerald-600 text-white font-black uppercase">Salvar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="dl-cat-modal" class="fixed inset-0 z-[110] hidden items-center justify-center bg-slate-900/50 p-4">
+    <div class="bg-white rounded-2xl border-2 border-emerald-200 shadow-xl max-w-lg w-full p-5">
+      <h4 id="dl-cat-titulo" class="text-base font-black uppercase text-slate-800 mb-1">Nova categoria</h4>
+      <p class="text-xs font-semibold text-slate-600 mb-3">Grava no mesmo cadastro da Gestão do catálogo.</p>
+      <label class="block mb-4">
+        <span class="dl-cfg-rotulo">Nome novo</span>
+        <input type="text" id="dl-cat-nome" maxlength="80" class="dl-cfg-campo" autocomplete="off">
+      </label>
+      <p id="dl-cat-erro" class="hidden text-sm font-bold text-red-700 mb-2"></p>
+      <div class="flex justify-end gap-2">
+        <button type="button" id="dl-cat-cancelar" class="min-h-[50px] px-4 rounded-xl text-sm font-black uppercase border-2 border-slate-200 text-slate-700">Cancelar</button>
+        <button type="button" id="dl-cat-ok" class="min-h-[50px] px-5 rounded-xl text-sm font-black uppercase bg-emerald-600 text-white border-2 border-emerald-700">Cadastrar</button>
       </div>
     </div>
   </div>
@@ -203,9 +244,9 @@
     </div>
   </div>
 
-<link rel="stylesheet" href="{% static 'produtos/gm/ficha.css' %}?v={{ agro_asset_v|default:agro_build.version|default:'2' }}">
-<script src="{% static 'produtos/gm/ficha.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'2' }}"></script>
-<script src="{% static 'produtos/gm/gestao.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'2' }}"></script>
+<link rel="stylesheet" href="{% static 'produtos/gm/ficha.css' %}?v={{ agro_asset_v|default:agro_build.version|default:'2' }}-cfg">
+<script src="{% static 'produtos/gm/ficha.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'2' }}-preco"></script>
+<script src="{% static 'produtos/gm/gestao.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'2' }}-cfg"></script>
 <script>GMAdmin.marcas(document.getElementById('gm-marcas')).catch(()=>{});</script>
   <script>
   (function () {
@@ -539,7 +580,7 @@
       },
       card: {
         t: "Configurar Delivery",
-        b: "<p>Isto edita o <b>card inteiro</b>, não um GM só.</p><p>Ligado, categoria, estoque, título, descrição e foto valem para o grupo.</p><p><b>Peso e ordem</b> são de cada tamanho, na tabela ao lado.</p>"
+        b: "<p>Isto edita o <b>card inteiro</b>, não um GM só.</p><p>Ligado, categoria, estoque, título, descrição e foto valem para o grupo. O título preenchido aparece no cartão do cliente.</p><p><b>Peso e ordem</b> são de cada tamanho, na tabela ao lado.</p>"
       }
     };
     function abrirAjuda(chave) {
@@ -765,6 +806,74 @@
           subcategoria4_id: document.getElementById("cfg-sub4").value
         });
       });
+    });
+    var catNivel = 1;
+    var catPais = { 1: null, 2: "cfg-cat", 3: "cfg-sub", 4: "cfg-sub2", 5: "cfg-sub3" };
+    var catAlvo = { 1: "cfg-cat", 2: "cfg-sub", 3: "cfg-sub2", 4: "cfg-sub3", 5: "cfg-sub4" };
+    function fecharCatModal() {
+      var m = document.getElementById("dl-cat-modal");
+      m.classList.add("hidden");
+      m.classList.remove("flex");
+    }
+    function abrirCatModal(nivel) {
+      catNivel = nivel;
+      var paiId = catPais[nivel] ? document.getElementById(catPais[nivel]).value : "";
+      if (nivel > 1 && !paiId) {
+        alert("Escolha o nível de cima antes de cadastrar este.");
+        return;
+      }
+      document.getElementById("dl-cat-titulo").textContent = nivel === 1 ? "Nova categoria" : "Novo nível " + nivel;
+      document.getElementById("dl-cat-nome").value = "";
+      document.getElementById("dl-cat-erro").classList.add("hidden");
+      var m = document.getElementById("dl-cat-modal");
+      m.classList.remove("hidden");
+      m.classList.add("flex");
+      setTimeout(function () { document.getElementById("dl-cat-nome").focus(); }, 30);
+    }
+    document.querySelectorAll("[data-cat-nivel]").forEach(function (btn) {
+      btn.addEventListener("click", function () { abrirCatModal(Number(btn.getAttribute("data-cat-nivel"))); });
+    });
+    document.getElementById("dl-cat-cancelar").addEventListener("click", fecharCatModal);
+    document.getElementById("dl-cat-ok").addEventListener("click", function () {
+      var nome = document.getElementById("dl-cat-nome").value.trim();
+      var erro = document.getElementById("dl-cat-erro");
+      if (nome.length < 2) {
+        erro.textContent = "Informe o nome.";
+        erro.classList.remove("hidden");
+        return;
+      }
+      var paiId = catPais[catNivel] ? document.getElementById(catPais[catNivel]).value : "";
+      var btn = this;
+      btn.disabled = true;
+      fetch("/catalogo/api/categorias/criar/", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json", "X-CSRFToken": csrf() },
+        body: JSON.stringify({ nome: nome, parent_id: paiId || null })
+      }).then(function (r) { return r.json().then(function (j) { return { okHttp: r.ok, j: j }; }); })
+        .then(function (res) {
+          if (!res.j || !res.j.ok) throw new Error((res.j && res.j.erro) || "Não foi possível criar.");
+          catsTree = res.j.categorias || [];
+          cargaCats = Promise.resolve();
+          var keep = {
+            categoria_id: document.getElementById("cfg-cat").value,
+            subcategoria_id: document.getElementById("cfg-sub").value,
+            subcategoria2_id: document.getElementById("cfg-sub2").value,
+            subcategoria3_id: document.getElementById("cfg-sub3").value,
+            subcategoria4_id: document.getElementById("cfg-sub4").value
+          };
+          var novoId = res.j.categoria && res.j.categoria.id;
+          if (catNivel === 1) keep.categoria_id = novoId;
+          if (catNivel === 2) keep.subcategoria_id = novoId;
+          if (catNivel === 3) keep.subcategoria2_id = novoId;
+          if (catNivel === 4) keep.subcategoria3_id = novoId;
+          if (catNivel === 5) keep.subcategoria4_id = novoId;
+          syncCfgCats(keep);
+          fecharCatModal();
+        }).catch(function (e) {
+          erro.textContent = e.message;
+          erro.classList.remove("hidden");
+        }).finally(function () { btn.disabled = false; });
     });
 
     function abrirCfg(id) {

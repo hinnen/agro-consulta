@@ -48,6 +48,7 @@
 .gm .actions{margin-top:8px;align-items:end;clear:both;gap:4px;flex-wrap:wrap}
 .gm .cost{white-space:nowrap;line-height:1.02;font-size:24px;font-weight:900;color:var(--money);letter-spacing:-.75px}
 .gm .cost small{display:block;font-size:14px;color:#51565f;line-height:1.1;font-weight:600;letter-spacing:-.35px;margin-bottom:2px}
+.gm .cost small.depois{margin:3px 0 0;font-size:12px;color:#334155}
 .gm .cost .suffix{font-size:16px;letter-spacing:-.4px}
 .gm .card .cta{min-height:36px;font-size:15px;letter-spacing:-.35px;padding:8px 12px;border-radius:9px}
 .gm .card .photoBtn{display:flex;justify-content:center;width:100%;align-items:center;min-height:115px}
@@ -235,8 +236,8 @@ body.gm-carrinho{padding-bottom:0}
 /* Edição do card na Lista: o formulário fica como está; a prévia usa o cartão do cliente. */
 .gm .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,212px),1fr));gap:9px;margin:12px 0}
 .gm .fields label{font-weight:700;font-size:14px}
-.gm .fields select,.gm .fields input:not([type=checkbox]){width:100%;min-width:0;border:1px solid #cad4de;background:white;border-radius:8px;padding:6px;font-size:16px}
-.gm .fields button{min-width:40px;background:#e2f6ef;color:#006847;border-radius:9px;font-weight:bold}
+.gm .fields select,.gm .fields input:not([type=checkbox]){width:100%;min-width:0;border:2px solid #94a3b8;background:white;border-radius:8px;padding:8px;font-size:16px;min-height:44px}
+.gm .fields button{min-width:44px;min-height:44px;background:#e2f6ef;color:#006847;border:2px solid #059669;border-radius:9px;font-weight:bold}
 .gm .rowgm{display:flex;align-items:center;justify-content:space-between;gap:6px}
 .gm .tabs{display:flex;gap:5px;margin:12px auto;flex-wrap:wrap}
 .gm .tabs .mode{flex:1;border:1px solid var(--line);background:white;border-radius:10px;min-height:40px;padding:8px 12px}

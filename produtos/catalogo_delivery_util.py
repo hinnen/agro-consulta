@@ -1249,6 +1249,7 @@ def _listar_itens_catalogo(*, incluir_ocultos_estoque: bool) -> list[dict]:
             "id": pid,
             "codigo": meta["codigo"],
             "nome": nome,
+            "titulo": (d.get("titulo") or "").strip(),
             "descricao": desc,
             "nutricao": (d.get("nutricao") or "").strip(),
             "preco": round(preco_f, 2),

@@ -65,9 +65,13 @@ function photo(p,full){
  return u?'<img class="customPhoto" alt="'+esc(marca(p.ficha)||p.nome||'')+'" src="'+esc(u)+'">':'<span class="customPhoto semFoto">Sem foto</span>';
 }
 function apararRaiz(root){root.querySelectorAll('img.customPhoto').forEach(apararFoto)}
+function variosTamanhos(p){
+ return (Array.isArray(p.embalagens)&&p.embalagens.length>1)||!!p.preco_desde;
+}
 function precoLista(p){
  if(p.preco_lista==null&&p.preco==null)return '—';
- return (p.preco_desde&&!p.por_kg?'<small>a partir de</small>':'')+money(cents(p.preco_lista??p.preco))+(p.por_kg?'<span class="suffix">/kg</span>':'');
+ const varios=variosTamanhos(p);
+ return (varios?'<small>a partir de</small>':'')+money(cents(p.preco_lista??p.preco))+(p.por_kg?'<span class="suffix">/kg</span>':'')+(varios&&p.por_kg?'<small class="depois">quilo e saco</small>':'');
 }
 function card(root,p,open){
  let v=p.ficha||{marca:p.marca,titulo:p.nome};

@@ -5,11 +5,40 @@ async function request(data){
  const res=await fetch(data?.tipo==='marca'?'/api/produtos/cadastro/faceta-nova/':api,data?{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':document.querySelector('[name=csrfmiddlewaretoken]').value},body:JSON.stringify(data)}:{});
  const j=await res.json(); if(!res.ok||!j.ok)throw Error(j.erro||'Falha no cadastro');return j;
 }
+function pedirTexto(titulo,valor){
+ return new Promise(resolve=>{
+  const box=document.createElement('div');
+  box.className='fixed inset-0 flex items-center justify-center p-4 bg-slate-900/50';
+  box.style.zIndex='120';
+  box.innerHTML='<div class="bg-white rounded-2xl border-2 border-emerald-200 shadow-xl max-w-lg w-full p-5"><h4 class="text-base font-black uppercase text-slate-800 mb-1">'+esc(titulo)+'</h4><p class="text-xs font-semibold text-slate-600 mb-3">Só use se não achar na lista.</p><label class="block mb-4"><span class="text-[11px] font-black uppercase text-slate-500 mb-1 block">Nome novo</span><input type="text" class="w-full min-h-[50px] px-3 rounded-lg border-2 border-slate-200 text-base font-bold" autocomplete="off"></label><p class="hidden text-sm font-bold text-red-700 mb-2" data-erro></p><div class="flex justify-end gap-2"><button type="button" class="min-h-[50px] px-4 rounded-xl text-sm font-black uppercase border-2 border-slate-200 text-slate-700" data-nao>Cancelar</button><button type="button" class="min-h-[50px] px-5 rounded-xl text-sm font-black uppercase bg-emerald-600 text-white border-2 border-emerald-700" data-sim>Continuar</button></div></div>';
+  document.body.append(box);
+  const inp=box.querySelector('input'); inp.value=valor||'';
+  const fecha=v=>{box.remove();resolve(v)};
+  box.querySelector('[data-nao]').onclick=()=>fecha('');
+  box.querySelector('[data-sim]').onclick=()=>{const t=inp.value.trim();if(t.length<2){const e=box.querySelector('[data-erro]');e.textContent='Informe o nome.';e.classList.remove('hidden');return}fecha(t)};
+  inp.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();box.querySelector('[data-sim]').click()}if(ev.key==='Escape')fecha('')});
+  setTimeout(()=>inp.focus(),30);
+ });
+}
 function pin(){
  return new Promise(resolve=>{
- const d=document.createElement('dialog');d.className='gm';d.style.cssText='padding:20px;margin:auto;border-radius:15px;max-width:94vw';
- d.innerHTML='<form method="dialog"><label>PIN do operador<input autofocus required type="password" maxlength="12" autocomplete="off" inputmode="numeric" style="display:block;border:1px solid #888;margin:12px 0"></label><button class="back" formnovalidate value="não">Cancelar</button> <button class="cta" value="sim">Confirmar</button></form>';
- document.body.append(d);d.onclose=()=>{resolve(d.returnValue==='sim'?d.querySelector('input').value:'');d.remove()};d.showModal();
+  const box=document.createElement('div');
+  box.className='fixed inset-0 flex items-center justify-center p-4 bg-slate-950/90';
+  box.style.zIndex='130';
+  const keys=['1','2','3','4','5','6','7','8','9','clear','0','ok'];
+  box.innerHTML='<div class="w-full max-w-sm rounded-2xl border border-slate-600/80 bg-slate-900 shadow-2xl overflow-hidden text-slate-100"><div class="px-5 pt-5 pb-2 text-center border-b border-slate-700/80"><p class="text-[10px] font-black uppercase tracking-[0.2em] text-emerald-400/90">SisVale</p><h2 class="mt-1 text-lg font-black text-white">PIN do operador</h2><p class="text-xs text-slate-400 mt-1 font-semibold">Digite seu PIN</p></div><div class="p-5 space-y-4"><input type="password" maxlength="12" inputmode="numeric" autocomplete="off" class="w-full text-center text-2xl font-black tracking-[0.4em] py-3 rounded-xl border-2 border-slate-600 bg-slate-800 text-white outline-none" placeholder="····"><div class="grid grid-cols-3 gap-2 select-none">'+keys.map(k=>'<button type="button" data-d="'+k+'" class="py-3.5 rounded-xl font-black '+(k==='ok'?'bg-emerald-600 border border-emerald-500 text-sm uppercase text-white':k==='clear'?'bg-slate-800 border border-slate-600 text-xs uppercase text-amber-400':'bg-slate-800 border border-slate-600 text-lg text-white')+'">'+(k==='clear'?'Limpar':k==='ok'?'OK':k)+'</button>').join('')+'</div><button type="button" class="w-full py-2 text-xs font-bold uppercase text-slate-400" data-nao>Cancelar</button></div></div>';
+  document.body.append(box);
+  const inp=box.querySelector('input');
+  const fecha=v=>{box.remove();resolve(v)};
+  box.querySelector('[data-nao]').onclick=()=>fecha('');
+  box.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{
+   const d=b.getAttribute('data-d');
+   if(d==='clear')inp.value='';
+   else if(d==='ok')fecha(inp.value.trim());
+   else if(inp.value.length<12)inp.value+=d;
+  });
+  inp.addEventListener('keydown',ev=>{if(ev.key==='Enter')fecha(inp.value.trim());if(ev.key==='Escape')fecha('')});
+  setTimeout(()=>inp.focus(),30);
  });
 }
 function fill(el,options,value){
@@ -41,19 +70,21 @@ function mount(item,opts,demo=false){
  form.innerHTML='<label><input type="checkbox" id="gm-enable" '+(item.ficha?.ativa!==false&&item.ficha?'checked':'')+'> Usar ficha separada neste cartão</label>'+
  (!item.ficha?'<div class="hint">Sugestão para revisar · '+esc([hint.marca,hint.linha,hint.sabor,hint.proteina?hint.proteina+'%':''].filter(Boolean).join(' · '))+' <button type="button" class="back" id="gm-suggest">Usar sugestão</button><small>Somente valores cadastrados serão selecionados. Confira antes de salvar.</small></div>':'')+
  '<div class="fields">'+keys.map(k=>'<label>'+({marca:'Marca',linha:'Linha',sabor:'Sabor principal',complementar:'Sabor secundário'})[k]+'<span class="rowgm"><select id="gm-'+k+'"></select><button type="button" aria-label="Cadastrar '+k+'" id="new-'+k+'">+</button></span></label>').join('')+
- '<label>Segmento<select id="gm-seg"><option value="">Selecione…</option>'+labels.map((t,i)=>'<option value="'+(i+1)+'">'+t+'</option>').join('')+'</select></label><label>Proteína (%)<input type="number" step="1" min="1" max="100" id="gm-prot"></label><label>Título manual (vazio usa as categorias)<input maxlength="200" id="gm-manual"></label></div><button type="button" id="gm-edit" class="back">Corrigir marca no cadastro e PDV</button>';
+ '<label>Segmento<select id="gm-seg"><option value="">Selecione…</option>'+labels.map((t,i)=>'<option value="'+(i+1)+'">'+t+'</option>').join('')+'</select></label><label>Proteína (%)<input type="number" step="1" min="1" max="100" id="gm-prot"></label><input type="hidden" id="gm-manual"></div><button type="button" id="gm-edit" class="back">Corrigir marca no cadastro e PDV</button>';
  pre.innerHTML='<div class="tabs"><button type="button" class="mode">Cartão da lista</button><button type="button" class="mode">Página do produto</button></div><div class="preview"></div>';
  const box=pre.querySelector('.preview');
  function data(){
    let prot=$('gm-prot');
-   return {revisao:f.revisao||0,marca:$('gm-marca').value,linha:$('gm-linha').value,sabor:$('gm-sabor').value,complementar:$('gm-complementar').value,segmento:+$('gm-seg').value,proteina:prot.value?Number(prot.value):null,titulo_manual:$('gm-manual').value.trim()};
+   const titulo=($('cfg-titulo')&&$('cfg-titulo').value.trim())||$('gm-manual').value.trim();
+   return {revisao:f.revisao||0,marca:$('gm-marca').value,linha:$('gm-linha').value,sabor:$('gm-sabor').value,complementar:$('gm-complementar').value,segmento:+$('gm-seg').value,proteina:prot.value?Number(prot.value):null,titulo_manual:titulo};
  }
  function draw(){
   let v=data(),enabled=$('gm-enable').checked;
-  if($('cfg-titulo'))$('cfg-titulo').closest('label').hidden=enabled;
+  if($('cfg-titulo'))$('cfg-titulo').closest('label').hidden=false;
   const nivel=id=>{let el=$(id);return +el?.value>0?el.selectedOptions[0]?.textContent:''};
-  v.titulo=v.titulo_manual||['cfg-sub','cfg-sub2','cfg-sub3','cfg-sub4'].map(nivel).filter(Boolean).join(' · ')||nivel('cfg-cat')||item.categoria;
-  $('gm-manual').placeholder=v.titulo||'Automático';
+  const tituloTela=($('cfg-titulo')&&$('cfg-titulo').value.trim())||v.titulo_manual;
+  v.titulo=tituloTela||['cfg-sub','cfg-sub2','cfg-sub3','cfg-sub4'].map(nivel).filter(Boolean).join(' · ')||nivel('cfg-cat')||item.categoria;
+  if($('cfg-titulo')&&!$('cfg-titulo').value)$('cfg-titulo').placeholder=v.titulo||'Vazio = nome das categorias';
   v.cor=opts.cores[v.segmento-1];
   let list=(item.tamanhos||[]).map(t=>{
    let id=String(t.id||t.produto_id),row=Array.from(document.querySelectorAll('#cfg-tams [data-tam-id]')).find(r=>r.dataset.tamId===id);
@@ -67,7 +98,7 @@ function mount(item,opts,demo=false){
   let img=$('cfg-foto-prev');
   let prices=list.map(x=>x.preco).filter(x=>x!=null);
   if(kg.length)prices=kg;
-  let p={nome:v.marca+' '+v.linha,imagem:img?img.getAttribute('src'):item.foto,descricao:$('cfg-desc')?.value,ficha:v,embalagens:list,preco_lista:prices.length?Math.min(...prices):null,por_kg:!!kg.length,preco_desde:!kg.length&&prices.length>1};
+  let p={nome:v.marca+' '+v.linha,imagem:img?img.getAttribute('src'):item.foto,descricao:$('cfg-desc')?.value,ficha:v,embalagens:list,preco_lista:prices.length?Math.min(...prices):null,por_kg:!!kg.length,preco_desde:list.length>1};
   pre.querySelectorAll('.mode:not(.detail *)').forEach((b,i)=>{b.setAttribute('aria-pressed',String(!!i===page));b.onclick=()=>{page=!!i;draw()}});
   if(page)detail(box,p,list[0].id,()=>{page=false;draw()},(e,r)=>alert('Simulação · '+GMV.money(r.total)));
   else card(box,p,()=>{page=true;draw()});
@@ -75,13 +106,14 @@ function mount(item,opts,demo=false){
  function apply(src){
    keys.forEach(k=>fill($('gm-'+k),valores(k),valores(k).find(v=>fold(v)===fold(src[k]||''))));
    $('gm-seg').value=src.segmento||'';$('gm-prot').value=src.proteina??'';$('gm-manual').value=src.titulo_manual||'';
+   if($('cfg-titulo')&&src.titulo_manual)$('cfg-titulo').value=src.titulo_manual;
    draw();
  }
  async function change(k){
   try{
    let tipo=k==='complementar'?'sabor':k,marca=$('gm-marca').value;
    if(k==='linha'&&!marca)throw Error('Selecione uma marca primeiro.');
-   let valor=prompt('Cadastrar '+tipo,hint[k]||'')?.trim();
+   let valor=await pedirTexto('Cadastrar '+tipo,hint[k]||'');
    if(!valor)return;
    if(demo){
     if(k==='linha')opts.linhas[marca]??=[];
@@ -129,16 +161,16 @@ async function palette(root){
   b.onclick=async()=>{try{
     let data={tipo};
     if(tipo==='corrigir'){
-      data.antes=prompt('Grafia exata de origem')?.trim();if(!data.antes)return;
-      data.valor=prompt('Grafia de destino. Se já existir, as marcas serão unificadas.')?.trim();if(!data.valor)return;
-    }else{data.lote=prompt('Identificador do lote')?.trim();if(!data.lote)return}
+      data.antes=await pedirTexto('Grafia exata de origem');if(!data.antes)return;
+      data.valor=await pedirTexto('Grafia de destino. Se já existir, as marcas serão unificadas.');if(!data.valor)return;
+    }else{data.lote=await pedirTexto('Identificador do lote');if(!data.lote)return}
     const r=await request(data);
     const fora=(r.fora&&r.fora.length)?'\nFicam de fora, porque a marca mudou no meio: '+r.fora.join(', ')+'.':'';
     if(!confirm('Alteração global '+r.antes+' → '+r.valor+'\nProdutos, sobrescritas, variações e grupos, respectivamente: '+r.contagens.join(', ')+'.'+fora+' O relatório histórico será reagrupado. Confirmar?'))return;
     data.token=r.token;data.pin=await pin();if(!data.pin)return;
     const res=await request(data);
     if(res.fora&&res.fora.length)alert('Desfeito. Ficaram de fora: '+res.fora.join(', ')+'.');
-    prompt('Concluído. Identificador do lote',res.lote);
+    await pedirTexto('Concluído. Identificador do lote',res.lote);
   }catch(e){alert(e.message)}};
  }
  root.querySelector('button').onclick=async()=>{try{const p=await pin();if(!p)return;await request({tipo:'cores',pin:p,cores:Array.from(root.querySelectorAll('input'),x=>x.value)});alert('Cores salvas.')}catch(e){alert(e.message)}};
@@ -155,16 +187,16 @@ async function marcas(root){
   b.onclick=async()=>{try{
     let data={tipo};
     if(tipo==='corrigir'){
-      data.antes=prompt('Grafia exata de origem')?.trim();if(!data.antes)return;
-      data.valor=prompt('Grafia de destino. Se já existir, as marcas serão unificadas.')?.trim();if(!data.valor)return;
-    }else{data.lote=prompt('Identificador do lote')?.trim();if(!data.lote)return}
+      data.antes=await pedirTexto('Grafia exata de origem');if(!data.antes)return;
+      data.valor=await pedirTexto('Grafia de destino. Se já existir, as marcas serão unificadas.');if(!data.valor)return;
+    }else{data.lote=await pedirTexto('Identificador do lote');if(!data.lote)return}
     const r=await request(data);
     const fora=(r.fora&&r.fora.length)?'\nFicam de fora, porque a marca mudou no meio: '+r.fora.join(', ')+'.':'';
     if(!confirm('Alteração global '+r.antes+' → '+r.valor+'\nProdutos, sobrescritas, variações e grupos, respectivamente: '+r.contagens.join(', ')+'.'+fora+' O relatório histórico será reagrupado. Confirmar?'))return;
     data.token=r.token;data.pin=await pin();if(!data.pin)return;
     const res=await request(data);
     if(res.fora&&res.fora.length)alert('Desfeito. Ficaram de fora: '+res.fora.join(', ')+'.');
-    prompt('Concluído. Identificador do lote',res.lote);
+    await pedirTexto('Concluído. Identificador do lote',res.lote);
   }catch(e){alert(e.message)}};
  }
 }

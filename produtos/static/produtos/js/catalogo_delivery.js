@@ -1181,9 +1181,10 @@
       rod.className = "mt-auto pt-2 flex items-end justify-between gap-2";
       var preco = document.createElement("p");
       preco.className = "text-primary font-black text-lg leading-none";
+      var variosPreco = Array.isArray(p.embalagens) && p.embalagens.length > 1;
       preco.textContent = p.esgotado
         ? "Esgotado"
-        : (p.preco_desde ? "a partir de " : "") + fmt(p.preco_lista != null ? p.preco_lista : p.preco) + (p.por_kg ? "/kg" : "");
+        : (variosPreco || p.preco_desde ? "a partir de " : "") + fmt(p.preco_lista != null ? p.preco_lista : p.preco) + (p.por_kg ? "/kg" : "") + (variosPreco && p.por_kg ? " · quilo e saco" : "");
       var btn = document.createElement("button");
       btn.type = "button";
       btn.className = "btn-add text-sm font-black px-3.5 py-2.5 rounded-xl min-h-[2.75rem]";
@@ -1472,7 +1473,9 @@
     });
     var btnClose = document.getElementById("btn-fechar-checkout");
     if (btnClose) btnClose.addEventListener("click", function () {
-      if (!form.hidden) mostrarLocalizacao();
+      var passoPed = document.getElementById("checkout-passo-pedido");
+      if (passoPed && !passoPed.hidden) etapa("entrega");
+      else if (!form.hidden) mostrarLocalizacao();
       else if (!campo("geo").hidden) mostrarBusca();
       else fecharCheckout();
     });
@@ -1516,15 +1519,45 @@
     }
 
     function setCheckoutErro(msg) {
-      var el = document.getElementById("checkout-erro");
-      if (!el) return;
-      if (!msg) {
-        el.classList.add("hidden");
-        el.textContent = "";
+      ["checkout-erro", "checkout-erro-endereco"].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (!el) return;
+        if (!msg) {
+          el.classList.add("hidden");
+          el.textContent = "";
+          return;
+        }
+        el.textContent = msg;
+        el.classList.remove("hidden");
+      });
+    }
+
+    function enderecoPronto() {
+      if (!val("checkout-nome")) return "Informe o nome.";
+      if (!val("checkout-bairro")) return "Selecione um bairro ou localidade de Jacupiranga.";
+      if (!localizacaoToken && !(val("checkout-logradouro") && val("checkout-numero"))) {
+        return "Informe a rua, estrada ou sítio e o número, ou use a localização.";
+      }
+      return "";
+    }
+
+    function seguirParaPedido() {
+      setCheckoutErro("");
+      if (btnGeo && btnGeo.disabled) {
+        setCheckoutErro("Aguarde o GPS ou escolha continuar sem localização.");
         return;
       }
-      el.textContent = msg;
-      el.classList.remove("hidden");
+      var falta = enderecoPronto();
+      if (falta) {
+        setCheckoutErro(falta);
+        return;
+      }
+      var resumo = document.getElementById("checkout-resumo-entrega");
+      if (resumo) {
+        resumo.textContent = [val("checkout-nome"), val("checkout-logradouro") + (val("checkout-numero") ? ", " + val("checkout-numero") : ""),
+          val("checkout-complemento"), val("checkout-bairro")].filter(Boolean).join(" · ");
+      }
+      etapa("pedido");
     }
 
     function setEnderecoModo(geo) {
@@ -1693,10 +1726,14 @@
     function etapa(nome) {
       campo("busca").hidden = nome !== "busca";
       campo("geo").hidden = nome !== "geo";
-      form.hidden = nome !== "entrega";
+      form.hidden = nome !== "entrega" && nome !== "pedido";
+      var passoEnd = document.getElementById("checkout-passo-endereco");
+      var passoPed = document.getElementById("checkout-passo-pedido");
+      if (passoEnd) passoEnd.hidden = nome !== "entrega";
+      if (passoPed) passoPed.hidden = nome !== "pedido";
       var titulo = campo("titulo");
       titulo.textContent = {busca: "Finalizar pedido", geo: "Você está no local da entrega?",
-        entrega: "Endereço de entrega"}[nome];
+        entrega: "Nome e endereço", pedido: "Pedido e pagamento"}[nome];
       titulo.parentElement.scrollTop = 0;
       if (nome === "busca") campo("telefone").focus();
       else titulo.focus({preventScroll:true});
@@ -1878,9 +1915,16 @@
 
     var form = document.getElementById("form-pedido");
     if (form) {
+      var btnSeguirPedido = document.getElementById("btn-seguir-pedido");
+      if (btnSeguirPedido) btnSeguirPedido.addEventListener("click", seguirParaPedido);
       form.addEventListener("submit", function (ev) {
         ev.preventDefault();
         setCheckoutErro("");
+        var passoPed = document.getElementById("checkout-passo-pedido");
+        if (passoPed && passoPed.hidden) {
+          seguirParaPedido();
+          return;
+        }
         if (btnGeo && btnGeo.disabled) {
           setCheckoutErro("Aguarde o GPS ou escolha continuar sem localização.");
           return;
@@ -1889,12 +1933,14 @@
           setCheckoutErro("Carrinho vazio.");
           return;
         }
-        if (!val("checkout-bairro")) {
-          setCheckoutErro("Selecione um bairro ou localidade de Jacupiranga.");
+        var faltaEnd = enderecoPronto();
+        if (faltaEnd) {
+          setCheckoutErro(faltaEnd);
+          etapa("entrega");
           return;
         }
-        if (!localizacaoToken && !(val("checkout-logradouro") && val("checkout-numero"))) {
-          setCheckoutErro("Informe a rua, estrada ou sítio e o número, ou use a localização.");
+        if (!val("checkout-forma")) {
+          setCheckoutErro("Escolha a forma de pagamento.");
           return;
         }
         var trocoEl = document.getElementById("checkout-troco");

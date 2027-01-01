@@ -164,18 +164,19 @@ def aplicar(itens):
         disponiveis=[e for e in x['embalagens'] if not e.get('esgotado') and (e.get('preco') or 0)>0]
         soltos=[e for e in disponiveis if e['granel']]
         x['por_kg']=bool(soltos)
-        x['preco_desde']=not soltos and len(disponiveis)>1
+        x['preco_desde']=len(disponiveis)>1
         if disponiveis:
             x['preco_lista']=min(e['preco'] for e in (soltos or disponiveis))
         f=fs.get(str(x['id']))
         niveis=[x.get(k+'_nome') for k in ('subcategoria','subcategoria2','subcategoria3','subcategoria4')]
         titulo_auto=' · '.join(filter(None,niveis)) or x.get('categoria_nome') or x['nome']
+        titulo_card=(x.get('titulo') or '').strip()
         if not f:
             # Só desenho. Não grava ficha. Sabor e proteína vazios o cartão esconde.
             x['ficha']=dict(marca=x.get('marca') or '',linha='',sabor='',complementar='',
-                            segmento=None,cor=CORES[0],proteina=None,titulo=titulo_auto)
+                            segmento=None,cor=CORES[0],proteina=None,titulo=titulo_card or titulo_auto)
             continue
-        titulo=f.titulo_manual or titulo_auto
+        titulo=f.titulo_manual or titulo_card or titulo_auto
         x['ficha']=dict(marca=x['marca'],linha=f.linha,sabor=f.sabor,complementar=f.complementar,
                         segmento=f.segmento,cor=paleta[f.segmento-1],proteina=f.proteina,titulo=titulo)
         x['nome']=' | '.join(filter(None,[' '.join(filter(None,[x['marca'],f.linha])),titulo,f.sabor,f.complementar]))

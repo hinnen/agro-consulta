@@ -13,7 +13,8 @@ Leitura curta do dia. Detalhe: `AGENTS.md` · mapa: `banana-roteiro.md` · abert
 
 Ver o índice no topo do CHECKPOINT (`banana.md`). Só o que está **só no teste**, **pronto** ou **pendência**. Item fechado sai no mesmo dia.
 
-- Catálogo (telefone, entrega, cartão, fonte Selawik, caixa da foto): **só no teste**. Sem corte válido para a loja. O corte `45e5dd92` ficou velho.
+- Catálogo (telefone, entrega, cartão, fonte Selawik, caixa da foto, preço com vários tamanhos, Zap, pedido em passos, Lista do Delivery): **só no teste**. Sem corte válido para a loja. O corte `45e5dd92` ficou velho.
+- GPS do catálogo: ensaio em HTTP pode não liberar a localização do celular. Não foi testado no aparelho.
 
 ## Regras duras
 
