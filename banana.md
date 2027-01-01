@@ -1,6 +1,6 @@
 ﻿# BANANA â€” GM Agro / loja Jacupiranga (anexe com `@banana`)
 
-**Loja principal GM Agro** â€” teste Render, produÃ§Ã£o, pacotes, operaÃ§Ã£o diÃ¡ria. O **produto SisVale** no geral estÃ¡ em **`SISTVALE.md`**; a instÃ¢ncia **delivery em branco** estÃ¡ em **`FOOD.md`**.
+**Loja principal GM Agro** — prova no PC local, produção, pacotes, operação diária. O **produto SisVale** no geral estÃ¡ em **`SISTVALE.md`**; a instÃ¢ncia **delivery em branco** estÃ¡ em **`FOOD.md`**.
 
 **Este Ã© o anexo de contexto da loja GM.** Leitura guiada: **`banana-roteiro.md`** (fluxograma â€” ler **antes** deste arquivo). O AGENTS.md guarda regras e preferencias. r em `.cursor/rules/agro-consulta.mdc` (**Â§0 = roteiro + trechos necessÃ¡rios**, nÃ£o o banana inteiro salvo exceÃ§Ãµes no roteiro Â§5).
 
@@ -15,7 +15,7 @@
 | DecisÃ£o permanente no changelog       | *"atualize o AGENTS"* (raro; sÃ³ quando vocÃª pedir)    |
 
 
-**Assistente:** **1ª ação** = ler **`banana-roteiro.md` por trecho** (status recente, §0, §1, módulo e §3; não o diário antigo) e seguir o fluxograma (trechos do `banana.md`, não o arquivo todo — ver roteiro §5). CHECKPOINT só pelos blocos da busca. Registrar alterações no `banana.md` quando necessário **sem pedir**. WIP e checkpoint no CHECKPOINT. Modo econômico: rule `.cursor/rules/modo-economico.mdc`.
+**Assistente:** **1ª ação** = ler **`CARTAO.md`** e **`banana-roteiro.md`** (status atual + §0 a §6). CHECKPOINT: índice do aberto + grep estreito. Mesma sessão: não reler o que já leu se o arquivo não mudou. Registrar no `banana.md` quando necessário **sem pedir**. Chat longo: cartão + grep; banana inteiro não é degrau. Modo econômico: `.cursor/rules/modo-economico.mdc`.
 
 **ProduÃ§Ã£o (regra dura â€” 2026-06-22, senha 2026-06-24):** **Nunca** `git push origin producao`, merge `teste`â†’`producao`, cherry-pick na loja ou deploy Render de produÃ§Ã£o **sem as duas coisas abaixo na mesma mensagem do Renan:**
 
@@ -26,7 +26,7 @@
 
 **Ordem:** ao **fechar entrega** → commit na branch `teste` + **`git push origin teste`** (backup GitHub, **sem** pedir autorização) → Renan valida no **PC local** (`docs/TESTE-LOCAL.md`) → **só então** produção, se ele pedir com frase + senha. Corrigir bug ≠ autorização para loja. Loja operando = **zero** push produção por iniciativa do assistente.
 
-**Produção — chat canônico (2026-06-22, Renan):** Push na loja (**SistVale** / branch `producao`) **só neste chat** daqui pra frente. Renan pode ter subido produção em **outro chat** ou **post** — o `banana.md` e o CHECKPOINT são a **fonte da verdade**; ao abrir este chat, o assistente **relê o CHECKPOINT** e **pergunta** se algo mudou antes de cherry-pick. **Não** assumir que «último commit deste chat» = produção.
+**Produção — chat canônico (2026-06-22, Renan):** Push na loja (**SistVale** / branch `producao`) **só neste chat** daqui pra frente. Renan pode ter subido produção em **outro chat** ou **post** — o `banana.md` e o CHECKPOINT são a **fonte da verdade**. Ao abrir o chat, ler o **cartão** e o **índice do aberto**; grep estreito se for mexer em loja. **Não** reler o CHECKPOINT inteiro. **Não** assumir que «último commit deste chat» = produção.
 
 **Teste / backup GitHub (regra — 2026-07-30, Renan · substitui 22/07 «não push sozinho»):**  
 **Validação** = **local no PC** (`runserver` + Chrome `http://127.0.0.1:8000`). Ver **`docs/TESTE-LOCAL.md`**.  
@@ -127,27 +127,19 @@ Detalhes: `docs/DEPLOY-AMBIENTES.md`.
 
 ## 3. Deploy e Git
 
-**Renan â€” duas vertentes no Render (dois Â«sitesÂ»):**
+**Padrão atual (prova e loja).** Texto velho que mandava validar no Render teste **não vale**.
 
+| Como o Renan fala | Onde | Papel |
+| ----------------- | ---- | ----- |
+| **Prova / teste** | PC local, Chrome `http://127.0.0.1:8000` | Onde valida antes da loja (`docs/TESTE-LOCAL.md`) |
+| **Branch `teste`** | GitHub | Backup ao fechar entrega. Push livre. Não é a prova. |
+| **Produção / loja / SistVale** | branch `producao` · Render SistVale | Loja. Só frase + senha na mesma mensagem |
 
-| Como o Renan fala                 | Branch Git | Projeto Render (Dashboard) | Papel                                |
-| --------------------------------- | ---------- | -------------------------- | ------------------------------------ |
-| **Teste / staging / homologaÃ§Ã£o** | `teste`    | **teste**                  | Onde **sempre** valida antes da loja |
-| **ProduÃ§Ã£o / loja / SistVale**    | `producao` | **SistVale**               | Loja de verdade                      |
-
-
-**NÃ£o testa local** â€” o ambiente de prova Ã© o Render **teste**. Deploy do `teste` Ã© **automÃ¡tico** no Render apÃ³s push.
-
-
-| Ambiente (como falar) | Branch Git | Render (serviÃ§o)                               |
-| --------------------- | ---------- | ---------------------------------------------- |
-| **Teste / staging**   | `teste`    | projeto **teste** (ex.: agro-consulta-staging) |
-| **ProduÃ§Ã£o / loja**   | `producao` | projeto **SistVale** (Sistvale - ProduÃ§Ã£o)     |
-
-
-- `**main` / `principal` nÃ£o entram no deploy.**
-- **Assistente:** push `**teste` livre** (Renan testa no site teste). Merge/push `**producao` sÃ³** quando Renan autorizar.
-- ApÃ³s merge produÃ§Ã£o: `python manage.py migrate` no ambiente (Render faz no deploy).
+- Render de teste / staging **não** libera a loja.
+- `main` / `principal` **não** entram no deploy.
+- Assistente: push `teste` ao fechar entrega, sem pedir. `producao` só com frase + senha, **depois** da prova no PC.
+- Preparar corte ≠ loja. Os três passos não se misturam (`AGENTS.md`).
+- Após envio à loja: o Render faz o deploy; conferir `/healthz` e a versão. Sem inventar outro caminho.
 
 ### 3.2 Pausa antes do deploy loja (Renan 30/06)
 
@@ -274,7 +266,7 @@ Detalhes: `docs/DEPLOY-AMBIENTES.md`.
 
 **O que a pausa NÃƒO cobre (v1):** CP Â· caixa Â· site inteiro offline Â· legado `/consulta/` (incluir depois se precisar).
 
-**Estimativa:** 1 patch FL-038 (Postgres + cron ON/OFF + 3 rotas PDV + banner + F9) + 1 script deploy automÃ¡tico Â· testar no staging.
+**Estimativa:** 1 patch FL-038 (Postgres + cron ON/OFF + 3 rotas PDV + banner + F9) + 1 script deploy automático · prova no PC local.
 
 **Fluxo manual legado (sÃ³ env â€” descartado para toggle):** ~~Render env true/false~~ â€” gera restart duplo; manter env sÃ³ para **mensagem** opcional.
 
@@ -1761,6 +1753,35 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 | 1 | **AJUSTE-QTD-BIP** | 🟢 Pronto | **NÃO** | alterar **6→5** depois soma **7** · −10/+10 só no item da vez |
 
 ## CHECKPOINT DE ATUALIZAÇÃO
+
+### Índice do aberto (01/01/2027)
+
+Só o que está aberto agora. Item que fechou sai no mesmo dia. Detalhe no bloco citado. Loja: **v27.26.344**.
+
+| Estado | Item |
+| ------ | ---- |
+| 🟢 pronto | Catálogo telefone e entrega (`CATALOGO-TEL-BUSCA`) — corte `45e5dd92`. Ainda não é loja. |
+| 🟡 só no teste | 31/12 cartão, fonte Selawik e foto do cartão (não entram no corte `45e5dd92`) |
+| 🟡 só no teste | 29/12 Delivery: vende sem estoque; marca com PIN; visual aprovado; ficha/granel/nutrição |
+| 🟡 só no teste | 29/12 PDV palavra-chave e gm37; trava do banco da loja |
+| 🟡 só no teste | Conferir no bloco: inativo fora das telas; Lista sem abrir a foto — parte já foi no ar em cortes seguintes |
+| 🟠 pendência | Junção de saldo das 18 chaves **não rodada na loja** |
+| 🟠 pendência | Compra por valor do Delivery continua desligada |
+| 🟠 pendência | Vitrine ainda lê o JSON com a foto |
+| 🟡 só no teste | 01/01 leitura enxuta: roteiro, cartão, índice, rules (esta entrega) |
+
+### 🟡 SÓ NO TESTE — **01/01** · leitura enxuta (roteiro, cartão, rules)
+
+Renan aprovou gravar a seção 6 do plano de trabalho econômico. Sem código de produto, sem banco, sem loja.
+
+- `banana-roteiro.md`: leitura obrigatória = status + §0 a §6. Diário e checklists antigos foram para `docs/banana-roteiro-historico.md`.
+- Índice curto do aberto no topo deste CHECKPOINT.
+- `CARTAO.md`: status, aberto, regras duras.
+- Rules e `AGENTS.md`: uma cópia das regras duras; prova = PC local; não reler o que a sessão já leu.
+- Topo do banana: saiu a ordem de reler o CHECKPOINT.
+- Banana inteiro deixou de ser degrau de chat resumido.
+- `banana.md` §3 e `docs/DEPLOY-AMBIENTES.md` alinhados à prova no PC e à loja só com frase + senha.
+
 
 ### 🟢 PRONTO PARA ENVIO — **31/12** · Catálogo telefone e entrega (`CATALOGO-TEL-BUSCA`)
 
