@@ -1760,7 +1760,7 @@ Só o que está aberto agora. Item que fechou sai no mesmo dia. Detalhe no bloco
 
 | Estado | Item |
 | ------ | ---- |
-| 🟡 só no teste | Catálogo telefone e entrega, cartão, fonte Selawik, caixa da foto, preço com vários tamanhos, Zap, pedido em passos e Lista do Delivery. Sem corte válido para a loja (`45e5dd92` ficou velho). GPS em HTTP não foi testado no celular. |
+| 🟢 pronto para produção | Catálogo telefone, entrega, cartão, fonte, foto, preço ao lado, Essencial, fotos extras e Lista do Delivery. Corte `96eb9b8b` sobre a loja `41882c14`. Ainda não enviado. GPS em HTTP não foi testado no celular. |
 | 🟡 só no teste | 29/12 Delivery: vende sem estoque; marca com PIN; visual aprovado; ficha/granel/nutrição |
 | 🟡 só no teste | 29/12 PDV palavra-chave e gm37; trava do banco da loja |
 | 🟡 só no teste | Conferir no bloco: inativo fora das telas; Lista sem abrir a foto — parte já foi no ar em cortes seguintes |
@@ -1769,13 +1769,25 @@ Só o que está aberto agora. Item que fechou sai no mesmo dia. Detalhe no bloco
 | 🟠 pendência | Vitrine ainda lê o JSON com a foto |
 | 🟡 só no teste | 01/01 leitura enxuta: roteiro, cartão, índice, rules (esta entrega) |
 
+### 🟢 PRONTO PARA PRODUÇÃO — **01/01** · Catálogo (`96eb9b8b`)
+
+Renan pediu o corte isolado. **Não enviado.** Loja continua **v27.26.344** (`41882c14`). Sem frase e senha, sem push em `producao`.
+
+- Corte `96eb9b8b786f02a4f3c84794257ed56a865706db` · pai `41882c148ca12c5540ccda58affe35e4b82bcbd4` · árvore `3c8bd0954f21778786580a19ac3ef018a982d43d` · VERSION **27.26.345**. Volta `41882c14`. Kit `internal/corte-loja-0101-catalogo/`. Sem merge da `teste`.
+- Entra: telefone, entrega, ruas, cartão, fonte Selawik, foto, preço «a partir de» com «quilo e saco» ao lado, selo da proteína na cor da categoria, Essencial no cartão, pedido em passos, Lista do Delivery, colar foto, fotos extras, ficha. Migrações **0172** e **0173**. Não rodadas na loja.
+- Fora: Zap, busca do PDV, o resto da `teste`.
+- Conferido no banco local: salvar título, categoria, foto principal, foto extra, ficha e manter a extra. Testes da ficha, Lista, conferência e vitrine: 53/53 no `teste`.
+- Não visto: tela do ensaio no Chrome, GPS no celular, loja.
+
 ### 🟡 SÓ NO TESTE — **01/01** · Catálogo e Lista do Delivery (retorno do ensaio)
 
 Renan autorizou os ajustes no `teste`. Commit `220eb81f` · **v27.26.395**. Sem loja. Sem corte novo. Catálogo continua só no teste.
 
 | Item | O quê |
 | ---- | ----- |
-| Preço do cartão | Com mais de um tamanho, o cartão mostra «a partir de». Se também vende no quilo, mostra «quilo e saco». O valor de cada tamanho continua em Ver tamanhos. |
+| Preço do cartão | Com mais de um tamanho, «a partir de» e o preço. «Quilo e saco» fica ao lado do preço. O valor de cada tamanho continua em Ver tamanhos. |
+| Selo e Essencial | A cor do selo de proteína segue a categoria. No cartão do cliente, Standard aparece como Essencial. No cadastro o nome interno continua Standard. |
+| Fotos da Lista | Na edição, cola foto com Ctrl+V e aceita fotos seguintes, além da principal. |
 | Zap | O botão verde continua no código e aponta para o WhatsApp da Gestão. Só aparece se o número estiver preenchido. |
 | Pedido | Telefone e local continuam. Depois: nome e endereço; em seguida produtos, pagamento, observação e enviar. |
 | GPS | Não foi testado no celular. Ensaio em HTTP pode não liberar a localização. |
