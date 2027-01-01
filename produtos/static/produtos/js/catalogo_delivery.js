@@ -46,6 +46,51 @@
       });
     });
     var carrinho = {};
+    var medidas = Object.create(null), dadosGM = Object.create(null);
+    function registrarGM(p) {
+      if(!p||!p.embalagens||(!p.ficha&&!p.embalagens.some(e=>e.granel)))return;
+      p.embalagens.forEach(function(e){
+        dadosGM[e.id]={nome:p.nome+" · "+(e.granel?"A granel":e.rotulo||e.peso_texto||e.nome), preco:e.preco, peso_texto:e.rotulo||e.peso_texto, pai:p.id, esgotado:e.esgotado};
+      });
+    }
+    catalogo.forEach(registrarGM);
+    function itemGM(k){return dadosGM[k]||byId[k]}
+    function subtotalGM(k){
+      return medidas[k]?medidas[k].total/100:Number(itemGM(k).preco||0)*carrinho[k];
+    }
+    function detalheGM(p,initial){
+      var dialog=document.getElementById('modal-racao');
+      var area=document.getElementById('gm-detalhe');
+      if(!area){
+        area=document.createElement('div');area.id='gm-detalhe';area.style.width='100%';dialog.append(area);
+      }
+      Array.from(dialog.children).forEach(function(n){if(n!==area)n.style.display='none'});
+      area.hidden=false;dialog.classList.add('gm-aberto');document.body.classList.add('gm-ficha');dialog.setAttribute('aria-label',p.nome);dialog.removeAttribute('aria-labelledby');
+      GMV.detail(area,p,initial,fecharPainel,function(e,r){
+        var k=String(e.id);
+        if(r.modo){
+          if(carrinho[k]&&!confirm('Substituir a quantidade a granel deste produto no carrinho?'))return;
+          medidas[k]=r;
+          carrinho[k]=1;
+        }else{
+          if((carrinho[k]||0)+r.qtd>99){alert('Limite de 99 unidades por produto.');return}
+          carrinho[k]=(carrinho[k]||0)+r.qtd;
+        }
+        eventoCatalogo('adicao');salvarCarrinho();renderBarra();fecharPainel();
+      });
+      scrollAntesPainel=window.scrollY||0;
+      abrirDialogo(dialog);dialog.scrollTop=0;eventoCatalogo('produto');
+    }
+    function restaurarGM(){
+      var area=document.getElementById('gm-detalhe');
+      if(!area)return;
+      var dialog=area.parentElement;
+      area.hidden=true;area.textContent='';area.classList.remove('gm','screen');
+      var dlg=document.getElementById('modal-racao');if(dlg)dlg.classList.remove('gm-aberto');
+      document.body.classList.remove('gm-ficha');
+      Array.from(dialog.children).forEach(function(n){if(n!==area)n.style.removeProperty('display')});
+      dialog.removeAttribute('aria-label');dialog.setAttribute('aria-labelledby','racao-nome');
+    }
     var CARRINHO_KEY = "catalogo_carrinho_v1";
     var chavePedido = "";
     var checkoutContado = false;
@@ -92,8 +137,15 @@
         }
         chavePedido = typeof data.chavePedido === "string" ? data.chavePedido : "";
         checkoutContado = data.checkoutContado === true;
+        (data.cardsGM||[]).forEach(function(p){if(!byId[p.id])lembrarProduto(p)});
         Object.keys(data.itens).forEach(function (k) {
           var q = parseInt(data.itens[k], 10);
+          var m=(data.medidas||{})[k];
+          if(m){
+            var ver=GMV.calc(m.modo,m.entrada,m.preco_centavos);
+            if(!ver||!ver.gramas||!itemGM(k))return;
+            medidas[k]=ver;
+          }
           if (k && q > 0 && q <= 99) carrinho[String(k)] = q;
         });
       } catch (e) {}
@@ -117,6 +169,8 @@
             v: 1,
             exp: Date.now() + 6 * 60 * 60 * 1000,
             itens: carrinho,
+            medidas: medidas,
+            cardsGM: catalogo.filter(p=>p.embalagens&&p.embalagens.some(e=>carrinho[e.id])).map(p=>({...p,imagem:'',imagem_full:'',descricao:'',nutricao:''})),
             chavePedido: chavePedido,
             checkoutContado: checkoutContado,
           })
@@ -125,6 +179,7 @@
     }
 
     function limparCarrinhoSalvo() {
+      medidas=Object.create(null);
       carrinho = {};
       chavePedido = "";
       checkoutContado = false;
@@ -217,7 +272,7 @@
       var t = 0;
       Object.keys(carrinho).forEach(function (k) {
         var p = byId[k];
-        if (p) t += Number(p.preco || 0) * carrinho[k];
+        if (itemGM(k)) t += subtotalGM(k);
       });
       return t;
     }
@@ -266,11 +321,10 @@
         var q = carrinho[k];
         html +=
           '<div class="flex justify-between gap-2"><span class="font-semibold">' +
-          q +
-          "× " +
-          (p.nome || "") +
+          (medidas[k]?(medidas[k].modo==='brl'?'≈ ':'')+GMV.kg(medidas[k].gramas)+' · ':q+'× ')+
+          textoHtml(itemGM(k).nome || "") +
           '</span><span class="font-black text-emerald-700">' +
-          fmt(Number(p.preco || 0) * q) +
+          fmt(subtotalGM(k)) +
           "</span></div>";
       });
       box.innerHTML = html || '<p class="text-slate-500">Carrinho vazio</p>';
@@ -281,17 +335,8 @@
       var m = document.getElementById("modal-checkout");
       if (!m) return;
       renderCheckoutItens();
-      try {
-        var tel = document.getElementById("checkout-telefone");
-        if (tel) {
-          var salvo = localStorage.getItem("catalogo_checkout_wa_v1") || "";
-          if (!digitsTel(tel.value) && salvo.length >= 10) {
-            tel.value = salvo;
-            tel.dispatchEvent(new Event("input", { bubbles: true }));
-          }
-        }
-      } catch (e) {}
-      abrirDialogo(m, "checkout-telefone");
+      iniciarIdentificacao();
+      abrirDialogo(m, campo("busca").hidden ? "checkout-titulo" : "checkout-telefone");
       if (!checkoutContado) {
         checkoutContado = true;
         salvarCarrinho();
@@ -300,6 +345,7 @@
     }
 
     function fecharCheckout() {
+      cancelarBuscaGeo();
       fecharDialogo(document.getElementById("modal-checkout"));
     }
 
@@ -307,7 +353,7 @@
       id = String(id || "");
       q = Math.min(parseInt(q, 10) || 0, 99);
       if (q > (carrinho[id] || 0)) eventoCatalogo("adicao");
-      if (q <= 0) delete carrinho[id];
+      if (q <= 0) {delete medidas[id];delete carrinho[id];}
       else carrinho[id] = q;
       salvarCarrinho();
       renderBarra();
@@ -315,15 +361,29 @@
       renderCheckoutItens();
     }
 
+    function paiCarrinho(k) {
+      var item = itemGM(k);
+      return (item && item.pai && byId[item.pai]) || byId[k] || null;
+    }
+    function embalagemCarrinho(pai, k) {
+      var lista = (pai && pai.embalagens) || [];
+      for (var i = 0; i < lista.length; i++) if (String(lista[i].id) === String(k)) return lista[i];
+      return itemGM(k);
+    }
     function renderCarrinho() {
       var box = document.getElementById("carrinho-itens");
       var tot = document.getElementById("carrinho-resumo-total");
       if (!box) return;
       var html = "";
       Object.keys(carrinho).forEach(function (k) {
-        var p = byId[k];
-        if (!p) return;
+        var pai = paiCarrinho(k);
+        if (!pai && !byId[k]) return;
         var q = carrinho[k];
+        if (pai && (pai.ficha || (pai.embalagens || []).some(function (e) { return e.granel; }))) {
+          html += GMV.cartItem(pai, embalagemCarrinho(pai, k), q, medidas[k] || null).replace('data-edit', 'data-edit data-k="' + textoHtml(k) + '"').replace('data-remove', 'data-remove data-k="' + textoHtml(k) + '"');
+          return;
+        }
+        var p = itemGM(k) || byId[k];
         html +=
           '<div class="flex items-center justify-between gap-2 border-b pb-2">' +
           '<div class="min-w-0"><p class="font-bold leading-snug">' + textoHtml(p.nome) + '</p>' +
@@ -334,8 +394,23 @@
           '<button type="button" class="qtd-mais min-h-[2.75rem] min-w-[2.75rem] rounded-xl border-2 font-black" data-id="' + k + '">+</button>' +
           "</div></div>";
       });
-      box.innerHTML = html || '<p class="text-slate-500">Carrinho vazio</p>';
-      if (tot) tot.textContent = fmt(totalValor());
+      box.innerHTML = (html || '<div class="box">Seu carrinho está vazio.</div>') + '<button type="button" id="btn-continuar-comprando" class="outline">Continuar comprando</button>';
+      var btnContinua = document.getElementById("btn-continuar-comprando");
+      if (btnContinua) btnContinua.onclick = fecharCarrinho;
+      if (tot) tot.textContent = GMV.money(Math.round(totalValor() * 100));
+      if (GMV.apararRaiz) GMV.apararRaiz(box);
+      var segue = document.getElementById("btn-seguir-checkout");
+      if (segue) segue.disabled = !Object.keys(carrinho).length;
+      box.querySelectorAll("[data-remove]").forEach(function (b) {
+        b.onclick = function () { setQtd(b.dataset.k, 0); };
+      });
+      box.querySelectorAll("[data-edit]").forEach(function (b) {
+        b.onclick = function () {
+          var k = b.dataset.k;
+          fecharCarrinho();
+          detalheGM(paiCarrinho(k), k);
+        };
+      });
       box.querySelectorAll(".qtd-menos").forEach(function (b) {
         b.addEventListener("click", function () {
           var id = b.getAttribute("data-id");
@@ -352,11 +427,17 @@
 
     function abrirCarrinho() {
       renderCarrinho();
-      abrirDialogo(document.getElementById("modal-carrinho"), "btn-seguir-checkout");
+      var modal = document.getElementById("modal-carrinho");
+      if (modal) modal.classList.add("gm-aberto");
+      document.body.classList.add("gm-carrinho");
+      abrirDialogo(modal, "btn-seguir-checkout");
     }
 
     function fecharCarrinho() {
-      fecharDialogo(document.getElementById("modal-carrinho"));
+      var modal = document.getElementById("modal-carrinho");
+      if (modal) modal.classList.remove("gm-aberto");
+      document.body.classList.remove("gm-carrinho");
+      fecharDialogo(modal);
     }
 
     var painelSku = "";
@@ -514,6 +595,8 @@
     }
 
     function abrirPainel(id) {
+      if(byId[id] && (byId[id].ficha || byId[id].embalagens?.some(e=>e.granel)))return detalheGM(byId[id],escolherSkuPainel(byId[id].embalagens,id));
+      restaurarGM();
       var p = byId[String(id)];
       if (!p) return;
       var embs = Array.isArray(p.embalagens) && p.embalagens.length ? p.embalagens : [{ id: p.id, peso_texto: p.peso_texto, nome: p.nome }];
@@ -525,6 +608,7 @@
     }
 
     function fecharPainel() {
+      restaurarGM();
       fecharDialogo(document.getElementById("modal-racao"));
       window.scrollTo(0, scrollAntesPainel || 0);
     }
@@ -628,6 +712,12 @@
       m.classList.add("flex");
     }
 
+    document.querySelectorAll("#home-categorias .produto-linha").forEach(function (el) {
+      var id = String(el.getAttribute("data-id") || "");
+      var p = byId[id];
+      if (!p || !p.ficha) return;
+      el.replaceWith(montarCard(p));
+    });
     document.querySelectorAll(".produto-linha").forEach(ligarCard);
     var btnVerMais = document.getElementById("btn-ver-mais");
     if (btnVerMais) btnVerMais.addEventListener("click", function () { aplicarFiltros(true); });
@@ -733,6 +823,24 @@
       if (viewSubs) viewSubs.classList.add("hidden");
       if (viewPesos) viewPesos.classList.add("hidden");
       if (viewProd) viewProd.classList.add("hidden");
+      document.body.classList.remove("gm-lista");
+      devolverBusca();
+    }
+
+    var buscaCasa = null;
+    function porBuscaNaLista() {
+      var buscaEl = document.getElementById("busca-catalogo");
+      var lista = viewProd && viewProd.querySelector(".list");
+      if (!buscaEl || !lista) return;
+      if (!buscaCasa) buscaCasa = buscaEl.parentElement;
+      if (buscaEl.parentElement !== lista) lista.insertBefore(buscaEl, lista.firstChild);
+      buscaEl.classList.add("search");
+    }
+    function devolverBusca() {
+      var buscaEl = document.getElementById("busca-catalogo");
+      if (!buscaEl || !buscaCasa) return;
+      if (buscaEl.parentElement !== buscaCasa) buscaCasa.appendChild(buscaEl);
+      buscaEl.classList.remove("search");
     }
 
     function mostrarHome() {
@@ -850,6 +958,8 @@
       apresentacao = "";
       esconderTodasViews();
       if (viewProd) viewProd.classList.remove("hidden");
+      document.body.classList.add("gm-lista");
+      porBuscaNaLista();
       if (tituloCat) tituloCat.textContent = titulo || "Rações";
       var filtro = document.getElementById("filtro-apresentacao");
       if (filtro) filtro.classList.add("hidden");
@@ -861,6 +971,8 @@
       viewMode = "produtos";
       esconderTodasViews();
       if (viewProd) viewProd.classList.remove("hidden");
+      document.body.classList.add("gm-lista");
+      porBuscaNaLista();
       if (tituloCat) tituloCat.textContent = titulo || "Produtos";
       var filtro = document.getElementById("filtro-apresentacao");
       if (filtro) filtro.classList.add("hidden");
@@ -989,6 +1101,7 @@
 
     function lembrarProduto(p) {
       if (!p || !p.id) return;
+      registrarGM(p);
       byId[String(p.id)] = p;
       (p.embalagens || []).forEach(function (e) {
         var eid = String(e.id || e.produto_id || "");
@@ -1025,6 +1138,11 @@
     }
 
     function montarCard(p) {
+      if(window.GMV && p.ficha){
+        var novo=document.createElement('article');
+        novo.dataset.id=p.id;novo.className='produto-linha';
+        GMV.card(novo,p,()=>abrirPainel(p.id));return novo;
+      }
       var art = document.createElement("article");
       art.className = "card-prod p-3 flex gap-3 produto-linha";
       art.setAttribute("data-id", p.id);
@@ -1063,9 +1181,10 @@
       rod.className = "mt-auto pt-2 flex items-end justify-between gap-2";
       var preco = document.createElement("p");
       preco.className = "text-primary font-black text-lg leading-none";
+      var variosPreco = Array.isArray(p.embalagens) && p.embalagens.length > 1;
       preco.textContent = p.esgotado
         ? "Esgotado"
-        : (p.preco_desde ? "a partir de " : "") + fmt(p.preco_lista != null ? p.preco_lista : p.preco);
+        : (variosPreco || p.preco_desde ? "a partir de " : "") + fmt(p.preco_lista != null ? p.preco_lista : p.preco) + (p.por_kg ? "/kg" : "") + (variosPreco && p.por_kg ? " quilo e saco" : "");
       var btn = document.createElement("button");
       btn.type = "button";
       btn.className = "btn-add text-sm font-black px-3.5 py-2.5 rounded-xl min-h-[2.75rem]";
@@ -1104,7 +1223,7 @@
           var item = byId[id];
           if (!item || item.esgotado) return;
           var varios = Array.isArray(item.embalagens) && item.embalagens.length > 1;
-          if (varios) abrirPainel(id);
+          if (varios || item.ficha || item.embalagens?.some(e=>e.granel)) abrirPainel(id);
           else addToCart(id);
         });
       });
@@ -1353,7 +1472,13 @@
       abrirCheckout();
     });
     var btnClose = document.getElementById("btn-fechar-checkout");
-    if (btnClose) btnClose.addEventListener("click", fecharCheckout);
+    if (btnClose) btnClose.addEventListener("click", function () {
+      var passoPed = document.getElementById("checkout-passo-pedido");
+      if (passoPed && !passoPed.hidden) etapa("entrega");
+      else if (!form.hidden) mostrarLocalizacao();
+      else if (!campo("geo").hidden) mostrarBusca();
+      else fecharCheckout();
+    });
 
     var forma = document.getElementById("checkout-forma");
     var trocoWrap = document.getElementById("checkout-troco-wrap");
@@ -1394,15 +1519,45 @@
     }
 
     function setCheckoutErro(msg) {
-      var el = document.getElementById("checkout-erro");
-      if (!el) return;
-      if (!msg) {
-        el.classList.add("hidden");
-        el.textContent = "";
+      ["checkout-erro", "checkout-erro-endereco"].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (!el) return;
+        if (!msg) {
+          el.classList.add("hidden");
+          el.textContent = "";
+          return;
+        }
+        el.textContent = msg;
+        el.classList.remove("hidden");
+      });
+    }
+
+    function enderecoPronto() {
+      if (!val("checkout-nome")) return "Informe o nome.";
+      if (!val("checkout-bairro")) return "Selecione um bairro ou localidade de Jacupiranga.";
+      if (!localizacaoToken && !(val("checkout-logradouro") && val("checkout-numero"))) {
+        return "Informe a rua, estrada ou sítio e o número, ou use a localização.";
+      }
+      return "";
+    }
+
+    function seguirParaPedido() {
+      setCheckoutErro("");
+      if (btnGeo && btnGeo.disabled) {
+        setCheckoutErro("Aguarde o GPS ou escolha continuar sem localização.");
         return;
       }
-      el.textContent = msg;
-      el.classList.remove("hidden");
+      var falta = enderecoPronto();
+      if (falta) {
+        setCheckoutErro(falta);
+        return;
+      }
+      var resumo = document.getElementById("checkout-resumo-entrega");
+      if (resumo) {
+        resumo.textContent = [val("checkout-nome"), val("checkout-logradouro") + (val("checkout-numero") ? ", " + val("checkout-numero") : ""),
+          val("checkout-complemento"), val("checkout-bairro")].filter(Boolean).join(" · ");
+      }
+      etapa("pedido");
     }
 
     function setEnderecoModo(geo) {
@@ -1412,8 +1567,22 @@
       if (trocar) trocar.classList.toggle("hidden", !geo);
     }
 
+    var buscaGeo = 0;
+    var antesDoGps = null;
+    function cancelarBuscaGeo() {
+      buscaGeo++;
+      if (btnGeo && btnGeo.disabled) {
+        atualizarBotaoGeo(textoInicialGeo, false);
+        setGeoStatus("", true);
+      }
+    }
+
     function limparLocalizacao() {
+      cancelarBuscaGeo();
       localizacaoToken = "";
+      campo("ponto").hidden = true;
+      atualizarBotaoGeo(textoInicialGeo, false);
+      campo("memoria").hidden = false;
       var bairro = document.getElementById("checkout-bairro");
       if (bairro) bairro.disabled = false;
       setEnderecoModo(false);
@@ -1421,46 +1590,66 @@
     }
 
     function preencherLocalizacao(data) {
+      antesDoGps = {salvo: !campo("salvo").hidden};
+      camposEntrega.forEach(function (k) { antesDoGps[k] = campo(k).value; });
+      if (!campo("salvo").hidden) {
+        campo("complemento").value = "";
+      }
+      prepararDados(null);
+      campo("ruas").replaceChildren();
       localizacaoToken = data.localizacao_token;
+      campo("lembrar").checked = false;
+      campo("memoria").hidden = true;
       setVal("checkout-bairro", data.bairro);
       renderFreteCheckout();
       var bairro = document.getElementById("checkout-bairro");
       if (bairro) bairro.disabled = !!data.bairro;
-      if (data.logradouro) setVal("checkout-logradouro", data.logradouro);
-      if (data.numero) setVal("checkout-numero", data.numero);
+      setVal("checkout-logradouro", data.logradouro);
+      setVal("checkout-numero", data.numero);
       setEnderecoModo(true);
+      etapa("entrega");
     }
 
     var btnGeo = document.getElementById("btn-usar-localizacao");
     var geoLabel = document.getElementById("checkout-geo-label");
     var geoSpinner = document.getElementById("checkout-geo-spinner");
     var btnTrocarManual = document.getElementById("checkout-trocar-manual");
-    var textoInicialGeo = "📍 Usar minha localização";
+    var textoInicialGeo = "Sim, usar minha localização";
 
     function atualizarBotaoGeo(texto, carregando) {
       geoLabel.textContent = texto;
       geoSpinner.hidden = !carregando;
       btnGeo.disabled = carregando;
+      btnGeo.hidden = !!localizacaoToken;
+      btnGeo.style.display = localizacaoToken ? "none" : "";
       btnGeo.setAttribute("aria-busy", String(carregando));
     }
 
     if (btnGeo && geoLabel && geoSpinner && opts.apiLocalizacao) {
+      campo("sem-gps").onclick = function () {
+        cancelarBuscaGeo();
+        etapa("entrega");
+      };
       if (btnTrocarManual) {
         btnTrocarManual.addEventListener("click", function () {
           limparLocalizacao();
-          atualizarBotaoGeo(textoInicialGeo, false);
+          antesDoGps = null;
+          campo("logradouro").focus();
         });
       }
       btnGeo.addEventListener("click", function () {
+        if (localizacaoToken) return;
         if (!navigator.geolocation) {
           setGeoStatus("Seu aparelho não suporta GPS.", false);
           return;
         }
         limparLocalizacao();
+        var tentativa = buscaGeo;
         atualizarBotaoGeo("Aguarde, buscando sua localização…", true);
         setGeoStatus("Se o navegador pedir permissão, permita o acesso à localização.", true);
         navigator.geolocation.getCurrentPosition(
           function (pos) {
+            if (tentativa !== buscaGeo) return;
             atualizarBotaoGeo("Aguarde, conferindo o endereço…", true);
             setGeoStatus("", true);
             fetch(opts.apiLocalizacao, {
@@ -1479,23 +1668,29 @@
                 return r.json();
               })
               .then(function (data) {
+                if (tentativa !== buscaGeo) return;
                 if (!data || !data.ok || !data.localizacao_token) throw new Error((data && data.erro) || "Erro ao localizar");
                 preencherLocalizacao(data);
-                setGeoStatus(data.bairro
-                  ? "Localização confirmada em Jacupiranga."
-                  : "Localização em Jacupiranga. Selecione seu bairro ou localidade.", true);
+                var ponto = [data.logradouro, data.numero, data.bairro].filter(Boolean).join(", ");
+                campo("ponto").hidden = false;
+                campo("ponto").textContent = (ponto || "Ponto do GPS em Jacupiranga") + ". " +
+                  (data.bairro ? "" : "Selecione o bairro ou localidade. ") +
+                  "Confira o destino. Na área rural, informe a entrada ou porteira no complemento.";
               })
               .catch(function (ex) {
+                if (tentativa !== buscaGeo) return;
                 setGeoStatus((ex && ex.message) || "Falha ao obter endereço.", false);
               })
               .finally(function () {
+                if (tentativa !== buscaGeo) return;
                 atualizarBotaoGeo(localizacaoToken ? "✓ Localização em Jacupiranga" : textoInicialGeo, false);
               });
           },
           function (err) {
+            if (tentativa !== buscaGeo) return;
             atualizarBotaoGeo(textoInicialGeo, false);
             var msg = "Não foi possível usar o GPS.";
-            if (err && err.code === 1) msg = "Permita o acesso à localização no navegador.";
+            if (err && err.code === 1) msg = "Localização não autorizada. Escolha a opção sem GPS para continuar.";
             setGeoStatus(msg, false);
           },
           { enableHighAccuracy: true, timeout: 20000, maximumAge: 60000 }
@@ -1503,62 +1698,249 @@
       });
     }
 
-    var tel = document.getElementById("checkout-telefone");
-    var telTimer = null;
+    // Somente o navegador autorizado fornece dados antes do envio.
+    var chaveEntrega = "gm_entrega_v1";
+    var contato = "";
+    var camposEntrega = ["nome", "logradouro", "numero", "bairro", "complemento"];
+    function campo(id) { return document.getElementById("checkout-" + id); }
 
-    function setClienteHint(msg, ok) {
-      var hint = document.getElementById("checkout-cliente-hint");
-      if (!hint) return;
-      if (!msg) {
-        hint.classList.add("hidden");
-        hint.textContent = "";
-        return;
-      }
-      hint.textContent = msg;
-      hint.classList.remove("hidden");
-      hint.className =
-        "text-xs font-medium mt-1 block " +
-        (ok === true ? "text-emerald-700" : ok === false ? "text-slate-500" : "text-slate-600");
+    function lerEntrega() {
+      try {
+        var d = JSON.parse(localStorage.getItem(chaveEntrega));
+        if (d && /^\d{10,11}$/.test(d.telefone) && d.nome && d.logradouro && d.numero &&
+            Array.from(campo("bairro").options).some(function (o) { return o.value === d.bairro && d.bairro; })) return d;
+      } catch (e) {}
+      return null;
     }
 
-    if (tel) {
-      tel.addEventListener("input", function () {
-        clearTimeout(telTimer);
-        telTimer = setTimeout(function () {
-          var d = digitsTel(tel.value);
-          if (d.length >= 10) {
-            try {
-              localStorage.setItem("catalogo_checkout_wa_v1", d);
-            } catch (e) {}
-          }
-          setClienteHint(
-            d.length >= 10
-              ? "Preencha nome e endereço (o celular pode sugerir sozinho)."
-              : "",
-            false
-          );
-        }, 300);
-      });
+    function guardarEntrega(p) {
+      if (!campo("lembrar").checked || p.localizacao_token) return;
+      try {
+        localStorage.setItem(chaveEntrega, JSON.stringify({
+          telefone: p.telefone, nome: p.cliente_nome, logradouro: p.logradouro,
+          numero: p.numero, complemento: p.complemento, bairro: p.bairro
+        }));
+      } catch (e) {}
+    }
+
+    function etapa(nome) {
+      campo("busca").hidden = nome !== "busca";
+      campo("geo").hidden = nome !== "geo";
+      form.hidden = nome !== "entrega" && nome !== "pedido";
+      var passoEnd = document.getElementById("checkout-passo-endereco");
+      var passoPed = document.getElementById("checkout-passo-pedido");
+      if (passoEnd) passoEnd.hidden = nome !== "entrega";
+      if (passoPed) passoPed.hidden = nome !== "pedido";
+      var titulo = campo("titulo");
+      titulo.textContent = {busca: "Finalizar pedido", geo: "Você está no local da entrega?",
+        entrega: "Nome e endereço", pedido: "Pedido e pagamento"}[nome];
+      titulo.parentElement.scrollTop = 0;
+      if (nome === "busca") campo("telefone").focus();
+      else titulo.focus({preventScroll:true});
+    }
+
+    function mostrarLocalizacao() {
+      if (localizacaoToken && antesDoGps) {
+        camposEntrega.forEach(function (k) {
+          if (k !== "nome" || antesDoGps.salvo) campo(k).value = antesDoGps[k];
+        });
+        campo("salvo").hidden = !antesDoGps.salvo;
+        campo("dados").hidden = antesDoGps.salvo;
+        antesDoGps = null;
+      }
+      limparLocalizacao();
+      renderFreteCheckout();
+      campo("sem-gps").textContent = campo("salvo").hidden
+        ? "Não, vou informar o endereço" : "Não, usar o endereço salvo";
+      etapa("geo");
+    }
+
+    function prepararDados(salvo) {
+      campo("dados").hidden = !!salvo;
+      campo("salvo").hidden = !salvo;
+      campo("esquecer").hidden = !lerEntrega();
+      campo("gravar").textContent = lerEntrega() ? "Substituir os dados lembrados neste celular" : "Lembrar meus dados neste celular";
+      campo("contato").textContent = "(" + contato.slice(0,2) + ") " + contato.slice(2,-4) + "-" + contato.slice(-4);
+      if (salvo) {
+        campo("resumo").textContent = [salvo.nome, salvo.logradouro + ", " + salvo.numero,
+          salvo.complemento, salvo.bairro, "Jacupiranga/SP"].filter(Boolean).join(" · ");
+      }
+      renderFreteCheckout();
+    }
+
+    function mostrarBusca() {
+      cancelarBuscaGeo();
+      etapa("busca");
+      campo("cliente-hint").textContent = "";
+    }
+
+    function iniciarIdentificacao() {
+      if (contato && campo("busca").hidden) return;
+      if (contato) return mostrarBusca();
+      var salvo = lerEntrega();
+      if (!salvo) return mostrarBusca();
+      contato = salvo.telefone;
+      campo("ddd").value = contato.slice(0,2);
+      campo("telefone").value = contato.slice(2);
+      camposEntrega.forEach(function (k) { campo(k).value = salvo[k] || ""; });
+      prepararDados(salvo);
+      mostrarLocalizacao();
+    }
+
+    function limparPessoa() {
+      form.reset();
+      limparLocalizacao();
+      antesDoGps = null;
+      syncTroco();
+      setCheckoutErro("");
+      campo("ruas").replaceChildren();
+      contato = "";
+    }
+
+    function separarTelefone() {
+      var n = digitsTel(campo("telefone").value);
+      if (/^55\d{10,11}$/.test(n)) n = n.slice(2);
+      if (/^\d{10,11}$/.test(n)) {
+        campo("ddd").value = n.slice(0,2);
+        n = n.slice(2);
+      }
+      campo("telefone").value = n.length >= 8 ? n.slice(0,-4) + "-" + n.slice(-4) : n;
+      return n;
+    }
+
+    if (campo("busca")) {
+      try { localStorage.removeItem("catalogo_checkout_wa_v1"); } catch (e) {}
+      campo("telefone").onchange = separarTelefone;
+      campo("editar").onclick = function () { mostrarLocalizacao(); mostrarBusca(); };
+      campo("esquecer").onclick = function () {
+        try { localStorage.removeItem(chaveEntrega); } catch (e) {}
+        limparPessoa();
+        campo("busca").reset();
+        mostrarBusca();
+      };
+      campo("alterar").onclick = function () {
+        cancelarBuscaGeo();
+        prepararDados(null);
+        campo("logradouro").focus();
+      };
+      campo("busca").onsubmit = function (ev) {
+        ev.preventDefault();
+        var numero = separarTelefone(), ddd = campo("ddd").value;
+        if (!/^[1-9]\d$/.test(ddd) || !/^(\d{8}|9\d{8})$/.test(numero)) {
+          campo("cliente-hint").textContent = "Confira o DDD e o telefone com 8 ou 9 dígitos.";
+          return;
+        }
+        if (contato !== ddd + numero) {
+          limparPessoa();
+          contato = ddd + numero;
+          prepararDados(null);
+        }
+        mostrarLocalizacao();
+      };
+
+      // Lista local IBGE/OSM. Sem consulta na hora. Digitação livre inclusive na zona rural.
+      var ruas = Array.isArray(opts.ruas) ? opts.ruas : [];
+      function chaveRua(s) {
+        return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+      }
+      function notaRua(nome, q) {
+        var k = chaveRua(nome);
+        var miolo = k.replace(/^(rua|avenida|alameda|travessa|estrada municipal|estrada|rodovia|praca|ladeira|viela)\s+/, "");
+        if (miolo.indexOf(q) === 0 || k.indexOf(q) === 0) return 0;
+        if (miolo.split(" ").some(function (t) { return t.indexOf(q) === 0; })) return 1;
+        if (k.indexOf(q) >= 0) return 2;
+        return 9;
+      }
+      function buscarRuas(q, bairro) {
+        function filtrar(base) {
+          return base.map(function (r) {
+            return {r: r, n: notaRua(r.n, q)};
+          }).filter(function (x) { return x.n < 9; })
+            .sort(function (a, b) { return a.n - b.n || chaveRua(a.r.n).localeCompare(chaveRua(b.r.n)); })
+            .slice(0, 6)
+            .map(function (x) { return x.r; });
+        }
+        if (bairro) {
+          var doBairro = ruas.filter(function (r) { return r.b === bairro; });
+          var locais = filtrar(doBairro);
+          if (locais.length) return locais;
+        }
+        return filtrar(ruas);
+      }
+      campo("logradouro").oninput = function () {
+        var lista = campo("ruas");
+        lista.replaceChildren();
+        var texto = campo("logradouro").value;
+        var prefixo = texto.match(/^(rua|r\.?|avenida|av\.?|alameda|travessa|estrada|rodovia|pra[cç]a)\s+/i);
+        var q = chaveRua(texto.slice(prefixo ? prefixo[0].length : 0));
+        if (q.length < 2) return;
+        var opcoes = buscarRuas(q, campo("bairro").value);
+        if (!opcoes.length) return;
+        var titulo = document.createElement("p");
+        titulo.textContent = opcoes.length === 1 ? "Rua sugerida · Toque para escolher"
+          : opcoes.length + " ruas sugeridas · Escolha a sua";
+        lista.appendChild(titulo);
+        opcoes.forEach(function (r) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          var onde = r.b || r.l || "Jacupiranga";
+          btn.setAttribute("aria-label", "Escolher " + r.n + ", " + onde);
+          var nome = document.createElement("span");
+          nome.textContent = r.n;
+          var bairro = document.createElement("small");
+          bairro.textContent = onde;
+          nome.appendChild(bairro);
+          btn.appendChild(nome);
+          btn.onclick = function () {
+            cancelarBuscaGeo();
+            campo("logradouro").value = r.n;
+            if (r.b && Array.from(campo("bairro").options).some(function (o) { return o.value === r.b; })) {
+              campo("bairro").value = r.b;
+            }
+            renderFreteCheckout();
+            lista.replaceChildren();
+            campo("numero").focus();
+          };
+          lista.appendChild(btn);
+        });
+        lista.scrollIntoView({block:"nearest"});
+      };
     }
 
     var campoBairro = document.getElementById("checkout-bairro");
-    if (campoBairro) campoBairro.addEventListener("change", renderFreteCheckout);
+    if (campoBairro) campoBairro.addEventListener("change", function () {
+      campo("ruas").replaceChildren();
+      renderFreteCheckout();
+    });
 
     var form = document.getElementById("form-pedido");
     if (form) {
+      var btnSeguirPedido = document.getElementById("btn-seguir-pedido");
+      if (btnSeguirPedido) btnSeguirPedido.addEventListener("click", seguirParaPedido);
       form.addEventListener("submit", function (ev) {
         ev.preventDefault();
         setCheckoutErro("");
+        var passoPed = document.getElementById("checkout-passo-pedido");
+        if (passoPed && passoPed.hidden) {
+          seguirParaPedido();
+          return;
+        }
+        if (btnGeo && btnGeo.disabled) {
+          setCheckoutErro("Aguarde o GPS ou escolha continuar sem localização.");
+          return;
+        }
         if (totalQtd() <= 0) {
           setCheckoutErro("Carrinho vazio.");
           return;
         }
-        if (!val("checkout-bairro")) {
-          setCheckoutErro("Selecione um bairro ou localidade de Jacupiranga.");
+        var faltaEnd = enderecoPronto();
+        if (faltaEnd) {
+          setCheckoutErro(faltaEnd);
+          etapa("entrega");
           return;
         }
-        if (!localizacaoToken && !(val("checkout-logradouro") && val("checkout-numero"))) {
-          setCheckoutErro("Informe a rua, estrada ou sítio e o número, ou use a localização.");
+        if (!val("checkout-forma")) {
+          setCheckoutErro("Escolha a forma de pagamento.");
           return;
         }
         var trocoEl = document.getElementById("checkout-troco");
@@ -1578,13 +1960,14 @@
           btn.textContent = "Enviando…";
         }
         var itens = Object.keys(carrinho).map(function (k) {
-          return { produto_id: k, qtd: carrinho[k] };
+          return {produto_id:k,qtd:carrinho[k],medida:medidas[k]||null};
         });
         if (!chavePedido) salvarCarrinho();
         var idem = chavePedido;
         var payload = {
           cliente_nome: val("checkout-nome"),
-          telefone: val("checkout-telefone"),
+          telefone: contato,
+          complemento: val("checkout-complemento"),
           cidade: val("checkout-cidade"),
           logradouro: val("checkout-logradouro"),
           numero: val("checkout-numero"),
@@ -1617,6 +2000,7 @@
             if (!res || !res.ok) {
               throw new Error((res && res.erro) || "Falha ao enviar pedido");
             }
+            guardarEntrega(payload);
             limparCarrinhoSalvo();
             window.location.href = res.redirect || "/catalogo/pedido-ok/?t=" + encodeURIComponent(res.token || "");
           })

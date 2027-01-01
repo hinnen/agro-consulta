@@ -54,7 +54,7 @@ class ListaDeliveryLinhaTests(SimpleTestCase):
             cats={},
             saldo_total=0,
         )
-        self.assertTrue(linha["esgotado"])
+        self.assertFalse(linha["esgotado"])
 
     def test_tamanho_de_outro_card(self):
         ov = ProdutoGestaoOverlayAgro(produto_externo_id="P3", nome="1kg")

@@ -135,6 +135,9 @@ def _tamanhos_do_card(
                 "id": eid,
                 "rotulo": rotulo,
                 "rotulo_vinculo": rotulo_vinculo,
+                "unidade": (ov.unidade if ov else "") or (pg.unidade if pg else "") or "UN",
+                "marca": (ov.marca if ov else "") or (pg.marca if pg else "") or "",
+                "preco": float(ov.preco_venda if ov and ov.preco_venda is not None else (getattr(pg,'preco_venda',0) or 0)),
                 "nome": nome,
                 "codigo": codigo,
                 "e_este": eid == pid,
@@ -169,14 +172,34 @@ def montar_linha_lista_delivery(
         or (getattr(pg, "codigo_nfe", "") if pg else "")
         or ""
     ).strip()
-    forcar = bool(d.get("permitir_estoque_negativo"))
+    from produtos.catalogo_delivery_util import vender_sem_estoque
+
+    forcar = vender_sem_estoque(d)
     ligado = bool(d.get("ativo"))
     cadastro_ok = cadastro_permite_vitrine_delivery(ov=ov, pg=pg)
     esgotado = (not forcar) and float(saldo_total or 0) <= 0
     thumb, _full = _urls_imagem_produto_catalogo(pid, d, ov)
+    from produtos.catalogo_delivery_util import urls_galeria_catalogo
+
+    fotos = urls_galeria_catalogo(pid, d, ov)
+    extras = d.get("imagens_extras") if isinstance(d.get("imagens_extras"), list) else []
+    fotos_extras = []
+    try:
+        from produtos.fotos_produto_util import url_foto_produto, versao_galeria
+
+        v = versao_galeria(d, getattr(ov, "atualizado_em", None) if ov else None)
+        for i, item in enumerate(extras[:3], start=1):
+            tem = isinstance(item, dict) and str(item.get("imagem_base64") or "").strip()
+            fotos_extras.append(url_foto_produto(pid, i, v=v, w=192) if tem else "")
+    except Exception:
+        fotos_extras = ["", "", ""]
+    while len(fotos_extras) < 3:
+        fotos_extras.append("")
     return {
         "id": pid,
         "foto": thumb,
+        "fotos": fotos,
+        "fotos_extras": fotos_extras[:3],
         "nome_vitrine": nome_vitrine,
         "titulo": titulo,
         "nome_cadastro": nome_cad,
@@ -187,6 +210,7 @@ def montar_linha_lista_delivery(
         "peso_texto": str(d.get("peso_texto") or "").strip(),
         "ordem": _int_safe(d.get("ordem")),
         "permitir_estoque_negativo": forcar,
+        "vender_sem_estoque": forcar,
         "categoria_id": int(d.get("categoria_id") or 0),
         "subcategoria_id": int(d.get("subcategoria_id") or 0),
         "subcategoria2_id": int(d.get("subcategoria2_id") or 0),
@@ -533,7 +557,7 @@ _CAT_KEYS = (
     "subcategoria3_id",
     "subcategoria4_id",
 )
-_FOTO_KEYS = ("imagem_base64", "imagem_mime", "imagem_url")
+_FOTO_KEYS = ("imagem_base64", "imagem_mime", "imagem_url", "imagens_extras")
 
 
 def _ids_embalagens_irmas(d: dict, dono: str) -> list[str]:
@@ -582,7 +606,10 @@ def propagar_config_delivery_aos_vinculados(
         prev = extras.get("delivery") if isinstance(extras.get("delivery"), dict) else {}
         d = dict(prev)
         d["ativo"] = bool((dono_delivery or {}).get("ativo"))
-        d["permitir_estoque_negativo"] = bool((dono_delivery or {}).get("permitir_estoque_negativo"))
+        from produtos.catalogo_delivery_util import vender_sem_estoque
+
+        d["vender_sem_estoque"] = vender_sem_estoque(dono_delivery or {})
+        d["permitir_estoque_negativo"] = d["vender_sem_estoque"]
         d["descricao"] = str((dono_delivery or {}).get("descricao") or "").strip()[:2000]
         for ck in _CAT_KEYS:
             try:
@@ -694,12 +721,12 @@ def gravar_delivery_patch(
             d["ordem"] = max(0, min(int(cfg.get("ordem") or 0), 9999))
         except (TypeError, ValueError):
             d["ordem"] = 0
-    if "permitir_estoque_negativo" in cfg:
-        raw_n = cfg.get("permitir_estoque_negativo")
-        d["permitir_estoque_negativo"] = (
-            raw_n
-            if isinstance(raw_n, bool)
-            else str(raw_n or "").strip().lower() in ("1", "true", "sim", "on", "yes", "forcar")
+    if "vender_sem_estoque" in cfg or "permitir_estoque_negativo" in cfg:
+        raw_v = cfg["vender_sem_estoque"] if "vender_sem_estoque" in cfg else cfg.get("permitir_estoque_negativo")
+        d["vender_sem_estoque"] = (
+            raw_v
+            if isinstance(raw_v, bool)
+            else str(raw_v or "").strip().lower() in ("1", "true", "sim", "on", "yes", "forcar")
         )
     for ck in _CAT_KEYS:
         if ck in cfg:
@@ -716,6 +743,18 @@ def gravar_delivery_patch(
     elif str(cfg.get("imagem_base64") or "").strip():
         d["imagem_base64"] = str(cfg.get("imagem_base64") or "").strip()
         d["imagem_mime"] = str(cfg.get("imagem_mime") or "image/jpeg").strip()[:40] or "image/jpeg"
+        processar_img = True
+    if "imagens_extras" in cfg:
+        incoming = cfg.get("imagens_extras") if isinstance(cfg.get("imagens_extras"), list) else []
+        prev_extras = prev.get("imagens_extras") if isinstance(prev.get("imagens_extras"), list) else []
+        juntos = []
+        for i in range(3):
+            item = incoming[i] if i < len(incoming) and isinstance(incoming[i], dict) else {}
+            if item.get("manter"):
+                juntos.append(prev_extras[i] if i < len(prev_extras) and isinstance(prev_extras[i], dict) else {"imagem_base64": "", "imagem_mime": "image/jpeg"})
+            else:
+                juntos.append(item)
+        d["imagens_extras"] = juntos
         processar_img = True
     if embalagens is not None:
         dono = _pid(pid)

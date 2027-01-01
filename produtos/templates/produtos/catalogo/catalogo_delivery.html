@@ -105,7 +105,7 @@
       position: fixed;
       right: max(0.9rem, env(safe-area-inset-right, 0px));
       bottom: calc(5.75rem + env(safe-area-inset-bottom, 0px));
-      z-index: 45;
+      z-index: 46;
       width: 3.75rem;
       height: 3.75rem;
       border-radius: 999px;
@@ -117,6 +117,7 @@
       box-shadow: 0 8px 24px rgb(22 163 74 / 0.45);
       border: 3px solid #fff;
     }
+    body:not(.catalogo-modal) .fab-wa { visibility: visible; }
     body.catalogo-modal .fab-wa { visibility: hidden; }
     .fab-wa:active { transform: scale(0.94); }
     .fab-wa svg { width: 1.85rem; height: 1.85rem; display: block; }
@@ -238,6 +239,26 @@
       color: #065f46;
       border-color: var(--cat-primary);
     }
+    #checkout-ruas:not(:empty) {
+      border: 2px solid #0f766e;
+      border-radius: .85rem;
+      overflow: hidden;
+      background: #ecfdf5;
+      color: #134e4a;
+      box-shadow: 0 .25rem .65rem #064e3b15;
+    }
+    #checkout-ruas p { padding: .55rem .7rem; font-weight: 800; font-size: .9rem; }
+    #checkout-ruas button {
+      display: flex; width: 100%; align-items: center; gap: .65rem; justify-content: space-between;
+      border-top: 1px solid #99d6c6; background: white; padding: .7rem; text-align: left;
+      font-weight: 750; line-height: 1.3; color: #0f172a;
+    }
+    #checkout-ruas small { display: block; margin-top: .15rem; color: #475569; font-weight: 500; }
+    #checkout-ruas button::after {
+      content: "Escolher"; padding: .5rem .65rem; background: #047857; color: white;
+      font-size: .875rem; border-radius: .55rem;
+    }
+    #checkout-ruas button:is(:hover,:focus-visible,:active) { background: #ccfbf1; }
     .checkout-geo-spinner {
       width: 1rem;
       height: 1rem;
@@ -392,10 +413,11 @@
 </section>
 
 {# —— LISTA de produtos —— #}
-<section id="view-produtos" class="hidden">
-  <div class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-100 px-3 py-2.5 flex items-center gap-2">
-    <button type="button" id="btn-voltar-cats" class="shrink-0 min-h-[2.5rem] px-3 rounded-xl border-2 border-slate-200 font-black text-sm">‹ Voltar</button>
-    <h2 id="titulo-cat-atual" class="font-black text-slate-900 text-base flex-1 leading-snug">Produtos</h2>
+<section id="view-produtos" class="hidden gm">
+  <div class="listView"><div class="list">
+  <div class="trail">
+    <button type="button" id="btn-voltar-cats" class="back">‹ Voltar</button>
+    <span id="titulo-cat-atual">Produtos</span>
   </div>
   <div id="trilha-prod" class="px-3 pt-3 flex flex-col gap-2"></div>
   <div id="filtro-apresentacao" class="hidden px-3 pt-3 flex flex-wrap gap-2">
@@ -403,20 +425,25 @@
     <button type="button" class="chip-sub" data-ap="granel">Granel</button>
     <button type="button" class="chip-sub" data-ap="saco">Saco fechado</button>
   </div>
-  <main class="px-3 py-4 space-y-2.5" id="grade-produtos"></main>
+  <main class="cards" id="grade-produtos"></main>
   <p id="lista-vazia-cat" class="hidden text-center text-sm text-slate-500 py-10 font-semibold">Nenhum produto nesta seleção.</p>
   <div class="px-3 pb-6">
     <button type="button" id="btn-ver-mais" class="hidden w-full min-h-[3rem] rounded-xl border-2 border-slate-200 font-black text-slate-800">Ver mais</button>
   </div>
+  </div></div>
 </section>
 
 <div id="modal-carrinho" class="fixed inset-0 z-50 hidden items-end justify-center bg-black/60" role="dialog" aria-modal="true" aria-labelledby="carrinho-titulo" aria-hidden="true">
-  <div class="bg-white w-full shell rounded-t-3xl max-h-[92dvh] overflow-y-auto p-5">
-    <h2 id="carrinho-titulo" class="text-xl font-black mb-3">Seu carrinho</h2>
-    <div id="carrinho-itens" class="space-y-3 mb-4"></div>
-    <p id="carrinho-resumo-total" class="text-right font-black text-lg text-primary mb-3"></p>
-    <button type="button" id="btn-seguir-checkout" class="w-full bg-primary text-white py-4 rounded-xl font-black text-base">Finalizar pedido</button>
-    <button type="button" id="btn-fechar-carrinho" class="w-full mt-2 py-3 border-2 rounded-xl font-bold">Continuar escolhendo</button>
+  <div class="gm w-full">
+    <div class="cart">
+      <header class="top"><button type="button" id="btn-fechar-carrinho" class="back">‹ Voltar</button><h1 id="carrinho-titulo">Meu carrinho</h1></header>
+      <div class="cartGrid">
+        <div>
+          <div id="carrinho-itens" class="cartList"></div>
+        </div>
+        <footer class="dock"><div class="line">Total<span class="cost" id="carrinho-resumo-total" aria-live="polite"></span></div><button type="button" id="btn-seguir-checkout" class="cta">Continuar pedido</button></footer>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -464,26 +491,48 @@
 
 <div id="modal-checkout" class="fixed inset-0 z-50 hidden items-end justify-center bg-black/60" role="dialog" aria-modal="true" aria-labelledby="checkout-titulo" aria-hidden="true">
   <div class="bg-white w-full shell rounded-t-3xl max-h-[92dvh] overflow-y-auto p-5">
-    <h2 id="checkout-titulo" class="text-xl font-black mb-3">Finalizar pedido</h2>
-    <div id="checkout-itens" class="text-sm space-y-2 mb-4 max-h-36 overflow-y-auto border-b pb-3"></div>
-    <form id="form-pedido" class="space-y-3">
-      <label class="block">
-        <span class="text-sm font-bold">WhatsApp *</span>
-        <input id="checkout-telefone" inputmode="tel" required placeholder="13999999999" class="w-full mt-1 p-3 border-2 border-slate-200 rounded-xl text-base" autocomplete="tel" enterkeyhint="next">
-        <span id="checkout-cliente-hint" class="hidden text-xs font-medium mt-1 block"></span>
-      </label>
-      <label class="block"><span class="text-sm font-bold">Nome *</span>
-        <input id="checkout-nome" required class="w-full mt-1 p-3 border-2 border-slate-200 rounded-xl text-base" autocomplete="name"></label>
-      <div class="block space-y-2">
-        <span class="text-sm font-bold">Endereço de entrega *</span>
-        <button type="button" id="btn-usar-localizacao" class="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl border-2 border-primary text-primary font-bold text-sm bg-primary/5">
+    <h2 id="checkout-titulo" tabindex="-1" class="text-xl font-black mb-3">Finalizar pedido</h2>
+    <form id="checkout-busca" class="space-y-3">
+      <h3 class="text-lg font-bold">Qual é o seu WhatsApp?</h3>
+      <div style="display:grid;grid-template-columns:4.75rem 1fr;gap:.65rem">
+        <label class="font-bold">DDD<input id="checkout-ddd" autocomplete="tel-area-code" value="13" inputmode="numeric" maxlength="2" required class="w-full mt-1 p-3 border-2 border-slate-200 rounded-xl text-lg text-center"></label>
+        <label class="font-bold">Telefone<input id="checkout-telefone" type="tel" required placeholder="Digite o número" class="w-full mt-1 p-3 border-2 border-slate-200 rounded-xl text-lg" autocomplete="tel-local" enterkeyhint="go"></label>
+      </div>
+      <p class="text-sm text-slate-600">Se for celular, comece pelo 9.</p>
+      <p id="checkout-cliente-hint" role="alert" class="text-sm text-red-600"></p>
+      <button class="w-full bg-primary text-white py-4 rounded-xl font-black">Buscar</button>
+    </form>
+      <div id="checkout-geo" class="space-y-3" hidden>
+        <p class="text-sm text-slate-600">Use o GPS se estiver onde quer receber o pedido. Isso ajuda o entregador a encontrar a entrada.</p>
+        <p class="text-xs font-semibold text-slate-600">No ensaio em HTTP o celular pode não liberar a localização. Se o GPS falhar, informe o endereço.</p>
+        <button type="button" id="btn-usar-localizacao" class="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-primary text-white font-bold text-base">
           <span id="checkout-geo-spinner" class="checkout-geo-spinner" aria-hidden="true" hidden></span>
-          <span id="checkout-geo-label">📍 Usar minha localização</span>
+          <span id="checkout-geo-label">Sim, usar minha localização</span>
         </button>
         <p id="checkout-geo-status" role="status" class="hidden text-xs font-medium"></p>
+        <button type="button" id="checkout-sem-gps" class="w-full py-3 rounded-xl border-2 font-bold text-base">Não, vou informar o endereço</button>
+      </div>
+    <form id="form-pedido" class="space-y-3" hidden>
+      <div class="flex items-center justify-between">
+        <strong id="checkout-contato"></strong>
+        <button type="button" id="checkout-editar" class="font-bold underline py-2">Alterar telefone</button>
+      </div>
+      <div id="checkout-passo-endereco" class="space-y-3">
+      <p id="checkout-ponto" class="text-sm font-bold text-emerald-700" hidden></p>
+      <div id="checkout-salvo" class="p-3 rounded-xl bg-emerald-50 space-y-2" hidden>
+        <strong class="text-lg">Entregar aqui?</strong>
+        <p id="checkout-resumo" style="overflow-wrap:anywhere"></p>
+        <button type="button" id="checkout-alterar" class="font-bold py-2 underline">Alterar endereço</button>
+      </div>
+      <button type="button" id="checkout-esquecer" class="font-bold underline text-sm py-2" hidden>Trocar cliente e esquecer dados</button>
+      <div id="checkout-dados" class="space-y-3">
+      <label class="block"><span class="text-sm font-bold">Nome *</span>
+        <input id="checkout-nome" class="w-full mt-1 p-3 border-2 border-slate-200 rounded-xl text-base" autocomplete="name"></label>
+      <div class="block space-y-2">
+        <span class="text-sm font-bold">Endereço de entrega *</span>
         <p class="text-sm font-semibold">Entregas em {{ cidade_catalogo }} · {{ uf_catalogo }}</p>
         <label class="block"><span class="text-sm font-bold">Bairro ou localidade *</span>
-          <select id="checkout-bairro" required autocomplete="address-level3" class="w-full mt-1 p-3 border-2 border-slate-200 rounded-xl text-base">
+          <select id="checkout-bairro" autocomplete="address-level3" class="w-full mt-1 p-3 border-2 border-slate-200 rounded-xl text-base">
             <option value="">Selecione o bairro ou localidade</option>
             <optgroup label="Zona urbana">
               {% for bairro in bairros_urbanos %}<option>{{ bairro }}</option>{% endfor %}
@@ -495,7 +544,8 @@
         </label>
         <div id="checkout-endereco-manual" class="space-y-2">
           <label class="block"><span class="text-sm font-bold">Rua, estrada ou sítio *</span>
-            <input id="checkout-logradouro" autocomplete="street-address" class="w-full mt-1 p-3 border-2 border-slate-200 rounded-xl text-base"></label>
+            <input id="checkout-logradouro" autocomplete="off" aria-controls="checkout-ruas" maxlength="300" class="w-full mt-1 p-3 border-2 border-slate-200 rounded-xl text-base"></label>
+          <div id="checkout-ruas" aria-live="polite"></div>
           <label class="block"><span class="text-sm font-bold">Número *</span>
             <input id="checkout-numero" placeholder="S/N se não houver" class="w-full mt-1 p-3 border-2 border-slate-200 rounded-xl text-base"></label>
         </div>
@@ -503,9 +553,22 @@
         <input type="hidden" id="checkout-cidade" value="{{ cidade_catalogo }}">
         <input type="hidden" id="checkout-uf" value="{{ uf_catalogo }}">
       </div>
+      <label class="block font-bold text-sm">Complemento ou referência (opcional)
+        <input id="checkout-complemento" maxlength="200" placeholder="Apartamento, porteira, km da estrada" class="w-full mt-1 p-3 border-2 border-slate-200 rounded-xl text-base"></label>
+      <div id="checkout-memoria">
+        <label class="block py-2 font-bold"><input type="checkbox" id="checkout-lembrar" class="w-5 h-5"> <span id="checkout-gravar"></span></label>
+        <p class="text-xs text-slate-600">Use só em aparelho pessoal. Quem abrir este navegador poderá ver esses dados.</p>
+      </div>
+      </div>
+      <p id="checkout-erro-endereco" role="alert" class="hidden text-red-600 text-sm font-medium"></p>
+      <button type="button" id="btn-seguir-pedido" class="w-full bg-primary text-white py-4 rounded-xl font-black text-base shadow-lg">Continuar para o pedido</button>
+      </div>
+      <div id="checkout-passo-pedido" class="space-y-3" hidden>
+      <p id="checkout-resumo-entrega" class="text-sm font-semibold text-slate-700" style="overflow-wrap:anywhere"></p>
+    <div id="checkout-itens" class="text-sm space-y-2 mb-4 max-h-36 overflow-y-auto border-b pb-3"></div>
       <p id="checkout-frete-resumo" role="status" class="text-sm font-bold text-slate-800"></p>
       <label class="block"><span class="text-sm font-bold">Pagamento *</span>
-        <select id="checkout-forma" required class="w-full mt-1 p-3 border-2 border-slate-200 rounded-xl text-base font-semibold">
+        <select id="checkout-forma" class="w-full mt-1 p-3 border-2 border-slate-200 rounded-xl text-base font-semibold">
           <option value="">Escolha…</option>
           <option value="PIX">PIX</option>
           <option value="Dinheiro">Dinheiro</option>
@@ -524,6 +587,7 @@
         <textarea id="checkout-obs" rows="2" class="w-full mt-1 p-3 border-2 border-slate-200 rounded-xl text-base" placeholder="Ponto de referência…"></textarea></label>
       <p id="checkout-erro" role="alert" class="hidden text-red-600 text-sm font-medium"></p>
       <button type="submit" id="btn-enviar-pedido" class="w-full bg-primary text-white py-4 rounded-xl font-black text-base shadow-lg">Enviar pedido</button>
+      </div>
     </form>
     <button type="button" id="btn-fechar-checkout" class="w-full mt-2 py-3 border-2 rounded-xl font-bold">Voltar</button>
   </div>
@@ -535,7 +599,10 @@
 {{ catalogo_bootstrap|json_script:"catalogo-data-catalogo" }}
 {{ arvore_bootstrap|json_script:"catalogo-data-arvore" }}
 {{ pesos_grade_bootstrap|json_script:"catalogo-data-pesos" }}
-<script src="{% static 'produtos/js/catalogo_delivery.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'1' }}-frete" defer></script>
+{{ ruas_bootstrap|json_script:"catalogo-data-ruas" }}
+<link rel="stylesheet" href="{% static 'produtos/gm/ficha.css' %}?v={{ agro_asset_v|default:agro_build.version|default:'2' }}-selo">
+<script src="{% static 'produtos/gm/ficha.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'2' }}-selo"></script>
+<script src="{% static 'produtos/js/catalogo_delivery.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'1' }}-pedido-3" defer></script>
 <script>
   window.addEventListener("DOMContentLoaded", function () {
     function lerJson(id) {
@@ -549,6 +616,7 @@
       catalogo: lerJson("catalogo-data-catalogo") || [],
       arvore: lerJson("catalogo-data-arvore") || [],
       pesosGrade: lerJson("catalogo-data-pesos") || [],
+      ruas: lerJson("catalogo-data-ruas") || [],
       apiVitrine: "{% url 'api_catalogo_vitrine' %}",
       apiEvento: {% if eh_staff %}null{% else %}"{% url 'api_catalogo_evento' %}"{% endif %},
       apiPedido: "{% url 'api_catalogo_pedido' %}",

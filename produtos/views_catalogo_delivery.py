@@ -53,6 +53,7 @@ from produtos.catalogo_geo_util import (
     interpretar_cobertura,
     localizacao_de_latlng,
 )
+from produtos.catalogo_ruas import lista_ruas_jacupiranga
 from produtos.entrega_bairros_data import BAIRROS_JACUPI_RURAIS, BAIRROS_JACUPI_URBANOS
 from produtos.catalogo_operacao import (
     EVENTOS,
@@ -83,6 +84,8 @@ def _item_publico(i: dict) -> dict:
                 "unidade": e.get("unidade") or "",
                 "peso_texto": e.get("peso_texto") or "",
                 "peso_key": e.get("peso_key") or "",
+                "granel": bool(e.get("granel")),
+                "por_valor": bool(e.get("por_valor")),
                 "ordem": e.get("ordem") or 0,
                 "esgotado": bool(e.get("esgotado")),
             }
@@ -90,6 +93,8 @@ def _item_publico(i: dict) -> dict:
     return {
         "id": i["id"],
         "nome": i["nome"],
+        "ficha": i.get("ficha"),
+        "por_kg": bool(i.get("por_kg")),
         "descricao": i.get("descricao") or "",
         "nutricao": i.get("nutricao") or "",
         "preco": i.get("preco"),
@@ -101,6 +106,7 @@ def _item_publico(i: dict) -> dict:
         "esgotado": bool(i.get("esgotado")),
         "imagem": i.get("imagem") or "",
         "imagem_full": i.get("imagem_full") or i.get("imagem") or "",
+        "fotos": [u for u in (i.get("fotos") or []) if u],
         "categoria_slug": i.get("categoria_slug") or "",
         "subcategoria_slug": i.get("subcategoria_slug") or "",
         "path": i.get("path") or "",
@@ -191,6 +197,7 @@ def catalogo_delivery_view(request):
             "uf_catalogo": UF_CATALOGO,
             "bairros_urbanos": BAIRROS_JACUPI_URBANOS,
             "bairros_rurais": BAIRROS_JACUPI_RURAIS,
+            "ruas_bootstrap": lista_ruas_jacupiranga(),
             "catalogo_vazio": not itens and not home_cats,
             "eh_staff": _staff(request.user),
             **og,

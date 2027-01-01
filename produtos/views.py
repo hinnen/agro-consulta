@@ -3043,8 +3043,13 @@ def _api_produtos_gestao_overlay_salvar_core(request):
                 status=400,
             )
         prev_del = ex.get("delivery") if isinstance(ex.get("delivery"), dict) else {}
+        # O modal da Gestão não manda nutrição. Sem esta guarda, salvar apaga o texto.
+        if "nutricao" not in raw_del and prev_del.get("nutricao"):
+            d_del["nutricao"] = str(prev_del.get("nutricao") or "").strip()[:2000]
         if "ordem_tamanho" not in raw_del and "ordem_tamanho" in prev_del:
             d_del["ordem_tamanho"] = prev_del["ordem_tamanho"]
+        if "vender_sem_estoque" not in raw_del and "vender_sem_estoque" in prev_del:
+            d_del["vender_sem_estoque"] = prev_del["vender_sem_estoque"]
         if "imagens_extras" not in raw_del:
             if isinstance(prev_del.get("imagens_extras"), list) and prev_del.get("imagens_extras"):
                 d_del["imagens_extras"] = prev_del["imagens_extras"]
@@ -33891,6 +33896,22 @@ def api_pdv_entregas_pendentes(request):
             "loja": loja or "",
         }
     )
+
+
+@login_required(login_url="/entrar/")
+@require_POST
+def api_pdv_conferir_catalogo(request, pk):
+    from .catalogo_conferencia import decidir
+    from django.core.exceptions import ObjectDoesNotExist
+    try:
+        body = json.loads(request.body)
+        if not isinstance(body, dict):
+            raise ValueError("Pedido inválido.")
+        decidir(pk, body, request.user)
+    except (ObjectDoesNotExist, KeyError, TypeError, ValueError) as exc:
+        msg = str(exc) if type(exc) is ValueError else "Atualize os pedidos e confira o cadastro."
+        return JsonResponse({"ok": False, "erro": msg}, status=409)
+    return JsonResponse({"ok": True})
 
 
 @login_required(login_url="/entrar/")

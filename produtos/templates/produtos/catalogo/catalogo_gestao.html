@@ -1,3 +1,4 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="pt-br">
 <head>
@@ -39,6 +40,7 @@
     <p class="text-sm text-slate-600"><strong>{{ indicadores.taxa_checkout|floatformat:1 }}%</strong> dos visitantes abriram a etapa de envio do pedido. Cada navegador conta uma vez no período.</p>
   </section>
 
+  <section class="gm bg-white rounded-2xl p-4" id="gm-cores"></section>
   <form method="post" enctype="multipart/form-data" class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3 shadow-sm">
     {% csrf_token %}
     <input type="hidden" name="acao" value="salvar_loja">
@@ -368,5 +370,9 @@
   });
 })();
 </script>
+<link rel="stylesheet" href="{% static 'produtos/gm/ficha.css' %}?v={{ agro_asset_v|default:agro_build.version|default:'2' }}-selo">
+<script src="{% static 'produtos/gm/ficha.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'2' }}-selo"></script>
+<script src="{% static 'produtos/gm/gestao.js' %}?v={{ agro_asset_v|default:agro_build.version|default:'2' }}-selo"></script>
+<script>GMAdmin.palette(document.getElementById('gm-cores')).catch(()=>document.getElementById('gm-cores').textContent='Não foi possível carregar as cores.')</script>
 </body>
 </html>

@@ -7,7 +7,7 @@ from typing import Any
 
 from django.db import transaction
 
-from produtos.cliente_whatsapp_util import cliente_agro_por_whatsapp, extrair_whatsapp_digits
+from produtos.cliente_whatsapp_util import extrair_whatsapp_digits
 from produtos.catalogo_frete import frete_catalogo_do_bairro
 from produtos.catalogo_geo_util import (
     CIDADE_CATALOGO,
@@ -766,7 +766,22 @@ def normalizar_delivery(raw: Any, *, processar_imagem: bool = False) -> dict:
         out["imagens_extras"] = imagens_extras
     if "ordem_tamanho" in d:
         out["ordem_tamanho"] = min(_int_id(d, "ordem_tamanho"), 9999)
+    # Só a escolha nova. O falso antigo de permitir_estoque_negativo não entra aqui.
+    if "vender_sem_estoque" in d:
+        raw_v = d.get("vender_sem_estoque")
+        out["vender_sem_estoque"] = (
+            raw_v
+            if isinstance(raw_v, bool)
+            else str(raw_v or "").strip().lower() in ("1", "true", "sim", "on", "yes")
+        )
     return out
+
+
+def vender_sem_estoque(d: Any) -> bool:
+    """Padrão liberado. Só desliga quando a escolha nova foi gravada como falsa."""
+    if not isinstance(d, dict) or "vender_sem_estoque" not in d:
+        return True
+    return bool(d.get("vender_sem_estoque"))
 
 
 def delivery_de_extras(cadastro_extras: Any) -> dict:
@@ -812,7 +827,27 @@ def _overlays_catalogo_sem_foto(*, ids: list[str] | None = None, somente_ativos:
                  WHEN cadastro_extras ? 'delivery' THEN
                    (cadastro_extras - 'delivery') || jsonb_build_object(
                      'delivery',
-                     ((cadastro_extras -> 'delivery') - 'imagem_base64' - 'imagens_extras')
+                     (
+                       ((cadastro_extras -> 'delivery') - 'imagem_base64' - 'imagens_extras')
+                       || jsonb_build_object(
+                         'imagens_extras',
+                         COALESCE((
+                           SELECT jsonb_agg(
+                             jsonb_build_object(
+                               'imagem_base64',
+                               CASE WHEN COALESCE(elem->>'imagem_base64', '') <> '' THEN '1' ELSE '' END
+                             )
+                           )
+                           FROM jsonb_array_elements(
+                             CASE
+                               WHEN jsonb_typeof(cadastro_extras -> 'delivery' -> 'imagens_extras') = 'array'
+                               THEN cadastro_extras -> 'delivery' -> 'imagens_extras'
+                               ELSE '[]'::jsonb
+                             END
+                           ) elem
+                         ), '[]'::jsonb)
+                       )
+                     )
                    )
                  ELSE cadastro_extras
                END,
@@ -890,6 +925,26 @@ def _urls_imagem_produto_catalogo(pid: str, d: dict, ov=None) -> tuple[str, str]
     except Exception:
         u = _imagem_data_url(d)
         return u, u
+
+
+def urls_galeria_catalogo(pid: str, d: dict, ov=None) -> list[str]:
+    """URLs leves da foto principal e das extras. Sem base64."""
+    _thumb, full = _urls_imagem_produto_catalogo(pid, d, ov)
+    fotos = [full] if full else []
+    extras = d.get("imagens_extras") if isinstance(d.get("imagens_extras"), list) else []
+    if not extras:
+        return fotos
+    try:
+        from produtos.fotos_produto_util import url_foto_produto, versao_galeria
+
+        v = versao_galeria(d, getattr(ov, "atualizado_em", None) if ov else None)
+        pid = str(pid or "").strip()[:64]
+        for i, item in enumerate(extras[:3], start=1):
+            if isinstance(item, dict) and str(item.get("imagem_base64") or "").strip():
+                fotos.append(url_foto_produto(pid, i, v=v, w=1200))
+    except Exception:
+        pass
+    return fotos
 
 
 def _url_imagem_produto_leve(pid: str, d: dict, ov=None) -> str:
@@ -1014,7 +1069,7 @@ def _listar_itens_catalogo(*, incluir_ocultos_estoque: bool) -> list[dict]:
     for ov in overlays:
         ex = ov.cadastro_extras if isinstance(ov.cadastro_extras, dict) else {}
         d = delivery_de_extras(ex)
-        forcar_por_id[str(ov.produto_externo_id)] = bool(d.get("permitir_estoque_negativo"))
+        forcar_por_id[str(ov.produto_externo_id)] = vender_sem_estoque(d)
         if not d.get("ativo"):
             continue
         candidatos.append((ov, d))
@@ -1139,7 +1194,7 @@ def _listar_itens_catalogo(*, incluir_ocultos_estoque: bool) -> list[dict]:
         preco_f = meta["preco"]
 
         saldo_total = meta["saldo_total"]
-        forcar = bool(d.get("permitir_estoque_negativo"))
+        forcar = vender_sem_estoque(d)
         if incluir_ocultos_estoque:
             pass
 
@@ -1180,7 +1235,7 @@ def _listar_itens_catalogo(*, incluir_ocultos_estoque: bool) -> list[dict]:
                 unidade=m["unidade"],
                 nome=m.get("nome_cadastro") or m["nome"],
             )
-            emb_forcar = forcar_por_id.get(eid, forcar if eid == pid else False)
+            emb_forcar = vender_sem_estoque(m["delivery"])
             peso_key = "kg:1" if rotulo.strip().casefold() == "granel" else (
                 parse_peso_racoes(peso) or parse_peso_racoes(rotulo) or parse_peso_racoes(
                     inferir_peso_texto_vinculo(
@@ -1234,6 +1289,7 @@ def _listar_itens_catalogo(*, incluir_ocultos_estoque: bool) -> list[dict]:
             "id": pid,
             "codigo": meta["codigo"],
             "nome": nome,
+            "titulo": (d.get("titulo") or "").strip(),
             "descricao": desc,
             "nutricao": (d.get("nutricao") or "").strip(),
             "preco": round(preco_f, 2),
@@ -1263,6 +1319,7 @@ def _listar_itens_catalogo(*, incluir_ocultos_estoque: bool) -> list[dict]:
             "esgotado": all(bool(e.get("esgotado")) for e in embalagens) if embalagens else ((not forcar) and saldo_total <= 0),
             "imagem": thumb_u or fallback_http,
             "imagem_full": full_u or thumb_u or fallback_http,
+            "fotos": urls_galeria_catalogo(pid, d, ov),
             "unidade": unidade,
             "embalagens": ordenar_tamanhos_delivery(embalagens),
         }
@@ -1292,6 +1349,8 @@ def _listar_itens_catalogo(*, incluir_ocultos_estoque: bool) -> list[dict]:
             continue
         itens.append(item_row)
 
+    from .delivery_ficha import aplicar
+    aplicar(itens)
     itens.sort(
         key=lambda x: (
             not x["destaque"],
@@ -1587,10 +1646,10 @@ def mais_pedidos_catalogo(itens: list[dict], *, limite: int = 8) -> tuple[list[d
             if not pid:
                 continue
             try:
-                qtd = int(linha.get("qtd") or 1)
+                qtd = float(linha.get("qtd") or 1)
             except (TypeError, ValueError):
                 qtd = 1
-            cont[pid] = cont.get(pid, 0) + max(qtd, 1)
+            cont[pid] = cont.get(pid, 0) + max(qtd, 0)
     rank: list[tuple[int, dict]] = []
     for it in itens:
         score = cont.get(it["id"], 0)
@@ -1806,17 +1865,9 @@ def _vincular_cliente_catalogo(
     Visitante do catálogo grava nome/endereço no próprio PedidoEntrega.
     Cadastro existente só é reaproveitado para vínculo interno da loja.
     """
-    digits = extrair_whatsapp_digits(telefone)
-    if len(digits) < 10:
-        return None
-    cli = cliente_agro_por_whatsapp(digits)
-    if cli is None and len(digits) in (10, 11):
-        cli = ClienteAgro.objects.filter(ativo=True, whatsapp="55" + digits).first()
-    if cli is not None:
-        return cli
-    cli = ClienteAgro(whatsapp=digits, nome=(nome or "")[:200] or digits)
-    cli.save()
-    return cli
+    from .catalogo_conferencia import vincular
+
+    return vincular(nome, telefone)[0]
 
 
 # Compat: nome antigo usado em testes/chamadas internas.
@@ -1891,9 +1942,11 @@ def criar_pedido_catalogo_delivery(payload: dict[str, Any], *, cobertura=(), fre
         conferir_cobertura(cobertura, uf=uf, cidade=cidade, bairro=bairro)
     except ValueError as exc:
         raise ErroPedidoCatalogo(str(exc), 422) from exc
-    endereco = _montar_endereco_linha(
-        logradouro=logradouro, numero=numero, bairro=bairro, cidade=CIDADE_CATALOGO, uf=UF_CATALOGO, cep=cep,
-    )[:500]
+    destino = dict(logradouro=logradouro, numero=numero, complemento=texto("complemento", 200),
+                   bairro=bairro, cidade=CIDADE_CATALOGO, uf=UF_CATALOGO, cep=cep)
+    endereco = compor_endereco_resumo_cliente(**destino)
+    if len(endereco) > 500:
+        raise ErroPedidoCatalogo("Reduza o endereço ou o complemento.")
 
     forma = texto("forma_pagamento", 40)
     if forma not in {"PIX", "Dinheiro", "Cartão"}:
@@ -1914,6 +1967,7 @@ def criar_pedido_catalogo_delivery(payload: dict[str, Any], *, cobertura=(), fre
         else:
             troco_precisa = False
 
+    medidas = {}
     qtd_map: dict[str, int] = {}
     for linha in raw_itens:
         if not isinstance(linha, dict):
@@ -1926,6 +1980,10 @@ def criar_pedido_catalogo_delivery(payload: dict[str, Any], *, cobertura=(), fre
         ):
             raise ErroPedidoCatalogo("Itens inválidos no carrinho.")
         pid = pid.strip()
+        if pid in medidas or linha.get('medida') is not None:
+            if pid in qtd_map or qtd != 1 or not isinstance(linha.get('medida'),dict):
+                raise ErroPedidoCatalogo("Confira o item a granel.")
+            medidas[pid] = linha['medida']
         qtd_map[pid] = qtd_map.get(pid, 0) + qtd
         if qtd_map[pid] > 99:
             raise ErroPedidoCatalogo("O carrinho aceita até 99 unidades de um mesmo produto.")
@@ -1938,6 +1996,7 @@ def criar_pedido_catalogo_delivery(payload: dict[str, Any], *, cobertura=(), fre
                 catalogo[eid] = {
                     "nome": sku.get("nome") or item.get("nome") or eid,
                     "preco": sku.get("preco"),
+                    "granel": bool(sku.get("granel")),
                     "codigo": sku.get("codigo") or "",
                     "unidade": sku.get("unidade") or item.get("unidade") or "UN",
                     "esgotado": bool(sku.get("esgotado")),
@@ -1962,6 +2021,34 @@ def criar_pedido_catalogo_delivery(payload: dict[str, Any], *, cobertura=(), fre
         if not preco.is_finite() or preco < 0:
             raise ErroPedidoCatalogo("Um item está com preço indisponível. Atualize a página.")
         linha_total = (preco * qtd).quantize(Decimal("0.01"))
+        extra = {}
+        if pid in medidas:
+            from .delivery_travas import VALOR_LIBERADO
+            if medidas[pid].get("modo") == "brl" and not VALOR_LIBERADO:
+                raise ErroPedidoCatalogo("Compra por valor ainda não liberada. Use a opção por peso.")
+            if not item.get("granel"):
+                raise ErroPedidoCatalogo("Essa embalagem não é a granel.")
+            from .delivery_granel import calcular
+            m = medidas[pid]
+            preco_centavos = int((preco * 100).quantize(Decimal("1")))
+            try:
+                g, cent = calcular(m, preco_centavos)
+            except ValueError as exc:
+                raise ErroPedidoCatalogo(str(exc)) from exc
+            bruto = (g * preco_centavos + 500) // 1000
+            qtd = g / 1000
+            linha_total = Decimal(cent) / 100
+            item["unidade"] = "KG"
+            extra = dict(
+                gramas=g,
+                modo=m["modo"],
+                valor_centavos=cent,
+                peso_aproximado=m["modo"] == "brl",
+                entrada=m["entrada"],
+                preco_centavos=preco_centavos,
+                bruto_centavos=bruto,
+                desconto_centavos=bruto - cent,
+            )
         total += linha_total
         itens_json.append(
             {
@@ -1971,6 +2058,7 @@ def criar_pedido_catalogo_delivery(payload: dict[str, Any], *, cobertura=(), fre
                 "qtd": qtd,
                 "preco": float(preco),
                 "total": float(linha_total),
+                **extra,
                 "unidade": item.get("unidade") or "UN",
             }
         )
@@ -2001,10 +2089,8 @@ def criar_pedido_catalogo_delivery(payload: dict[str, Any], *, cobertura=(), fre
         obs = (nota + (" " + obs if obs else "")).strip()[:2000]
 
     with transaction.atomic():
-        cli = _vincular_cliente_catalogo(
-            nome=cliente_nome,
-            telefone=telefone,
-        )
+        from .catalogo_conferencia import vincular
+        cli, novo = vincular(cliente_nome, telefone)
         # Não reaproveitar endereço do cadastro antigo só pela coincidência do telefone:
         # o pedido usa o que a pessoa digitou nesta tentativa.
         pedido = PedidoEntrega.objects.create(
@@ -2012,6 +2098,7 @@ def criar_pedido_catalogo_delivery(payload: dict[str, Any], *, cobertura=(), fre
             origem="catalogo",
             frete_catalogo=frete,
             cliente_agro=cli,
+            conferencia_catalogo={"pedido": destino, "novo": novo},
             cliente_nome=cliente_nome,
             telefone=telefone,
             endereco_linha=endereco,
