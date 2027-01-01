@@ -1760,8 +1760,7 @@ Só o que está aberto agora. Item que fechou sai no mesmo dia. Detalhe no bloco
 
 | Estado | Item |
 | ------ | ---- |
-| 🟢 pronto | Catálogo telefone e entrega (`CATALOGO-TEL-BUSCA`) — corte `45e5dd92`. Ainda não é loja. |
-| 🟡 só no teste | 31/12 cartão, fonte Selawik e foto do cartão (não entram no corte `45e5dd92`) |
+| 🟡 só no teste | Catálogo telefone e entrega, cartão, fonte Selawik e caixa da foto. Sem corte válido para a loja (`45e5dd92` ficou velho: não leva cartão, fonte nem foto). |
 | 🟡 só no teste | 29/12 Delivery: vende sem estoque; marca com PIN; visual aprovado; ficha/granel/nutrição |
 | 🟡 só no teste | 29/12 PDV palavra-chave e gm37; trava do banco da loja |
 | 🟡 só no teste | Conferir no bloco: inativo fora das telas; Lista sem abrir a foto — parte já foi no ar em cortes seguintes |
@@ -1782,14 +1781,15 @@ Renan aprovou gravar a seção 6 do plano de trabalho econômico. Sem código de
 - Banana inteiro deixou de ser degrau de chat resumido.
 - `banana.md` §3 e `docs/DEPLOY-AMBIENTES.md` alinhados à prova no PC e à loja só com frase + senha.
 
+**01/01 correção do índice:** o catálogo **não** está pronto. Depois do corte `45e5dd92` entraram cartão, fonte Selawik e caixa da foto; esse corte não leva isso. Continua **só no teste**, sem corte válido para a loja. Sem corte novo.
 
-### 🟢 PRONTO PARA ENVIO — **31/12** · Catálogo telefone e entrega (`CATALOGO-TEL-BUSCA`)
+### 🟡 SÓ NO TESTE — **31/12** · Catálogo telefone e entrega (`CATALOGO-TEL-BUSCA`)
 
 | Item | Status | Migrate | O quê |
 | ---- | ------ | ------- | ----- |
 | **CATALOGO-TEL-BUSCA** | 🟡 **só no teste** | **0172** · **0173** | Configurar Delivery edita sabor principal, sabor secundário, segmento e proteína. O catálogo usa o cartão do zip, com fonte Selawik no próprio sistema. Sabor e proteína só aparecem se preenchidos. Sem gravar ficha. Sem corte de loja. |
 
-**Corte:** `45e5dd92fa90f3d26e7807979d586c1788f2fa0b` · pai/loja `41882c148ca12c5540ccda58affe35e4b82bcbd4` (**v27.26.344**) · árvore `9870a020419eec415dd0be3e1f538a879070c554` · `VERSION` **27.26.345**. Volta `272fedad8426a156abf81bf6d0bbe5c000a758ab` com a árvore da loja. Kit `internal/corte-loja-3112-catalogo/`. Substitui `e75e5590` / `d6093bfd`, que tinham posto o fluxo novo na lista antiga. Sem merge da `teste`. Sem Zap. Sem busca do PDV, sem PIN de marca, sem Gestão da ficha.
+**Corte velho (não vale para a loja):** `45e5dd92fa90f3d26e7807979d586c1788f2fa0b` · pai/loja `41882c148ca12c5540ccda58affe35e4b82bcbd4` (**v27.26.344**) · árvore `9870a020419eec415dd0be3e1f538a879070c554` · `VERSION` **27.26.345**. Volta `272fedad8426a156abf81bf6d0bbe5c000a758ab`. Kit `internal/corte-loja-3112-catalogo/`. Depois desse corte entraram cartão, fonte Selawik e caixa da foto; ele não leva isso. Sem corte novo. Sem merge da `teste`. Sem Zap. Sem busca do PDV, sem PIN de marca, sem Gestão da ficha.
 
 **Visual:** HTML, JS, `ficha.css` e `ficha.js` do catálogo iguais aos de `afc41a97`. Entram botão sem colar na borda, unidade leve no carrinho, foto e folga da granel. A página local `/catalogo/` abriu com esses arquivos.
 

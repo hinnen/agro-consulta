@@ -13,6 +13,8 @@ Leitura curta do dia. Detalhe: `AGENTS.md` · mapa: `banana-roteiro.md` · abert
 
 Ver o índice no topo do CHECKPOINT (`banana.md`). Só o que está **só no teste**, **pronto** ou **pendência**. Item fechado sai no mesmo dia.
 
+- Catálogo (telefone, entrega, cartão, fonte Selawik, caixa da foto): **só no teste**. Sem corte válido para a loja. O corte `45e5dd92` ficou velho.
+
 ## Regras duras
 
 - Postgres é a verdade. Dado da loja não fica só no navegador, num PC ou no Mongo.
