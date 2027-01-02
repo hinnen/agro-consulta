@@ -1769,11 +1769,13 @@ Só o que está aberto agora. Item que fechou sai no mesmo dia. Detalhe no bloco
 | 🟠 pendência | Compra por valor do Delivery continua desligada |
 | 🟠 pendência | Vitrine ainda lê o JSON com a foto |
 | 🟡 só no teste | 01/01 leitura enxuta: roteiro, cartão, índice, rules (esta entrega) |
-| 🟢 pronto | 02/01 checklist único: relatório, aba Estoque, 19 códigos e Delivery da manhã. Sugestão e Zap fora. |
+| 🟢 pronto | 02/01b corte `783b8d67` preparado sobre a loja `96eb9b8b`. Aguarda senha. Não enviado. Sugestão e Zap fora. |
 
 ### 🟢 CHECKLIST ÚNICO — **02/01b** · relatório, Estoque, 19 códigos e Delivery · pronto para produção
 
-**Pedido:** Renan (02/01 09:01 São Paulo) pediu juntar tudo, depois de marca e balão, com status pronto para produção. Passo 2. Loja **não** sobe sem frase e senha na mesma mensagem. Substitui o checklist 02/01 das 08:38, que deixava o Delivery de fora.
+**Pedido:** Renan (02/01 09:01 São Paulo) pediu juntar tudo, depois de marca e balão, com status pronto para produção. Em 02/01 10:15 pediu só preparar o corte, sem enviar. Passo 2. Loja **não** sobe sem frase e senha na mesma mensagem. Substitui o checklist 02/01 das 08:38, que deixava o Delivery de fora.
+
+**Corte preparado, não enviado:** `783b8d672bc2925269303d85df32a40fd40e934a` · filho de `96eb9b8b` · VERSION **27.26.346**. Sem merge da `teste`. Kit `internal/corte-loja-0201b/`. Volta `96eb9b8b`, não usada. A marca no corte pergunta antes de alterar a grafia.
 
 | Item | Status | Migração |
 | ---- | ------ | -------- |
