@@ -95,7 +95,8 @@ def salvar(pid,data,op):
     exigir(isinstance(data,dict),'Ficha inválida.')
     f=Ficha.objects.select_for_update().filter(pk=pid).first()
     exigir(data.get('revisao')==(f.revisao if f else 0),'Edição concorrente. Reabra o cartão.')
-    if data.get('ativa') is False:
+    ativa=data.get('ativa') is not False
+    if data.get('ativa') is False and not any(data.get(k) for k in ('marca','linha','sabor','segmento','proteina','titulo_manual')):
         if f:
             f.ativa=False
             f.revisao+=1
@@ -105,20 +106,24 @@ def salvar(pid,data,op):
     linha=limpo(data.get('linha',''),120)
     sabor=limpo(data.get('sabor',''))
     comp=limpo(data.get('complementar',''))
-    exigir(marca and marca in op['marca'],'Selecione uma marca cadastrada.')
+    if ativa:
+        exigir(marca and marca in op['marca'],'Selecione uma marca cadastrada.')
+    elif marca:
+        exigir(marca in op['marca'],'Selecione uma marca cadastrada.')
     exigir(not linha or linha in op['linhas'].get(marca,[]),'Linha não pertence à marca.')
     exigir(not sabor or sabor in op['sabor'],'Selecione o sabor principal.')
     exigir(not comp or (sabor and comp in op['sabor'] and comp!=sabor),'Confira o sabor secundário.')
     seg,prot=data.get('segmento'),data.get('proteina')
     exigir(type(seg) is int and 1<=seg<=4,'Escolha o segmento.')
     exigir(prot is None or type(prot) is int and 1<=prot<=100,'Proteína inteira entre 1 e 100 ou vazia.')
-    ov=obter_overlay_para_patch(pid)
-    if ov.marca!=marca:
-        ov.marca=marca
-        ov.save(update_fields=['marca','atualizado_em'])
-        transaction.on_commit(invalidar_cache_catalogo_slim_pdv)
-        transaction.on_commit(invalidar_cache_facetas_gestao)
-    Ficha(produto_id=pid,linha=linha,sabor=sabor,complementar=comp,segmento=seg,proteina=prot,
+    if ativa:
+        ov=obter_overlay_para_patch(pid)
+        if marca and ov.marca!=marca:
+            ov.marca=marca
+            ov.save(update_fields=['marca','atualizado_em'])
+            transaction.on_commit(invalidar_cache_catalogo_slim_pdv)
+            transaction.on_commit(invalidar_cache_facetas_gestao)
+    Ficha(produto_id=pid,ativa=ativa,linha=linha,sabor=sabor,complementar=comp,segmento=seg,proteina=prot,
           titulo_manual=limpo(data.get('titulo_manual','')),revisao=(f.revisao if f else 0)+1
           ).save(force_insert=not f,force_update=bool(f))
 

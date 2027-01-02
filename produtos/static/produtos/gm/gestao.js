@@ -48,15 +48,19 @@ function fill(el,options,value){
  el.value=value||'';
 }
 const fold=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase().replace(/\s*,\s*/g,', ');
-function suggest(t,opts){
- let [base='',sabor='']=t.split('|').map(x=>x.trim()),m=base.match(/\b(\d{1,3})\s*%/);
+function suggest(t,opts,extra){
+ const texto=[t,extra].filter(Boolean).join(' | ');
+ let [base='',sabor='']=String(t||'').split('|').map(x=>x.trim()),m=texto.match(/\b(\d{1,3})\s*%/);
  base=base.replace(/\b\d{1,3}\s*%/,'').trim();
- let marca=[...opts.marca].sort((a,b)=>b.length-a.length).find(x=>(fold(base)+' ').startsWith(fold(x)+' '))||'';
- return {marca,linha:marca?base.slice(marca.length).trim():base,sabor:t.split('|').length>=3?sabor:'',proteina:m&&+m[1]<=100?+m[1]:null};
+ let marca=[...opts.marca].sort((a,b)=>b.length-a.length).find(x=>(fold(base)+' ').startsWith(fold(x)+' ')||(' '+fold(texto)+' ').includes(' '+fold(x)+' '))||'';
+ const linhaFonte=marca?base.replace(new RegExp(marca.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'i'),'').trim():base;
+ const sabores=[...(opts.sabor||[])].sort((a,b)=>b.length-a.length);
+ const saborAchado=sabores.find(x=>fold(texto).includes(fold(x)))||'';
+ return {marca,linha:linhaFonte,sabor:sabor||saborAchado,proteina:m&&+m[1]<=100?+m[1]:null};
 }
 let current,read=()=>null,observer;
 function mount(item,opts,demo=false){
- const form=$('gm-fields'),pre=$('gm-preview'),f=item.ficha||{},hint=suggest(item.titulo||'',opts);
+ const form=$('gm-fields'),pre=$('gm-preview'),f=item.ficha||{},hint=suggest(item.titulo||item.nome||'',opts,[item.categoria,item.subcategoria,item.nome].filter(Boolean).join(' '));
  let page=false;
  const keys=['marca','linha','sabor','complementar'];
  const linhas=()=>opts.linhas?.[$('gm-marca').value]||[];
@@ -68,8 +72,9 @@ function mount(item,opts,demo=false){
     for(let [v,t] of [['auto','Automático'],['granel','A granel'],['fechada','Embalagem fechada']])el.add(new Option(t,v));
     el.value=item.formas?.[id]||'auto';row.cells[0].append(el);
  });
- form.innerHTML='<label><input type="checkbox" id="gm-enable" '+(item.ficha?.ativa!==false&&item.ficha?'checked':'')+'> Usar ficha separada neste cartão</label>'+
- (!item.ficha?'<div class="hint">Sugestão para revisar · '+esc([hint.marca,hint.linha,hint.sabor,hint.proteina?hint.proteina+'%':''].filter(Boolean).join(' · '))+' <button type="button" class="back" id="gm-suggest">Usar sugestão</button><small>Somente valores cadastrados serão selecionados. Confira antes de salvar.</small></div>':'')+
+ form.innerHTML= '<label><input type="checkbox" id="gm-enable" '+(item.ficha&&item.ficha.ativa!==false&&item.ficha.revisao?'checked':'')+'> Usar ficha separada neste cartão</label>'+
+ '<p class="hint">Desmarcada, o cartão do cliente não usa a ficha. Categoria, proteína, título e foto continuam salvos.</p>'+
+ (!(item.ficha&&item.ficha.revisao)?'<div class="hint">Sugestão opcional · '+esc([hint.marca,hint.linha,hint.sabor,hint.proteina?hint.proteina+'%':''].filter(Boolean).join(' · '))+' <button type="button" class="back" id="gm-suggest">Usar sugestão</button><small>Não é obrigatório. Só preenche o que já existe no cadastro. Confira antes de salvar.</small></div>':'')+
  '<div class="fields">'+keys.map(k=>'<label>'+({marca:'Marca',linha:'Linha',sabor:'Sabor principal',complementar:'Sabor secundário'})[k]+'<span class="rowgm"><select id="gm-'+k+'"></select><button type="button" aria-label="Cadastrar '+k+'" id="new-'+k+'">+</button></span></label>').join('')+
  '<label>Segmento<select id="gm-seg"><option value="">Selecione…</option>'+labels.map((t,i)=>'<option value="'+(i+1)+'">'+t+'</option>').join('')+'</select></label><label>Proteína (%)<input type="number" step="1" min="1" max="100" id="gm-prot"></label><input type="hidden" id="gm-manual"></div><button type="button" id="gm-edit" class="back">Corrigir marca no cadastro e PDV</button>';
  pre.innerHTML='<div class="tabs"><button type="button" class="mode">Cartão da lista</button><button type="button" class="mode">Página do produto</button></div><div class="preview"></div>';
@@ -135,10 +140,22 @@ function mount(item,opts,demo=false){
  $('gm-marca').onchange=()=>fill($('gm-linha'),linhas(),'');
  $('gm-edit').hidden=!opts.marcas;
  $('gm-edit').onclick=()=>window.open('/catalogo/gestao/#gm-cores','_blank','noopener');
- if($('gm-suggest'))$('gm-suggest').onclick=()=>{$('gm-enable').checked=true;apply(hint)};
+ if($('gm-suggest'))$('gm-suggest').onclick=()=>{apply(hint)};
  read=()=>{
-   if(!$('gm-enable').checked)return item.ficha&&f.ativa?{ativa:false,revisao:f.revisao}:null;
-   let v=data();if(!v.marca||!v.segmento||!$('gm-prot').validity.valid)throw Error('Confira marca, segmento e proteína inteira.');
+   const enabled=$('gm-enable').checked;
+   let v=data();
+   v.ativa=enabled;
+   const filled=!!(v.marca||v.linha||v.sabor||v.complementar||v.segmento||v.proteina||v.titulo_manual);
+   if(!filled)return (!enabled&&item.ficha&&f.ativa)?{ativa:false,revisao:f.revisao||0}:null;
+   if(enabled){
+     if(!v.marca||!v.segmento||!$('gm-prot').validity.valid)throw Error('Confira marca, segmento e proteína inteira.');
+   }else if(v.proteina!=null&&!$('gm-prot').validity.valid){
+     throw Error('Proteína inteira entre 1 e 100.');
+   }
+   if(!v.segmento){
+     if(f.segmento)v.segmento=+f.segmento;
+     else return null;
+   }
    return v;
  };
  const panel=$('dl-cfg')||form;

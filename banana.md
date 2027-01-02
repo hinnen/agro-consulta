@@ -1771,6 +1771,15 @@ Só o que está aberto agora. Item que fechou sai no mesmo dia. Detalhe no bloco
 | 🟡 só no teste | 01/01 leitura enxuta: roteiro, cartão, índice, rules (esta entrega) |
 | 🟡 só no teste | 02/01 relatório Por saco / Por pacote; aba Estoque mostra a venda do pacote |
 | 🟡 só no teste | 02/01 os 19 códigos: relatório e busca reconhecem o mesmo produto |
+| 🟡 só no teste | 02/01 Lista do Delivery: salvar sem marcar a ficha separada |
+
+### 🟡 SÓ NO TESTE — **02/01** · Lista do Delivery salva sem a caixinha da ficha
+
+A caixinha é «Usar ficha separada neste cartão». Desmarcada, o cartão do cliente não usa a ficha. Categoria, proteína, título e foto passam a salvar mesmo assim. A marca no cadastro e no caixa continua só pelo botão «Corrigir marca no cadastro e PDV».
+
+A sugestão da ficha continua opcional e não sobrescreve cartão que já tem ficha. O banco local não tem GM0060 nem GM0001, então o padrão desses dois não foi lido e não foi inventado.
+
+Prova: testes no Postgres local `127.0.0.1`. Tela não vista. Loja não mudou.
 
 ### 🟡 SÓ NO TESTE — **02/01** · os 19 códigos com id diferente da ficha
 
