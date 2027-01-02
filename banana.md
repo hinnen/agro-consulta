@@ -407,7 +407,8 @@ Cada bloco: **o que Ã© Â· rotas Â· arquivos-chave Â· armadilhas**.
 - Template: `produtos/templates/produtos/dashboard_gerencial.html`.
 - **Central de Relatórios** (`/relatorios/`): **hora a hora** (`/relatorios/hora/`) · mais vendidos · por grupo · ABC · margem · validade · **quem já comprou** (produto/categoria → clientes + Zap) · etc. Filtros cat/sub 1–4 (OR no campo, AND entre campos) · agrupar · Excel. Contrato: `vendas_por_grupo_relatorio()` (Central) vs `vendas_por_grupo()` lista (DRE/BI). **500 cat/sub (ago/26) → Live v18.26.1** — Renan OK 28/08 · CHECKPOINT `relatórios` · `REL-QUEM-COMPROU` (08/09).
 - **Composição nos relatórios (21/12i · `REL-FAMILIA-VENDA` · no ar / Live v27.26.312):** mais vendidos, ABC, grupo, fornecedor e marca somam granel/pacote no saco pelo peso. **Qtd saco** = só o saco. **Qtd** = soma arredondada (até ,4 desce; de ,5 sobe). Vale o vínculo atual, inclusive venda antiga. Margem, comissão e etiquetas não mudam.
-- **Duas visões (02/01 · pronto para envio, ainda não na loja):** o relatório ganha **Por saco** (padrão, a conta de pedido de cima) e **Por pacote** (pacote na própria linha; saco só com venda de saco; total em reais sem dobra). A aba Estoque do item de composição mostra a venda desse item. A baixa no saco não muda.
+- **Duas visões (02/01 · no ar v27.26.346):** o relatório ganha **Por saco** (padrão, a conta de pedido de cima) e **Por pacote** (pacote na própria linha; saco só com venda de saco; total em reais sem dobra). A aba Estoque do item de composição mostra a venda desse item. A baixa no saco não muda.
+- **Mais vendidos rápido (02/01 · só no teste):** Por saco e Por pacote buscam o cadastro em lote. Sem isso, período longo travava o PDV.
 
 ### 4.2 PDV â€” ponto de venda
 
@@ -1769,6 +1770,19 @@ Só o que está aberto agora. Item que fechou sai no mesmo dia. Detalhe no bloco
 | 🟠 pendência | Compra por valor do Delivery continua desligada |
 | 🟠 pendência | Vitrine ainda lê o JSON com a foto |
 | 🟡 só no teste | 01/01 leitura enxuta: roteiro, cartão, índice, rules (esta entrega) |
+| 🟡 só no teste | 02/01 Mais vendidos: Por saco e Por pacote abrem sem travar o PDV |
+
+### 🟡 SÓ NO TESTE — **02/01** · Mais vendidos Por saco e Por pacote sem travar
+
+Renan (02/01 10:44 São Paulo) autorizou corrigir. Não sobe para a loja.
+
+Depois do corte `783b8d67` (v27.26.346, Live 10:34), o Mais vendidos com período longo travou o processo. A primeira vez foi em **Por saco**; o print do erro foi a segunda, em **Por pacote**. Gunicorn estourou o tempo, o PDV ficou na fila.
+
+Causa: para cada produto o relatório consultava o cadastro de novo, e ainda repetia essa busca para cada linha do lote. Por saco e Por pacote passam pelo mesmo caminho.
+
+Correção: o cadastro sai em lote. Por saco continua o padrão e não soma o pacote duas vezes. A baixa de estoque não mudou.
+
+Prova no Postgres local `127.0.0.1`: 400 produtos, período até 01/01/2027. Por saco 0,094 s; Por pacote 0,044 s; tela 0,193 s e 0,061 s. 47 testes OK. Loja **não** mudou; continua **v27.26.346**. Sem corte e sem envio.
 
 ### ✅ NO AR — **02/01b** · **v27.26.346** · relatório, Estoque, 19 códigos e Delivery (`783b8d67`)
 

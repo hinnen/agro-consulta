@@ -15,6 +15,7 @@ Ver o índice no topo do CHECKPOINT (`banana.md`). Só o que está **só no test
 
 - GPS do catálogo: ensaio em HTTP pode não liberar a localização do celular. Não foi testado no aparelho.
 - Balão da proteína: já segue a cor do segmento. Sem mudança.
+- Mais vendidos Por saco e Por pacote: correção só no teste. Loja ainda trava nesse relatório até o próximo envio.
 
 ## Regras duras
 
