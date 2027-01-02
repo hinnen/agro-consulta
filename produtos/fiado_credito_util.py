@@ -400,6 +400,8 @@ def pagamentos_json_com_metadados_de_payload(data: dict | None) -> list[dict]:
                 "cobrarNoPointMp",
                 "cobrar_no_point_mp",
                 "mpBalcaoModo",
+                "mpPointOrderId",
+                "mp_point_order_id",
                 "rede",
                 "maquinaRede",
             ):

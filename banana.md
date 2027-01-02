@@ -1771,6 +1771,17 @@ Só o que está aberto agora. Item que fechou sai no mesmo dia. Detalhe no bloco
 | 🟠 pendência | Vitrine ainda lê o JSON com a foto |
 | 🟡 só no teste | 01/01 leitura enxuta: roteiro, cartão, índice, rules (esta entrega) |
 | 🟢 pronto | 02/01c Mais vendidos em lote: corte `b290400f` pronto, falta senha. Loja ainda `783b8d67` |
+| 🟡 só no teste | 02/01 bug 53: venda dividida no Point travava o caixa no aviso da maquininha |
+
+### 🟡 SÓ NO TESTE — **02/01** · bug 53 · venda dividida no Point
+
+Geraldinho, NOTEBOOK VILA, caixa Vila, 02/01 10:51. Venda #16397 R$ 46,30, metade débito Point e metade Pix QR, R$ 23,15 cada. Point mostrou as duas cobranças às 10:45. O PDV perguntou se a maquininha confirmou R$ 23,15. Confirmar o aviso e o PIN não fechavam. O caixa ficou travado até fechar e abrir o PDV de novo; aí deu para vender ao próximo cliente.
+
+Causa: cada metade vira um pedido Point. Ao gravar a venda o sistema fechava só o primeiro. O segundo ficava pago e o PDV tratava como cartão órfão. Sim tentava gravar de novo pela metade; PIN cancelava o pedido já pago e a nova tentativa falhava.
+
+Correção: ao gravar, fecha as duas cobranças na mesma venda. Se a sobra já está na venda, o aviso some e não cria outra venda. Órfão de verdade continua bloqueando.
+
+Prova: Postgres local `127.0.0.1`, 22 testes OK. Sem maquininha neste PC. Loja **não** mudou; continua **v27.26.346**. Sem corte e sem envio. Banco da loja **não** foi lido.
 
 ### 🟢 PRONTO — **02/01c** · Mais vendidos em lote · falta senha, sem enviar
 

@@ -80,6 +80,8 @@ _ERP_PAYLOAD_KEYS = frozenset(
         "observacao",
         "mp_point_conta",
         "mp_point_operador",
+        "mp_point_order_ids",
+        "order_ids",
     }
 )
 
@@ -403,6 +405,231 @@ def mp_point_rejeitar_venda_erp_sem_maquina(data: dict | None) -> dict | None:
     return None
 
 
+def _mp_point_order_id_da_linha(row: dict | None) -> str:
+    if not isinstance(row, dict):
+        return ""
+    return str(
+        row.get("mpPointOrderId")
+        or row.get("mp_point_order_id")
+        or row.get("mpOrderId")
+        or ""
+    ).strip()
+
+
+def _mp_point_ids_do_payload_venda(data: dict | None) -> list[str]:
+    if not isinstance(data, dict):
+        return []
+    out: list[str] = []
+    pag = data.get("pagamentos")
+    if isinstance(pag, list):
+        for row in pag:
+            oid = _mp_point_order_id_da_linha(row if isinstance(row, dict) else None)
+            if oid and oid not in out:
+                out.append(oid)
+    extra = data.get("mp_point_order_ids") or data.get("order_ids")
+    if isinstance(extra, list):
+        for raw_id in extra:
+            oid = str(raw_id or "").strip()
+            if oid and oid not in out:
+                out.append(oid)
+    return out
+
+
+def _mp_point_marcar_finalizado(row, venda_id) -> None:
+    if row is None or not venda_id:
+        return
+    if not getattr(row, "pk", None):
+        return
+    row.status = PdvMercadoPagoPointOrder.Status.FINALIZED
+    row.venda_id = venda_id
+    row.save(update_fields=["status", "venda", "atualizado_em"])
+
+
+def _mp_point_ids_pedido_e_payload(order_id: str, raw: dict | None, erp_data: dict | None) -> list[str]:
+    ids: list[str] = []
+    oid = str(order_id or "").strip()
+    if oid:
+        ids.append(oid)
+    if isinstance(raw, dict) and isinstance(raw.get("order_ids"), list):
+        for raw_id in raw.get("order_ids"):
+            s = str(raw_id or "").strip()
+            if s and s not in ids:
+                ids.append(s)
+    for s in _mp_point_ids_do_payload_venda(erp_data):
+        if s not in ids:
+            ids.append(s)
+    return ids
+
+
+def _mp_point_apos_venda_gravada(request, row, venda_id, erp_data, raw=None) -> None:
+    if not venda_id or row is None:
+        return
+    ids = _mp_point_ids_pedido_e_payload(
+        str(getattr(row, "mp_order_id", "") or ""),
+        raw if isinstance(raw, dict) else None,
+        erp_data if isinstance(erp_data, dict) else None,
+    )
+    if isinstance(erp_data, dict) and ids:
+        erp_data["mp_point_order_ids"] = ids
+        row.erp_payload = erp_data
+        try:
+            row.save(update_fields=["erp_payload", "atualizado_em"])
+        except Exception:
+            logger.warning("MP Point: falha ao gravar ids irmãos", exc_info=True)
+    _mp_point_fechar_pedidos_irmaos(
+        session_key=_sessao_key(request) or str(getattr(row, "django_session_key", "") or ""),
+        venda_id=venda_id,
+        order_ids=ids,
+        payload=erp_data if isinstance(erp_data, dict) else None,
+    )
+
+
+def _mp_point_fechar_pedidos_irmaos(
+    *,
+    session_key: str,
+    venda_id,
+    order_ids: list[str] | None = None,
+    payload: dict | None = None,
+) -> None:
+    """Venda dividida: cada metade vira um pedido Point. Fecha todos com a mesma venda."""
+    if not venda_id:
+        return
+    ids = _mp_point_ids_do_payload_venda(payload)
+    for raw_id in order_ids or []:
+        oid = str(raw_id or "").strip()
+        if oid and oid not in ids:
+            ids.append(oid)
+    if not ids:
+        return
+    qs = PdvMercadoPagoPointOrder.objects.filter(
+        mp_order_id__in=ids,
+        status__in=(
+            PdvMercadoPagoPointOrder.Status.PENDING,
+            PdvMercadoPagoPointOrder.Status.PAID,
+        ),
+    )
+    sk = str(session_key or "").strip()
+    if sk:
+        qs = qs.filter(django_session_key=sk)
+    for irmao in qs:
+        _mp_point_marcar_finalizado(irmao, venda_id)
+
+
+def _mp_point_valores_pagamento_venda(venda) -> list[Decimal]:
+    pags = getattr(venda, "pagamentos_json", None)
+    if not isinstance(pags, list):
+        return []
+    out: list[Decimal] = []
+    for p in pags:
+        if not isinstance(p, dict):
+            continue
+        out.append(
+            _pdv_decimal_campo(p.get("valor") or p.get("valorPagamento") or p.get("valor_pagamento"))
+        )
+    return out
+
+
+def _mp_point_venda_cobre_pedido(row) -> int | None:
+    """
+    Pedido PAID que já entrou numa venda gravada (ex.: segunda metade da venda dividida).
+    Sem pk (teste mock) devolve None para não consultar o banco.
+    """
+    if row is None or not getattr(row, "pk", None):
+        return None
+    if getattr(row, "venda_id", None):
+        return int(row.venda_id)
+    sk = str(getattr(row, "django_session_key", "") or "").strip()
+    oid = str(getattr(row, "mp_order_id", "") or "").strip()
+    if not sk or not oid:
+        return None
+
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    cutoff = timezone.now() - timedelta(hours=2)
+    irmaos = list(
+        PdvMercadoPagoPointOrder.objects.filter(
+            django_session_key=sk,
+            criado_em__gte=cutoff,
+            status=PdvMercadoPagoPointOrder.Status.FINALIZED,
+            venda_id__isnull=False,
+        ).order_by("-criado_em")[:20]
+    )
+    erp_row = row.erp_payload if isinstance(getattr(row, "erp_payload", None), dict) else {}
+    cid = str(erp_row.get("client_request_id") or "").strip()
+    for irmao in irmaos:
+        erp = irmao.erp_payload if isinstance(irmao.erp_payload, dict) else {}
+        ids = _mp_point_ids_do_payload_venda(erp)
+        if oid in ids:
+            return int(irmao.venda_id)
+        cid_i = str(erp.get("client_request_id") or "").strip()
+        if cid and cid_i and cid == cid_i:
+            return int(irmao.venda_id)
+
+    alvo = _pdv_decimal_campo(getattr(row, "valor_cobrado", 0)).quantize(Decimal("0.01"))
+    criado = getattr(row, "criado_em", None)
+    for irmao in irmaos:
+        venda = VendaAgro.objects.filter(pk=irmao.venda_id).first()
+        if venda is None:
+            continue
+        venda_em = getattr(venda, "criado_em", None) or getattr(irmao, "atualizado_em", None)
+        if criado is None or venda_em is None:
+            continue
+        if abs((criado - venda_em).total_seconds()) > 30 * 60:
+            continue
+        janela_ini = venda_em - timedelta(minutes=30)
+        janela_fim = venda_em + timedelta(minutes=30)
+        cluster = list(
+            PdvMercadoPagoPointOrder.objects.filter(
+                django_session_key=sk,
+                criado_em__gte=janela_ini,
+                criado_em__lte=janela_fim,
+                status__in=(
+                    PdvMercadoPagoPointOrder.Status.PAID,
+                    PdvMercadoPagoPointOrder.Status.FINALIZED,
+                ),
+            )
+        )
+        if getattr(row, "pk", None) not in {getattr(c, "pk", None) for c in cluster}:
+            cluster.append(row)
+        soma = sum(
+            (_pdv_decimal_campo(getattr(c, "valor_cobrado", 0)) for c in cluster),
+            Decimal("0"),
+        ).quantize(Decimal("0.01"))
+        total_venda = _pdv_decimal_campo(getattr(venda, "total", 0)).quantize(Decimal("0.01"))
+        if abs(soma - total_venda) > Decimal("0.02"):
+            continue
+        valores = _mp_point_valores_pagamento_venda(venda)
+        if any(abs(v - alvo) <= Decimal("0.02") for v in valores):
+            return int(venda.pk)
+    return None
+
+
+def _mp_point_curar_pago_ja_vendido(row) -> bool:
+    """Se o PAID já está na venda, marca finalizado e libera o caixa."""
+    if row is None:
+        return False
+    if str(getattr(row, "status", "") or "") != PdvMercadoPagoPointOrder.Status.PAID:
+        return False
+    vid = _mp_point_venda_cobre_pedido(row)
+    if not vid:
+        return False
+    try:
+        _mp_point_marcar_finalizado(row, vid)
+        erp = row.erp_payload if isinstance(getattr(row, "erp_payload", None), dict) else {}
+        _mp_point_fechar_pedidos_irmaos(
+            session_key=str(getattr(row, "django_session_key", "") or ""),
+            venda_id=vid,
+            order_ids=[str(getattr(row, "mp_order_id", "") or "")],
+            payload=erp,
+        )
+    except Exception:
+        logger.warning("MP Point: falha ao encerrar pedido já vendido", exc_info=True)
+        return False
+    return True
+
+
 def mp_point_bloqueio_info(request) -> dict | None:
     """
     Bloqueia fechar venda por outra forma se a sessão ainda tem Point PENDING/PAID
@@ -436,7 +663,14 @@ def mp_point_bloqueio_info(request) -> dict | None:
         )
         .order_by("-criado_em")[:20]
     )
-    row = next((r for r in candidatos if not _mp_point_row_foi_forcado_liberar(r)), None)
+    row = None
+    for cand in candidatos:
+        if _mp_point_row_foi_forcado_liberar(cand):
+            continue
+        if _mp_point_curar_pago_ja_vendido(cand):
+            continue
+        row = cand
+        break
     if not row:
         return None
     valor = row.valor_cobrado
@@ -1030,6 +1264,21 @@ def _api_pdv_mp_point_finalizar_impl(request):
             _mp_point_expirar_pin_apos_venda(request)
             return JsonResponse({"ok": True, "venda_id": row.venda_id, "ja_finalizado": True})
 
+        venda_ja = _mp_point_venda_cobre_pedido(row)
+        if venda_ja:
+            _mp_point_marcar_finalizado(row, venda_ja)
+            ids_raw = raw.get("order_ids") if isinstance(raw.get("order_ids"), list) else []
+            _mp_point_fechar_pedidos_irmaos(
+                session_key=sk or row.django_session_key,
+                venda_id=venda_ja,
+                order_ids=[order_id, *[str(x) for x in ids_raw]],
+                payload=row.erp_payload if isinstance(row.erp_payload, dict) else None,
+            )
+            _mp_point_expirar_pin_apos_venda(request)
+            return JsonResponse(
+                {"ok": True, "venda_id": venda_ja, "ja_finalizado": True, "irmaos_encerrados": True}
+            )
+
         if row.status == PdvMercadoPagoPointOrder.Status.ABANDONED:
             return JsonResponse(
                 {"ok": False, "erro": "Pedido Point cancelado na tela do PDV."},
@@ -1111,6 +1360,18 @@ def _api_pdv_mp_point_finalizar_impl(request):
                 return JsonResponse({"ok": False, "erro": str(exc)}, status=400)
             row.status = PdvMercadoPagoPointOrder.Status.FINALIZED
             row.save(update_fields=["status", "atualizado_em"])
+            ids_fiado = _mp_point_ids_pedido_e_payload(
+                str(row.mp_order_id or ""),
+                raw,
+                erp_data if isinstance(erp_data, dict) else None,
+            )
+            if ids_fiado:
+                qs_irmaos = PdvMercadoPagoPointOrder.objects.filter(
+                    mp_order_id__in=ids_fiado,
+                    django_session_key=sk or row.django_session_key,
+                    status=PdvMercadoPagoPointOrder.Status.PAID,
+                ).exclude(pk=row.pk)
+                qs_irmaos.update(status=PdvMercadoPagoPointOrder.Status.FINALIZED)
             return JsonResponse({"ok": True, "fiado_baixa": True, **resultado})
 
         if modo_tranche:
@@ -1193,6 +1454,7 @@ def _api_pdv_mp_point_finalizar_impl(request):
             row.venda_id = vid
             row.erp_payload = erp_data
             row.save(update_fields=["status", "venda", "erp_payload", "atualizado_em"])
+            _mp_point_apos_venda_gravada(request, row, vid, erp_data, raw)
             payload = {
                 "ok": True,
                 "mensagem": "Venda registrada no Agro.",
@@ -1224,6 +1486,7 @@ def _api_pdv_mp_point_finalizar_impl(request):
             row.venda_id = vid
             row.erp_payload = erp_data
             row.save(update_fields=["status", "venda", "erp_payload", "atualizado_em"])
+            _mp_point_apos_venda_gravada(request, row, vid, erp_data, raw)
             payload = {
                 "ok": True,
                 "mensagem": "Venda registrada. Envio ao ERP em segundo plano.",
@@ -1288,6 +1551,7 @@ def _api_pdv_mp_point_finalizar_impl(request):
             row.venda_id = vid
             row.erp_payload = erp_data
             row.save(update_fields=["status", "venda", "erp_payload", "atualizado_em"])
+            _mp_point_apos_venda_gravada(request, row, vid, erp_data, raw)
             payload = {
                 "ok": True,
                 "mensagem": _json_legivel(out["res"]),
@@ -1496,6 +1760,12 @@ def api_pdv_mp_point_forcar_liberar(request):
         criado_em__gte=cutoff,
     ).order_by("-criado_em")
     rows = list(qs[:20])
+    rows_vivos = []
+    for row in rows:
+        if _mp_point_curar_pago_ja_vendido(row):
+            continue
+        rows_vivos.append(row)
+    rows = rows_vivos
     order_ids = [r.mp_order_id for r in rows]
     tinha_pago = any(r.status == PdvMercadoPagoPointOrder.Status.PAID for r in rows)
 

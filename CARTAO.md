@@ -16,6 +16,7 @@ Ver o índice no topo do CHECKPOINT (`banana.md`). Só o que está **só no test
 - GPS do catálogo: ensaio em HTTP pode não liberar a localização do celular. Não foi testado no aparelho.
 - Balão da proteína: já segue a cor do segmento. Sem mudança.
 - Mais vendidos Por saco e Por pacote: corte `b290400f` pronto, falta senha. Loja ainda trava nesse relatório. Nada foi enviado.
+- Bug 53: venda dividida no Point. Correção só no teste. Loja ainda pode travar nesse aviso.
 
 ## Regras duras
 

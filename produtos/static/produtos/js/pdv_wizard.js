@@ -3410,6 +3410,8 @@
             if (L.mpBalcaoModo) row.mpBalcaoModo = String(L.mpBalcaoModo);
             if (L.cobrarNoPointMp) row.cobrarNoPointMp = true;
         }
+        if (L.mpPointOrderId) row.mpPointOrderId = String(L.mpPointOrderId);
+        if (L.mpPointPago) row.mpPointPago = true;
         return row;
     }
 
@@ -3462,8 +3464,26 @@
         if (trancheInp) trancheInp.disabled = false;
     }
 
+    function garantirClientRequestIdPdv() {
+        var cur = String(
+            (State.getState().pagamento && State.getState().pagamento.clientRequestId) || ''
+        ).trim();
+        if (cur) return cur;
+        var uuid =
+            typeof crypto !== 'undefined' && crypto.randomUUID
+                ? crypto.randomUUID()
+                : 'req-' +
+                  Date.now().toString(36) +
+                  '-' +
+                  Math.random().toString(36).slice(2, 11);
+        State.setPagamentoField('clientRequestId', uuid);
+        return uuid;
+    }
+
     function cobrarMpPointNaTranche(st, comp, cur) {
         if (isProcessingMpTranche) return;
+        garantirClientRequestIdPdv();
+        st = State.getState();
         isProcessingMpTranche = true;
         var trancheInp = document.getElementById('pdv-pay-valor-tranche');
         if (trancheInp) trancheInp.disabled = true;
@@ -4456,6 +4476,8 @@
                 if (L.mpBalcaoModo) row.mpBalcaoModo = String(L.mpBalcaoModo);
                 if (L.cobrarNoPointMp) row.cobrarNoPointMp = true;
             }
+            if (L.mpPointOrderId) row.mpPointOrderId = String(L.mpPointOrderId);
+            if (L.mpPointPago) row.mpPointPago = true;
             out.push(row);
         }
         return out.length ? out : null;
@@ -14974,6 +14996,7 @@
         var erpPayload = buildFiadoBaixaPayload(state, computed);
         postMpPointFinalizar({
             order_id: orderIds[0],
+            order_ids: orderIds,
             erp_payload: erpPayload
         })
             .then(function (finRes) {
@@ -15337,9 +15360,13 @@
                             }
                         ).then(function (okFin) {
                             if (okFin) {
+                                var idsLanc = mpPointOrderIdsFromLancamentos(State.getState());
+                                var leftoverDestaVenda = !!(oidBloq && idsLanc.indexOf(oidBloq) >= 0);
+                                var idsFin = idsLanc.slice();
+                                if (oidBloq && idsFin.indexOf(oidBloq) < 0) idsFin.push(oidBloq);
                                 return confirmSaleFinalizarMpPointOrders(withPrint, {
-                                    orderIds: [oidBloq],
-                                    omitErpOverride: true,
+                                    orderIds: idsFin.length ? idsFin : [oidBloq],
+                                    omitErpOverride: !leftoverDestaVenda,
                                     skipDraft: true
                                 });
                             }
@@ -15426,8 +15453,11 @@
                         (draftRes.data && (draftRes.data.erro || draftRes.data.mensagem)) || 'Falha ao salvar rascunho.'
                     );
                 }
-                var bodyFin = { order_id: primaryOrderId };
-                if (erpPayload) bodyFin.erp_payload = erpPayload;
+                var bodyFin = { order_id: primaryOrderId, order_ids: orderIds };
+                if (erpPayload) {
+                    erpPayload.mp_point_order_ids = orderIds;
+                    bodyFin.erp_payload = erpPayload;
+                }
                 return postMpPointFinalizar(bodyFin);
             })
             .then(function (finRes) {
