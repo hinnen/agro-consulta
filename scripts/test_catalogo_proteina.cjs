@@ -22,6 +22,7 @@ assert(!card('Gato Castrado',3,null).includes('class="seal"'));
 for(const t of ['Gato Adulto Light','Outro','Gato Filhote Castrado','Cão Adulto Renal'])assert(!card(t,3,32).includes('data-pb'));
 assert(card('Adulto',3,32,{categoria_nome:'Gatos',nome:'Special Dog | Adulto'}).includes('30% a 35%'));
 assert(card('Castrado',3,32,{categoria_nome:'Gato'}).includes('30% a 37%'));
+assert(card('Adultos',2,22,{categoria_slug:'caes',subcategoria_slug:'caes-adultos',path:'caes/caes-adultos',path_slugs:['caes','caes-adultos'],nome:'Caomil | Adultos | Carne'}).includes('19% a 23%'));
 assert(!card('Cão Adulto',2,22,{nome:'Sachê carne'}).includes('data-pb'));
 for(const granel of [true,false]){
  const fields={},selo=element();

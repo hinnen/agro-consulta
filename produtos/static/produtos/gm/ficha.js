@@ -33,8 +33,9 @@ const faixasPB={
  senior:[null,null,[23,27],[24,30]]
 };
 function perfilPB(p,v){
+ p=p||{};
  const normalizar=itens=>itens.filter(Boolean).join(' ').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
- const perfil=normalizar([p.categoria_nome,p.subcategoria_nome,p.subcategoria2_nome,p.subcategoria3_nome,p.subcategoria4_nome,v.titulo]);
+ const perfil=normalizar([p.categoria_nome,p.subcategoria_nome,p.subcategoria2_nome,p.subcategoria3_nome,p.subcategoria4_nome,p.categoria_slug,p.subcategoria_slug,p.path,(p.path_slugs||[]).join(' '),v.titulo]);
  const completo=normalizar([perfil,p.nome,v.linha]);
  const especie=/\b(gat[oa]s?|felin[oa]s?|cao|caes|cachorr[oa]s?|canin[oa]s?)\b/.test(perfil)?perfil:completo;
  const t=perfil||completo;

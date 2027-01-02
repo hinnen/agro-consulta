@@ -118,7 +118,7 @@ function mount(item,opts,demo=false){
   let img=$('cfg-foto-prev');
   let prices=list.map(x=>x.preco).filter(x=>x!=null);
   if(kg.length)prices=kg;
-  let p={nome:v.marca+' '+v.linha,imagem:img?img.getAttribute('src'):item.foto,fotos:item.fotos||[],descricao:$('cfg-desc')?.value,ficha:v,embalagens:list,preco_lista:prices.length?Math.min(...prices):null,por_kg:!!kg.length,preco_desde:list.length>1};
+  let p={nome:v.marca+' '+v.linha,imagem:img?img.getAttribute('src'):item.foto,fotos:item.fotos||[],descricao:$('cfg-desc')?.value,ficha:v,embalagens:list,preco_lista:prices.length?Math.min(...prices):null,por_kg:!!kg.length,preco_desde:list.length>1,categoria_nome:nivel('cfg-cat')||item.categoria||'',subcategoria_nome:nivel('cfg-sub')||item.subcategoria||'',subcategoria2_nome:nivel('cfg-sub2')||'',subcategoria3_nome:nivel('cfg-sub3')||'',subcategoria4_nome:nivel('cfg-sub4')||''};
   pre.querySelectorAll('.mode:not(.detail *)').forEach((b,i)=>{b.setAttribute('aria-pressed',String(!!i===page));b.onclick=()=>{page=!!i;draw()}});
   if(page)detail(box,p,list[0].id,()=>{page=false;draw()},(e,r)=>alert('Simulação · '+GMV.money(r.total)));
   else card(box,p,()=>{page=true;draw()});
