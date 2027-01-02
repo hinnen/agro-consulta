@@ -14,8 +14,7 @@ Leitura curta do dia. Detalhe: `AGENTS.md` · mapa: `banana-roteiro.md` · abert
 Ver o índice no topo do CHECKPOINT (`banana.md`). Só o que está **só no teste**, **pronto** ou **pendência**. Item fechado sai no mesmo dia.
 
 - GPS do catálogo: ensaio em HTTP pode não liberar a localização do celular. Não foi testado no aparelho.
-- Relatório Por saco / Por pacote e venda do pacote na aba Estoque: só no teste.
-- Os 19 códigos com id diferente da ficha: só no teste.
+- Relatório Por saco / Por pacote, aba Estoque e os 19 códigos: pronto para envio. Sem Delivery e sem Zap. Loja ainda não mudou.
 - Lista do Delivery: salvar sem marcar a ficha separada. Só no teste.
 - Lista do Delivery: grafia da marca, inclusive maiúscula e minúscula. Só no teste.
 

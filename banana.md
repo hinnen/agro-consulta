@@ -407,7 +407,7 @@ Cada bloco: **o que Ã© Â· rotas Â· arquivos-chave Â· armadilhas**.
 - Template: `produtos/templates/produtos/dashboard_gerencial.html`.
 - **Central de Relatórios** (`/relatorios/`): **hora a hora** (`/relatorios/hora/`) · mais vendidos · por grupo · ABC · margem · validade · **quem já comprou** (produto/categoria → clientes + Zap) · etc. Filtros cat/sub 1–4 (OR no campo, AND entre campos) · agrupar · Excel. Contrato: `vendas_por_grupo_relatorio()` (Central) vs `vendas_por_grupo()` lista (DRE/BI). **500 cat/sub (ago/26) → Live v18.26.1** — Renan OK 28/08 · CHECKPOINT `relatórios` · `REL-QUEM-COMPROU` (08/09).
 - **Composição nos relatórios (21/12i · `REL-FAMILIA-VENDA` · no ar / Live v27.26.312):** mais vendidos, ABC, grupo, fornecedor e marca somam granel/pacote no saco pelo peso. **Qtd saco** = só o saco. **Qtd** = soma arredondada (até ,4 desce; de ,5 sobe). Vale o vínculo atual, inclusive venda antiga. Margem, comissão e etiquetas não mudam.
-- **Duas visões (02/01 · só no teste):** o relatório ganha **Por saco** (padrão, a conta de pedido de cima) e **Por pacote** (pacote na própria linha; saco só com venda de saco; total em reais sem dobra). A aba Estoque do item de composição mostra a venda desse item. A baixa no saco não muda.
+- **Duas visões (02/01 · pronto para envio, ainda não na loja):** o relatório ganha **Por saco** (padrão, a conta de pedido de cima) e **Por pacote** (pacote na própria linha; saco só com venda de saco; total em reais sem dobra). A aba Estoque do item de composição mostra a venda desse item. A baixa no saco não muda.
 
 ### 4.2 PDV â€” ponto de venda
 
@@ -1769,10 +1769,22 @@ Só o que está aberto agora. Item que fechou sai no mesmo dia. Detalhe no bloco
 | 🟠 pendência | Compra por valor do Delivery continua desligada |
 | 🟠 pendência | Vitrine ainda lê o JSON com a foto |
 | 🟡 só no teste | 01/01 leitura enxuta: roteiro, cartão, índice, rules (esta entrega) |
-| 🟡 só no teste | 02/01 relatório Por saco / Por pacote; aba Estoque mostra a venda do pacote |
-| 🟡 só no teste | 02/01 os 19 códigos: relatório e busca reconhecem o mesmo produto |
+| 🟢 pronto | 02/01 relatório Por saco / Por pacote; aba Estoque; os 19 códigos. Checklist único. Sem Delivery e sem Zap. |
 | 🟡 só no teste | 02/01 Lista do Delivery: salvar sem marcar a ficha separada |
 | 🟡 só no teste | 02/01 Lista do Delivery: grafia da marca, inclusive maiúscula e minúscula |
+
+### 🟢 CHECKLIST ÚNICO — **02/01** · relatório, aba Estoque e os 19 códigos · pronto para envio à produção
+
+**Pedido:** Renan (02/01 08:38 São Paulo) pediu juntar o que já estava no teste, conferir e deixar pronto. Passo 2. Loja **não** sobe sem frase e senha na mesma mensagem. Delivery fica para juntar depois. Zap fora.
+
+| Item | Status | Migração |
+| ---- | ------ | -------- |
+| Relatório **Por saco** (padrão) e **Por pacote**; aba Estoque mostra a venda do pacote (`0ba336f5`) | 🟢 **pronto para envio** | **Não** |
+| Os 19 códigos: relatório e busca reconhecem o mesmo produto (`bea10434`) | 🟢 **pronto para envio** | **Não** |
+
+**Fora deste checklist:** Lista do Delivery (`c4aa0bc5`, `9c1cf496`) e Zap.
+
+**Conferido agora, Postgres local `127.0.0.1`:** padrão da tela é Por saco. Por saco o pacote some e o saco fica com R$ 110,00 (saco 90 + pacote 20). Por pacote o saco fica R$ 90,00 e o pacote R$ 20,00. Total R$ 120,00 nas duas visões, sem dobra. Mesmo total em ABC, grupo, marca e fornecedor. Aba Estoque do pacote mostra a venda. Busca da lista acha GM6079. Testes dos dois commits passaram. Nada disso foi visto no Chrome do Renan nem na loja. Loja continua **v27.26.345**.
 
 ### 🟡 SÓ NO TESTE — **02/01** · Lista do Delivery grava a grafia nova da marca
 
@@ -1788,23 +1800,23 @@ A sugestão da ficha continua opcional e não sobrescreve cartão que já tem fi
 
 Prova: testes no Postgres local `127.0.0.1`. Tela não vista. Loja não mudou.
 
-### 🟡 SÓ NO TESTE — **02/01** · os 19 códigos com id diferente da ficha
+### 🟢 PRONTO — **02/01** · os 19 códigos com id diferente da ficha
 
 A tela passa a reconhecer o mesmo produto. Venda e baixa da loja não foram regravadas.
 
 - 0080, 4167 e 4395: a venda fica no id certo. A busca da lista de vendas segue o id quando o código escrito no item é outro.
 - 13 GM com chave «PRODUTO ALTERADO»: relatório trata o número do ERP como a mesma ficha e volta a mostrar o GM.
 - GM6079, GM6082 e GM6087: o texto sem o espaço final conta como a ficha de 64. Vale na aba Estoque e no relatório.
-- Prova: testes no Postgres local `127.0.0.1`. Tela não foi vista. Loja não mudou.
+- Entrou no checklist único de 02/01, pronto para envio. Loja não mudou.
 
-### 🟡 SÓ NO TESTE — **02/01** · relatório Por saco / Por pacote e venda na aba Estoque
+### 🟢 PRONTO — **02/01** · relatório Por saco / Por pacote e venda na aba Estoque
 
 Renan pediu mostrar a venda do pacote sem mudar a baixa no saco. O pai continua com a visão de pedido.
 
 - Relatório: botão **Por saco** (padrão) e **Por pacote**. Por saco mantém a conta antiga: pacote some e entra no saco pelo peso. Por pacote mostra o pacote na própria linha; o saco fica só com venda de saco; o total em reais não soma duas vezes.
 - Aba Estoque do item de composição mostra a venda desse item. Vale para qualquer composição atual, inclusive cadastrada depois. Não usa lista fixa.
-- Os 19 códigos com id diferente ficaram de fora.
-- Prova: testes no Postgres local `127.0.0.1`. Loja não mudou. Tela da loja não foi vista.
+- Os 19 códigos entraram no mesmo checklist, no commit seguinte.
+- Entrou no checklist único de 02/01, pronto para envio. Loja não mudou. Chrome do Renan e tela da loja não foram vistos.
 
 ### ✅ NO AR — **01/01** · **v27.26.345** · Catálogo (`96eb9b8b`)
 
