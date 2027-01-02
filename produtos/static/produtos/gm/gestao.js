@@ -21,6 +21,18 @@ function pedirTexto(titulo,valor){
   setTimeout(()=>inp.focus(),30);
  });
 }
+function pedirConfirma(texto){
+ return new Promise(resolve=>{
+  const box=document.createElement('div');
+  box.className='fixed inset-0 flex items-center justify-center p-4 bg-slate-900/50';
+  box.style.zIndex='125';
+  box.innerHTML='<div class="bg-white rounded-2xl border-2 border-emerald-200 shadow-xl max-w-lg w-full p-5"><p class="text-sm font-bold text-slate-800 mb-4">'+esc(texto)+'</p><div class="flex justify-end gap-2"><button type="button" class="min-h-[50px] px-4 rounded-xl text-sm font-black uppercase border-2 border-slate-200 text-slate-700" data-nao>Não</button><button type="button" class="min-h-[50px] px-5 rounded-xl text-sm font-black uppercase bg-emerald-600 text-white border-2 border-emerald-700" data-sim>Sim, só alterar</button></div></div>';
+  document.body.append(box);
+  const fecha=v=>{box.remove();resolve(v)};
+  box.querySelector('[data-nao]').onclick=()=>fecha(false);
+  box.querySelector('[data-sim]').onclick=()=>fecha(true);
+ });
+}
 function pin(){
  return new Promise(resolve=>{
   const box=document.createElement('div');
@@ -133,7 +145,17 @@ function mount(item,opts,demo=false){
    }else{
     const senha=await pin();if(!senha)return;
     let j=await request({tipo,marca,valor,pin:senha});
-    valor=j.valor||valor;opts=await request();
+    if(k==='marca'&&j.precisa_confirmar){
+     const atual=j.grafia_atual||'';
+     const alterar=await pedirConfirma('A marca «'+atual+'» já existe. Quer só alterar a grafia para «'+valor+'»?');
+     if(!alterar){valor=atual||valor;opts=await request();}
+     else{
+      j=await request({tipo,marca,valor,pin:senha,confirmar_grafia:true});
+      valor=j.valor||valor;opts=await request();
+     }
+    }else{
+     valor=j.valor||valor;opts=await request();
+    }
     if(!form.contains($('gm-'+k))||current!==item)return;
    }
    fill($('gm-'+k),valores(k),valor);

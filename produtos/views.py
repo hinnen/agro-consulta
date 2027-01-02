@@ -26141,17 +26141,41 @@ def api_produtos_cadastro_faceta_nova(request):
             ProdutoGestaoOverlayAgro.objects.exclude(marca="").values_list("marca", flat=True),
         ):
             existentes.update(str(x).strip() for x in qs_m if str(x or "").strip())
+        if valor in existentes:
+            return JsonResponse(
+                {
+                    "ok": True,
+                    "valor": valor,
+                    "tipo": tipo,
+                    "operador": operador,
+                    "gestao_nonce": gestao_nonce_out,
+                }
+            )
         antigas = sorted({m for m in existentes if _fold_marca(m) == _fold_marca(valor) and m != valor})
-        for antiga in antigas:
-            Produto.objects.filter(marca=antiga).update(marca=valor)
-            ProdutoGestaoOverlayAgro.objects.filter(marca=antiga).update(marca=valor)
-            ProdutoMarcaVariacaoAgro.objects.filter(marca=antiga).update(marca=valor)
-            ProdutoGrupoVarianteAgro.objects.filter(marca=antiga).update(marca=valor)
-            for termo in DeliveryTermo.objects.filter(tipo="linha", dados__marca=antiga):
-                dados = dict(termo.dados or {})
-                dados["marca"] = valor
-                termo.dados = dados
-                termo.save(update_fields=["dados"])
+        confirmar = bool(payload.get("confirmar_grafia"))
+        if antigas and not confirmar:
+            return JsonResponse(
+                {
+                    "ok": True,
+                    "precisa_confirmar": True,
+                    "grafia_atual": antigas[0],
+                    "valor": valor,
+                    "tipo": tipo,
+                    "operador": operador,
+                    "gestao_nonce": gestao_nonce_out,
+                }
+            )
+        if antigas and confirmar:
+            for antiga in antigas:
+                Produto.objects.filter(marca=antiga).update(marca=valor)
+                ProdutoGestaoOverlayAgro.objects.filter(marca=antiga).update(marca=valor)
+                ProdutoMarcaVariacaoAgro.objects.filter(marca=antiga).update(marca=valor)
+                ProdutoGrupoVarianteAgro.objects.filter(marca=antiga).update(marca=valor)
+                for termo in DeliveryTermo.objects.filter(tipo="linha", dados__marca=antiga):
+                    dados = dict(termo.dados or {})
+                    dados["marca"] = valor
+                    termo.dados = dados
+                    termo.save(update_fields=["dados"])
 
     from produtos.models import ProdutoCadastroAlteracaoAgro
     try:

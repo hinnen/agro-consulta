@@ -1772,6 +1772,7 @@ Só o que está aberto agora. Item que fechou sai no mesmo dia. Detalhe no bloco
 | 🟢 pronto | 02/01 relatório Por saco / Por pacote; aba Estoque; os 19 códigos. Checklist único. Sem Delivery e sem Zap. |
 | 🟡 só no teste | 02/01 Lista do Delivery: salvar sem marcar a ficha separada |
 | 🟡 só no teste | 02/01 Lista do Delivery: grafia da marca, inclusive maiúscula e minúscula |
+| 🟡 só no teste | 02/01 balão da proteína: já segue a cor do segmento, sem mudança |
 
 ### 🟢 CHECKLIST ÚNICO — **02/01** · relatório, aba Estoque e os 19 códigos · pronto para envio à produção
 
@@ -1786,11 +1787,15 @@ Só o que está aberto agora. Item que fechou sai no mesmo dia. Detalhe no bloco
 
 **Conferido agora, Postgres local `127.0.0.1`:** padrão da tela é Por saco. Por saco o pacote some e o saco fica com R$ 110,00 (saco 90 + pacote 20). Por pacote o saco fica R$ 90,00 e o pacote R$ 20,00. Total R$ 120,00 nas duas visões, sem dobra. Mesmo total em ABC, grupo, marca e fornecedor. Aba Estoque do pacote mostra a venda. Busca da lista acha GM6079. Testes dos dois commits passaram. Nada disso foi visto no Chrome do Renan nem na loja. Loja continua **v27.26.345**.
 
-### 🟡 SÓ NO TESTE — **02/01** · Lista do Delivery grava a grafia nova da marca
+### 🟡 SÓ NO TESTE — **02/01** · marca: pergunta antes de alterar a grafia
 
-Na Lista do Delivery, cadastrar a marca de novo só mudando maiúscula e minúscula passa a gravar a grafia nova. Marca com nome diferente não é juntada. A caixinha continua «Usar ficha separada neste cartão».
+Dá para cadastrar e editar a marca, inclusive maiúscula e minúscula. Se a grafia já existe, o sistema não duplica e não corrige sozinho: pergunta se quer só alterar a grafia da marca que já existe. Marca com nome diferente não é juntada.
 
-Prova: testes no Postgres local `127.0.0.1`. Tela não vista. Loja não mudou.
+Prova: testes e API no Postgres local `127.0.0.1`. Sem confirmar, ADIMAX continuou ADIMAX. Confirmado, virou Adimax. Adimax Plus não juntou. Tela não vista. Loja não mudou.
+
+### 🟡 SÓ NO TESTE — **02/01** · balão da proteína já segue o segmento
+
+No ar e no teste, o balão da proteína usa a cor do segmento (Essencial, Premium, Premium Especial, Super Premium). A categoria do cão na loja é vermelha e a do gato é amarela; o cartão com ficha manda a cor do segmento. Não foi alterado.
 
 ### 🟡 SÓ NO TESTE — **02/01** · Lista do Delivery salva sem a caixinha da ficha
 

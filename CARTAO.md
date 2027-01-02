@@ -16,7 +16,8 @@ Ver o índice no topo do CHECKPOINT (`banana.md`). Só o que está **só no test
 - GPS do catálogo: ensaio em HTTP pode não liberar a localização do celular. Não foi testado no aparelho.
 - Relatório Por saco / Por pacote, aba Estoque e os 19 códigos: pronto para envio. Sem Delivery e sem Zap. Loja ainda não mudou.
 - Lista do Delivery: salvar sem marcar a ficha separada. Só no teste.
-- Lista do Delivery: grafia da marca, inclusive maiúscula e minúscula. Só no teste.
+- Lista do Delivery: marca pergunta antes de alterar a grafia. Só no teste.
+- Balão da proteína: já segue a cor do segmento. Sem mudança.
 
 ## Regras duras
 
