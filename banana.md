@@ -1302,6 +1302,12 @@ Rotas: `backup-completo.xlsx` Â· `backup-abertos.zip` Â· `congelamento-statu
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### Zap ensaio — pacote da legenda pronto, sem enviar · 02/01/2027
+
+- Conferido no ensaio: `489f9083` no ar. Além do código atual da loja (`f612a34e`, pasta `7685938b`), o programa só ganha a leitura da legenda no anexo da imagem. Sem migrate. JS e ponte da loja não mudam.
+- Sobe depois, só com autorização nova: `produtos/atendimento_whatsapp_util.py`. Teste e notas podem ir junto. Ficam de fora o lançador e a ponte do ensaio.
+- Na loja, religar só o Django do Zap. Ponte não reinicia. Loja, PC2 e o Zap ligado não foram mexidos agora.
+
 ### Zap ensaio — legenda da foto recebida · 02/01/2027
 
 - Só `zap-teste`. A Z-API manda a legenda no anexo da imagem. O Zap lia a foto e gravava só «[imagem]». Agora grava a legenda junto. Imagem sem legenda continua «[imagem]». Tela já mostrava o texto quando ele estava gravado.

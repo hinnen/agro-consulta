@@ -6,6 +6,8 @@ Vale no Cursor da nuvem e no Cursor instalado. Renan chama o detalhe com `@Zap-d
 
 Atualizado **02/01/2027**.
 
+02/01 · Pacote da legenda pronto, ainda sem ir à loja. Ensaio `489f9083` no ar. Além da loja `f612a34e`, só entra a leitura da legenda no anexo da imagem (`produtos/atendimento_whatsapp_util.py`). Sem migrate. Na autorização: religar só o Django do Zap da loja. Ponte não reinicia. Ficam de fora o lançador e a ponte do ensaio. Loja e PC2 não mexidos.
+
 02/01 · Só no ensaio. Foto recebida com texto junto passa a gravar a legenda que a Z-API manda no anexo. Sem legenda, continua «[imagem]». 8011 e o link `https://wa-teste.zapsistvale.online` no ar. Prova sem WhatsApp na conversa Prova legenda. Ponte do ensaio não religada. Loja e PC2 não mexidos. Não sobe sem «pode mudar o Zap» e senha.
 
 31/12 ~17:38 · Ensaio alinhado ao código da loja `f612a34e`. A pasta da loja no fim ficou em `7685938b`, branch `whatsapp`. O programa do ensaio já tinha a reação de grupo. O teste ficou igual ao da loja. Ficaram o lançador do ensaio e a ponte `index.js`, que a loja não recebeu. 8011 não religada: o código em execução do ensaio não mudou. `https://wa-teste.zapsistvale.online` respondeu 200. Loja e PC2 não mexidos. Sem patch novo.
