@@ -17,6 +17,7 @@ Ver o índice no topo do CHECKPOINT (`banana.md`). Só o que está **só no test
 - Balão da proteína: já segue a cor do segmento. Sem mudança.
 - Mais vendidos Por saco e Por pacote: corte `b290400f` pronto, falta senha. Loja ainda trava nesse relatório. Nada foi enviado.
 - Bug 53: venda dividida no Point. Correção só no teste. Loja ainda pode travar nesse aviso.
+- Gestão: abrir `/` não segura mais o PDV no teste. Loja ainda tem um processo só, sem essa folga. Nada foi enviado.
 
 ## Regras duras
 

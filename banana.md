@@ -409,6 +409,7 @@ Cada bloco: **o que Ã© Â· rotas Â· arquivos-chave Â· armadilhas**.
 - **Composição nos relatórios (21/12i · `REL-FAMILIA-VENDA` · no ar / Live v27.26.312):** mais vendidos, ABC, grupo, fornecedor e marca somam granel/pacote no saco pelo peso. **Qtd saco** = só o saco. **Qtd** = soma arredondada (até ,4 desce; de ,5 sobe). Vale o vínculo atual, inclusive venda antiga. Margem, comissão e etiquetas não mudam.
 - **Duas visões (02/01 · no ar v27.26.346):** o relatório ganha **Por saco** (padrão, a conta de pedido de cima) e **Por pacote** (pacote na própria linha; saco só com venda de saco; total em reais sem dobra). A aba Estoque do item de composição mostra a venda desse item. A baixa no saco não muda.
 - **Mais vendidos rápido (02/01c · pronto, falta senha):** Por saco e Por pacote buscam o cadastro em lote. Corte `b290400f` sobre a loja `783b8d67`. Ainda não enviado.
+- **Gestão sem segurar o PDV (02/01d · só no teste):** o processo da loja continua um só e passa a atender o PDV enquanto a Gestão abre. Ainda não enviado.
 
 ### 4.2 PDV â€” ponto de venda
 
@@ -1772,6 +1773,19 @@ Só o que está aberto agora. Item que fechou sai no mesmo dia. Detalhe no bloco
 | 🟡 só no teste | 01/01 leitura enxuta: roteiro, cartão, índice, rules (esta entrega) |
 | 🟢 pronto | 02/01c Mais vendidos em lote: corte `b290400f` pronto, falta senha. Loja ainda `783b8d67` |
 | 🟡 só no teste | 02/01 bug 53: venda dividida no Point travava o caixa no aviso da maquininha |
+| 🟡 só no teste | 02/01d Gestão abre sem segurar o PDV. Loja ainda um processo só. Sem corte. |
+
+### 🟡 SÓ NO TESTE — **02/01d** · Gestão abre sem segurar o PDV
+
+Renan (02/01 11:01 São Paulo) pediu o ajuste só no teste. Não sobe para a loja.
+
+A loja tem um processo só. Abrir `/` e `/dashboard/gerencial/` (~425 KB) segurava a fila uns 6 a 8 s depois da subida; antes já uns 5 s. O Mais vendidos é outro problema, já no teste.
+
+Causa: o processo atende um pedido por vez. A Gestão monta o BI inteiro nesse pedido. Enquanto isso o PDV espera.
+
+Correção: o mesmo processo continua sozinho, e passa a atender outro pedido enquanto a Gestão abre. Venda, estoque e pagamento não mudam. Sem corte.
+
+Prova no Postgres local `127.0.0.1`, 1 processo: sem a folga, o PDV esperou a Gestão (0,110 s). Com a folga, o PDV respondeu no meio (pior 0,060 s) e a Gestão abriu igual (~420 KB). Loja **não** mudou; continua **v27.26.346**. Tela do Chrome do Renan e loja **não** vistas.
 
 ### 🟡 SÓ NO TESTE — **02/01** · bug 53 · venda dividida no Point
 
