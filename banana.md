@@ -1777,7 +1777,7 @@ Só o que está aberto agora. Item que fechou sai no mesmo dia. Detalhe no bloco
 
 ### 🟡 SÓ NO TESTE — **02/01** · anel de proteína
 
-GM ficha: referências fixas por perfil e segmento para ração seca comum. Sem PB não mostra selo, sem referência mantém selo simples. Identificação pelos nomes e título, validar com cadastros reais. Conferência JS com fichas simuladas, falta PC local e celular. Sem banco ou produção.
+GM ficha: referências fixas por perfil e segmento para ração seca comum. Sem PB não mostra selo, sem referência mantém selo simples. Identificação pelos nomes e título, validar com cadastros reais. Conferência JS com fichas simuladas, falta PC local e celular. Sem banco ou produção. Revisão do 3b7b49d2: nota expansível, classificação antes da marca e testes em scripts/test_catalogo_proteina.cjs. Ver docs/CATALOGO-PROTEINA.md.
 
 ### 🟡 SÓ NO TESTE — **02/01d** · Gestão abre sem segurar o PDV
 

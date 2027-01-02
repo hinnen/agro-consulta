@@ -33,11 +33,14 @@ const faixasPB={
  senior:[null,null,[23,27],[24,30]]
 };
 function perfilPB(p,v){
- const t=[p.categoria_nome,p.subcategoria_nome,p.subcategoria2_nome,p.subcategoria3_nome,p.subcategoria4_nome,v.titulo,p.nome]
-  .filter(Boolean).join(' ').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
- if(/\b(umid[oa]s?|saches?|pates?|light|obesidade|renal|urinari[oa]|coadjuvantes?|terapeutic[oa]s?|alta performance|controle de peso|petiscos?|biscoitos?|gastrointestinal|diabetic[oa]|hipoalergenic[oa])\b/.test(t))return;
- const gato=/\b(gat[oa]s?|felin[oa]s?|cats?|kittens?)\b/.test(t);
- const cao=/\b(cao|caes|cachorr[oa]s?|canin[oa]s?|dogs?|puppy)\b/.test(t);
+ const normalizar=itens=>itens.filter(Boolean).join(' ').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+ const perfil=normalizar([p.categoria_nome,p.subcategoria_nome,p.subcategoria2_nome,p.subcategoria3_nome,p.subcategoria4_nome,v.titulo]);
+ const completo=normalizar([perfil,p.nome,v.linha]);
+ const especie=/\b(gat[oa]s?|felin[oa]s?|cao|caes|cachorr[oa]s?|canin[oa]s?)\b/.test(perfil)?perfil:completo;
+ const t=perfil||completo;
+ if(/\b(umid[oa]s?|saches?|pates?|light|obesidade|renal|urinari[oa]|coadjuvantes?|terapeutic[oa]s?|alta performance|controle de peso|petiscos?|biscoitos?|obesos?|weight control|gastrointestinal|diabetic[oa]|hipoalergenic[oa]s?)\b/.test(completo))return;
+ const gato=/\b(gat[oa]s?|felin[oa]s?|cats?|kittens?)\b/.test(especie);
+ const cao=/\b(cao|caes|cachorr[oa]s?|canin[oa]s?|dogs?|puppy)\b/.test(especie);
  if(gato===cao)return;
  const filhote=/\b(filhotes?|junior|puppy|kittens?)\b/.test(t);
  const senior=/\b(senior|seniores|senio|idos[oa]s?)\b/.test(t)||/\b7\s*\+/.test(t);
@@ -68,11 +71,24 @@ function seal(v,p){
 function ligarFaixa(root){
  const selo=root.querySelector('[data-pb]');
  if(!selo)return;
- selo.onclick=e=>{e.stopPropagation();window.alert(selo.title)};
+ const ancora=selo.closest('.summary,.hero');
+ if(!ancora)return;
+ const nota=document.createElement('div');
+ nota.className='note';
+ nota.hidden=true;
+ nota.setAttribute('role','status');
+ nota.textContent=selo.title;
+ ancora.after(nota);
+ function alternar(){
+  nota.hidden=!nota.hidden;
+  selo.setAttribute('aria-expanded',String(!nota.hidden));
+ }
+ selo.setAttribute('aria-expanded','false');
+ selo.onclick=e=>{e.stopPropagation();alternar()};
  if(!selo.closest('button')){
   selo.tabIndex=0;
   selo.setAttribute('role','button');
-  selo.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();selo.click()}};
+  selo.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();selo.click()}};
  }
 }
 function marca(v){return [v&&v.marca,v&&v.linha].filter(Boolean).join(' ')}
