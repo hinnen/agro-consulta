@@ -659,6 +659,7 @@ def ranking_produtos(
     fornecedor: object = None,
     deposito: str | None = None,
     somar_familia: bool = False,
+    visao_familia: str = "saco",
 ) -> list[dict]:
     filtros = _norm_filtros_kwargs(
         categoria=categoria,
@@ -670,9 +671,9 @@ def ranking_produtos(
     filtros["fornecedor"] = _as_filtro_lista(fornecedor) or None
     rows = _agg_itens_por_produto(desde, ate, deposito=deposito)
     if somar_familia:
-        from produtos.relatorios_familia_util import somar_composicao_nas_vendas
+        from produtos.relatorios_familia_util import aplicar_visao_familia
 
-        rows = somar_composicao_nas_vendas(rows)
+        rows = aplicar_visao_familia(rows, visao_familia)
     reverse = sentido != "menos"
     key = "qtd" if ordenar == "qtd" else "valor"
     rows.sort(key=lambda x: x[key], reverse=reverse)
@@ -724,6 +725,7 @@ def facetas_categoria_sub(
     sentido: str = "mais",
     deposito: str | None = None,
     somar_familia: bool = False,
+    visao_familia: str = "saco",
 ) -> tuple[dict[str, Any], list[dict]]:
     """
     Uma passagem: ranking do período + listas/rótulos ativos + linhas já filtradas.
@@ -737,6 +739,7 @@ def facetas_categoria_sub(
         limite=0,
         deposito=deposito,
         somar_familia=somar_familia,
+        visao_familia=visao_familia,
     )
     pedidos = _norm_filtros_kwargs(
         categoria=categoria,
@@ -1070,6 +1073,7 @@ def vendas_por_grupo_relatorio(
     margem_pct_min: float | None = None,
     margem_pct_max: float | None = None,
     so_sem_custo: bool = False,
+    visao_familia: str = "saco",
 ) -> tuple[list[dict], dict]:
     """Agrupa vendas por uma dimensão; filtros AND entre níveis (OR no nível)."""
     modo = _modo_agrupar(agrupar)
@@ -1081,9 +1085,9 @@ def vendas_por_grupo_relatorio(
         subcategoria_4=subcategoria_4,
     )
     agg = _agg_itens_por_produto(desde, ate, deposito=deposito)
-    from produtos.relatorios_familia_util import somar_composicao_nas_vendas
+    from produtos.relatorios_familia_util import aplicar_visao_familia
 
-    agg = somar_composicao_nas_vendas(agg)
+    agg = aplicar_visao_familia(agg, visao_familia)
     pids = [str(r["produto_id_externo"]) for r in agg]
     meta = mapa_produtos_meta(pids)
 
@@ -1149,6 +1153,7 @@ def vendas_grupo_comparativo_meses(
     margem_pct_min: float | None = None,
     margem_pct_max: float | None = None,
     so_sem_custo: bool = False,
+    visao_familia: str = "saco",
 ) -> tuple[list[dict], dict]:
     """Tabela larga: um registro por grupo com colunas por mês + variações %."""
     if not meses:
@@ -1175,6 +1180,7 @@ def vendas_grupo_comparativo_meses(
             margem_pct_min=None,
             margem_pct_max=None,
             so_sem_custo=False,
+            visao_familia=visao_familia,
         )
         por_mes.append({r["grupo"]: r for r in rows})
         for k, v in meta.items():
@@ -1344,12 +1350,13 @@ def vendas_por_marca(
     ate: datetime,
     *,
     ordenar: str = "valor",
+    visao_familia: str = "saco",
 ) -> list[dict]:
     """Faturamento e quantidade agrupados pela marca do cadastro (Agro/overlay/Mongo)."""
     agg = _agg_itens_por_produto(desde, ate)
-    from produtos.relatorios_familia_util import somar_composicao_nas_vendas
+    from produtos.relatorios_familia_util import aplicar_visao_familia
 
-    agg = somar_composicao_nas_vendas(agg)
+    agg = aplicar_visao_familia(agg, visao_familia)
     pids = [str(r["produto_id_externo"]) for r in agg]
     meta = mapa_produtos_meta(pids)
     buckets: dict[str, dict] = {}
@@ -1395,6 +1402,7 @@ def curva_abc(
     subcategoria_2: str | None = None,
     subcategoria_3: str | None = None,
     subcategoria_4: str | None = None,
+    visao_familia: str = "saco",
 ) -> tuple[list[dict], dict]:
     """
     Classifica produtos do período (ou de um recorte cat/sub 1–4).
@@ -1412,6 +1420,7 @@ def curva_abc(
         ordenar="valor",
         sentido="mais",
         somar_familia=True,
+        visao_familia=visao_familia,
     )
     total_bruto = sum(r["valor"] for r in rows)
     total = total_bruto or 1.0

@@ -407,6 +407,7 @@ Cada bloco: **o que Ã© Â· rotas Â· arquivos-chave Â· armadilhas**.
 - Template: `produtos/templates/produtos/dashboard_gerencial.html`.
 - **Central de Relatórios** (`/relatorios/`): **hora a hora** (`/relatorios/hora/`) · mais vendidos · por grupo · ABC · margem · validade · **quem já comprou** (produto/categoria → clientes + Zap) · etc. Filtros cat/sub 1–4 (OR no campo, AND entre campos) · agrupar · Excel. Contrato: `vendas_por_grupo_relatorio()` (Central) vs `vendas_por_grupo()` lista (DRE/BI). **500 cat/sub (ago/26) → Live v18.26.1** — Renan OK 28/08 · CHECKPOINT `relatórios` · `REL-QUEM-COMPROU` (08/09).
 - **Composição nos relatórios (21/12i · `REL-FAMILIA-VENDA` · no ar / Live v27.26.312):** mais vendidos, ABC, grupo, fornecedor e marca somam granel/pacote no saco pelo peso. **Qtd saco** = só o saco. **Qtd** = soma arredondada (até ,4 desce; de ,5 sobe). Vale o vínculo atual, inclusive venda antiga. Margem, comissão e etiquetas não mudam.
+- **Duas visões (02/01 · só no teste):** o relatório ganha **Por saco** (padrão, a conta de pedido de cima) e **Por pacote** (pacote na própria linha; saco só com venda de saco; total em reais sem dobra). A aba Estoque do item de composição mostra a venda desse item. A baixa no saco não muda.
 
 ### 4.2 PDV â€” ponto de venda
 
@@ -1754,7 +1755,7 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
-### Índice do aberto (01/01/2027)
+### Índice do aberto (02/01/2027)
 
 Só o que está aberto agora. Item que fechou sai no mesmo dia. Detalhe no bloco citado. Loja: **v27.26.345**.
 
@@ -1768,6 +1769,16 @@ Só o que está aberto agora. Item que fechou sai no mesmo dia. Detalhe no bloco
 | 🟠 pendência | Compra por valor do Delivery continua desligada |
 | 🟠 pendência | Vitrine ainda lê o JSON com a foto |
 | 🟡 só no teste | 01/01 leitura enxuta: roteiro, cartão, índice, rules (esta entrega) |
+| 🟡 só no teste | 02/01 relatório Por saco / Por pacote; aba Estoque mostra a venda do pacote |
+
+### 🟡 SÓ NO TESTE — **02/01** · relatório Por saco / Por pacote e venda na aba Estoque
+
+Renan pediu mostrar a venda do pacote sem mudar a baixa no saco. O pai continua com a visão de pedido.
+
+- Relatório: botão **Por saco** (padrão) e **Por pacote**. Por saco mantém a conta antiga: pacote some e entra no saco pelo peso. Por pacote mostra o pacote na própria linha; o saco fica só com venda de saco; o total em reais não soma duas vezes.
+- Aba Estoque do item de composição mostra a venda desse item. Vale para qualquer composição atual, inclusive cadastrada depois. Não usa lista fixa.
+- Os 19 códigos com id diferente ficaram de fora.
+- Prova: testes no Postgres local `127.0.0.1`. Loja não mudou. Tela da loja não foi vista.
 
 ### ✅ NO AR — **01/01** · **v27.26.345** · Catálogo (`96eb9b8b`)
 

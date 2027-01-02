@@ -1,6 +1,6 @@
 # BANANA ROTEIRO — o que ler
 
-**Status (01/01/2027):** loja **v27.26.345**. Catálogo **no ar**, corte `96eb9b8b`, Live 17:05:55 (São Paulo). Volta `41882c14`. Prova = PC local. Cartão: [`CARTAO.md`](CARTAO.md). Aberto agora: índice no topo do CHECKPOINT do `banana.md`. Histórico (não ler no dia a dia): [`docs/banana-roteiro-historico.md`](docs/banana-roteiro-historico.md).
+**Status (02/01/2027):** loja **v27.26.345**. No teste: relatório Por saco / Por pacote. Catálogo **no ar**, corte `96eb9b8b`, Live 17:05:55 (São Paulo). Volta `41882c14`. Prova = PC local. Cartão: [`CARTAO.md`](CARTAO.md). Aberto agora: índice no topo do CHECKPOINT do `banana.md`. Histórico (não ler no dia a dia): [`docs/banana-roteiro-historico.md`](docs/banana-roteiro-historico.md).
 
 Leitura obrigatória: **este status + §0 a §6**. Diário antigo e checklists velhos saíram daqui e estão no arquivo morto. Não ler o histórico salvo pedido daquele lote.
 

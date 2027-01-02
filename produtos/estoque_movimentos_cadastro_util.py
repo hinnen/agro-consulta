@@ -323,6 +323,109 @@ def _camada_agro(row: AjusteRapidoEstoque) -> Decimal:
         return _dec(row.saldo_informado) - _dec(row.saldo_erp_referencia)
 
 
+def _pids_sao_item_composicao(pids: list[str]) -> bool:
+    """True se algum id aberto é filho de família ou tem composição com baixa nos componentes."""
+    from produtos.composicao_kit_util import extrair_composicao_overlay
+    from produtos.custo_familia_util import extrair_custo_familia
+    from produtos.models import ProdutoGestaoOverlayAgro
+
+    ids = [str(x).strip()[:64] for x in (pids or []) if str(x).strip()]
+    if not ids:
+        return False
+    qs = ProdutoGestaoOverlayAgro.objects.filter(produto_externo_id__in=ids).only(
+        "produto_externo_id", "cadastro_extras"
+    )
+    for ov in qs:
+        extras = ov.cadastro_extras if isinstance(ov.cadastro_extras, dict) else {}
+        cf = extrair_custo_familia(extras)
+        if cf and str(cf.get("pai_produto_id") or "").strip():
+            return True
+        kit = extras.get("kit") if isinstance(extras.get("kit"), dict) else {}
+        if kit.get("baixa_componentes") and extrair_composicao_overlay(extras):
+            return True
+    return False
+
+
+def _incluir_vendas_do_pacote(
+    enriched: list[dict],
+    venda_ids: list[int],
+    *,
+    pids: list[str],
+    dias_n: int,
+    dep_filtro: str,
+) -> None:
+    """Mostra a venda do item de composição quando a baixa foi gravada no saco.
+
+    Vale para qualquer item com vínculo atual de composição ou família,
+    inclusive vínculo cadastrado depois. Não usa lista fixa de código.
+    """
+    from produtos.models import ItemVendaAgro
+
+    if not _pids_sao_item_composicao(pids):
+        return
+
+    ja = {
+        int(e["venda_id"])
+        for e in enriched
+        if e.get("venda_id") and str(e.get("origem") or "") == OrigemAjusteEstoque.BAIXA_VENDA_PDV
+    }
+    qs = ItemVendaAgro.objects.filter(produto_id_externo__in=pids).select_related("venda")
+    if dias_n > 0:
+        qs = qs.filter(venda__criado_em__gte=timezone.now() - timedelta(days=dias_n))
+    ultimo_saldo: dict[str, dict] = {}
+    for e in enriched:
+        dep = str(e.get("deposito") or "centro")
+        ultimo_saldo[dep] = e
+
+    for item in qs.order_by("venda__criado_em", "id")[:2500]:
+        venda = item.venda
+        if venda is None:
+            continue
+        vid = int(venda.pk)
+        if vid in ja:
+            continue
+        dep = str(getattr(venda, "deposito", None) or "centro").strip().lower()
+        if dep not in ("centro", "vila"):
+            dep = "centro"
+        if dep_filtro in ("centro", "vila") and dep != dep_filtro:
+            continue
+        try:
+            qtd = float(item.quantidade or 0)
+        except (TypeError, ValueError):
+            qtd = 0.0
+        if qtd <= 0:
+            continue
+        quando = venda.criado_em
+        if quando is not None and timezone.is_aware(quando):
+            quando_local = timezone.localtime(quando)
+        else:
+            quando_local = quando
+        ref = ultimo_saldo.get(dep) or {}
+        enriched.append(
+            {
+                "id": f"venda-{item.pk}",
+                "quando": quando_local.strftime("%d/%m/%Y %H:%M") if quando_local else "",
+                "quando_iso": quando.isoformat() if quando else "",
+                "tipo_label": "Venda",
+                "origem": OrigemAjusteEstoque.BAIXA_VENDA_PDV,
+                "documento": f"Venda #{vid}",
+                "venda_id": vid,
+                "fornecedor": "",
+                "preco_pago": None,
+                "deposito": dep,
+                "qtd_entrada": 0.0,
+                "qtd_saida": qtd,
+                "saldo_depois": ref.get("saldo_depois"),
+                "saldo_centro": ref.get("saldo_centro"),
+                "saldo_vila": ref.get("saldo_vila"),
+                "saldo_total": ref.get("saldo_total"),
+                "operador": str(getattr(venda, "usuario_registro", "") or "").strip() or "—",
+            }
+        )
+        ja.add(vid)
+        venda_ids.append(vid)
+
+
 def montar_movimentos_produto(
     *,
     produto_ids: list[str],
@@ -482,6 +585,17 @@ def montar_movimentos_produto(
             }
         )
 
+    # Pacote cuja baixa foi no saco: a venda continua no histórico do pacote.
+    # Não cria linha nova no pai — o pai já mostra a baixa que foi gravada nele.
+    if origem_f in ("", OrigemAjusteEstoque.BAIXA_VENDA_PDV):
+        _incluir_vendas_do_pacote(
+            enriched,
+            venda_ids,
+            pids=pids,
+            dias_n=dias_n,
+            dep_filtro="",
+        )
+
     # Quem da venda = operador do PDV gravado na VendaAgro (fonte da verdade)
     if venda_ids:
         try:
@@ -504,8 +618,8 @@ def montar_movimentos_produto(
         except Exception:
             pass
 
+    enriched.sort(key=lambda e: (str(e.get("quando_iso") or ""), str(e.get("id") or "")), reverse=True)
     # Mais recente primeiro
-    enriched.reverse()
     if dep_filtro in ("centro", "vila"):
         enriched = [e for e in enriched if str(e.get("deposito") or "") == dep_filtro]
     total = len(enriched)

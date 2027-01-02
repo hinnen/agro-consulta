@@ -2,7 +2,7 @@
 
 Leitura curta do dia. Detalhe: `AGENTS.md` · mapa: `banana-roteiro.md` · aberto: índice no topo do CHECKPOINT.
 
-## Status (01/01/2027)
+## Status (02/01/2027)
 
 - Loja: **v27.26.345**
 - Branch de trabalho: `teste`
@@ -14,6 +14,7 @@ Leitura curta do dia. Detalhe: `AGENTS.md` · mapa: `banana-roteiro.md` · abert
 Ver o índice no topo do CHECKPOINT (`banana.md`). Só o que está **só no teste**, **pronto** ou **pendência**. Item fechado sai no mesmo dia.
 
 - GPS do catálogo: ensaio em HTTP pode não liberar a localização do celular. Não foi testado no aparelho.
+- Relatório Por saco / Por pacote e venda do pacote na aba Estoque: só no teste.
 
 ## Regras duras
 
