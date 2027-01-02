@@ -1769,41 +1769,43 @@ Só o que está aberto agora. Item que fechou sai no mesmo dia. Detalhe no bloco
 | 🟠 pendência | Compra por valor do Delivery continua desligada |
 | 🟠 pendência | Vitrine ainda lê o JSON com a foto |
 | 🟡 só no teste | 01/01 leitura enxuta: roteiro, cartão, índice, rules (esta entrega) |
-| 🟢 pronto | 02/01 relatório Por saco / Por pacote; aba Estoque; os 19 códigos. Checklist único. Sem Delivery e sem Zap. |
-| 🟡 só no teste | 02/01 Lista do Delivery: salvar sem marcar a ficha separada |
-| 🟡 só no teste | 02/01 Lista do Delivery: grafia da marca, inclusive maiúscula e minúscula |
-| 🟡 só no teste | 02/01 balão da proteína: já segue a cor do segmento, sem mudança |
+| 🟢 pronto | 02/01 checklist único: relatório, aba Estoque, 19 códigos e Delivery da manhã. Sugestão e Zap fora. |
 
-### 🟢 CHECKLIST ÚNICO — **02/01** · relatório, aba Estoque e os 19 códigos · pronto para envio à produção
+### 🟢 CHECKLIST ÚNICO — **02/01b** · relatório, Estoque, 19 códigos e Delivery · pronto para produção
 
-**Pedido:** Renan (02/01 08:38 São Paulo) pediu juntar o que já estava no teste, conferir e deixar pronto. Passo 2. Loja **não** sobe sem frase e senha na mesma mensagem. Delivery fica para juntar depois. Zap fora.
+**Pedido:** Renan (02/01 09:01 São Paulo) pediu juntar tudo, depois de marca e balão, com status pronto para produção. Passo 2. Loja **não** sobe sem frase e senha na mesma mensagem. Substitui o checklist 02/01 das 08:38, que deixava o Delivery de fora.
 
 | Item | Status | Migração |
 | ---- | ------ | -------- |
-| Relatório **Por saco** (padrão) e **Por pacote**; aba Estoque mostra a venda do pacote (`0ba336f5`) | 🟢 **pronto para envio** | **Não** |
-| Os 19 códigos: relatório e busca reconhecem o mesmo produto (`bea10434`) | 🟢 **pronto para envio** | **Não** |
+| Relatório **Por saco** (padrão) e **Por pacote**; aba Estoque mostra a venda do pacote (`0ba336f5`) | 🟢 **pronto para produção** | **Não** |
+| Os 19 códigos: relatório e busca reconhecem o mesmo produto (`bea10434`) | 🟢 **pronto para produção** | **Não** |
+| Lista do Delivery salva sem marcar a ficha separada (`c4aa0bc5`) | 🟢 **pronto para produção** | **Não** |
+| Marca: pergunta antes de alterar a grafia, sem duplicar (`56b98d29`; o `9c1cf496` gravava sozinho e fica coberto por este) | 🟢 **pronto para produção** | **Não** |
+| Balão da proteína: já segue a cor do segmento no ar e no teste | ✅ **já está assim** · sem código novo | **Não** |
 
-**Fora deste checklist:** Lista do Delivery (`c4aa0bc5`, `9c1cf496`) e Zap.
+**Fora:** sugestão dos cards novos (Renan 09:00: não gastar tempo; ele preenche na mão) e Zap.
 
-**Conferido agora, Postgres local `127.0.0.1`:** padrão da tela é Por saco. Por saco o pacote some e o saco fica com R$ 110,00 (saco 90 + pacote 20). Por pacote o saco fica R$ 90,00 e o pacote R$ 20,00. Total R$ 120,00 nas duas visões, sem dobra. Mesmo total em ABC, grupo, marca e fornecedor. Aba Estoque do pacote mostra a venda. Busca da lista acha GM6079. Testes dos dois commits passaram. Nada disso foi visto no Chrome do Renan nem na loja. Loja continua **v27.26.345**.
+**Conferido:** 16 testes no Postgres local `127.0.0.1`. Marca: sem confirmar, ADIMAX ficou; confirmado, virou Adimax; nome diferente não juntou. Balão no cartão de prova saiu azul do Premium, não amarelo da categoria. Relatório e 19 códigos já tinham sido conferidos no checklist anterior. Tela do Chrome do Renan e loja **não** vistas. Loja continua **v27.26.345**.
 
-### 🟡 SÓ NO TESTE — **02/01** · marca: pergunta antes de alterar a grafia
+🟠 Confirmar a grafia altera essa marca em todos os produtos que já a usam. Só acontece se ele disser sim.
+
+### 🟢 PRONTO — **02/01** · marca: pergunta antes de alterar a grafia
 
 Dá para cadastrar e editar a marca, inclusive maiúscula e minúscula. Se a grafia já existe, o sistema não duplica e não corrige sozinho: pergunta se quer só alterar a grafia da marca que já existe. Marca com nome diferente não é juntada.
 
 Prova: testes e API no Postgres local `127.0.0.1`. Sem confirmar, ADIMAX continuou ADIMAX. Confirmado, virou Adimax. Adimax Plus não juntou. Tela não vista. Loja não mudou.
 
-### 🟡 SÓ NO TESTE — **02/01** · balão da proteína já segue o segmento
+### ✅ JÁ ESTÁ — **02/01** · balão da proteína já segue o segmento
 
 No ar e no teste, o balão da proteína usa a cor do segmento (Essencial, Premium, Premium Especial, Super Premium). A categoria do cão na loja é vermelha e a do gato é amarela; o cartão com ficha manda a cor do segmento. Não foi alterado.
 
-### 🟡 SÓ NO TESTE — **02/01** · Lista do Delivery salva sem a caixinha da ficha
+### 🟢 PRONTO — **02/01** · Lista do Delivery salva sem a caixinha da ficha
 
 A caixinha é «Usar ficha separada neste cartão». Desmarcada, o cartão do cliente não usa a ficha. Categoria, proteína, título e foto passam a salvar mesmo assim. A marca no cadastro e no caixa continua só pelo botão «Corrigir marca no cadastro e PDV».
 
-A sugestão da ficha continua opcional e não sobrescreve cartão que já tem ficha. O banco local não tem GM0060 nem GM0001, então o padrão desses dois não foi lido e não foi inventado.
+A sugestão ficou de fora deste checklist. Continua opcional. Não foi montada com a ficha do GM0060 e do GM0001.
 
-Prova: testes no Postgres local `127.0.0.1`. Tela não vista. Loja não mudou.
+Prova: testes no Postgres local `127.0.0.1`. Tela não vista. Loja não mudou. Entrou no checklist 02/01b.
 
 ### 🟢 PRONTO — **02/01** · os 19 códigos com id diferente da ficha
 
