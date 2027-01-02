@@ -15,8 +15,8 @@ Ver o índice no topo do CHECKPOINT (`banana.md`). Só o que está **só no test
 
 - GPS do catálogo: ensaio em HTTP pode não liberar a localização do celular. Não foi testado no aparelho.
 - Anel de proteína só no teste. Falta prova visual local.
-- Bug 53: venda dividida no Point. Correção só no teste, vale Centro e Vila. Loja ainda pode travar nesse aviso.
-- Gestão: abrir `/` não segura mais o PDV no teste. Loja ainda tem um processo só, sem essa folga. Nada foi enviado.
+- Checklist único pronto para produção: maquininha (venda dividida no Point, Centro e Vila) e Gestão. Corte `7356e264`. Falta a loja fechar e a senha. Nada foi enviado.
+- Gestão na loja: o envio inclui mudar a partida do painel para um processo com threads. Sem isso a Gestão não melhora. O painel ainda não foi alterado.
 
 ## Regras duras
 

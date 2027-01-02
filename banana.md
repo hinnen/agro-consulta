@@ -409,7 +409,7 @@ Cada bloco: **o que Ã© Â· rotas Â· arquivos-chave Â· armadilhas**.
 - **Composição nos relatórios (21/12i · `REL-FAMILIA-VENDA` · no ar / Live v27.26.312):** mais vendidos, ABC, grupo, fornecedor e marca somam granel/pacote no saco pelo peso. **Qtd saco** = só o saco. **Qtd** = soma arredondada (até ,4 desce; de ,5 sobe). Vale o vínculo atual, inclusive venda antiga. Margem, comissão e etiquetas não mudam.
 - **Duas visões (02/01 · no ar v27.26.346):** o relatório ganha **Por saco** (padrão, a conta de pedido de cima) e **Por pacote** (pacote na própria linha; saco só com venda de saco; total em reais sem dobra). A aba Estoque do item de composição mostra a venda desse item. A baixa no saco não muda.
 - **Mais vendidos rápido (02/01c · no ar v27.26.347):** Por saco e Por pacote buscam o cadastro em lote. Corte `b290400f`.
-- **Gestão sem segurar o PDV (02/01d · só no teste):** o processo da loja continua um só e passa a atender o PDV enquanto a Gestão abre. Ainda não enviado.
+- **Gestão sem segurar o PDV (02/01d · pronto, corte `7356e264`):** o processo continua um só e passa a atender o PDV enquanto a Gestão abre. Só vale se a partida do painel ganhar threads. Ainda não enviado.
 
 ### 4.2 PDV â€” ponto de venda
 
@@ -1772,26 +1772,47 @@ Só o que está aberto agora. Item que fechou sai no mesmo dia. Detalhe no bloco
 | 🟠 pendência | Compra por valor do Delivery continua desligada |
 | 🟠 pendência | Vitrine ainda lê o JSON com a foto |
 | 🟡 só no teste | 01/01 leitura enxuta: roteiro, cartão, índice, rules (esta entrega) |
-| 🟡 só no teste | 02/01 bug 53: venda dividida no Point travava o caixa no aviso da maquininha |
-| 🟡 só no teste | 02/01d Gestão abre sem segurar o PDV. Loja ainda um processo só. Sem corte. |
+| 🟢 pronto | 02/01d checklist único: maquininha (venda dividida no Point) e Gestão. Corte `7356e264`. Falta a loja fechar e a senha. Sem threads no painel a Gestão não melhora. |
+
+### 🟢 CHECKLIST ÚNICO — **02/01d** · maquininha e Gestão · pronto para produção
+
+Renan (02/01 11:40 São Paulo) pediu preparar o corte e deixar o checklist único pronto para envio. Passo 2. Loja **não** sobe sem frase e senha na mesma mensagem. Nada foi enviado. Painel do Render **não** mudou.
+
+- Pai/loja: `b290400f` · v27.26.347
+- Corte: `7356e264` · filho direto · VERSION **27.26.348**
+- Sem merge da `teste`. Kit: `internal/corte-loja-0201d/`
+- Volta: `b290400f`
+
+| Item | Status | Migração |
+| ---- | ------ | -------- |
+| Venda dividida no Point: fecha as duas cobranças e destrava o caixa. Vale Centro e Vila (`88fb83b3`, testes `688a37bc`) | 🟢 pronto | **Não** |
+| Gestão abre sem segurar o PDV no mesmo processo (`b648388d`) | 🟢 pronto no código · **só vale com a partida nova** | **Não** |
+
+**Fora:** Zap, anel de proteína, resto da `teste`, migração nova.
+
+**Partida da loja:** hoje o painel sobe com `gunicorn config.wsgi:application --bind 0.0.0.0:$PORT`, sem threads. O painel manda, não o `render.yaml`. O envio, depois da loja fechada, inclui mudar essa partida para um processo só com threads. Sem essa mudança a Gestão não melhora. O painel não foi alterado neste preparo.
+
+**Prova do corte:** Postgres local `127.0.0.1`. 8 testes da maquininha OK, inclusive Centro e três cobranças. Gestão: 1 processo; sem threads o PDV esperou; com threads o PDV respondeu no meio. A `0065` falha em banco local vazio; o schema da prova saiu do modelo, sem editar o corte. Tela do Chrome do Renan, maquininha e loja **não** vistas. Loja continua **v27.26.347**.
+
+Se subir com a loja aberta: o site reinicia e o PDV pode parar um pouco. Pagamento em curso: conferir o extrato do Point. Depois, Ctrl+F5.
 
 ### 🟡 SÓ NO TESTE — **02/01** · anel de proteína
 
 GM ficha: referências fixas por perfil e segmento para ração seca comum. Sem PB não mostra selo, sem referência mantém selo simples. Identificação pelos nomes e título, validar com cadastros reais. Conferência JS com fichas simuladas, falta PC local e celular. Sem banco ou produção. Revisão do 3b7b49d2: nota expansível, classificação antes da marca e testes em scripts/test_catalogo_proteina.cjs. Ver docs/CATALOGO-PROTEINA.md.
 
-### 🟡 SÓ NO TESTE — **02/01d** · Gestão abre sem segurar o PDV
+### 🟢 PRONTO — **02/01d** · Gestão abre sem segurar o PDV
 
-Renan (02/01 11:01 São Paulo) pediu o ajuste só no teste. Não sobe para a loja.
+Renan (02/01 11:01 São Paulo) pediu o ajuste só no teste. Em 11:40 pediu o corte. Entrou no checklist único. Ainda não enviado.
 
 A loja tem um processo só. Abrir `/` e `/dashboard/gerencial/` (~425 KB) segurava a fila uns 6 a 8 s depois da subida; antes já uns 5 s. O Mais vendidos é outro problema, já no teste.
 
 Causa: o processo atende um pedido por vez. A Gestão monta o BI inteiro nesse pedido. Enquanto isso o PDV espera.
 
-Correção: o mesmo processo continua sozinho, e passa a atender outro pedido enquanto a Gestão abre. Venda, estoque e pagamento não mudam. Sem corte.
+Correção: o mesmo processo continua sozinho, e passa a atender outro pedido enquanto a Gestão abre. Venda, estoque e pagamento não mudam. Entrou no corte `7356e264`. Sem a troca da partida do painel, a Gestão não melhora.
 
-Prova no Postgres local `127.0.0.1`, 1 processo: sem a folga, o PDV esperou a Gestão (0,110 s). Com a folga, o PDV respondeu no meio (pior 0,060 s) e a Gestão abriu igual (~420 KB). Loja **não** mudou; continua **v27.26.346**. Tela do Chrome do Renan e loja **não** vistas.
+Prova no teste: Postgres local `127.0.0.1`, 1 processo. No corte `7356e264`: sem threads o PDV esperou; com threads o PDV respondeu no meio. Loja **não** mudou; continua **v27.26.347**. Tela do Chrome do Renan e loja **não** vistas. Sem a troca da partida do painel, a Gestão não melhora.
 
-### 🟡 SÓ NO TESTE — **02/01** · bug 53 · venda dividida no Point
+### 🟢 PRONTO — **02/01** · bug 53 · venda dividida no Point
 
 Geraldinho, NOTEBOOK VILA, caixa Vila, 02/01 10:51. Venda #16397 R$ 46,30, metade débito Point e metade Pix QR, R$ 23,15 cada. Point mostrou as duas cobranças às 10:45. O PDV perguntou se a maquininha confirmou R$ 23,15. Confirmar o aviso e o PIN não fechavam. O caixa ficou travado até fechar e abrir o PDV de novo; aí deu para vender ao próximo cliente.
 
@@ -1803,7 +1824,7 @@ Renan 11:15: o aviso já tinha acontecido outras vezes, inclusive no Centro, sem
 
 Centro e Vila usam o mesmo PDV e o mesmo fechamento Point. Só muda a conta da maquininha. A correção vale para as duas lojas e para venda dividida em geral (2 ou mais cobranças Point). Sem caminho separado no Centro.
 
-Prova: Postgres local `127.0.0.1`, 24 testes OK, inclusive Centro e três cobranças. Sem maquininha neste PC. Loja **não** mudou; continua **v27.26.346**. Sem corte e sem envio. Banco da loja **não** foi lido.
+Prova no teste: Postgres local `127.0.0.1`, inclusive Centro e três cobranças. No corte `7356e264`: 8 testes OK. Sem maquininha neste PC. Loja **não** mudou; continua **v27.26.347**. Sem envio. Banco da loja **não** foi lido.
 
 Se isso subir com a loja aberta: a correção não cancela cobrança na maquininha. O risco é o da subida: o site reinicia e o PDV pode parar um pouco. Se o cliente estiver pagando nesse momento, a tela de espera pode falhar; conferir o extrato do Point. Depois, Ctrl+F5. Sem atualizar a tela, o aviso ainda pode aparecer até a próxima confirmação.
 
