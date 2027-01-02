@@ -1763,6 +1763,7 @@ Só o que está aberto agora. Item que fechou sai no mesmo dia. Detalhe no bloco
 
 | Estado | Item |
 | ------ | ---- |
+| 🟡 só no teste | 02/01 anel de proteína na ficha do catálogo |
 | 🟠 pendência | GPS do catálogo: ensaio em HTTP pode não liberar a localização do celular. Não foi testado no aparelho. |
 | 🟡 só no teste | 29/12 Delivery: PIN de marca em lote ficou de fora do corte. Visual e ficha foram no `96eb9b8b`. |
 | 🟡 só no teste | 29/12 PDV palavra-chave e gm37; trava do banco da loja |
@@ -1773,6 +1774,10 @@ Só o que está aberto agora. Item que fechou sai no mesmo dia. Detalhe no bloco
 | 🟡 só no teste | 01/01 leitura enxuta: roteiro, cartão, índice, rules (esta entrega) |
 | 🟡 só no teste | 02/01 bug 53: venda dividida no Point travava o caixa no aviso da maquininha |
 | 🟡 só no teste | 02/01d Gestão abre sem segurar o PDV. Loja ainda um processo só. Sem corte. |
+
+### 🟡 SÓ NO TESTE — **02/01** · anel de proteína
+
+GM ficha: referências fixas por perfil e segmento para ração seca comum. Sem PB não mostra selo, sem referência mantém selo simples. Identificação pelos nomes e título, validar com cadastros reais. Conferência JS com fichas simuladas, falta PC local e celular. Sem banco ou produção.
 
 ### 🟡 SÓ NO TESTE — **02/01d** · Gestão abre sem segurar o PDV
 

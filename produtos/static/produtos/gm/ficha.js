@@ -20,11 +20,65 @@ function calc(mode,n,p){
 }
 function cor(v){return colors[(v&&v.segmento)-1]||colors[0]}
 function theme(v){let c=cor(v);return 'style="--cat:'+c+';--tone:'+c+'"'}
-function seal(v){return v&&v.proteina?'<span class="seal" style="border-color:'+cor(v)+';color:'+cor(v)+'"><b>'+esc(v.proteina)+'%</b>proteína</span>':''}
+// Faixas comerciais da GM (PB mínima em %), na ordem de labels. Não são notas nutricionais.
+const faixasPB={
+ gatoFilhote:[[26,32],[28,34],[31,36],[32,40]],
+ gatoCastrado:[[24,29],[28,33],[30,37],[32,42]],
+ gatoAdulto:[[24,28],[27,32],[30,35],[32,39]],
+ filhoteP:[[22,27],[24,28],[26,30],[27,32]],
+ filhote:[[20,27],[24,28],[26,30],[27,32]],
+ adultoP:[[18,22],[20,24],[22,26],[23,30]],
+ adulto:[[17,21],[19,23],[21,25],[24,30]],
+ seniorP:[null,null,[22,27],[24,30]],
+ senior:[null,null,[23,27],[24,30]]
+};
+function perfilPB(p,v){
+ const t=[p.categoria_nome,p.subcategoria_nome,p.subcategoria2_nome,p.subcategoria3_nome,p.subcategoria4_nome,v.titulo,p.nome]
+  .filter(Boolean).join(' ').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+ if(/\b(umid[oa]s?|saches?|pates?|light|obesidade|renal|urinari[oa]|coadjuvantes?|terapeutic[oa]s?|alta performance|controle de peso|petiscos?|biscoitos?|gastrointestinal|diabetic[oa]|hipoalergenic[oa])\b/.test(t))return;
+ const gato=/\b(gat[oa]s?|felin[oa]s?|cats?|kittens?)\b/.test(t);
+ const cao=/\b(cao|caes|cachorr[oa]s?|canin[oa]s?|dogs?|puppy)\b/.test(t);
+ if(gato===cao)return;
+ const filhote=/\b(filhotes?|junior|puppy|kittens?)\b/.test(t);
+ const senior=/\b(senior|seniores|senio|idos[oa]s?)\b/.test(t)||/\b7\s*\+/.test(t);
+ const adulto=/\badult[oa]s?\b/.test(t);
+ const castrado=/\bcastrad[oa]s?\b/.test(t.replace(/\b(nao|sem)\s+castrad[oa]s?/g,''));
+ if(filhote&&(senior||adulto||castrado))return;
+ if(gato)return senior?null:filhote?'gatoFilhote':castrado?'gatoCastrado':adulto?'gatoAdulto':null;
+ if(castrado||!(senior||filhote||adulto))return;
+ const pequeno=/\b(pequen[oa]s?|mini|minis|miniatura)\b/.test(t);
+ const geral=/\b(medi[oa]s?|grandes?|gigantes?|tod[oa]s)\b/.test(t);
+ if(pequeno&&geral||senior&&!pequeno&&!geral)return;
+ return (senior?'senior':filhote?'filhote':'adulto')+(pequeno?'P':'');
+}
+function seal(v,p){
+ if(!v||!v.proteina)return '';
+ const valor=Number(String(v.proteina).replace(',','.'));
+ const faixa=faixasPB[perfilPB(p,v)]?.[v.segmento-1];
+ let estilo='border-color:'+cor(v),extra='';
+ if(faixa&&valor>0&&valor<=100){
+  const [min,max]=faixa;
+  const pct=Math.max(0,Math.min(100,100*(valor-min)/(max-min)));
+  const dica='Proteína bruta mínima. Faixa de referência GM para '+labels[v.segmento-1]+' neste perfil: '+min+'% a '+max+'%. O anel indica a posição na faixa, não a qualidade da ração.';
+  estilo='border-color:transparent;background:linear-gradient(white,white) padding-box,conic-gradient(currentColor '+pct+'%,#dce2e8 0) border-box;box-shadow:none;cursor:help';
+  extra=' data-pb title="'+esc(dica)+'"';
+ }
+ return '<span class="seal"'+extra+' style="'+estilo+';color:'+cor(v)+'"><b>'+esc(v.proteina)+'%</b>proteína</span>';
+}
+function ligarFaixa(root){
+ const selo=root.querySelector('[data-pb]');
+ if(!selo)return;
+ selo.onclick=e=>{e.stopPropagation();window.alert(selo.title)};
+ if(!selo.closest('button')){
+  selo.tabIndex=0;
+  selo.setAttribute('role','button');
+  selo.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();selo.click()}};
+ }
+}
 function marca(v){return [v&&v.marca,v&&v.linha].filter(Boolean).join(' ')}
-function info(v,mini){
+function info(v,mini,p){
  v=v||{};
- return (mini?seal(v):'')+'<span class="brand">'+esc(marca(v))+'</span>'+(mini?'<span class="name">'+esc(v.titulo||'')+'</span>':'')+(v.sabor?'<span class="taste">Sabor '+esc(v.sabor)+'</span>':'')+(v.complementar?'<span class="extra">com '+esc(v.complementar)+'</span>':'')+
+ return (mini?seal(v,p):'')+'<span class="brand">'+esc(marca(v))+'</span>'+(mini?'<span class="name">'+esc(v.titulo||'')+'</span>':'')+(v.sabor?'<span class="taste">Sabor '+esc(v.sabor)+'</span>':'')+(v.complementar?'<span class="extra">com '+esc(v.complementar)+'</span>':'')+
  (v.segmento?'<span class="segment">'+labels[v.segmento-1]+'<span class="bars" aria-label="'+v.segmento+' de 4">'+[1,2,3,4].map(i=>'<i style="height:'+(i*23+8)+'%" class="'+(i<=v.segmento?'on':'')+'"></i>').join('')+'</span></span>':'');
 }
 const fotoVista=new Map();
@@ -82,8 +136,9 @@ function precoLista(p){
 function card(root,p,open){
  let v=p.ficha||{marca:p.marca,titulo:p.nome};
  root.classList.add('gm');
- root.innerHTML='<article class="frame card" '+theme(v)+'><button type="button" class="photoBtn">'+photo(p,false)+'</button><div class="text"><button type="button" class="summary">'+info(v,true)+'</button><div class="actions"><div class="cost">'+precoLista(p)+'</div><button type="button" class="cta">Ver tamanhos</button></div></div></article>';
+ root.innerHTML='<article class="frame card" '+theme(v)+'><button type="button" class="photoBtn">'+photo(p,false)+'</button><div class="text"><button type="button" class="summary">'+info(v,true,p)+'</button><div class="actions"><div class="cost">'+precoLista(p)+'</div><button type="button" class="cta">Ver tamanhos</button></div></div></article>';
  root.querySelectorAll('button').forEach(b=>b.onclick=open);
+ ligarFaixa(root);
  apararRaiz(root);
 }
 function rotulo(e){return e.granel?'A granel':String(e.rotulo||e.peso_texto||e.nome||'Único').replace(/^(\d+)\s*kg$/i,'Saco de $1 kg')}
@@ -91,7 +146,7 @@ function detail(root,p,initial,back,add){
  let v=p.ficha||{marca:p.marca,titulo:p.nome}, list=p.embalagens||[], index=Math.max(0,list.findIndex(e=>String(e.id)===String(initial)));
  let mode,n,result;
  root.classList.add('gm','screen');
- root.innerHTML='<div class="product"><header class="top"><button type="button" class="back">‹ Voltar</button><h1>'+esc(v.titulo||p.nome||'')+'</h1></header><div class="productGrid"><section class="frame detailFrame" '+theme(v)+'><div class="hero">'+photo(p,true)+seal(v)+'</div>'+fotosExtras(p)+info(v,false)+'</section><section class="purchase"><h2>Escolha o tamanho</h2><div data-options></div><div class="controls"><label for="qtd">Quantidade</label><div class="step"><button type="button" data-step="-1" aria-label="Diminuir">−</button><input id="qtd" inputmode="decimal" autocomplete="off" maxlength="11"><button type="button" data-step="1" aria-label="Aumentar">+</button></div></div><div class="mode"><span class="note" aria-live="polite"></span><button type="button" class="link" id="toggle" hidden></button></div>'+(p.descricao?'<details class="info"><summary>Descrição</summary>'+esc(p.descricao)+'</details>':'')+(p.nutricao?'<details class="info"><summary>Informações nutricionais</summary>'+esc(p.nutricao)+'</details>':'')+'<footer class="dock"><div class="line">Total<span class="cost" aria-live="polite"></span></div><button type="button" class="cta" data-buy>'+icon('cart')+'Adicionar ao carrinho</button></footer></section></div></div>';
+ root.innerHTML='<div class="product"><header class="top"><button type="button" class="back">‹ Voltar</button><h1>'+esc(v.titulo||p.nome||'')+'</h1></header><div class="productGrid"><section class="frame detailFrame" '+theme(v)+'><div class="hero">'+photo(p,true)+seal(v,p)+'</div>'+fotosExtras(p)+info(v,false)+'</section><section class="purchase"><h2>Escolha o tamanho</h2><div data-options></div><div class="controls"><label for="qtd">Quantidade</label><div class="step"><button type="button" data-step="-1" aria-label="Diminuir">−</button><input id="qtd" inputmode="decimal" autocomplete="off" maxlength="11"><button type="button" data-step="1" aria-label="Aumentar">+</button></div></div><div class="mode"><span class="note" aria-live="polite"></span><button type="button" class="link" id="toggle" hidden></button></div>'+(p.descricao?'<details class="info"><summary>Descrição</summary>'+esc(p.descricao)+'</details>':'')+(p.nutricao?'<details class="info"><summary>Informações nutricionais</summary>'+esc(p.nutricao)+'</details>':'')+'<footer class="dock"><div class="line">Total<span class="cost" aria-live="polite"></span></div><button type="button" class="cta" data-buy>'+icon('cart')+'Adicionar ao carrinho</button></footer></section></div></div>';
  root.querySelectorAll('.fotoMais').forEach(b=>b.onclick=()=>{let img=root.querySelector('.hero img.customPhoto'); if(img){img.src=b.getAttribute('data-foto'); apararFoto(img)}});
  const q=sel=>root.querySelector(sel);
  q('.back').onclick=back;
@@ -139,6 +194,7 @@ function detail(root,p,initial,back,add){
  input.onkeydown=e=>{if(e.key==='Enter')input.blur()};
  buy.onclick=()=>{if(result&&atual()&&!atual().esgotado)add(atual(),result)};
  choose(index);
+ ligarFaixa(root);
  apararRaiz(root);
 }
 function cartItem(p,e,qtd,medida){

@@ -14,7 +14,7 @@ Leitura curta do dia. Detalhe: `AGENTS.md` · mapa: `banana-roteiro.md` · abert
 Ver o índice no topo do CHECKPOINT (`banana.md`). Só o que está **só no teste**, **pronto** ou **pendência**. Item fechado sai no mesmo dia.
 
 - GPS do catálogo: ensaio em HTTP pode não liberar a localização do celular. Não foi testado no aparelho.
-- Balão da proteína: já segue a cor do segmento. Sem mudança.
+- Anel de proteína só no teste. Falta prova visual local.
 - Bug 53: venda dividida no Point. Correção só no teste, vale Centro e Vila. Loja ainda pode travar nesse aviso.
 - Gestão: abrir `/` não segura mais o PDV no teste. Loja ainda tem um processo só, sem essa folga. Nada foi enviado.
 
