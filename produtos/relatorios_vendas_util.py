@@ -167,7 +167,9 @@ def _agg_itens_por_produto(
         )
         .order_by()
     )
-    out: list[dict] = []
+    juntos: dict[str, dict] = {}
+    from produtos.produto_id_alias_util import chave_overlay_canonica
+
     for r in list(qs):
         pid = str(r.get("produto_id_externo") or "").strip()
         if not pid:
@@ -179,8 +181,11 @@ def _agg_itens_por_produto(
             continue
         if qtd <= 0:
             continue
-        out.append({"produto_id_externo": pid, "qtd": qtd, "valor": valor})
-    return out
+        canon = chave_overlay_canonica(pid) or pid
+        dest = juntos.setdefault(canon, {"produto_id_externo": canon, "qtd": 0.0, "valor": 0.0})
+        dest["qtd"] += qtd
+        dest["valor"] += valor
+    return list(juntos.values())
 
 
 def cmv_vendida_de_rows(rows, meta) -> tuple[Decimal, int, int]:
@@ -495,16 +500,27 @@ def mapa_produtos_meta(pids: list[str]) -> dict[str, dict]:
             str(o.produto_externo_id): o
             for o in ProdutoGestaoOverlayAgro.objects.filter(produto_externo_id__in=ov_ids)
         }
-        for p in Produto.objects.filter(produto_externo_id__in=slice_ids):
-            pid = str(p.produto_externo_id or "").strip()
+        from produtos.produto_id_alias_util import produto_por_id_loja
+
+        achados = list(Produto.objects.filter(produto_externo_id__in=slice_ids))
+        vistos = {str(p.produto_externo_id or "")[:64] for p in achados}
+        for pedido in slice_ids:
+            if pedido in vistos or pedido.strip() in {x.strip() for x in vistos}:
+                continue
+            p_alias = produto_por_id_loja(pedido)
+            if p_alias is not None and p_alias not in achados:
+                achados.append(p_alias)
+        for p in achados:
+            pid_gravado = str(p.produto_externo_id or "")[:64]
+            pid = pid_gravado.strip()
             if not pid:
                 continue
             row = produto_agro_para_row(
                 p,
-                ov=ov_map.get(pid[:64]),
+                ov=ov_map.get(pid_gravado) or ov_map.get(pid),
                 resolver_overlay_faltante=False,
             )
-            out[pid] = {
+            meta_p = {
                 "nome": (row.get("nome") or p.nome or pid).strip(),
                 "codigo": _codigo_gm_preferido(
                     row.get("codigo_nfe"),
@@ -541,6 +557,15 @@ def mapa_produtos_meta(pids: list[str]) -> dict[str, dict]:
                 "comissao_pct": None,
                 "comissao_rs": None,
             }
+            out[pid] = meta_p
+            if pid_gravado:
+                out[pid_gravado] = meta_p
+            erp = str(p.erp_produto_id or "").strip()
+            if erp:
+                out[erp] = meta_p
+            for pedido in slice_ids:
+                if pedido not in out and produto_por_id_loja(pedido) == p:
+                    out[pedido] = meta_p
     missing = [x for x in clean if x not in out]
     if missing:
         out.update(_mapa_meta_mongo(missing[:800]))
@@ -659,6 +684,7 @@ def ranking_produtos(
     fornecedor: object = None,
     deposito: str | None = None,
     somar_familia: bool = False,
+    visao_familia: str = "saco",
 ) -> list[dict]:
     filtros = _norm_filtros_kwargs(
         categoria=categoria,
@@ -670,9 +696,9 @@ def ranking_produtos(
     filtros["fornecedor"] = _as_filtro_lista(fornecedor) or None
     rows = _agg_itens_por_produto(desde, ate, deposito=deposito)
     if somar_familia:
-        from produtos.relatorios_familia_util import somar_composicao_nas_vendas
+        from produtos.relatorios_familia_util import aplicar_visao_familia
 
-        rows = somar_composicao_nas_vendas(rows)
+        rows = aplicar_visao_familia(rows, visao_familia)
     reverse = sentido != "menos"
     key = "qtd" if ordenar == "qtd" else "valor"
     rows.sort(key=lambda x: x[key], reverse=reverse)
@@ -724,6 +750,7 @@ def facetas_categoria_sub(
     sentido: str = "mais",
     deposito: str | None = None,
     somar_familia: bool = False,
+    visao_familia: str = "saco",
 ) -> tuple[dict[str, Any], list[dict]]:
     """
     Uma passagem: ranking do período + listas/rótulos ativos + linhas já filtradas.
@@ -737,6 +764,7 @@ def facetas_categoria_sub(
         limite=0,
         deposito=deposito,
         somar_familia=somar_familia,
+        visao_familia=visao_familia,
     )
     pedidos = _norm_filtros_kwargs(
         categoria=categoria,
@@ -1070,6 +1098,7 @@ def vendas_por_grupo_relatorio(
     margem_pct_min: float | None = None,
     margem_pct_max: float | None = None,
     so_sem_custo: bool = False,
+    visao_familia: str = "saco",
 ) -> tuple[list[dict], dict]:
     """Agrupa vendas por uma dimensão; filtros AND entre níveis (OR no nível)."""
     modo = _modo_agrupar(agrupar)
@@ -1081,9 +1110,9 @@ def vendas_por_grupo_relatorio(
         subcategoria_4=subcategoria_4,
     )
     agg = _agg_itens_por_produto(desde, ate, deposito=deposito)
-    from produtos.relatorios_familia_util import somar_composicao_nas_vendas
+    from produtos.relatorios_familia_util import aplicar_visao_familia
 
-    agg = somar_composicao_nas_vendas(agg)
+    agg = aplicar_visao_familia(agg, visao_familia)
     pids = [str(r["produto_id_externo"]) for r in agg]
     meta = mapa_produtos_meta(pids)
 
@@ -1149,6 +1178,7 @@ def vendas_grupo_comparativo_meses(
     margem_pct_min: float | None = None,
     margem_pct_max: float | None = None,
     so_sem_custo: bool = False,
+    visao_familia: str = "saco",
 ) -> tuple[list[dict], dict]:
     """Tabela larga: um registro por grupo com colunas por mês + variações %."""
     if not meses:
@@ -1175,6 +1205,7 @@ def vendas_grupo_comparativo_meses(
             margem_pct_min=None,
             margem_pct_max=None,
             so_sem_custo=False,
+            visao_familia=visao_familia,
         )
         por_mes.append({r["grupo"]: r for r in rows})
         for k, v in meta.items():
@@ -1344,12 +1375,13 @@ def vendas_por_marca(
     ate: datetime,
     *,
     ordenar: str = "valor",
+    visao_familia: str = "saco",
 ) -> list[dict]:
     """Faturamento e quantidade agrupados pela marca do cadastro (Agro/overlay/Mongo)."""
     agg = _agg_itens_por_produto(desde, ate)
-    from produtos.relatorios_familia_util import somar_composicao_nas_vendas
+    from produtos.relatorios_familia_util import aplicar_visao_familia
 
-    agg = somar_composicao_nas_vendas(agg)
+    agg = aplicar_visao_familia(agg, visao_familia)
     pids = [str(r["produto_id_externo"]) for r in agg]
     meta = mapa_produtos_meta(pids)
     buckets: dict[str, dict] = {}
@@ -1395,6 +1427,7 @@ def curva_abc(
     subcategoria_2: str | None = None,
     subcategoria_3: str | None = None,
     subcategoria_4: str | None = None,
+    visao_familia: str = "saco",
 ) -> tuple[list[dict], dict]:
     """
     Classifica produtos do período (ou de um recorte cat/sub 1–4).
@@ -1412,6 +1445,7 @@ def curva_abc(
         ordenar="valor",
         sentido="mais",
         somar_familia=True,
+        visao_familia=visao_familia,
     )
     total_bruto = sum(r["valor"] for r in rows)
     total = total_bruto or 1.0
@@ -2065,7 +2099,9 @@ def clientes_quem_comprou(
         .select_related("venda")
     )
     if pid:
-        qs = qs.filter(produto_id_externo=pid)
+        from produtos.produto_id_alias_util import aliases_do_produto
+
+        qs = qs.filter(produto_id_externo__in=list(aliases_do_produto(pid)) or [pid])
 
     if tem_cat:
         if pid:

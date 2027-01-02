@@ -67,21 +67,41 @@ def preparar_ids_loja(pids) -> None:
         if p is None:
             achados = por_erp.get(s) or []
             p = achados[0] if len(achados) == 1 else None
+        if p is None:
+            p = _produto_por_chave_sem_espaco(s)
         mapa[s] = p
 
 
+def _produto_por_chave_sem_espaco(s: str) -> Produto | None:
+    """A chave de 64 pode terminar com espaço. O texto sem esse espaço ainda é a mesma ficha, se for uma só."""
+    if not s:
+        return None
+    achados = []
+    for p in Produto.objects.filter(produto_externo_id__startswith=s[:63]).order_by("pk")[:8]:
+        if (p.produto_externo_id or "").strip() == s:
+            achados.append(p)
+        if len(achados) > 1:
+            return None
+    return achados[0] if len(achados) == 1 else None
+
+
 def produto_por_id_loja(pid: str) -> Produto | None:
-    """Acha a ficha pela chave gravada ou pelo ID ERP, se esse ID for de um só produto."""
+    """Acha a ficha pela chave gravada, pelo ID ERP ou pelo texto sem o espaço final."""
+    bruto = str(pid or "").strip()
     s = _limpo(pid)
     if not s:
         return None
     mapa = getattr(_memo, "mapa", None)
     if mapa is not None and s in mapa:
         return mapa[s]
-    p = Produto.objects.filter(produto_externo_id=s).first()
+    p = Produto.objects.filter(produto_externo_id=bruto[:64]).first()
+    if p is None and bruto != s:
+        p = Produto.objects.filter(produto_externo_id=s).first()
     if p is None:
         achados = list(Produto.objects.filter(erp_produto_id=s).order_by("pk")[:2])
         p = achados[0] if len(achados) == 1 else None
+    if p is None:
+        p = _produto_por_chave_sem_espaco(s)
     if mapa is not None:
         mapa[s] = p
     return p
@@ -92,23 +112,28 @@ def chave_overlay_canonica(pid: str) -> str:
     s = _limpo(pid)
     if not s:
         return s
-    p = produto_por_id_loja(s)
+    p = produto_por_id_loja(pid)
     if p is None:
         return s
-    pe = _limpo(p.produto_externo_id or "")
-    return pe or s
+    pe = str(p.produto_externo_id or "").strip()[:64]
+    # A ficha pode guardar espaço no fim. O relatório precisa da chave como está gravada, até 64.
+    gravada = str(p.produto_externo_id or "")[:64]
+    return gravada or pe or s
 
 
 def aliases_do_produto(pid: str) -> set[str]:
     s = _limpo(pid)
     out = {s} if s else set()
-    p = produto_por_id_loja(s)
+    p = produto_por_id_loja(pid)
     if p is None:
         return out
     for raw in (p.produto_externo_id, p.erp_produto_id):
-        v = _limpo(raw or "")
+        bruto = str(raw or "")
+        if bruto:
+            out.add(bruto[:100])
+        v = bruto.strip()
         if v:
-            out.add(v)
+            out.add(v[:100])
     return out
 
 

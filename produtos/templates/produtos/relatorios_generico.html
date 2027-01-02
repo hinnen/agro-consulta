@@ -195,6 +195,16 @@
     </div>
     {% endif %}
 
+    {% if filtro_parcial == 'mais_vendidos' or filtro_parcial == 'curva_abc' or filtro_parcial == 'vendas_marca' or filtro_parcial == 'vendas_grupo' or filtro_parcial == 'vendas_fornecedor' %}
+    <div>
+      <label class="mb-1 block text-xs font-bold uppercase text-slate-500">Família</label>
+      <select name="familia" class="min-h-[44px] rounded-xl border-2 border-emerald-500/60 bg-slate-900 px-3 text-sm font-bold text-white" onchange="this.form.submit()" title="Por saco junta o pacote no saco. Por pacote mostra cada venda no próprio cadastro.">
+        <option value="saco" {% if extra_filtros.familia != 'pacote' %}selected{% endif %}>Por saco</option>
+        <option value="pacote" {% if extra_filtros.familia == 'pacote' %}selected{% endif %}>Por pacote</option>
+      </select>
+    </div>
+    {% endif %}
+
     {% if filtro_parcial == 'mais_vendidos' %}
     <div>
       <label class="mb-1 block text-xs font-bold uppercase text-slate-500">Ordenar</label>

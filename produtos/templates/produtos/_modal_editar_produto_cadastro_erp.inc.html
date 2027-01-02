@@ -5941,7 +5941,7 @@
         return;
       }
       var exact = findFacetExact(miniFacetKey, v);
-      if (exact) {
+      if (exact && !(miniTipo === 'marca' && exact !== v)) {
         var targetEx = document.getElementById(miniTargetId);
         if (targetEx) {
           targetEx.value = exact;
@@ -5994,6 +5994,48 @@
           });
         })
         .then(function (pack) {
+          var j = pack.j || {};
+          if (!pack.okHttp || !j.ok) {
+            throw new Error((j && j.erro) || 'Não foi possível cadastrar.');
+          }
+          if (miniTipo === 'marca' && j.precisa_confirmar) {
+            var atual = String(j.grafia_atual || exact || '').trim();
+            var alterar = window.confirm('A marca «' + atual + '» já existe. Quer só alterar a grafia para «' + v + '»?');
+            if (!alterar) {
+              var targetNao = document.getElementById(miniTargetId);
+              if (targetNao) {
+                targetNao.value = atual;
+                markPickCommitted(targetNao, atual);
+              }
+              if (typeof miniCb === 'function') miniCb(atual, { existente: true });
+              fecharMiniAgro();
+              return null;
+            }
+            return fetch(url, {
+              method: 'POST',
+              credentials: 'same-origin',
+              headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': obterCsrfCadastro(cfg)
+              },
+              body: JSON.stringify({
+                tipo: miniTipo,
+                valor: v,
+                pin: pin,
+                usar_sessao: !pin && liberado,
+                tela_gestao: telaGestao,
+                confirmar_grafia: true
+              })
+            }).then(function (r2) {
+              return r2.json().catch(function () { return {}; }).then(function (j2) {
+                return { okHttp: r2.ok, j: j2 };
+              });
+            });
+          }
+          return pack;
+        })
+        .then(function (pack) {
+          if (!pack) return;
           var j = pack.j || {};
           if (!pack.okHttp || !j.ok) {
             throw new Error((j && j.erro) || 'Não foi possível cadastrar.');

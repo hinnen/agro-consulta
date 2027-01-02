@@ -8,6 +8,12 @@ from django.views.decorators.http import require_GET
 
 from produtos import relatorios_vendas_util as ru
 from produtos import vendas_grupo_table as vgt
+from produtos.relatorios_familia_util import aviso_visao_familia, parse_visao_familia
+
+
+def _familia_da_tela(request) -> tuple[str, str]:
+    visao = parse_visao_familia(request.GET.get("familia"))
+    return visao, aviso_visao_familia(visao)
 
 logger = logging.getLogger(__name__)
 
@@ -134,6 +140,7 @@ def _relatorios_mais_vendidos_impl(request):
     sentido = (request.GET.get("sentido") or "mais").strip().lower()
     if sentido not in ("mais", "menos"):
         sentido = "mais"
+    visao_familia, aviso_familia = _familia_da_tela(request)
     facetas, rows_all = ru.facetas_categoria_sub(
         f["desde"],
         f["ate_dt"],
@@ -142,6 +149,7 @@ def _relatorios_mais_vendidos_impl(request):
         deposito=deposito,
         fornecedor=ru.filtros_fornecedor_request(request),
         somar_familia=True,
+        visao_familia=visao_familia,
         **ru.filtros_catalogo_request(request),
     )
     rows = ru.limitar_ranking(rows_all, 100)
@@ -151,7 +159,7 @@ def _relatorios_mais_vendidos_impl(request):
     ]
     sub_periodo = _subtitulo_catalogo(
         f"{f['label']} · {ru.rotulo_deposito_relatorio(deposito)}", facetas
-    )
+    ) + " · " + aviso_familia
     if request.GET.get("export") == "xlsx":
         export_rows = ru.limitar_ranking(rows_all, 0)
         data = [
@@ -177,13 +185,14 @@ def _relatorios_mais_vendidos_impl(request):
         {
             "titulo": "Produtos mais vendidos",
             "eyebrow": "Ranking",
-            "subtitulo": "Loja · valor ou quantidade · categorias e fornecedor. Depois Atualizar.",
+            "subtitulo": "Loja · valor ou quantidade · categorias e fornecedor. Depois Atualizar. " + aviso_familia,
             "filtros": f,
             "extra_filtros": _extra_filtros_catalogo(
                 facetas,
                 ordenar=ordenar,
                 sentido=sentido,
                 deposito=ru.deposito_ui_value(deposito),
+                familia=visao_familia,
             ),
             "limpar_catalogo_qs": _qs_limpar_catalogo(request),
             "filtro_parcial": "mais_vendidos",
@@ -230,6 +239,7 @@ def _grupo_kw(request, deposito, agrupar, gopts: dict, *, com_fornecedor: bool =
         "margem_pct_min": gopts.get("margem_pct_min"),
         "margem_pct_max": gopts.get("margem_pct_max"),
         "so_sem_custo": gopts.get("so_sem_custo"),
+        "visao_familia": parse_visao_familia(request.GET.get("familia")),
         **ru.filtros_catalogo_request(request),
     }
     if com_fornecedor:
@@ -259,6 +269,7 @@ def _relatorio_vendas_grupo(request, *, por_fornecedor: bool = False):
         ):
             agrupar = "categoria"
     kw = _grupo_kw(request, deposito, agrupar, gopts, com_fornecedor=por_fornecedor)
+    gopts["familia"] = kw.get("visao_familia") or "saco"
     visao = gopts["visao"]
     dep_label = ru.rotulo_deposito_relatorio(deposito)
 
@@ -276,7 +287,7 @@ def _relatorio_vendas_grupo(request, *, por_fornecedor: bool = False):
         headers = vgt.period_flat_headers(vg_columns)
         sub_periodo = _subtitulo_catalogo(
             f"Comparativo {len(mes_labels)} meses · {dep_label}", meta
-        )
+        ) + " · " + aviso_visao_familia(kw.get("visao_familia"))
         display_rows: list[list] = [
             vgt.comparativo_flat_row(r["cells"], vg_columns) for r in vg_rows
         ]
@@ -330,7 +341,7 @@ def _relatorio_vendas_grupo(request, *, por_fornecedor: bool = False):
     col_grupo = meta.get("col_grupo") or "Grupo"
     vg_columns, vg_rows = vgt.period_table_from_rows(rows, col_grupo)
     headers = vgt.period_flat_headers(vg_columns)
-    sub_periodo = _subtitulo_catalogo(f"{f['label']} · {dep_label}", meta)
+    sub_periodo = _subtitulo_catalogo(f"{f['label']} · {dep_label}", meta) + " · " + aviso_visao_familia(kw.get("visao_familia"))
     if agrupar != "categoria":
         sub_periodo = f"{sub_periodo} · por {col_grupo}"
     display_rows = [
@@ -418,13 +429,13 @@ def _ctx_vendas_grupo(
     if por_fornecedor:
         titulo = "Vendas por fornecedor"
         eyebrow = "Fornecedor"
-        subtitulo = "Venda e lucro por fornecedor · marque um ou vários · comparativo mensal opcional."
+        subtitulo = "Venda e lucro por fornecedor · marque um ou vários · comparativo mensal opcional. " + aviso_visao_familia(gopts.get("familia"))
         filtro_parcial = "vendas_fornecedor"
         rel_help = "vendas_fornecedor"
     else:
         titulo = "Vendas por grupo"
         eyebrow = "Categoria"
-        subtitulo = "Venda e lucro · filtros cat/sub · comparativo mensal opcional."
+        subtitulo = "Venda e lucro · filtros cat/sub · comparativo mensal opcional. " + aviso_visao_familia(gopts.get("familia"))
         filtro_parcial = "vendas_grupo"
         rel_help = "vendas_grupo"
     return {
@@ -439,6 +450,7 @@ def _ctx_vendas_grupo(
             agrupar=agrupar,
             deposito=ru.deposito_ui_value(deposito),
             visao=gopts["visao"],
+            familia=gopts.get("familia") or "saco",
             ordenar=gopts["ordenar"],
             ord_dir=gopts.get("ord_dir") or "desc",
             min_valor=gopts.get("min_valor") or "",
@@ -474,7 +486,8 @@ def relatorios_vendas_marca(request):
     ordenar = (request.GET.get("ordenar") or "valor").strip().lower()
     if ordenar not in ("valor", "qtd"):
         ordenar = "valor"
-    rows = ru.vendas_por_marca(f["desde"], f["ate_dt"], ordenar=ordenar)
+    visao_familia, aviso_familia = _familia_da_tela(request)
+    rows = ru.vendas_por_marca(f["desde"], f["ate_dt"], ordenar=ordenar, visao_familia=visao_familia)
     headers = ["#", "Marca", "SKUs", "Qtd saco", "Qtd", "Total R$", "%"]
     if request.GET.get("export") == "xlsx":
         data = [
@@ -483,7 +496,7 @@ def relatorios_vendas_marca(request):
         ]
         return ru.xlsx_http_response(
             "vendas-por-marca.xlsx",
-            ru.montar_xlsx("Vendas por marca", headers, data, subtitulo=f["label"]),
+            ru.montar_xlsx("Vendas por marca", headers, data, subtitulo=f["label"] + " · " + aviso_familia),
         )
     total_qtd = round(sum(r["qtd"] for r in rows), 3)
     total_rs = round(sum(r["valor"] for r in rows), 2)
@@ -493,9 +506,9 @@ def relatorios_vendas_marca(request):
         {
             "titulo": "Vendas por marca",
             "eyebrow": "Marcas",
-            "subtitulo": "Ordene por valor total ou quantidade. Marca do cadastro Agro.",
+            "subtitulo": "Ordene por valor total ou quantidade. Marca do cadastro Agro. " + aviso_familia,
             "filtros": f,
-            "extra_filtros": {"ordenar": ordenar},
+            "extra_filtros": {"ordenar": ordenar, "familia": visao_familia},
             "filtro_parcial": "vendas_marca",
             "rel_help": "vendas_marca",
             "headers": headers,
@@ -523,18 +536,19 @@ def relatorios_curva_abc(request):
     f = _periodo_filtros(request)
     todos = (request.GET.get("todos") or "").strip() in ("1", "sim", "true", "yes")
     filt = ru.filtros_catalogo_request(request)
-    rows, meta = ru.curva_abc(f["desde"], f["ate_dt"], todos=todos, **filt)
+    visao_familia, aviso_familia = _familia_da_tela(request)
+    rows, meta = ru.curva_abc(f["desde"], f["ate_dt"], todos=todos, visao_familia=visao_familia, **filt)
     headers = [
         "#", "Classe", "Código GM", "Produto",
         "Categoria", "Sub", "Sub 2", "Sub 3", "Sub 4",
         "Qtd saco", "Qtd",
         "Total R$", "%", "% acum.",
     ]
-    sub_periodo = _subtitulo_catalogo(f["label"], meta)
+    sub_periodo = _subtitulo_catalogo(f["label"], meta) + " · " + aviso_familia
     if request.GET.get("export") == "xlsx":
         if not todos:
-            rows, meta = ru.curva_abc(f["desde"], f["ate_dt"], todos=True, **filt)
-            sub_periodo = _subtitulo_catalogo(f["label"], meta)
+            rows, meta = ru.curva_abc(f["desde"], f["ate_dt"], todos=True, visao_familia=visao_familia, **filt)
+            sub_periodo = _subtitulo_catalogo(f["label"], meta) + " · " + aviso_familia
         data = [
             [
                 r["pos"], r["classe"], r["codigo"], r["nome"],
@@ -580,11 +594,11 @@ def relatorios_curva_abc(request):
         {
             "titulo": "Curva ABC",
             "eyebrow": "Classificação",
-            "subtitulo": f"A ≈ 80% do faturamento · B ≈ 15% · C ≈ 5%. {pct_txt}",
+            "subtitulo": f"A ≈ 80% do faturamento · B ≈ 15% · C ≈ 5%. {pct_txt} {aviso_familia}",
             "filtros": f,
             "filtro_parcial": "curva_abc",
             "rel_help": "curva_abc",
-            "extra_filtros": _extra_filtros_catalogo(meta),
+            "extra_filtros": _extra_filtros_catalogo(meta, familia=visao_familia),
             "limpar_catalogo_qs": _qs_limpar_catalogo(request),
             "headers": headers,
             "rows": [

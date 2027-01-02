@@ -305,7 +305,7 @@
         return;
       }
       var exact = findExact(pinState.facetKey, v);
-      if (exact) {
+      if (exact && !(pinState.tipo === 'marca' && exact !== v)) {
         closePin(exact, true);
         return;
       }
@@ -348,6 +348,40 @@
           });
         })
         .then(function (pack) {
+          var j = pack.j || {};
+          if (!pack.okHttp || !j.ok) throw new Error((j && j.erro) || 'Não foi possível cadastrar.');
+          if (pinState.tipo === 'marca' && j.precisa_confirmar) {
+            var atual = String(j.grafia_atual || '').trim();
+            var alterar = window.confirm('A marca «' + atual + '» já existe. Quer só alterar a grafia para «' + v + '»?');
+            if (!alterar) {
+              closePin(atual || exact || v, true);
+              return null;
+            }
+            return fetch(url, {
+              method: 'POST',
+              credentials: 'same-origin',
+              headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrfToken(pinState),
+              },
+              body: JSON.stringify({
+                tipo: pinState.tipo,
+                valor: v,
+                pin: p,
+                usar_sessao: !p && liberado,
+                tela_gestao: telaGestao,
+                confirmar_grafia: true,
+              }),
+            }).then(function (r2) {
+              return r2.json().catch(function () { return {}; }).then(function (j2) {
+                return { okHttp: r2.ok, j: j2 };
+              });
+            });
+          }
+          return pack;
+        })
+        .then(function (pack) {
+          if (!pack) return;
           var j = pack.j || {};
           if (!pack.okHttp || !j.ok) throw new Error((j && j.erro) || 'Não foi possível cadastrar.');
           var canon = String(j.valor || v).trim();
