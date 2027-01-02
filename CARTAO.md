@@ -4,7 +4,7 @@ Leitura curta do dia. Detalhe: `AGENTS.md` · mapa: `banana-roteiro.md` · abert
 
 ## Status (02/01/2027)
 
-- Loja: **v27.26.345**
+- Loja: **v27.26.346**
 - Branch de trabalho: `teste`
 - Prova: PC local, Chrome `http://127.0.0.1:8000`
 - Loja só com frase + senha na mesma mensagem
@@ -14,7 +14,6 @@ Leitura curta do dia. Detalhe: `AGENTS.md` · mapa: `banana-roteiro.md` · abert
 Ver o índice no topo do CHECKPOINT (`banana.md`). Só o que está **só no teste**, **pronto** ou **pendência**. Item fechado sai no mesmo dia.
 
 - GPS do catálogo: ensaio em HTTP pode não liberar a localização do celular. Não foi testado no aparelho.
-- Corte 02/01b `783b8d67` pronto para pedir a senha. Não enviado. Sugestão e Zap fora.
 - Balão da proteína: já segue a cor do segmento. Sem mudança.
 
 ## Regras duras

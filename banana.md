@@ -1757,7 +1757,7 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ### Índice do aberto (02/01/2027)
 
-Só o que está aberto agora. Item que fechou sai no mesmo dia. Detalhe no bloco citado. Loja: **v27.26.345**.
+Só o que está aberto agora. Item que fechou sai no mesmo dia. Detalhe no bloco citado. Loja: **v27.26.346**.
 
 | Estado | Item |
 | ------ | ---- |
@@ -1769,22 +1769,23 @@ Só o que está aberto agora. Item que fechou sai no mesmo dia. Detalhe no bloco
 | 🟠 pendência | Compra por valor do Delivery continua desligada |
 | 🟠 pendência | Vitrine ainda lê o JSON com a foto |
 | 🟡 só no teste | 01/01 leitura enxuta: roteiro, cartão, índice, rules (esta entrega) |
-| 🟢 pronto | 02/01b corte `783b8d67` pronto para pedir a senha. Não enviado. Sugestão e Zap fora. |
 
-### 🟢 CHECKLIST ÚNICO — **02/01b** · relatório, Estoque, 19 códigos e Delivery · pronto para produção
+### ✅ NO AR — **02/01b** · **v27.26.346** · relatório, Estoque, 19 códigos e Delivery (`783b8d67`)
 
 **Pedido:** Renan (02/01 09:01 São Paulo) pediu juntar tudo, depois de marca e balão, com status pronto para produção. Em 02/01 10:15 pediu só preparar o corte, sem enviar. Passo 2. Loja **não** sobe sem frase e senha na mesma mensagem. Substitui o checklist 02/01 das 08:38, que deixava o Delivery de fora.
 
-**Corte pronto para pedir a senha, não enviado:** `783b8d672bc2925269303d85df32a40fd40e934a` · filho de `96eb9b8b` · VERSION **27.26.346**. Sem merge da `teste`. Kit `internal/corte-loja-0201b/`. Volta `96eb9b8b`, não usada. A marca no corte pergunta antes de alterar a grafia.
+**No ar:** corte `783b8d672bc2925269303d85df32a40fd40e934a` · filho de `96eb9b8b` · VERSION **27.26.346**. Sem merge da `teste`. Deploy `dep-dcsfp8tbedkc73e7fr1g` Live **10:34:23 (São Paulo)**. Build: migrate «No migrations to apply.» Volta `96eb9b8b` pronta, não usada. Kit `internal/corte-loja-0201b/`. A marca pergunta antes de alterar a grafia.
+
+Leitura pública: `/healthz` 200 `ok` em `www.sistvale.com.br` e `agro-consulta.onrender.com`. `/pdv/` HTTP 200 com **v27.26.346**. `/catalogo/` HTTP 200. Tela da loja com operador **não** foi vista.
 
 **Prova do corte (02/01 10:18):** a migração `0065` da loja falha só em banco local vazio, tanto no corte quanto na `producao` `96eb9b8b`. A loja já passou dessa migração: o deploy de 01/01 aplicou `0172` e `0173`. O build da loja roda `migrate`, mas não reaplica `0065`. O corte não traz migração nova. Os 16 testes do checklist passaram no corte, banco local `127.0.0.1`, schema montado pelo modelo, sem editar o corte.
 
 | Item | Status | Migração |
 | ---- | ------ | -------- |
-| Relatório **Por saco** (padrão) e **Por pacote**; aba Estoque mostra a venda do pacote (`0ba336f5`) | 🟢 **pronto para produção** | **Não** |
-| Os 19 códigos: relatório e busca reconhecem o mesmo produto (`bea10434`) | 🟢 **pronto para produção** | **Não** |
-| Lista do Delivery salva sem marcar a ficha separada (`c4aa0bc5`) | 🟢 **pronto para produção** | **Não** |
-| Marca: pergunta antes de alterar a grafia, sem duplicar (`56b98d29`; o `9c1cf496` gravava sozinho e fica coberto por este) | 🟢 **pronto para produção** | **Não** |
+| Relatório **Por saco** (padrão) e **Por pacote**; aba Estoque mostra a venda do pacote (`0ba336f5`) | ✅ **no ar** | **Não** |
+| Os 19 códigos: relatório e busca reconhecem o mesmo produto (`bea10434`) | ✅ **no ar** | **Não** |
+| Lista do Delivery salva sem marcar a ficha separada (`c4aa0bc5`) | ✅ **no ar** | **Não** |
+| Marca: pergunta antes de alterar a grafia, sem duplicar (`56b98d29`; o `9c1cf496` gravava sozinho e fica coberto por este) | ✅ **no ar** | **Não** |
 | Balão da proteína: já segue a cor do segmento no ar e no teste | ✅ **já está assim** · sem código novo | **Não** |
 
 **Fora:** sugestão dos cards novos (Renan 09:00: não gastar tempo; ele preenche na mão) e Zap.
