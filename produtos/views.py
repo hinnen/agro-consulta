@@ -8108,6 +8108,23 @@ def _vendas_parse_valor_busca(tok: str) -> Decimal | None:
         return None
 
 
+def _ids_produto_pelo_codigo_busca(tok: str) -> list[str]:
+    """Ids da ficha cujo código bate com a busca. A lista segue o id, não só o código escrito no item."""
+    t = (tok or "").strip()
+    if len(t) < 2:
+        return []
+    from produtos.models import Produto
+    from produtos.produto_id_alias_util import aliases_do_produto
+
+    ids: set[str] = set()
+    qs = Produto.objects.filter(
+        Q(codigo_nfe__iexact=t) | Q(codigo_interno__iexact=t) | Q(codigo_nfe__icontains=t) | Q(codigo_interno__icontains=t)
+    ).only("produto_externo_id", "erp_produto_id")[:40]
+    for p in qs:
+        ids.update(aliases_do_produto(p.produto_externo_id or p.erp_produto_id or ""))
+    return [x for x in ids if x][:80]
+
+
 def _vendas_q_um_token(tok: str) -> Q:
     """Um termo casa em qualquer campo útil da lista (AND entre termos)."""
     t = (tok or "").strip()
@@ -8123,6 +8140,7 @@ def _vendas_q_um_token(tok: str) -> Q:
         | Q(deposito__icontains=t)
         | Q(itens__descricao__icontains=t)
         | Q(itens__codigo__icontains=t)
+        | Q(itens__produto_id_externo__in=_ids_produto_pelo_codigo_busca(t))
         | Q(nfce__chave__icontains=t)
         | Q(nfce__protocolo__icontains=t)
     )

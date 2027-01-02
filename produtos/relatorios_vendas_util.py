@@ -167,7 +167,9 @@ def _agg_itens_por_produto(
         )
         .order_by()
     )
-    out: list[dict] = []
+    juntos: dict[str, dict] = {}
+    from produtos.produto_id_alias_util import chave_overlay_canonica
+
     for r in list(qs):
         pid = str(r.get("produto_id_externo") or "").strip()
         if not pid:
@@ -179,8 +181,11 @@ def _agg_itens_por_produto(
             continue
         if qtd <= 0:
             continue
-        out.append({"produto_id_externo": pid, "qtd": qtd, "valor": valor})
-    return out
+        canon = chave_overlay_canonica(pid) or pid
+        dest = juntos.setdefault(canon, {"produto_id_externo": canon, "qtd": 0.0, "valor": 0.0})
+        dest["qtd"] += qtd
+        dest["valor"] += valor
+    return list(juntos.values())
 
 
 def cmv_vendida_de_rows(rows, meta) -> tuple[Decimal, int, int]:
@@ -495,16 +500,27 @@ def mapa_produtos_meta(pids: list[str]) -> dict[str, dict]:
             str(o.produto_externo_id): o
             for o in ProdutoGestaoOverlayAgro.objects.filter(produto_externo_id__in=ov_ids)
         }
-        for p in Produto.objects.filter(produto_externo_id__in=slice_ids):
-            pid = str(p.produto_externo_id or "").strip()
+        from produtos.produto_id_alias_util import produto_por_id_loja
+
+        achados = list(Produto.objects.filter(produto_externo_id__in=slice_ids))
+        vistos = {str(p.produto_externo_id or "")[:64] for p in achados}
+        for pedido in slice_ids:
+            if pedido in vistos or pedido.strip() in {x.strip() for x in vistos}:
+                continue
+            p_alias = produto_por_id_loja(pedido)
+            if p_alias is not None and p_alias not in achados:
+                achados.append(p_alias)
+        for p in achados:
+            pid_gravado = str(p.produto_externo_id or "")[:64]
+            pid = pid_gravado.strip()
             if not pid:
                 continue
             row = produto_agro_para_row(
                 p,
-                ov=ov_map.get(pid[:64]),
+                ov=ov_map.get(pid_gravado) or ov_map.get(pid),
                 resolver_overlay_faltante=False,
             )
-            out[pid] = {
+            meta_p = {
                 "nome": (row.get("nome") or p.nome or pid).strip(),
                 "codigo": _codigo_gm_preferido(
                     row.get("codigo_nfe"),
@@ -541,6 +557,15 @@ def mapa_produtos_meta(pids: list[str]) -> dict[str, dict]:
                 "comissao_pct": None,
                 "comissao_rs": None,
             }
+            out[pid] = meta_p
+            if pid_gravado:
+                out[pid_gravado] = meta_p
+            erp = str(p.erp_produto_id or "").strip()
+            if erp:
+                out[erp] = meta_p
+            for pedido in slice_ids:
+                if pedido not in out and produto_por_id_loja(pedido) == p:
+                    out[pedido] = meta_p
     missing = [x for x in clean if x not in out]
     if missing:
         out.update(_mapa_meta_mongo(missing[:800]))
@@ -2074,7 +2099,9 @@ def clientes_quem_comprou(
         .select_related("venda")
     )
     if pid:
-        qs = qs.filter(produto_id_externo=pid)
+        from produtos.produto_id_alias_util import aliases_do_produto
+
+        qs = qs.filter(produto_id_externo__in=list(aliases_do_produto(pid)) or [pid])
 
     if tem_cat:
         if pid:

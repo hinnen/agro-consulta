@@ -1770,6 +1770,16 @@ Só o que está aberto agora. Item que fechou sai no mesmo dia. Detalhe no bloco
 | 🟠 pendência | Vitrine ainda lê o JSON com a foto |
 | 🟡 só no teste | 01/01 leitura enxuta: roteiro, cartão, índice, rules (esta entrega) |
 | 🟡 só no teste | 02/01 relatório Por saco / Por pacote; aba Estoque mostra a venda do pacote |
+| 🟡 só no teste | 02/01 os 19 códigos: relatório e busca reconhecem o mesmo produto |
+
+### 🟡 SÓ NO TESTE — **02/01** · os 19 códigos com id diferente da ficha
+
+A tela passa a reconhecer o mesmo produto. Venda e baixa da loja não foram regravadas.
+
+- 0080, 4167 e 4395: a venda fica no id certo. A busca da lista de vendas segue o id quando o código escrito no item é outro.
+- 13 GM com chave «PRODUTO ALTERADO»: relatório trata o número do ERP como a mesma ficha e volta a mostrar o GM.
+- GM6079, GM6082 e GM6087: o texto sem o espaço final conta como a ficha de 64. Vale na aba Estoque e no relatório.
+- Prova: testes no Postgres local `127.0.0.1`. Tela não foi vista. Loja não mudou.
 
 ### 🟡 SÓ NO TESTE — **02/01** · relatório Por saco / Por pacote e venda na aba Estoque
 

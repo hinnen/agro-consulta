@@ -456,7 +456,12 @@ def montar_movimentos_produto(
         return {"ok": True, "linhas": [], "tem_mais": False, "total_estimado": teto}
 
     from produtos.estoque_saldo_agro_util import saldos_em_duas_chaves
+    from produtos.produto_id_alias_util import aliases_do_produto
 
+    extra_ids: set[str] = set()
+    for pid in list(pids):
+        extra_ids.update(aliases_do_produto(pid))
+    pids = list({*pids, *extra_ids})
     donos, _, saldo_certo = saldos_em_duas_chaves(pids)
     pids = list({*pids, *donos, *donos.values()})
     qs = AjusteRapidoEstoque.objects.filter(produto_externo_id__in=pids).select_related(
