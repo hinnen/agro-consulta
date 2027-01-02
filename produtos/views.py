@@ -26123,6 +26123,36 @@ def api_produtos_cadastro_faceta_nova(request):
             request.session["gestao_pin_liberado"] = True
             request.session.modified = True
 
+    if tipo == "marca":
+        from produtos.models import (
+            DeliveryTermo,
+            Produto,
+            ProdutoGestaoOverlayAgro,
+            ProdutoGrupoVarianteAgro,
+            ProdutoMarcaVariacaoAgro,
+        )
+
+        def _fold_marca(s):
+            return str(s or "").strip().casefold()
+
+        existentes = set()
+        for qs_m in (
+            Produto.objects.exclude(marca="").values_list("marca", flat=True),
+            ProdutoGestaoOverlayAgro.objects.exclude(marca="").values_list("marca", flat=True),
+        ):
+            existentes.update(str(x).strip() for x in qs_m if str(x or "").strip())
+        antigas = sorted({m for m in existentes if _fold_marca(m) == _fold_marca(valor) and m != valor})
+        for antiga in antigas:
+            Produto.objects.filter(marca=antiga).update(marca=valor)
+            ProdutoGestaoOverlayAgro.objects.filter(marca=antiga).update(marca=valor)
+            ProdutoMarcaVariacaoAgro.objects.filter(marca=antiga).update(marca=valor)
+            ProdutoGrupoVarianteAgro.objects.filter(marca=antiga).update(marca=valor)
+            for termo in DeliveryTermo.objects.filter(tipo="linha", dados__marca=antiga):
+                dados = dict(termo.dados or {})
+                dados["marca"] = valor
+                termo.dados = dados
+                termo.save(update_fields=["dados"])
+
     from produtos.models import ProdutoCadastroAlteracaoAgro
     try:
         ProdutoCadastroAlteracaoAgro.objects.create(
@@ -26138,9 +26168,15 @@ def api_produtos_cadastro_faceta_nova(request):
         logger.exception("falha ao gravar log faceta nova tipo=%s", tipo)
 
     try:
-        from produtos.catalogo_agro import invalidar_cache_facetas_gestao
+        from django.core.cache import cache
+        from produtos.catalogo_agro import (
+            invalidar_cache_catalogo_slim_pdv,
+            invalidar_cache_facetas_gestao,
+        )
 
         invalidar_cache_facetas_gestao()
+        invalidar_cache_catalogo_slim_pdv()
+        cache.delete("delivery_marcas_v2")
     except Exception:
         pass
 

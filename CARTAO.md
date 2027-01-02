@@ -17,6 +17,7 @@ Ver o índice no topo do CHECKPOINT (`banana.md`). Só o que está **só no test
 - Relatório Por saco / Por pacote e venda do pacote na aba Estoque: só no teste.
 - Os 19 códigos com id diferente da ficha: só no teste.
 - Lista do Delivery: salvar sem marcar a ficha separada. Só no teste.
+- Lista do Delivery: grafia da marca, inclusive maiúscula e minúscula. Só no teste.
 
 ## Regras duras
 

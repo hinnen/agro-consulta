@@ -44,7 +44,9 @@ function pin(){
 }
 function fill(el,options,value){
  el.replaceChildren(new Option('Selecione…',''));
- options.forEach(v=>el.add(new Option(v,v)));
+ const lista=[...options];
+ if(value&&!lista.includes(value))lista.push(value);
+ lista.forEach(v=>el.add(new Option(v,v)));
  el.value=value||'';
 }
 const fold=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase().replace(/\s*,\s*/g,', ');
@@ -110,7 +112,11 @@ function mount(item,opts,demo=false){
   else card(box,p,()=>{page=true;draw()});
  }
  function apply(src){
-   keys.forEach(k=>fill($('gm-'+k),valores(k),valores(k).find(v=>fold(v)===fold(src[k]||''))));
+   keys.forEach(k=>{
+     const atual=src[k]||'';
+     const lista=valores(k);
+     fill($('gm-'+k),lista,lista.includes(atual)?atual:(lista.find(v=>fold(v)===fold(atual))||atual));
+   });
    $('gm-seg').value=src.segmento||'';$('gm-prot').value=src.proteina??'';$('gm-manual').value=src.titulo_manual||'';
    if($('cfg-titulo')&&src.titulo_manual)$('cfg-titulo').value=src.titulo_manual;
    draw();

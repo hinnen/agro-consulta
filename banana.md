@@ -1772,6 +1772,13 @@ Só o que está aberto agora. Item que fechou sai no mesmo dia. Detalhe no bloco
 | 🟡 só no teste | 02/01 relatório Por saco / Por pacote; aba Estoque mostra a venda do pacote |
 | 🟡 só no teste | 02/01 os 19 códigos: relatório e busca reconhecem o mesmo produto |
 | 🟡 só no teste | 02/01 Lista do Delivery: salvar sem marcar a ficha separada |
+| 🟡 só no teste | 02/01 Lista do Delivery: grafia da marca, inclusive maiúscula e minúscula |
+
+### 🟡 SÓ NO TESTE — **02/01** · Lista do Delivery grava a grafia nova da marca
+
+Na Lista do Delivery, cadastrar a marca de novo só mudando maiúscula e minúscula passa a gravar a grafia nova. Marca com nome diferente não é juntada. A caixinha continua «Usar ficha separada neste cartão».
+
+Prova: testes no Postgres local `127.0.0.1`. Tela não vista. Loja não mudou.
 
 ### 🟡 SÓ NO TESTE — **02/01** · Lista do Delivery salva sem a caixinha da ficha
 
