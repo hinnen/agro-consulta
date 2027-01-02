@@ -168,23 +168,31 @@ def _agg_itens_por_produto(
         .order_by()
     )
     juntos: dict[str, dict] = {}
-    from produtos.produto_id_alias_util import chave_overlay_canonica
+    from produtos.produto_id_alias_util import (
+        chave_overlay_canonica,
+        memo_ids_loja,
+        preparar_ids_loja,
+    )
 
-    for r in list(qs):
-        pid = str(r.get("produto_id_externo") or "").strip()
-        if not pid:
-            continue
-        try:
-            qtd = float(r.get("qtd") or 0)
-            valor = float(r.get("valor") or 0)
-        except (TypeError, ValueError):
-            continue
-        if qtd <= 0:
-            continue
-        canon = chave_overlay_canonica(pid) or pid
-        dest = juntos.setdefault(canon, {"produto_id_externo": canon, "qtd": 0.0, "valor": 0.0})
-        dest["qtd"] += qtd
-        dest["valor"] += valor
+    linhas = list(qs)
+    pids_agg = [str(r.get("produto_id_externo") or "").strip() for r in linhas]
+    with memo_ids_loja():
+        preparar_ids_loja(pids_agg)
+        for r in linhas:
+            pid = str(r.get("produto_id_externo") or "").strip()
+            if not pid:
+                continue
+            try:
+                qtd = float(r.get("qtd") or 0)
+                valor = float(r.get("valor") or 0)
+            except (TypeError, ValueError):
+                continue
+            if qtd <= 0:
+                continue
+            canon = chave_overlay_canonica(pid) or pid
+            dest = juntos.setdefault(canon, {"produto_id_externo": canon, "qtd": 0.0, "valor": 0.0})
+            dest["qtd"] += qtd
+            dest["valor"] += valor
     return list(juntos.values())
 
 
@@ -487,84 +495,104 @@ def _norm_filtros_kwargs(**kwargs: object) -> dict[str, list[str] | None]:
 def mapa_produtos_meta(pids: list[str]) -> dict[str, dict]:
     """nome, codigo (GM), categoria, marca, sub 1–4, custo, comissao_% e comissao_R$."""
     from produtos.catalogo_agro import produto_agro_para_row
-    from produtos.models import Produto
-
     from produtos.models import ProdutoGestaoOverlayAgro
 
     out: dict[str, dict] = {}
     clean = [str(x).strip() for x in pids if str(x).strip()]
-    for i in range(0, len(clean), 500):
-        slice_ids = clean[i : i + 500]
-        ov_ids = [x[:64] for x in slice_ids]
-        ov_map = {
-            str(o.produto_externo_id): o
-            for o in ProdutoGestaoOverlayAgro.objects.filter(produto_externo_id__in=ov_ids)
-        }
-        from produtos.produto_id_alias_util import produto_por_id_loja
+    from produtos.produto_id_alias_util import (
+        memo_ids_loja,
+        preparar_ids_loja,
+        produto_por_id_loja,
+    )
 
-        achados = list(Produto.objects.filter(produto_externo_id__in=slice_ids))
-        vistos = {str(p.produto_externo_id or "")[:64] for p in achados}
-        for pedido in slice_ids:
-            if pedido in vistos or pedido.strip() in {x.strip() for x in vistos}:
-                continue
-            p_alias = produto_por_id_loja(pedido)
-            if p_alias is not None and p_alias not in achados:
-                achados.append(p_alias)
-        for p in achados:
-            pid_gravado = str(p.produto_externo_id or "")[:64]
-            pid = pid_gravado.strip()
-            if not pid:
-                continue
-            row = produto_agro_para_row(
-                p,
-                ov=ov_map.get(pid_gravado) or ov_map.get(pid),
-                resolver_overlay_faltante=False,
-            )
-            meta_p = {
-                "nome": (row.get("nome") or p.nome or pid).strip(),
-                "codigo": _codigo_gm_preferido(
-                    row.get("codigo_nfe"),
-                    row.get("codigo_gm"),
-                    p.codigo_nfe,
-                    row.get("codigo"),
-                    p.codigo_interno,
-                ),
-                "categoria": _rotulo_sem(
-                    row.get("categoria") or p.categoria, "Sem categoria"
-                ),
-                "marca": _rotulo_sem(
-                    row.get("marca") or getattr(p, "marca", None),
-                    "Sem marca",
-                ),
-                "subcategoria": _rotulo_sem(
-                    row.get("subcategoria") or getattr(p, "subcategoria", None),
-                    "Sem subcategoria",
-                ),
-                "subcategoria_2": _rotulo_sem(
-                    row.get("subcategoria_2") or getattr(p, "subcategoria_2", None),
-                    "Sem subcategoria 2",
-                ),
-                "subcategoria_3": _rotulo_sem(
-                    row.get("subcategoria_3") or getattr(p, "subcategoria_3", None),
-                    "Sem subcategoria 3",
-                ),
-                "subcategoria_4": _rotulo_sem(
-                    row.get("subcategoria_4") or getattr(p, "subcategoria_4", None),
-                    "Sem subcategoria 4",
-                ),
-                "fornecedor": _rotulo_fornecedor(row.get("fornecedor")),
-                "custo": float(row.get("preco_custo") or p.custo or 0),
-                "comissao_pct": None,
-                "comissao_rs": None,
-            }
-            out[pid] = meta_p
-            if pid_gravado:
-                out[pid_gravado] = meta_p
-            erp = str(p.erp_produto_id or "").strip()
-            if erp:
-                out[erp] = meta_p
+    def _meta_de_produto(p, ov_map):
+        pid_gravado = str(p.produto_externo_id or "")[:64]
+        pid = pid_gravado.strip()
+        if not pid:
+            return None, "", ""
+        row = produto_agro_para_row(
+            p,
+            ov=ov_map.get(pid_gravado) or ov_map.get(pid),
+            resolver_overlay_faltante=False,
+        )
+        meta_p = {
+            "nome": (row.get("nome") or p.nome or pid).strip(),
+            "codigo": _codigo_gm_preferido(
+                row.get("codigo_nfe"),
+                row.get("codigo_gm"),
+                p.codigo_nfe,
+                row.get("codigo"),
+                p.codigo_interno,
+            ),
+            "categoria": _rotulo_sem(
+                row.get("categoria") or p.categoria, "Sem categoria"
+            ),
+            "marca": _rotulo_sem(
+                row.get("marca") or getattr(p, "marca", None),
+                "Sem marca",
+            ),
+            "subcategoria": _rotulo_sem(
+                row.get("subcategoria") or getattr(p, "subcategoria", None),
+                "Sem subcategoria",
+            ),
+            "subcategoria_2": _rotulo_sem(
+                row.get("subcategoria_2") or getattr(p, "subcategoria_2", None),
+                "Sem subcategoria 2",
+            ),
+            "subcategoria_3": _rotulo_sem(
+                row.get("subcategoria_3") or getattr(p, "subcategoria_3", None),
+                "Sem subcategoria 3",
+            ),
+            "subcategoria_4": _rotulo_sem(
+                row.get("subcategoria_4") or getattr(p, "subcategoria_4", None),
+                "Sem subcategoria 4",
+            ),
+            "fornecedor": _rotulo_fornecedor(row.get("fornecedor")),
+            "custo": float(row.get("preco_custo") or p.custo or 0),
+            "comissao_pct": None,
+            "comissao_rs": None,
+        }
+        return meta_p, pid, pid_gravado
+
+    with memo_ids_loja():
+        for i in range(0, len(clean), 500):
+            slice_ids = clean[i : i + 500]
+            preparar_ids_loja(slice_ids)
+            pedido_prod = {}
+            produtos = {}
             for pedido in slice_ids:
-                if pedido not in out and produto_por_id_loja(pedido) == p:
+                p = produto_por_id_loja(pedido)
+                if p is None:
+                    continue
+                pedido_prod[pedido] = p
+                produtos[p.pk] = p
+            ov_ids = {x[:64] for x in slice_ids}
+            for p in produtos.values():
+                grav = str(p.produto_externo_id or "")[:64]
+                if grav:
+                    ov_ids.add(grav)
+                    ov_ids.add(grav.strip())
+            ov_map = {
+                str(o.produto_externo_id): o
+                for o in ProdutoGestaoOverlayAgro.objects.filter(
+                    produto_externo_id__in=list(ov_ids)
+                )
+            }
+            meta_pk = {}
+            for p in produtos.values():
+                meta_p, pid, pid_gravado = _meta_de_produto(p, ov_map)
+                if meta_p is None:
+                    continue
+                meta_pk[p.pk] = meta_p
+                out[pid] = meta_p
+                if pid_gravado:
+                    out[pid_gravado] = meta_p
+                erp = str(p.erp_produto_id or "").strip()
+                if erp:
+                    out[erp] = meta_p
+            for pedido, p in pedido_prod.items():
+                meta_p = meta_pk.get(p.pk)
+                if meta_p is not None:
                     out[pedido] = meta_p
     missing = [x for x in clean if x not in out]
     if missing:

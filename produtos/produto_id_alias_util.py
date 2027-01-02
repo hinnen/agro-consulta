@@ -62,27 +62,50 @@ def preparar_ids_loja(pids) -> None:
         erp = p.erp_produto_id or ""
         if erp in novos:
             por_erp.setdefault(erp, []).append(p)
+    faltam_espaco: list[str] = []
     for s in novos:
         p = por_ext.get(s)
         if p is None:
             achados = por_erp.get(s) or []
             p = achados[0] if len(achados) == 1 else None
         if p is None:
-            p = _produto_por_chave_sem_espaco(s)
-        mapa[s] = p
+            faltam_espaco.append(s)
+        else:
+            mapa[s] = p
+    if faltam_espaco:
+        por_trim = _produtos_por_chave_sem_espaco_lote(faltam_espaco)
+        for s in faltam_espaco:
+            mapa[s] = por_trim.get(s)
 
 
 def _produto_por_chave_sem_espaco(s: str) -> Produto | None:
     """A chave de 64 pode terminar com espaço. O texto sem esse espaço ainda é a mesma ficha, se for uma só."""
     if not s:
         return None
-    achados = []
-    for p in Produto.objects.filter(produto_externo_id__startswith=s[:63]).order_by("pk")[:8]:
-        if (p.produto_externo_id or "").strip() == s:
-            achados.append(p)
-        if len(achados) > 1:
-            return None
-    return achados[0] if len(achados) == 1 else None
+    return _produtos_por_chave_sem_espaco_lote([s]).get(s)
+
+
+def _produtos_por_chave_sem_espaco_lote(ids: list[str]) -> dict[str, Produto | None]:
+    """Uma consulta para o lote. Chave ambígua fica sem ficha, igual à busca de um ID."""
+    from django.db.models.functions import Trim
+
+    pedidos = list(dict.fromkeys(_limpo(x) for x in ids if _limpo(x)))
+    out: dict[str, Produto | None] = {s: None for s in pedidos}
+    if not pedidos:
+        return out
+    por_trim: dict[str, list[Produto]] = {}
+    qs = (
+        Produto.objects.annotate(_ext_trim=Trim("produto_externo_id"))
+        .filter(_ext_trim__in=pedidos)
+        .order_by("pk")
+    )
+    for p in qs:
+        t = (p.produto_externo_id or "").strip()[:64]
+        if t in out:
+            por_trim.setdefault(t, []).append(p)
+    for s, achados in por_trim.items():
+        out[s] = achados[0] if len(achados) == 1 else None
+    return out
 
 
 def produto_por_id_loja(pid: str) -> Produto | None:
