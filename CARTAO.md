@@ -4,7 +4,7 @@ Leitura curta do dia. Detalhe: `AGENTS.md` · mapa: `banana-roteiro.md` · abert
 
 ## Status (02/01/2027)
 
-- Loja: **v27.26.346**
+- Loja: **v27.26.347**
 - Branch de trabalho: `teste`
 - Prova: PC local, Chrome `http://127.0.0.1:8000`
 - Loja só com frase + senha na mesma mensagem
@@ -15,7 +15,6 @@ Ver o índice no topo do CHECKPOINT (`banana.md`). Só o que está **só no test
 
 - GPS do catálogo: ensaio em HTTP pode não liberar a localização do celular. Não foi testado no aparelho.
 - Balão da proteína: já segue a cor do segmento. Sem mudança.
-- Mais vendidos Por saco e Por pacote: corte `b290400f` pronto, falta senha. Loja ainda trava nesse relatório. Nada foi enviado.
 - Bug 53: venda dividida no Point. Correção só no teste, vale Centro e Vila. Loja ainda pode travar nesse aviso.
 - Gestão: abrir `/` não segura mais o PDV no teste. Loja ainda tem um processo só, sem essa folga. Nada foi enviado.
 

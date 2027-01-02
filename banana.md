@@ -408,7 +408,7 @@ Cada bloco: **o que Ã© Â· rotas Â· arquivos-chave Â· armadilhas**.
 - **Central de Relatórios** (`/relatorios/`): **hora a hora** (`/relatorios/hora/`) · mais vendidos · por grupo · ABC · margem · validade · **quem já comprou** (produto/categoria → clientes + Zap) · etc. Filtros cat/sub 1–4 (OR no campo, AND entre campos) · agrupar · Excel. Contrato: `vendas_por_grupo_relatorio()` (Central) vs `vendas_por_grupo()` lista (DRE/BI). **500 cat/sub (ago/26) → Live v18.26.1** — Renan OK 28/08 · CHECKPOINT `relatórios` · `REL-QUEM-COMPROU` (08/09).
 - **Composição nos relatórios (21/12i · `REL-FAMILIA-VENDA` · no ar / Live v27.26.312):** mais vendidos, ABC, grupo, fornecedor e marca somam granel/pacote no saco pelo peso. **Qtd saco** = só o saco. **Qtd** = soma arredondada (até ,4 desce; de ,5 sobe). Vale o vínculo atual, inclusive venda antiga. Margem, comissão e etiquetas não mudam.
 - **Duas visões (02/01 · no ar v27.26.346):** o relatório ganha **Por saco** (padrão, a conta de pedido de cima) e **Por pacote** (pacote na própria linha; saco só com venda de saco; total em reais sem dobra). A aba Estoque do item de composição mostra a venda desse item. A baixa no saco não muda.
-- **Mais vendidos rápido (02/01c · pronto, falta senha):** Por saco e Por pacote buscam o cadastro em lote. Corte `b290400f` sobre a loja `783b8d67`. Ainda não enviado.
+- **Mais vendidos rápido (02/01c · no ar v27.26.347):** Por saco e Por pacote buscam o cadastro em lote. Corte `b290400f`.
 - **Gestão sem segurar o PDV (02/01d · só no teste):** o processo da loja continua um só e passa a atender o PDV enquanto a Gestão abre. Ainda não enviado.
 
 ### 4.2 PDV â€” ponto de venda
@@ -1759,7 +1759,7 @@ Até o build, no ar segue v27.26.53 @ `af7af8cc`. Volta: `git push origin rollba
 
 ### Índice do aberto (02/01/2027)
 
-Só o que está aberto agora. Item que fechou sai no mesmo dia. Detalhe no bloco citado. Loja: **v27.26.346**.
+Só o que está aberto agora. Item que fechou sai no mesmo dia. Detalhe no bloco citado. Loja: **v27.26.347**.
 
 | Estado | Item |
 | ------ | ---- |
@@ -1771,7 +1771,6 @@ Só o que está aberto agora. Item que fechou sai no mesmo dia. Detalhe no bloco
 | 🟠 pendência | Compra por valor do Delivery continua desligada |
 | 🟠 pendência | Vitrine ainda lê o JSON com a foto |
 | 🟡 só no teste | 01/01 leitura enxuta: roteiro, cartão, índice, rules (esta entrega) |
-| 🟢 pronto | 02/01c Mais vendidos em lote: corte `b290400f` pronto, falta senha. Loja ainda `783b8d67` |
 | 🟡 só no teste | 02/01 bug 53: venda dividida no Point travava o caixa no aviso da maquininha |
 | 🟡 só no teste | 02/01d Gestão abre sem segurar o PDV. Loja ainda um processo só. Sem corte. |
 
@@ -1803,18 +1802,19 @@ Prova: Postgres local `127.0.0.1`, 24 testes OK, inclusive Centro e três cobran
 
 Se isso subir com a loja aberta: a correção não cancela cobrança na maquininha. O risco é o da subida: o site reinicia e o PDV pode parar um pouco. Se o cliente estiver pagando nesse momento, a tela de espera pode falhar; conferir o extrato do Point. Depois, Ctrl+F5. Sem atualizar a tela, o aviso ainda pode aparecer até a próxima confirmação.
 
-### 🟢 PRONTO — **02/01c** · Mais vendidos em lote · falta senha, sem enviar
+### ✅ NO AR — **02/01c** · **v27.26.347** · Mais vendidos em lote (`b290400f`)
 
-Renan pediu preparar o corte, sem enviar. Passo 2. Loja **não** sobe sem frase e senha na mesma mensagem.
+Renan autorizou às **11:25 (São Paulo)** com frase e senha na mesma mensagem. Subiu **somente** o corte do relatório. Maquininha e Gestão **não** foram.
 
-- Pai/loja: `783b8d67` · v27.26.346
-- Corte: `b290400f48aa27c90110a7ef23df57a3d06878c0` · filho direto da loja · VERSION **27.26.347**
-- Sem merge da `teste`. Sem push em `producao`. Sem branch no GitHub.
-- Entra só: cadastro do Mais vendidos em lote, Por saco e Por pacote, teste do lote, VERSION.
-- Fora: resto da `teste`, Zap, migração, banana/cartão/roteiro da `teste`.
-- Diff contra a loja: `VERSION`, `produtos/produto_id_alias_util.py`, `produtos/relatorios_vendas_util.py`, `produtos/tests_relatorio_mais_vendidos_lote.py`
-- Prova no corte, Postgres local `127.0.0.1`, schema pelo modelo: 18 testes OK. Por saco **0,045 s**; Por pacote **0,044 s**; tela **0,190 s** e **0,061 s**. Período até 01/01/2027.
-- Kit `internal/corte-loja-0201c/`. Volta `783b8d67`. Loja continua **v27.26.346**.
+- Pai/loja anterior: `783b8d67` · v27.26.346
+- Corte: `b290400f48aa27c90110a7ef23df57a3d06878c0` · filho direto · VERSION **27.26.347**
+- Push fast-forward `783b8d67..b290400f` em `producao`. Sem merge da `teste`.
+- Deploy `dep-dcsghruc6qcc73bafkog` Live **11:26:45 (São Paulo)**. Build: migrate «No migrations to apply.»
+- `/healthz` 200 `ok` em `www.sistvale.com.br`. `/pdv/` HTTP 200 com **v27.26.347**. `/catalogo/` HTTP 200.
+- GET público Mais vendidos, período até 01/01/2027: Por saco 200 em 1,08 s; Por pacote 200 em 0,95 s. Sem 500.
+- Volta `783b8d67` pronta, **não usada**.
+- Diff: `VERSION`, `produtos/produto_id_alias_util.py`, `produtos/relatorios_vendas_util.py`, `produtos/tests_relatorio_mais_vendidos_lote.py`
+- Tela da loja com operador **não** foi vista. Relatório no Chrome do Renan **não** foi visto.
 
 ### 🟡 SÓ NO TESTE — **02/01** · Mais vendidos Por saco e Por pacote sem travar
 
