@@ -777,6 +777,8 @@ def entradas_de_zapi(corpo: dict) -> list[dict]:
             continue
         tipo_midia = mapa_tipo[classe]
         mime = str(anexo.get("mime_type") or "")[:80]
+        if not texto and tipo_midia == "image":
+            texto = str(anexo.get("caption") or "").strip()
         url_midia = str(anexo.get("url") or "")
         if url_midia.startswith("https://"):
             try:

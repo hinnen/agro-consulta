@@ -1655,6 +1655,58 @@ class FilaEResumoTests(SimpleTestCase):
         self.assertEqual(itens[0]["texto"], "[áudio]")
         self.assertTrue(itens[0]["midia_url"].startswith("https://"))
 
+    def test_imagem_omni_com_legenda_no_anexo(self):
+        from django.test import override_settings
+
+        from produtos.atendimento_whatsapp_util import entradas_de_zapi
+
+        corpo = {
+            "message": {
+                "_id": "img-legenda",
+                "sender": {"identifier": "5511999998888", "name": "Ana"},
+                "contents": [],
+                "attachments": [
+                    {
+                        "type": "IMAGE",
+                        "url": "",
+                        "caption": "tem dessa ração?",
+                        "mime_type": "image/jpeg",
+                    }
+                ],
+            }
+        }
+        with override_settings(AGRO_WA_ZAPI_NUMERO="5513997673389"):
+            itens = entradas_de_zapi(corpo)
+        self.assertEqual(len(itens), 1)
+        self.assertEqual(itens[0]["tipo_midia"], "image")
+        self.assertEqual(itens[0]["texto"], "tem dessa ração?")
+
+    def test_imagem_omni_sem_legenda_fica_sem_texto(self):
+        from django.test import override_settings
+
+        from produtos.atendimento_whatsapp_util import entradas_de_zapi
+
+        corpo = {
+            "message": {
+                "_id": "img-sem-legenda",
+                "sender": {"identifier": "5511999998888", "name": "Ana"},
+                "contents": [],
+                "attachments": [
+                    {
+                        "type": "IMAGE",
+                        "url": "",
+                        "caption": "",
+                        "mime_type": "image/jpeg",
+                    }
+                ],
+            }
+        }
+        with override_settings(AGRO_WA_ZAPI_NUMERO="5513997673389"):
+            itens = entradas_de_zapi(corpo)
+        self.assertEqual(len(itens), 1)
+        self.assertEqual(itens[0]["tipo_midia"], "image")
+        self.assertEqual(itens[0]["texto"], "")
+
     def test_fila_guarda_texto_e_audio_sem_rede(self):
         import os
         import tempfile

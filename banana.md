@@ -1302,6 +1302,11 @@ Rotas: `backup-completo.xlsx` Â· `backup-abertos.zip` Â· `congelamento-statu
 
 ## CHECKPOINT DE ATUALIZAÇÃO
 
+### Zap ensaio — legenda da foto recebida · 02/01/2027
+
+- Só `zap-teste`. A Z-API manda a legenda no anexo da imagem. O Zap lia a foto e gravava só «[imagem]». Agora grava a legenda junto. Imagem sem legenda continua «[imagem]». Tela já mostrava o texto quando ele estava gravado.
+- 8011 religada pelo lançador do ensaio. Link `https://wa-teste.zapsistvale.online` saúde 200. Prova sem WhatsApp: conversa Prova legenda com «tem dessa racao?» embaixo da foto, no computador e em 390 px. Imagem sem legenda ficou só a foto. Neste PC o ensaio não recebe pela Z-API da loja. Ponte do ensaio não religada. Loja e PC2 não mexidos. Não sobe sem «pode mudar o Zap» e senha.
+
 ### Zap ensaio — alinhado à loja · 31/12/2026
 
 - Loja em `f612a34e`, pasta no fim `7685938b`, branch `whatsapp`. Programa do ensaio já tinha a reação de grupo. Teste igual ao da loja. Ficaram o lançador `run_zap_teste.py` e a ponte do ensaio. Sem patch novo. 8011 não religada: o código do ensaio não mudou. `https://wa-teste.zapsistvale.online` respondeu 200. Loja e PC2 não mexidos.
