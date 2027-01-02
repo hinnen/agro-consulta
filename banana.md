@@ -1795,7 +1795,13 @@ Causa: cada metade vira um pedido Point. Ao gravar a venda o sistema fechava só
 
 Correção: ao gravar, fecha as duas cobranças na mesma venda. Se a sobra já está na venda, o aviso some e não cria outra venda. Órfão de verdade continua bloqueando.
 
-Prova: Postgres local `127.0.0.1`, 22 testes OK. Sem maquininha neste PC. Loja **não** mudou; continua **v27.26.346**. Sem corte e sem envio. Banco da loja **não** foi lido.
+Renan 11:15: o aviso já tinha acontecido outras vezes, inclusive no Centro, sem reportar.
+
+Centro e Vila usam o mesmo PDV e o mesmo fechamento Point. Só muda a conta da maquininha. A correção vale para as duas lojas e para venda dividida em geral (2 ou mais cobranças Point). Sem caminho separado no Centro.
+
+Prova: Postgres local `127.0.0.1`, 24 testes OK, inclusive Centro e três cobranças. Sem maquininha neste PC. Loja **não** mudou; continua **v27.26.346**. Sem corte e sem envio. Banco da loja **não** foi lido.
+
+Se isso subir com a loja aberta: a correção não cancela cobrança na maquininha. O risco é o da subida: o site reinicia e o PDV pode parar um pouco. Se o cliente estiver pagando nesse momento, a tela de espera pode falhar; conferir o extrato do Point. Depois, Ctrl+F5. Sem atualizar a tela, o aviso ainda pode aparecer até a próxima confirmação.
 
 ### 🟢 PRONTO — **02/01c** · Mais vendidos em lote · falta senha, sem enviar
 
