@@ -14,8 +14,8 @@ Leitura curta do dia. Detalhe: `AGENTS.md` · mapa: `banana-roteiro.md` · abert
 Ver o índice no topo do CHECKPOINT (`banana.md`). Só o que está **só no teste**, **pronto** ou **pendência**. Item fechado sai no mesmo dia.
 
 - GPS do catálogo: ensaio em HTTP pode não liberar a localização do celular. Não foi testado no aparelho.
-- Anel de proteína só no teste. Falta prova visual local.
-- Checklist único pronto para produção: maquininha (venda dividida no Point, Centro e Vila) e Gestão. Corte `7356e264`. Falta a loja fechar e a senha. Nada foi enviado.
+- Checklist pronto para produção: anel de proteína do catálogo. Corte `72d380cf`. Separado da maquininha. Nada foi enviado.
+- Checklist único pronto para produção: maquininha (venda dividida no Point, Centro e Vila) e Gestão. Corte `7356e264`. Falta a loja fechar e a senha. Nada foi enviado. Os dois cortes saem da mesma loja; sobe um de cada vez.
 - Gestão na loja: o envio inclui mudar a partida do painel para um processo com threads. Sem isso a Gestão não melhora. O painel ainda não foi alterado.
 
 ## Regras duras

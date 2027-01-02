@@ -1763,7 +1763,7 @@ Só o que está aberto agora. Item que fechou sai no mesmo dia. Detalhe no bloco
 
 | Estado | Item |
 | ------ | ---- |
-| 🟡 só no teste | 02/01 anel de proteína na ficha do catálogo |
+| 🟢 pronto | 02/01 catálogo: anel de proteína. Corte `72d380cf`. Separado da maquininha. Nada foi enviado. |
 | 🟠 pendência | GPS do catálogo: ensaio em HTTP pode não liberar a localização do celular. Não foi testado no aparelho. |
 | 🟡 só no teste | 29/12 Delivery: PIN de marca em lote ficou de fora do corte. Visual e ficha foram no `96eb9b8b`. |
 | 🟡 só no teste | 29/12 PDV palavra-chave e gm37; trava do banco da loja |
@@ -1772,7 +1772,7 @@ Só o que está aberto agora. Item que fechou sai no mesmo dia. Detalhe no bloco
 | 🟠 pendência | Compra por valor do Delivery continua desligada |
 | 🟠 pendência | Vitrine ainda lê o JSON com a foto |
 | 🟡 só no teste | 01/01 leitura enxuta: roteiro, cartão, índice, rules (esta entrega) |
-| 🟢 pronto | 02/01d checklist único: maquininha (venda dividida no Point) e Gestão. Corte `7356e264`. Falta a loja fechar e a senha. Sem threads no painel a Gestão não melhora. |
+| 🟢 pronto | 02/01d checklist único: maquininha (venda dividida no Point) e Gestão. Corte `7356e264`. Falta a loja fechar e a senha. Sem threads no painel a Gestão não melhora. Não misturar com o corte do catálogo. |
 
 ### 🟢 CHECKLIST ÚNICO — **02/01d** · maquininha e Gestão · pronto para produção
 
@@ -1796,9 +1796,23 @@ Renan (02/01 11:40 São Paulo) pediu preparar o corte e deixar o checklist únic
 
 Se subir com a loja aberta: o site reinicia e o PDV pode parar um pouco. Pagamento em curso: conferir o extrato do Point. Depois, Ctrl+F5.
 
-### 🟡 SÓ NO TESTE — **02/01** · anel de proteína
+### 🟢 PRONTO — **02/01** · anel de proteína do catálogo
 
-GM ficha: referências fixas por perfil e segmento para ração seca comum. Sem PB não mostra selo, sem referência mantém selo simples. Identificação pelos nomes e título, validar com cadastros reais. Conferência JS com fichas simuladas, falta PC local e celular. Sem banco ou produção. Revisão do 3b7b49d2: nota expansível, classificação antes da marca e testes em scripts/test_catalogo_proteina.cjs. Ver docs/CATALOGO-PROTEINA.md.
+Renan (02/01 11:50 São Paulo) pediu validar o catálogo do ensaio e deixar corte separado, sem enviar. Passo 2. Loja **não** sobe sem frase e senha.
+
+- Pai/loja: `b290400f` · v27.26.347
+- Corte: `72d380cf` · filho direto · VERSION **27.26.349**
+- Sem merge da `teste`. Kit: `internal/corte-loja-0201-catalogo/`
+- Volta: `b290400f`
+- Sem migrate.
+
+O ChatGPT tinha posto o anel só no teste. A vitrine pública não mandava o nome da categoria; cartão «Adultos» sem cão/gato no nome ficava sem anel. Corrigido no teste e no corte.
+
+**Fora:** maquininha, Gestão/threads, Zap, resto da `teste`.
+
+**Prova:** Postgres local `127.0.0.1`. JS 36 combinações. 41 testes Django. Chrome: lista, anel, nota, granel, carrinho, telefone, pedido local #1, prévia da Gestão, PDV abriu. Celular, GPS, cadastro real da loja e loja **não** vistos.
+
+Sobe um corte de cada vez. Se a maquininha `7356e264` subir primeiro, este corte do catálogo precisa ser refeito em cima da loja nova.
 
 ### 🟢 PRONTO — **02/01d** · Gestão abre sem segurar o PDV
 

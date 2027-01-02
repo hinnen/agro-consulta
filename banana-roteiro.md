@@ -1,6 +1,6 @@
 # BANANA ROTEIRO — o que ler
 
-**Status (02/01/2027):** loja **v27.26.347**. Corte `b290400f` **no ar**. Checklist único **pronto para produção**: maquininha (venda dividida no Point) e Gestão. Corte `7356e264` em cima da loja, **v27.26.348**. Falta a loja fechar e a senha. Sem a troca da partida do painel, a Gestão não melhora. Nada foi enviado. Anel de proteína só no teste. Prova = PC local. Cartão: [`CARTAO.md`](CARTAO.md). Aberto agora: índice no topo do CHECKPOINT do `banana.md`. Histórico (não ler no dia a dia): [`docs/banana-roteiro-historico.md`](docs/banana-roteiro-historico.md).
+**Status (02/01/2027):** loja **v27.26.347**. Corte `b290400f` **no ar**. Dois cortes prontos, separados, os dois em cima da loja: catálogo anel de proteína `72d380cf` **v27.26.349**; maquininha e Gestão `7356e264` **v27.26.348**. Sobe um de cada vez. Nada foi enviado. Sem a troca da partida do painel, a Gestão não melhora. Prova = PC local. Cartão: [`CARTAO.md`](CARTAO.md). Aberto agora: índice no topo do CHECKPOINT do `banana.md`. Histórico (não ler no dia a dia): [`docs/banana-roteiro-historico.md`](docs/banana-roteiro-historico.md).
 
 Leitura obrigatória: **este status + §0 a §6**. Diário antigo e checklists velhos saíram daqui e estão no arquivo morto. Não ler o histórico salvo pedido daquele lote.
 
