@@ -14,7 +14,7 @@ Leitura curta do dia. Detalhe: `AGENTS.md` · mapa: `banana-roteiro.md` · abert
 Ver o índice no topo do CHECKPOINT (`banana.md`). Só o que está **só no teste**, **pronto** ou **pendência**. Item fechado sai no mesmo dia.
 
 - GPS do catálogo: ensaio em HTTP pode não liberar a localização do celular. Não foi testado no aparelho.
-- Corte 02/01b `783b8d67` preparado sobre a loja. Aguarda senha. Não enviado. Sugestão e Zap fora.
+- Corte 02/01b `783b8d67` pronto para pedir a senha. Não enviado. Sugestão e Zap fora.
 - Balão da proteína: já segue a cor do segmento. Sem mudança.
 
 ## Regras duras
